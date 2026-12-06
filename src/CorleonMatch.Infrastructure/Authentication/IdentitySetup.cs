@@ -10,7 +10,15 @@ public static class IdentitySetup
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddPersistence(config);
-        services.AddIdentity<ApplicationUser, IdentityRole>(o => { o.Lockout.MaxFailedAccessAttempts = 5; }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
+        services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+        {
+            options.Password.RequiredLength = 6;
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+        }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthenticationService, IdentityService>();
         return services;
