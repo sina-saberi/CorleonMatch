@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1.19
 FROM node:24-bookworm-slim AS frontend
 WORKDIR /client
 COPY src/CorleonMatch.Web/ClientApp/package.json src/CorleonMatch.Web/ClientApp/package-lock.json ./
@@ -19,7 +18,7 @@ COPY src/CorleonMatch.Domain/ src/CorleonMatch.Domain/
 COPY src/CorleonMatch.Application/ src/CorleonMatch.Application/
 COPY src/CorleonMatch.Contracts/ src/CorleonMatch.Contracts/
 COPY src/CorleonMatch.Infrastructure/ src/CorleonMatch.Infrastructure/
-COPY --exclude=ClientApp src/CorleonMatch.Web/ src/CorleonMatch.Web/
+COPY src/CorleonMatch.Web/ src/CorleonMatch.Web/
 COPY --from=frontend /client/dist/ src/CorleonMatch.Web/wwwroot/
 RUN dotnet publish src/CorleonMatch.Web/CorleonMatch.Web.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 

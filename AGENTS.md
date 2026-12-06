@@ -104,13 +104,14 @@ CorleonMatch.Application/
 
 ## 5. Persistence, repositories and provider portability
 
-The application may use PostgreSQL or SQLite in production, depending on the
-deployment environment. PostgreSQL is the current implemented provider;
-SQLite support and the generic repository are required future foundations,
-not features that already exist.
+PostgreSQL is the current production and development database, with migrations.
+The generic repository and configuration-based PostgreSQL/SQLite provider
+selection are implemented. SQLite migrations and provider verification are
+deferred; do not claim SQLite deployment readiness or extend database
+portability without explicit approval.
 
 - Use EF Core as the persistence implementation.
-- Introduce one generic repository abstraction (for example IRepository<TEntity>)
+- Reuse the existing generic repository abstraction (IRepository<TEntity>)
   in Application/Common/Persistence, implemented in Infrastructure/Persistence.
   Reuse it for application-owned entities rather than building a separate
   repository interface and class for each aggregate or table.
@@ -245,10 +246,10 @@ empty folders or artificial wrappers.
 
 ## 7. Client state and API access
 
-- Zustand is the required solution for shared/global client state, including
-  authentication session state. The existing React Context authentication
-  implementation is transitional and should be migrated when working on
-  shared state; do not add another global Context store or Redux.
+- Zustand is the required solution for shared client-only state.
+  React Query owns server-derived authentication/session state, including the
+  current user. Do not duplicate it in Zustand or introduce a global Context
+  store or Redux.
 - Prefer feature-scoped Zustand stores and narrow selectors; avoid a single
   giant store. Keep local form inputs, component visibility and ephemeral UI
   state in React useState when they do not need to be shared.
@@ -274,8 +275,8 @@ empty folders or artificial wrappers.
   mutations; avoid indiscriminate cache invalidation.
 - Zustand owns shared client-only state. React Query owns server-derived data.
   Do not duplicate query results, loading states or cache data in Zustand.
-  Authentication orchestration may use Zustand, but the current user returned
-  by /api/auth/me belongs to React Query; keep one source of truth.
+  Authentication queries and mutations belong in the auth feature; the current
+  user returned by /api/auth/me belongs to React Query alone.
 - Use the existing typed HTTP transport for query and mutation functions.
   Propagate AbortSignal for cancellable reads; retain cookie and CSRF behavior.
 - Do not automatically retry authentication failures, authorization failures
@@ -307,8 +308,17 @@ empty folders or artificial wrappers.
   wrappers may coordinate invalidation, authentication and UI behavior.
 - Do not manually duplicate generated DTOs or HTTP endpoint functions.
   Handwritten client-only types are allowed when they are not API contracts.
-- Keep the OpenAPI contract available for reproducible generation without
-  requiring production credentials. Do not expose secrets in the specification.
+- Keep ClientApp/openapi.json versioned. Run npm run api:generate from ClientApp
+  to build the Web project, export the backend OpenAPI document offline, and
+  regenerate the Orval client. Export must not initialize a database, start
+  an HTTP listener or require running infrastructure or production credentials.
+- Run npm run api:check explicitly to detect contract drift; preserve existing
+  generated source when checking. Verify generation and frontend builds before
+  reporting success. Do not regenerate automatically on normal build, Aspire
+  startup or Vite startup. Do not introduce a custom startup contract guard.
+- Scalar and the HTTP OpenAPI endpoint are development-only. Document actual
+  cookie authentication and antiforgery requirements, stable operation IDs
+  and response contracts. Do not expose secrets in the specification.
 - Check generated code for contract drift and run frontend type checking after
   regeneration. Generated source and its configuration should be versioned;
   do not commit generated build artifacts.
@@ -359,7 +369,12 @@ empty folders or artificial wrappers.
 ## 10. Infrastructure and deployment
 
 - Aspire owns local PostgreSQL and MinIO orchestration and service readiness.
-  Web receives its connection settings via configuration.
+  Web receives its connection settings via configuration. Run Web and Vite
+  as native development processes; only infrastructure dependencies run in
+  containers. Do not containerize Web or Vite for normal Aspire development.
+- Use the root Dockerfile and compose.yaml for production deployment, separate
+  from Aspire. Use .env.production.example as the template for the ignored
+  .env.production file; never commit deployment credentials.
 - Preserve named data volumes. Never run two PostgreSQL instances against the
   same data directory. Do not remove volumes to solve startup errors.
 - Use the existing development database credentials when reusing an initialized
@@ -400,18 +415,25 @@ empty folders or artificial wrappers.
 
 ## 12. Current foundation and next steps
 
-The current foundation includes Identity authentication, Wolverine handlers,
-PostgreSQL migrations, Aspire with PostgreSQL and MinIO, and an initial
-React/shadcn login and root dashboard.
+The current foundation includes Identity cookie authentication and CSRF,
+Wolverine handlers, a generic repository and unit of work, PostgreSQL
+migrations, configurable provider selection, Aspire with PostgreSQL and
+MinIO, native Web/Vite development, and an initial React/shadcn login and
+root dashboard. TanStack Query owns server state and Orval generates API
+contracts and hooks. Offline OpenAPI export, explicit generation/check
+commands, development Scalar documentation and production Docker/Compose
+configuration are implemented.
 
-Known transitional work:
-- Integrate TanStack Query and Orval with backend OpenAPI; migrate server-derived authentication state to the query cache and replace handwritten API contracts with generated clients. Zustand remains the shared client-state store.
-- Introduce the generic repository for application-owned persistence.
-- Add selectable SQLite/PostgreSQL support and appropriate migrations.
-- Complete Aspire/frontend development orchestration and production SPA/Docker
-  integration.
-- Complete full end-to-end authentication verification.
+Remaining verification and deferred work:
+- Complete full end-to-end authentication verification, including browser
+  session restoration and logout.
+- Verify the complete OpenAPI generation/check workflow and Scalar in the
+  browser; do not infer runtime success from a successful build.
+- Verify production container build and runtime when needed.
+- SQLite migrations and cross-provider verification are deferred pending
+  explicit approval. Do not extend database portability speculatively.
 
-These are planned foundations, not permission to implement all of them during
-an unrelated task. Do not implement tournament, matchmaking, demo processing
-or WPF Agent features until their scope is requested.
+These are status notes, not permission to implement unrelated work. Do not
+implement tournament, matchmaking, demo processing or WPF Agent features
+until their scope is requested. Preserve the minimal UI and let the owner
+direct visual design and feature scope.

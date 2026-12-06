@@ -14,6 +14,8 @@ public static class WebApplicationExtensions
 
     public static WebApplication ConfigureMiddleware(this WebApplication app)
     {
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.UseAuthentication();

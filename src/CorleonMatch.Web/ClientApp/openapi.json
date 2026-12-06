@@ -4,11 +4,6 @@
     "title": "CorleonMatch.Web | v1",
     "version": "1.0.0"
   },
-  "servers": [
-    {
-      "url": "http://127.0.0.1:5089/"
-    }
-  ],
   "paths": {
     "/api/auth/csrf": {
       "get": {
@@ -37,7 +32,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/auth/login": {
@@ -110,7 +106,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/auth/me": {
@@ -160,7 +161,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
       }
     },
     "/api/auth/logout": {
@@ -213,7 +219,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          }
+        ]
       }
     }
   },
@@ -304,6 +316,20 @@
             ]
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "description": "Session cookie issued by login.",
+        "name": ".AspNetCore.Identity.Application",
+        "in": "cookie"
+      },
+      "csrfToken": {
+        "type": "apiKey",
+        "description": "Fresh request token from GET /api/auth/csrf; requires the associated antiforgery cookie.",
+        "name": "X-CSRF-TOKEN",
+        "in": "header"
       }
     }
   },
