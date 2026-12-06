@@ -15,6 +15,11 @@ export const fa = {
     "changeLanguage": "تغییر زبان به انگلیسی"
   },
   "dashboard": {
+    "favoriteWeapons": "سلاح‌های محبوب",
+    "matchPerformance": "عملکرد مسابقات",
+    "topPlayers": "برترین بازیکنان ماه",
+    "matchCount": "تعداد مسابقات",
+    "last30Days": "۳۰ روز اخیر",
     "summary": "خلاصه پیشخوان",
     "totalPlayers": "کل بازیکنان",
     "activeTournaments": "مسابقات فعال",

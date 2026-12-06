@@ -1,3 +1,4 @@
+import { DashboardAnalytics } from './dashboard-analytics'
 import { DashboardBanner } from './dashboard-banner'
 import { DashboardSummary } from './dashboard-summary'
 
@@ -6,6 +7,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-3">
       <DashboardBanner />
       <DashboardSummary />
+      <DashboardAnalytics />
     </div>
   )
 }

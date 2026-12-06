@@ -11,6 +11,11 @@ export const en = {
     "changeLanguage": "Switch to Persian"
   },
   "dashboard": {
+    "favoriteWeapons": "Favorite weapons",
+    "matchPerformance": "Match performance",
+    "topPlayers": "Top players this month",
+    "matchCount": "Matches",
+    "last30Days": "Last 30 days",
     "summary": "Dashboard overview",
     "totalPlayers": "Total players",
     "activeTournaments": "Active tournaments",
