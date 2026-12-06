@@ -21,7 +21,7 @@ export function DashboardRecentMatches() {
           {t('dashboard.recentMatches')}<Swords className="size-4 shrink-0 text-primary" />
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col justify-between gap-2">
+      <CardContent className="flex flex-1 flex-col justify-center gap-2">
         {matches.map(match => {
           const won = match.score > match.conceded
           return (

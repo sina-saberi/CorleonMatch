@@ -21,9 +21,9 @@ export function DashboardActivity() {
           {t('dashboard.recentActivity')}<Megaphone className="size-4 shrink-0 text-primary" />
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col divide-y">
+      <CardContent className="flex flex-col divide-y">
         {entries.map(({ icon: Icon, message, time }) => (
-          <div key={message} className="flex min-w-0 flex-1 items-center gap-2 py-2">
+          <div key={message} className="flex min-w-0 items-center gap-2 py-2">
             <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
             <p className="min-w-0 flex-1 text-xs leading-relaxed">{message}</p>
             <span className="max-w-20 shrink-0 text-end text-xs text-muted-foreground">{time}</span>

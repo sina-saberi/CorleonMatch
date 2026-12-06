@@ -20,7 +20,7 @@ export function DashboardHighlights() {
           {t('dashboard.monthlyHighlights')}<Flame className="size-4 shrink-0 text-primary" />
         </CardTitle>
       </CardHeader>
-      <CardContent className="grid flex-1 grid-cols-3 gap-2">
+      <CardContent className="grid flex-1 grid-cols-3 content-center gap-2">
         {records.map(({ label, icon: Icon, value }) => (
           <div key={label} className="flex min-w-0 flex-col items-center justify-center gap-3 rounded-lg border bg-background/30 px-1 py-4 text-center">
             <Icon className="size-7 text-primary" aria-hidden="true" />
