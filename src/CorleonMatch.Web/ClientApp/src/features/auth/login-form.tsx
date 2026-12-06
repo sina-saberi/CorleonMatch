@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ type LoginFormProps = {
 }
 
 export function LoginForm({ onSubmit, pending, error }: LoginFormProps) {
+  const { t } = useTranslation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
 
@@ -23,21 +25,21 @@ export function LoginForm({ onSubmit, pending, error }: LoginFormProps) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Sign in</CardTitle>
-        <CardDescription>Sign in to CorleonMatch.</CardDescription>
+        <CardTitle>{t('auth.signIn')}</CardTitle>
+        <CardDescription>{t('auth.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <LabeledInput id="username" label="Username" name="username"
+          <LabeledInput id="username" label={t('auth.username')} dir="ltr" name="username"
             autoComplete="username" value={username}
             onChange={(event) => setUsername(event.target.value)}
             required disabled={pending} />
-          <LabeledInput id="password" label="Password" name="password"
+          <LabeledInput id="password" label={t('auth.password')} dir="ltr" name="password"
             type="password" autoComplete="current-password" value={password}
             onChange={(event) => setPassword(event.target.value)}
             required disabled={pending} />
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-          <Button type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</Button>
+          <Button type="submit" disabled={pending}>{pending ? t('auth.signingIn') : t('auth.signIn')}</Button>
         </form>
       </CardContent>
     </Card>

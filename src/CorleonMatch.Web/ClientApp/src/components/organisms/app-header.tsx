@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { LanguageSwitcher } from '@/components/molecules/language-switcher'
+import { formatDateTime } from '@/lib/date-time'
+import { resolveLanguage } from '@/localization/i18n'
 import { Bell, CalendarDays, LogOut, Mail, UserRound } from 'lucide-react'
 import { assets } from '@/constants/assets'
 import { Button } from '@/components/ui/button'
@@ -10,7 +14,13 @@ type AppHeaderProps = {
 }
 
 export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
-  const [date] = useState(() => new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date()))
+  const { t, i18n } = useTranslation()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const date = formatDateTime(now, resolveLanguage(i18n.resolvedLanguage))
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-card px-3 sm:px-5">
@@ -22,8 +32,9 @@ export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
         </div>
       </div>
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <Button size="icon-lg" variant="ghost" disabled aria-label="Notifications (coming soon)"><Bell /></Button>
-        <Button size="icon-lg" variant="ghost" className="hidden sm:inline-flex" disabled aria-label="Messages (coming soon)"><Mail /></Button>
+        <LanguageSwitcher />
+        <Button size="icon-lg" variant="ghost" disabled aria-label={t('header.notifications')}><Bell /></Button>
+        <Button size="icon-lg" variant="ghost" className="hidden sm:inline-flex" disabled aria-label={t('header.messages')}><Mail /></Button>
         <div className="flex min-w-0 items-center gap-2 border-s ps-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
             <UserRound className="size-5" aria-hidden="true" />
@@ -31,7 +42,7 @@ export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
           <span className="hidden max-w-40 truncate text-sm font-medium sm:block" title={name}>{name}</span>
           <span className="sr-only sm:hidden">{name}</span>
         </div>
-        <Button size="icon-lg" variant="ghost" onClick={onSignOut} disabled={signingOut} aria-label="Sign out" title="Sign out"><LogOut /></Button>
+        <Button size="icon-lg" variant="ghost" onClick={onSignOut} disabled={signingOut} aria-label={t(signingOut ? 'header.signingOut' : 'header.signOut')} title={t('header.signOut')}><LogOut /></Button>
       </div>
     </header>
   )

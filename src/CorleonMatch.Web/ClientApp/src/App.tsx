@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
@@ -6,12 +7,13 @@ import { AuthenticatedLayout } from '@/features/auth/authenticated-layout'
 import { Button } from '@/components/ui/button'
 
 function AppRoutes() {
+  const { t } = useTranslation()
   const { user, loading, error, refresh } = useSession()
-  if (loading) return <main className="flex min-h-svh items-center justify-center" role="status">Loading…</main>
+  if (loading) return <main className="flex min-h-svh items-center justify-center" role="status">{t('common.loading')}</main>
   if (error) return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-4">
-      <p>Unable to connect to the server.</p>
-      <Button onClick={() => void refresh()}>Retry</Button>
+      <p>{t('common.connectionError')}</p>
+      <Button onClick={() => void refresh()}>{t('common.retry')}</Button>
     </main>
   )
   return (
@@ -22,8 +24,8 @@ function AppRoutes() {
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="*" element={
         <main className="flex min-h-svh flex-col items-center justify-center gap-4">
-          <h1 className="text-xl font-semibold">Page not found</h1>
-          <Link className="underline" to="/">Return home</Link>
+          <h1 className="text-xl font-semibold">{t('common.notFound')}</h1>
+          <Link className="underline" to="/">{t('common.returnHome')}</Link>
         </main>
       } />
     </Routes>

@@ -288,6 +288,55 @@ empty folders or artificial wrappers.
   approval and a demonstrated need.
 
 
+### Localization and date/time
+
+- Use i18next and react-i18next for multilingual frontend UI. Keep English
+  and Persian resources in src/localization, with matching typed translation
+  keys. Use useTranslation for visible copy, navigation, validation messages,
+  accessible labels and tooltips. Do not hardcode translated UI strings.
+- Persist only the selected language as a non-sensitive client preference.
+  Default to English, fall back to English, and update document lang and dir
+  on language changes. Support Persian RTL and English LTR using logical
+  Tailwind spacing and borders. Do not duplicate layouts by language.
+- Use Moment.js for date/time formatting and manipulation, and moment-jalaali
+  when Jalali calendar support is required. Centralize formatting in
+  src/lib/date-time.ts; use Gregorian dates and Latin digits in English,
+  Jalali dates and Persian digits in Persian, with explicit locale per value.
+  Do not scatter date formatting, calendar conversions or global locale
+  mutations through components. Display dates/times in the user's browser
+  local timezone unless an explicit event timezone is specified.
+- Preserve ISO 8601/UTC timestamps in API contracts and persistence; localize
+  only at the UI boundary. Do not send localized date strings to the server
+  or change timestamp semantics when switching languages. Keep internal
+  identifiers, user names and user-entered content unchanged.
+- Prefer the existing shared formatter and translation resources before adding
+  new helpers. Do not introduce competing date or localization libraries
+  without approval.
+
+
+### Typography and numeric presentation
+
+- Use locally bundled Geist Variable for English and Vazirmatn Variable for
+  Persian, through Fontsource WOFF2 packages and the existing Tailwind theme
+  tokens. No remote font CDN or custom CSS files. Apply the Persian font
+  automatically for RTL, retain the English font for LTR, and keep fallback
+  fonts for mixed-script content.
+- Prefer weight 400 for normal text, 500 for navigation, 600 for card titles,
+  and 700 for prominent statistics. Use Tailwind utilities and tabular-nums
+  where aligned numeric columns benefit from them. Preserve the approved
+  logo and other branding artwork; do not typeset a replacement logo.
+- Use src/lib/number-format.ts (Intl.NumberFormat) for user-facing counts,
+  ratings, ratios, percentages and chart/table labels. English uses Latin
+  digits (0-9); Persian uses Persian digits (U+06F0 through U+06F9) with
+  locale-appropriate grouping and decimal separators. Format percentages
+  from fractional values using the percent style (0.68 means 68 percent).
+  Apply the locale explicitly; do not mutate global number formatting.
+- Keep numeric values as numbers for calculations, sorting, API payloads and
+  persistence. Do not convert identifiers, player names, weapon names,
+  credentials or user-entered content merely because the UI language changes.
+  Date/time presentation remains the responsibility of the Moment utility.
+
+
 ## API contract generation with Orval
 
 - Use Orval as the required frontend API code generator, with the backend

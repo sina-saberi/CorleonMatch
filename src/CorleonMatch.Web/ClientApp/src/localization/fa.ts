@@ -1,0 +1,42 @@
+import type { en } from './en'
+
+type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
+
+export const fa = {
+  "common": {
+    "loading": "در حال بارگذاری…",
+    "retry": "تلاش مجدد",
+    "connectionError": "اتصال به سرور برقرار نشد.",
+    "notFound": "صفحه یافت نشد",
+    "returnHome": "بازگشت به پیشخوان",
+    "more": "بیشتر",
+    "comingSoon": "{{name}} – به‌زودی",
+    "changeLanguage": "تغییر زبان به انگلیسی"
+  },
+  "navigation": {
+    "dashboard": "پیشخوان",
+    "tournaments": "مسابقات",
+    "players": "بازیکنان",
+    "profile": "پروفایل",
+    "reports": "گزارش‌ها",
+    "settings": "تنظیمات",
+    "main": "ناوبری اصلی",
+    "mobile": "ناوبری موبایل"
+  },
+  "header": {
+    "notifications": "اعلان‌ها (به‌زودی)",
+    "messages": "پیام‌ها (به‌زودی)",
+    "signOut": "خروج",
+    "signingOut": "در حال خروج…",
+    "signOutError": "خروج از حساب ناموفق بود. دوباره تلاش کنید."
+  },
+  "auth": {
+    "signIn": "ورود",
+    "description": "وارد حساب CorleonMatch شوید.",
+    "username": "نام کاربری",
+    "password": "رمز عبور",
+    "signingIn": "در حال ورود…",
+    "invalidCredentials": "نام کاربری یا رمز عبور اشتباه است.",
+    "signInError": "ورود ناموفق بود. دوباره تلاش کنید."
+  }
+} satisfies TranslationShape<typeof en>
