@@ -12,5 +12,6 @@ export const assets = {
   dashboardBannerSoldiers: '/banner2.png',
   dashboardBannerEffect: '/banner1.png',
   tournamentBackground: '/Desert Strike_ Tactical Gatefront-6.png',
+  tournamentMirage: '/Tactical Strike at Mirage A Site-7.png',
   sidebarBackground: '/Dusty A-Site Crates and Orange Smoke-5.png',
 } as const

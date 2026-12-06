@@ -3,6 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { TournamentsPage } from '@/features/tournaments/tournaments-page'
+import { TournamentDetailsPage } from '@/features/tournaments/tournament-details-page'
+import { TournamentCreatePage } from '@/features/tournaments/tournament-create-page'
 import { AuthenticatedLayout } from '@/features/auth/authenticated-layout'
 import { Button } from '@/components/ui/button'
 
@@ -20,6 +23,9 @@ function AppRoutes() {
     <Routes>
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
+        <Route path="tournaments" element={<TournamentsPage />} />
+        <Route path="tournaments/create" element={<TournamentCreatePage />} />
+        <Route path="tournaments/:id" element={<TournamentDetailsPage />} />
       </Route>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="*" element={
