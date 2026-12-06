@@ -15,7 +15,7 @@ export function AppSidebar() {
         <img src={assets.logo} alt="CorleonMatch" className="h-24 w-40 object-contain" />
         <span className="text-xs text-muted-foreground">Counter-Strike: Source</span>
       </div>
-      <nav aria-label={t('navigation.main')} className="relative flex flex-col gap-1 overflow-y-auto p-3">
+      <nav aria-label={t('navigation.main')} className="relative flex flex-col gap-1 overflow-y-auto [scrollbar-width:thin] p-3">
         {navigationItems.map(item => <NavigationItemView key={item.href} item={item} />)}
       </nav>
     </aside>

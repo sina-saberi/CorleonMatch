@@ -28,7 +28,7 @@ export function BottomSheet({ trigger, title, children, open, onOpenChange }: Bo
             </Button>
           </SheetClose>
         </div>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 overflow-y-auto [scrollbar-width:thin] overscroll-contain px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {children}
         </div>
       </SheetContent>

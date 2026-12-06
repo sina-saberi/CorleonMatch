@@ -27,7 +27,7 @@ export function MobileNavigation() {
         {primaryItems.map(item => <NavigationItemView key={item.href} item={item} compact />)}
         <BottomSheet title={t('common.more')} open={expanded} onOpenChange={setExpanded}
           trigger={
-            <Button variant="ghost" className="h-auto min-h-11 flex-col gap-1 px-1 py-2 text-xs">
+            <Button variant="ghost" className="h-auto min-h-11 min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] min-[400px]:text-xs">
               <Ellipsis className="size-5" />
               {t('common.more')}
             </Button>

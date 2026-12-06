@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { MobilePageActionsContext } from './mobile-page-actions-context'
 import { AppHeader } from '@/components/organisms/app-header'
 import { AppSidebar } from '@/components/organisms/app-sidebar'
 import { MobileNavigation } from '@/components/organisms/mobile-navigation'
@@ -13,17 +14,21 @@ type AppLayoutProps = {
 }
 
 export function AppLayout({ children, name, signingOut, signOutError, onSignOut }: AppLayoutProps) {
+  const [mobileActions, setMobileActions] = useState<HTMLDivElement | null>(null)
   return (
-    <div className="dark flex h-dvh overflow-hidden bg-background text-foreground">
+    <MobilePageActionsContext.Provider value={mobileActions}>
+    <div className="dark scheme-dark [scrollbar-color:var(--border)_var(--background)] [scrollbar-width:thin] flex h-dvh overflow-hidden bg-background text-foreground">
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader name={name} signingOut={signingOut} onSignOut={onSignOut} />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-3 sm:p-5">
           {signOutError && <Alert variant="destructive" className="mb-4"><AlertDescription>{signOutError}</AlertDescription></Alert>}
           {children}
         </main>
+        <div ref={setMobileActions} className="shrink-0 bg-card lg:hidden" />
         <MobileNavigation />
       </div>
     </div>
+    </MobilePageActionsContext.Provider>
   )
 }

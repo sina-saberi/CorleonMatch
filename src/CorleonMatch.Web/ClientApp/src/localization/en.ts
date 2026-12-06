@@ -83,6 +83,8 @@ export const en = {
     "nextMonth": "Next month"
   },
   "validation": {
+    "warmupMaps": "Select at least one warmup map and no more than the tournament map count.",
+    "warmupWeapons": "Select at least one allowed warmup weapon.",
     "number": "Enter a whole number.",
     "range": "Value is outside the supported range.",
     "required": "This field is required.",
@@ -132,7 +134,7 @@ export const en = {
     "startMoney": "Starting money ($)",
     "friendlyFire": "Friendly fire",
     "weaponRestrictions": "Weapon restrictions",
-    "weaponHint": "Select weapons to prohibit. All weapons are allowed by default.",
+    "weaponHint": "Select weapons to prohibit during competitive play. G3SG1 is restricted by default.",
     "restrictedCount": "{{countText}} restricted",
     "allowAll": "Allow all",
     "restricted": "Restricted",
@@ -141,6 +143,30 @@ export const en = {
     "totalRounds": "Total scheduled rounds",
     "cancel": "Cancel",
     "validated": "Configuration is valid. Saving tournaments will be available after the backend is implemented."
+  },
+  "warmup": {
+    "deathmatch": "Deathmatch warmup: instant respawn, unlimited money and a random allowed weapon on every spawn.",
+    "maps": "Warmup maps",
+    "sameMaps": "Use tournament maps",
+    "mapLimit": "{{selected}} / {{max}} maps selected. Different maps are allowed.",
+    "applyConfig": "Apply configuration",
+    "title": "Warmup configuration",
+    "description": "Configure the preparation period before competitive play.",
+    "enabled": "Enable warmup",
+    "beforeEveryMap": "Warmup before every map",
+    "unlimitedMoney": "Unlimited money",
+    "instantRespawn": "Instant respawn",
+    "friendlyFire": "Friendly fire during warmup",
+    "allowedWeapons": "Allowed weapons",
+    "weaponPickerHint": "Choose which weapons may be used during warmup. Competitive restrictions are separate.",
+    "pistolsOnly": "Pistols only",
+    "allowedCount": "{{countText}} allowed",
+    "selectFamily": "Select family",
+    "deselectFamily": "Deselect family",
+    "applyWeapons": "Apply selection",
+    "manualStart": "The official match always starts only after administrator confirmation. Warmup statistics are excluded from competitive results.",
+    "on": "Enabled",
+    "off": "Disabled"
   },
   "navigation": {
     "dashboard": "Dashboard",

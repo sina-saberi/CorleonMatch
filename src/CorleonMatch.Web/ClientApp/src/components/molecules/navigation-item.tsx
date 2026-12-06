@@ -15,9 +15,9 @@ export function NavigationItemView({ item, compact = false }: NavigationItemProp
   const Icon = item.icon
   const classes = cn(
     'h-auto min-h-11 gap-3 rounded-lg px-3 py-3 text-sm',
-    compact ? 'min-w-0 flex-col gap-1 px-1 py-2 text-xs' : 'w-full justify-start',
+    compact ? 'min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] min-[400px]:text-xs' : 'w-full justify-start',
   )
-  const content = <><Icon className="size-5 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span></>
+  const content = <><Icon className="size-5 shrink-0" aria-hidden="true" /><span className={cn("truncate", compact && "max-w-full")}>{label}</span></>
 
   if (!item.available) {
     return <Button variant="ghost" className={cn(classes, 'text-sidebar-foreground')} disabled title={t('common.comingSoon', { name: label })}>{content}</Button>

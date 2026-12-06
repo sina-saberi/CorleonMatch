@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { BottomSheet } from '@/components/molecules/bottom-sheet'
+import { useMobilePageActions } from '@/components/templates/mobile-page-actions-context'
 import { CalendarDays, Clock, Map, ShieldBan, Swords, Target, Trophy, UsersRound } from 'lucide-react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -7,12 +11,22 @@ import { Button } from '@/components/ui/button'
 import { resolveLanguage } from '@/localization/i18n'
 import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
+import { TournamentWarmupFields } from './tournament-warmup-fields'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
-export function TournamentCreateSummary() {
+export function TournamentCreateSummary({ onCreate, validated }: { onCreate: () => void; validated: boolean }) {
   const { t, i18n } = useTranslation()
   const { control } = useFormContext<TournamentCreateValues>()
   const values = useWatch({ control })
+  const [mobile, setMobile] = useState(() => !window.matchMedia('(min-width: 64rem)').matches)
+  const [open, setOpen] = useState(false)
+  const actionHost = useMobilePageActions()
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const update = () => { setMobile(!desktop.matches); if (desktop.matches) setOpen(false) }
+    desktop.addEventListener('change', update)
+    return () => desktop.removeEventListener('change', update)
+  }, [])
   const language = resolveLanguage(i18n.resolvedLanguage)
   const number = (value?: number) => value !== undefined && Number.isFinite(value) ? formatNumber(value, language) : '—'
   const rows = [
@@ -24,11 +38,20 @@ export function TournamentCreateSummary() {
     { icon: Target, label: t('createTournament.totalRounds'), value: number((values.maps?.length ?? 0) * (values.rounds ?? 0)) },
     { icon: ShieldBan, label: t('createTournament.weaponRestrictions'), value: number(values.restrictedWeapons?.length) },
   ]
-  return <Card className="self-start border ring-0 xl:sticky xl:top-0">
-    <CardHeader><CardTitle className="flex items-center gap-2"><Trophy className="size-5 text-primary" />{t('createTournament.summary')}</CardTitle></CardHeader>
-    <CardContent className="flex flex-col gap-3">
+  const content = <div className="flex flex-col gap-3">
       {rows.map(({ icon: Icon, label, value }) => <div key={label} className="flex items-center gap-2 text-sm"><Icon className="size-4 shrink-0 text-primary" /><span className="flex-1 text-muted-foreground">{label}</span><span className="font-medium tabular-nums">{value}</span></div>)}
-      <div className="flex flex-col gap-2 border-t pt-3"><Button type="submit" size="lg"><Trophy />{t('tournaments.create')}</Button><Button asChild variant="outline"><Link to="/tournaments">{t('createTournament.cancel')}</Link></Button></div>
-    </CardContent>
+      <TournamentWarmupFields />
+      <div className="flex flex-col gap-2 border-t pt-3"><Button type="button" onClick={onCreate} size="lg"><Trophy />{t('tournaments.create')}</Button><Button asChild variant="outline"><Link to="/tournaments">{t('createTournament.cancel')}</Link></Button></div>
+      {validated && <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{t('createTournament.validated')}</p>}
+  </div>
+  if (mobile) return actionHost ? createPortal(
+    <div className="mx-auto w-full max-w-md px-3 py-2">
+      <BottomSheet title={t('createTournament.summary')} open={open} onOpenChange={setOpen} trigger={<Button type="button" className="w-full" size="lg"><Trophy />{t('createTournament.summary')}</Button>}>
+        {content}
+      </BottomSheet>
+    </div>, actionHost) : null
+  return <Card className="w-full border ring-0">
+    <CardHeader><CardTitle className="flex items-center gap-2"><Trophy className="size-5 text-primary" />{t('createTournament.summary')}</CardTitle></CardHeader>
+    <CardContent>{content}</CardContent>
   </Card>
 }

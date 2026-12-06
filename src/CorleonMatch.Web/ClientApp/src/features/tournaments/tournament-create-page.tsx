@@ -33,9 +33,8 @@ export function TournamentCreatePage() {
           <TournamentSettingsFields />
           <TournamentWeaponSelection />
         </div>
-        <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-0">
-          <TournamentCreateSummary />
-          {validated && <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{t('createTournament.validated')}</p>}
+        <div className="min-w-0 max-lg:contents xl:sticky xl:top-0">
+          <TournamentCreateSummary validated={validated} onCreate={() => void form.handleSubmit(() => setValidated(true), () => setValidated(false))()} />
         </div>
       </form>
     </FormProvider>
