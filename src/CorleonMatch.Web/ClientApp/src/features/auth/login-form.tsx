@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { LabeledInput } from '@/components/shared/molecules/labeled-input'
+import { LabeledInput } from '@/components/molecules/labeled-input'
 
 type LoginFormProps = {
   onSubmit: (username: string, password: string) => Promise<void>

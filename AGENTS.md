@@ -144,30 +144,29 @@ Keep the SPA inside src/CorleonMatch.Web/ClientApp. Prefer this structure:
 
 ```text
 src/
-  App.tsx                  # app composition and routing while small
-  main.tsx                 # entry point
-  index.css                # official Tailwind/shadcn setup ONLY
+  App.tsx
+  main.tsx
+  index.css                  # official Tailwind/shadcn setup ONLY
   features/
     auth/
       login-page.tsx
-      auth-store.ts
-      auth-api.ts
-      auth-types.ts
+      login-form.tsx         # private to this page
+      auth-queries.ts
     dashboard/
       dashboard-page.tsx
-    tournaments/
-      tournament-list-page.tsx
-      components/
-      hooks/
-      stores/
-      api/
-      types/
+      dashboard-welcome.tsx  # private to this page
   components/
-    ui/                    # official shadcn primitives
-    shared/                # genuinely reusable app components
+    ui/                      # official shadcn primitives (atoms)
+    atoms/                   # custom reusable atoms, only when needed
+    molecules/
+    organisms/
+    templates/
+  constants/
+    assets.ts                # named asset references, when needed
+  api/generated/
   lib/
-    api.ts                 # shared HTTP transport
-    utils.ts               # shared helpers, including shadcn cn
+    api.ts
+    utils.ts
   assets/
 ```
 
@@ -193,38 +192,57 @@ src/
 
 ### Atomic Design
 
-Use Atomic Design for frontend component composition alongside feature-first
-organization. Feature ownership determines where code lives; Atomic Design
-determines how components are composed.
+Centralize reusable components directly under src/components by atomic level.
+Do not introduce a shared directory between components and atomic folders.
+Feature-first organization remains the rule for pages and feature logic.
 
-- Atoms: smallest reusable UI primitives, primarily official shadcn components
-  in components/ui (Button, Input, Label, Badge). Do not duplicate them in an
-  atoms directory merely to satisfy the pattern.
-- Molecules: small cohesive combinations of atoms, such as a labeled form
-  field, search control or player identity display.
-- Organisms: meaningful sections composed of atoms and molecules, such as
-  a login form, player table or tournament team builder.
-- Templates: reusable page structures defining layout and content slots,
-  independent of specific fetched records.
-- Pages: route-level feature views that bind real data, permissions, queries,
-  mutations and navigation to the appropriate components or templates.
+- Atoms: smallest reusable UI primitives. Keep official shadcn atoms in
+  components/ui for CLI compatibility. Custom reusable atoms, when necessary,
+  belong in components/atoms; do not duplicate shadcn primitives.
+- Molecules: reusable small combinations of atoms in components/molecules.
+- Organisms: reusable meaningful sections in components/organisms.
+- Templates: reusable page structures and content slots in components/templates.
+- Pages: route-level components in their owning features. Pages bind real data,
+  permissions, queries, mutations and navigation to presentation.
 
-Keep feature-specific molecules and organisms under their owning feature's
-components directory. Shared molecules, organisms and templates belong under
-components/shared, grouped by atomic level when enough components exist.
-Keep pages in their features and route definitions in the application router.
+A component used only by one page stays beside its page within the feature.
+Do not create per-page or per-feature atoms, molecules, organisms or templates
+folders for private components. A flat local components directory may be used
+only when the number of private components warrants it. Promote components to
+the central atomic folders when they become genuinely reusable. Do not create
+empty folders or artificial wrappers.
 
 - Compose upward: atoms -> molecules -> organisms -> templates -> pages.
-  Lower-level components must not import higher-level components or pages.
+  Shared components must not import pages or feature-private components.
 - Keep shared presentational components independent of feature API endpoints,
   routing decisions and global state whenever practical. Pass typed props and
   callbacks; feature-level containers may own data and mutations.
 - Prefer composition and supported shadcn variants over copying components.
   All levels must obey the Tailwind-only styling rule.
-- Extract components around meaningful responsibilities and reuse, not every
-  JSX element. Do not create empty atomic folders or artificial wrappers.
-- Do not introduce layouts, templates or visual changes just to enforce
-  the pattern. Refactor incrementally while preserving existing behavior.
+- Every route-level page component file must end in -page.tsx (for example
+  login-page.tsx or auth-page.tsx), and its exported component name must end
+  in Page. Preserve existing compliant names. App.tsx is the composition
+  root, not a page.
+- Use kebab-case filenames for handwritten frontend components, hooks,
+  constants and feature modules. Preserve PascalCase React component names.
+  Generated Orval files and standard tooling filenames are exempt.
+- Extract meaningful responsibilities rather than every JSX element. Do not
+  add layouts or change visuals just to enforce the pattern.
+
+### Asset references
+
+- Never import asset files directly into pages, components or feature logic,
+  and never embed raw local asset paths in JSX, class names or feature code.
+- Introduce assets through named exported constants or a static asset registry
+  in src/constants/assets.ts (split by domain if it grows). Only this asset
+  declaration layer should import static asset files or define public asset
+  URLs. Use Vite static imports where appropriate for hashing and bundling.
+- Consumers use the named constant or registry property, not the underlying
+  filename or path. Do not use a class when a simple typed constant suffices.
+- Preserve unused assets; do not introduce dummy usages or unused constants.
+  Framework entry-point references and official generated theme/font imports
+  are not feature asset references.
+
 ## 7. Client state and API access
 
 - Zustand is the required solution for shared/global client state, including

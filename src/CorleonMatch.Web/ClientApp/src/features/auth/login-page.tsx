@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ApiError } from '@/lib/api'
 import { useSignIn } from './auth-queries'
-import { LoginForm } from './components/organisms/login-form'
+import { LoginForm } from './login-form'
 
 export function LoginPage() {
   const { mutateAsync: login, reset, isPending } = useSignIn()

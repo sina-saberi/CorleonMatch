@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSession, useSignOut } from '@/features/auth/auth-queries'
-import { DashboardWelcome } from './components/organisms/dashboard-welcome'
+import { DashboardWelcome } from './dashboard-welcome'
 
 export function DashboardPage() {
   const { user } = useSession()
