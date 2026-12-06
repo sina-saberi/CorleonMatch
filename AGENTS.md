@@ -190,6 +190,41 @@ src/
 - Do not invent a sidebar, charts, extra pages, palette, visual identity or
   dashboard widgets without a specific request.
 
+
+### Atomic Design
+
+Use Atomic Design for frontend component composition alongside feature-first
+organization. Feature ownership determines where code lives; Atomic Design
+determines how components are composed.
+
+- Atoms: smallest reusable UI primitives, primarily official shadcn components
+  in components/ui (Button, Input, Label, Badge). Do not duplicate them in an
+  atoms directory merely to satisfy the pattern.
+- Molecules: small cohesive combinations of atoms, such as a labeled form
+  field, search control or player identity display.
+- Organisms: meaningful sections composed of atoms and molecules, such as
+  a login form, player table or tournament team builder.
+- Templates: reusable page structures defining layout and content slots,
+  independent of specific fetched records.
+- Pages: route-level feature views that bind real data, permissions, queries,
+  mutations and navigation to the appropriate components or templates.
+
+Keep feature-specific molecules and organisms under their owning feature's
+components directory. Shared molecules, organisms and templates belong under
+components/shared, grouped by atomic level when enough components exist.
+Keep pages in their features and route definitions in the application router.
+
+- Compose upward: atoms -> molecules -> organisms -> templates -> pages.
+  Lower-level components must not import higher-level components or pages.
+- Keep shared presentational components independent of feature API endpoints,
+  routing decisions and global state whenever practical. Pass typed props and
+  callbacks; feature-level containers may own data and mutations.
+- Prefer composition and supported shadcn variants over copying components.
+  All levels must obey the Tailwind-only styling rule.
+- Extract components around meaningful responsibilities and reuse, not every
+  JSX element. Do not create empty atomic folders or artificial wrappers.
+- Do not introduce layouts, templates or visual changes just to enforce
+  the pattern. Refactor incrementally while preserving existing behavior.
 ## 7. Client state and API access
 
 - Zustand is the required solution for shared/global client state, including
