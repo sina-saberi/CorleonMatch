@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2, Archive, CircleX } from 'lucide-react'
+import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2, Archive, CircleX, ListFilter, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import type { TournamentStatus } from './tournament-preview-data'
@@ -30,6 +31,7 @@ export function TournamentsPage() {
   const tournamentPreviews = useTournamentPreviewStore(state => state.tournaments)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
+  const [moreOpen, setMoreOpen] = useState(false)
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
     return tournamentPreviews.filter(item => (filter === 'archived' ? item.archived : !item.archived && (filter === 'all' || item.status === filter)) && (!query || [item.name, ...item.maps].some(value => value.toLocaleLowerCase().includes(query))))
@@ -47,23 +49,28 @@ export function TournamentsPage() {
         </div>
         {user?.roles.includes('Administrator') && <Button asChild size="lg"><Link to="/tournaments/create"><Plus />{t('tournaments.create')}</Link></Button>}
       </header>
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t('tournaments.filter')}>
-          {filters.map(({ key, icon: Icon }) => {
-            const count = tournamentPreviews.filter(item => key === 'archived' ? item.archived : !item.archived && (key === 'all' || item.status === key)).length
-            return (
-              <Button key={key} variant={filter === key ? 'default' : 'ghost'} aria-pressed={filter === key} onClick={() => setFilter(key)} className="gap-2">
-                <Icon className="size-4" aria-hidden="true" />
-                {t(`tournaments.${key}`)}
-                <span className={filter === key ? 'rounded bg-primary-foreground/15 px-1.5 text-xs tabular-nums' : 'rounded bg-muted px-1.5 text-xs tabular-nums text-muted-foreground'}>{formatNumber(count, language)}</span>
-              </Button>
-            )
-          })}
-        </div>
-        <div className="relative w-full xl:max-w-xs">
+      <div className="flex w-full min-w-0 items-center gap-2 rounded-xl border bg-card p-3">
+        <div className="relative min-w-0 flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input type="search" value={search} onChange={event => setSearch(event.target.value)} className="ps-9" placeholder={t('tournaments.search')} aria-label={t('tournaments.search')} />
         </div>
+        <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+          <PopoverTrigger asChild>
+            <Button variant={filter === 'all' ? 'outline' : 'default'} size="icon" className="shrink-0 sm:ms-auto" aria-label={t('tournaments.filter') + ': ' + t(`tournaments.${filter}`)} title={t(`tournaments.${filter}`)}>
+              <ListFilter className="size-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="dark w-60 p-1.5">
+            {filters.map(({key, icon: Icon}) => {
+              const count = tournamentPreviews.filter(item => key === 'archived' ? item.archived : !item.archived && (key === 'all' || item.status === key)).length
+              return <Button key={key} variant={filter === key ? 'default' : 'ghost'} className="w-full justify-start gap-2" aria-pressed={filter === key} onClick={() => {setFilter(key);setMoreOpen(false)}}>
+                <Icon className="size-4" />{t(`tournaments.${key}`)}
+                <span className="ms-auto rounded bg-muted/30 px-1.5 text-xs tabular-nums">{formatNumber(count, language)}</span>
+                {filter === key && <Check className="size-4" />}
+              </Button>
+            })}
+          </PopoverContent>
+        </Popover>
       </div>
       {filtered.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{filtered.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}</div> : (
         <Card className="items-center gap-3 border p-8 text-center ring-0">

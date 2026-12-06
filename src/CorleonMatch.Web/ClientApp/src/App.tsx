@@ -4,6 +4,8 @@ import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { PlayerDetailsPage } from '@/features/players/player-details-page'
+import { PlayersPage } from '@/features/players/players-page'
+import { PlayerAccountPage } from '@/features/players/player-account-page'
 import { TournamentsPage } from '@/features/tournaments/tournaments-page'
 import { TournamentDetailsPage } from '@/features/tournaments/tournament-details-page'
 import { TournamentOverviewPage } from '@/features/tournaments/tournament-overview-page'
@@ -30,6 +32,9 @@ function AppRoutes() {
     <Routes>
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
+        <Route path="players" element={<PlayersPage />} />
+        <Route path="players/create" element={<PlayerAccountPage />} />
+        <Route path="players/:id/edit" element={<PlayerAccountPage />} />
         <Route path="players/:id" element={<PlayerDetailsPage />} />
         <Route path="tournaments" element={<TournamentsPage />} />
         <Route path="tournaments/create" element={<TournamentCreatePage />} />

@@ -4,12 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlayerAvatar } from '@/components/atoms/player-avatar'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { previewPlayers } from './player-preview-data'
+import { usePlayerPreviewStore } from './player-preview-store'
 
 export function PlayerDetailsPage() {
   const { id } = useParams()
   const { t, i18n } = useTranslation()
-  const player = previewPlayers.find(item => item.id === id)
+  const player = usePlayerPreviewStore(state => state.players.find(item => item.id === id))
   if (!player) return <Card className="border p-6 ring-0">{t('common.notFound')}</Card>
   return <Card className="border ring-0">
     <CardHeader><CardTitle>{t('navigation.profile')}</CardTitle></CardHeader>
