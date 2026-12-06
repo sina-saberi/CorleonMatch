@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../CorleonMatch.Application/CorleonMatch.Application.csproj"/><FrameworkReference Include="Microsoft.AspNetCore.App"/><PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore"/><PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL"/></ItemGroup></Project>

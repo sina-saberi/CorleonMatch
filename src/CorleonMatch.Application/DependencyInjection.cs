@@ -1,0 +1,10 @@
+using Microsoft.Extensions.Hosting;
+using Wolverine;
+
+namespace CorleonMatch.Application;
+
+public static class DependencyInjection
+{
+    public static IHostBuilder AddApplication(this IHostBuilder host) =>
+        host.UseWolverine(options => options.Discovery.IncludeAssembly(typeof(DependencyInjection).Assembly));
+}
