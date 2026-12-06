@@ -24,7 +24,7 @@ var minio = builder.AddContainer("minio", "minio/minio", "latest")
 var adminUser = builder.AddParameter("admin-user", "scorleon");
 var adminPassword = builder.AddParameter("admin-password", secret: true);
 
-builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName: "http")
+var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName: "http")
     .WithReference(database)
     .WaitFor(database)
     .WithEnvironment("Minio__Endpoint", minio.GetEndpoint("api"))
@@ -35,5 +35,10 @@ builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName: "http")
     .WithEnvironment("Administrator__Password", adminPassword)
     .WithEnvironment("Administrator__DisplayName", "sina corleon")
     .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
+
+builder.AddViteApp("frontend", "../CorleonMatch.Web/ClientApp")
+    .WithReference(web)
+    .WithEnvironment("API_BASE_URL", web.GetEndpoint("http"))
+    .WaitFor(web);
 
 builder.Build().Run();

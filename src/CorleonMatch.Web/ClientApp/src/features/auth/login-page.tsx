@@ -6,10 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ApiError } from '@/lib/api'
-import { useAuthStore } from './auth-store'
+import { useSignIn } from './auth-queries'
 
 export function LoginPage() {
-  const login = useAuthStore(state => state.login)
+  const { mutateAsync: login, reset } = useSignIn()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
@@ -21,12 +21,13 @@ export function LoginPage() {
     setPending(true)
     setError('')
     try {
-      await login(username, password)
+      await login({ data: { userName: username, password } })
     } catch (cause) {
       setError(cause instanceof ApiError && cause.status === 401
         ? 'Invalid username or password.'
         : 'Unable to sign in. Please try again.')
     } finally {
+      reset()
       setPending(false)
     }
   }

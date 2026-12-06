@@ -1,33 +1,33 @@
 export class ApiError extends Error {
-    readonly status: number
+  readonly status: number
 
-    constructor(status: number) {
-        super(`Request failed (${status})`)
-        this.status = status
-    }
+  constructor(status: number) {
+    super(`Request failed (${status})`)
+    this.status = status
+  }
 }
 
-export async function request(path: string, init?: RequestInit): Promise<Response> {
-    const response = await fetch(`/api${path}`, {
-        ...init,
-        credentials: 'same-origin',
-        cache: 'no-store',
-    })
-    if (!response.ok) throw new ApiError(response.status)
-    return response
+async function request(url: string, options: RequestInit = {}): Promise<Response> {
+  const response = await fetch(url, {
+    ...options,
+    credentials: 'same-origin',
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  return response
 }
 
-export async function post(path: string, body?: unknown): Promise<void> {
-    const response = await request('/auth/csrf')
+export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
+  const method = (options.method ?? 'GET').toUpperCase()
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+    const response = await request('/api/auth/csrf', { signal: options.signal })
     const value: unknown = await response.json()
-    if (!value || typeof value !== 'object' || !('token' in value) || typeof value.token !== 'string') throw new Error('Invalid CSRF response')
-    const token = value.token
-    const headers = new Headers({ 'X-CSRF-TOKEN': token })
-    if (body !== undefined) headers.set('Content-Type', 'application/json')
-    await request(path, {
-        method: 'POST',
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    if (!value || typeof value !== 'object' || !('token' in value) || typeof value.token !== 'string')
+      throw new Error('Invalid CSRF response')
+    headers.set('X-CSRF-TOKEN', value.token)
+  }
+  const response = await request(url, { ...options, headers })
+  if (response.status === 204 || response.status === 205) return undefined as T
+  return await response.json() as T
 }
-

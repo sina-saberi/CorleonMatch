@@ -21,7 +21,7 @@ to understand, develop, run and deploy on a modest machine.
 
 - Backend: .NET 10, ASP.NET Core MVC API controllers, C#, Wolverine CQRS,
   EF Core and ASP.NET Core Identity.
-- Frontend: React, TypeScript, Vite, React Router, Zustand, Tailwind and shadcn/ui.
+- Frontend: React, TypeScript, Vite, React Router, Zustand, TanStack Query (React Query), Orval, Tailwind and shadcn/ui.
 - Local orchestration: Aspire AppHost, PostgreSQL and MinIO.
 - Production: a single Web application serving the SPA and API from the same
   origin, with configurable database and object storage. Node is build-time only.
@@ -200,7 +200,7 @@ src/
   giant store. Keep local form inputs, component visibility and ephemeral UI
   state in React useState when they do not need to be shared.
 - Derive computed state rather than keeping duplicate synchronized copies.
-- Keep asynchronous API operations in the relevant feature API/store layer.
+- Keep asynchronous API operations in the relevant feature API/query layer.
   Components should not implement raw fetch calls scattered across pages.
 - Keep a centralized typed HTTP transport for common behavior, errors and
   credential handling; feature API modules own feature endpoints.
@@ -212,9 +212,53 @@ src/
 - Never persist passwords, auth cookies, bearer tokens or CSRF tokens in
   Zustand persistence, localStorage or sessionStorage. The server remains the
   source of truth for identity and permissions.
+- TanStack Query (@tanstack/react-query) is required for server state: remote
+  queries, mutations, caching, request deduplication and invalidation.
+- Use one shared QueryClient and QueryClientProvider at the application root.
+  Keep query keys, query options and mutation hooks within their owning feature.
+- Use stable, parameterized query keys that include filters, pagination and
+  relevant resource identifiers. Invalidate affected queries after successful
+  mutations; avoid indiscriminate cache invalidation.
+- Zustand owns shared client-only state. React Query owns server-derived data.
+  Do not duplicate query results, loading states or cache data in Zustand.
+  Authentication orchestration may use Zustand, but the current user returned
+  by /api/auth/me belongs to React Query; keep one source of truth.
+- Use the existing typed HTTP transport for query and mutation functions.
+  Propagate AbortSignal for cancellable reads; retain cookie and CSRF behavior.
+- Do not automatically retry authentication failures, authorization failures
+  or other permanent client errors. Keep retries bounded for transient errors.
+  Never automatically retry unsafe mutations without explicit idempotency.
+- Clear or remove user-scoped query data on logout and account changes.
+  Do not persist sensitive query caches to browser storage.
 - Do not add another state management or server caching library without
   approval and a demonstrated need.
 
+
+## API contract generation with Orval
+
+- Use Orval as the required frontend API code generator, with the backend
+  OpenAPI document as the single source of truth for HTTP contracts.
+- ASP.NET Core must expose accurate OpenAPI metadata for request and response
+  DTOs, status codes, nullability, authentication and stable operation IDs.
+- Generate TypeScript models, typed API functions and TanStack Query hooks.
+  Organize generated operations by OpenAPI tags; keep handwritten feature
+  wrappers and business logic outside the generated directory.
+- Keep a versioned Orval configuration and a reproducible npm generation
+  command (for example npm run api:generate). Pin dependencies with the lockfile.
+- Generate into a dedicated directory such as ClientApp/src/api/generated.
+  Never manually edit generated files; regenerate after backend contract changes.
+- Use an Orval custom mutator that delegates to the shared HTTP transport,
+  preserving same-origin cookies, CSRF headers for unsafe operations, abort
+  signals and consistent HTTP error handling. Avoid recursive CSRF requests.
+- Use generated query keys and hooks where appropriate. Feature-specific
+  wrappers may coordinate invalidation, authentication and UI behavior.
+- Do not manually duplicate generated DTOs or HTTP endpoint functions.
+  Handwritten client-only types are allowed when they are not API contracts.
+- Keep the OpenAPI contract available for reproducible generation without
+  requiring production credentials. Do not expose secrets in the specification.
+- Check generated code for contract drift and run frontend type checking after
+  regeneration. Generated source and its configuration should be versioned;
+  do not commit generated build artifacts.
 ## 8. Styling and UI — strict rules
 
 - Tailwind utility classes and reusable shadcn/ui components ONLY.
@@ -308,7 +352,7 @@ PostgreSQL migrations, Aspire with PostgreSQL and MinIO, and an initial
 React/shadcn login and root dashboard.
 
 Known transitional work:
-- Migrate shared authentication state from React Context to Zustand.
+- Integrate TanStack Query and Orval with backend OpenAPI; migrate server-derived authentication state to the query cache and replace handwritten API contracts with generated clients. Zustand remains the shared client-state store.
 - Introduce the generic repository for application-owned persistence.
 - Add selectable SQLite/PostgreSQL support and appropriate migrations.
 - Complete Aspire/frontend development orchestration and production SPA/Docker

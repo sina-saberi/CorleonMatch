@@ -5,5 +5,6 @@
 		<ProjectReference Include="../CorleonMatch.Contracts/CorleonMatch.Contracts.csproj"/>
 		<PackageReference Include="WolverineFx.RuntimeCompilation"/>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all"/>
-	</ItemGroup>
+	    <PackageReference Include="Microsoft.AspNetCore.OpenApi"/>
+  </ItemGroup>
 </Project>

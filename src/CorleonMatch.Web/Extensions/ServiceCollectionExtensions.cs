@@ -8,6 +8,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
         services.AddAuthorization();
+        services.AddOpenApi();
         services.AddCookieAuthenticationOptions();
         services.AddAntiforgery(options =>
         {

@@ -1,3 +1,4 @@
+using CorleonMatch.Contracts.Authentication;
 using CorleonMatch.Application.Authentication;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
@@ -12,11 +13,15 @@ namespace CorleonMatch.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AuthenticationController(IMessageBus bus, IAntiforgery antiforgery) : ControllerBase
 {
-    [HttpGet("csrf")]
+    [HttpGet("csrf", Name = "GetCsrfToken")]
+    [ProducesResponseType<CsrfTokenResponse>(StatusCodes.Status200OK)]
     [AllowAnonymous]
-    public IActionResult Csrf() => Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    public ActionResult<CsrfTokenResponse> Csrf() => Ok(new CsrfTokenResponse(antiforgery.GetAndStoreTokens(HttpContext).RequestToken!));
 
-    [HttpPost("login")]
+    [HttpPost("login", Name = "Login")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
@@ -24,14 +29,19 @@ public sealed class AuthenticationController(IMessageBus bus, IAntiforgery antif
         return await bus.InvokeAsync<bool>(command) ? NoContent() : Unauthorized();
     }
 
-    [HttpGet("me")]
+    [HttpGet("me", Name = "GetCurrentUser")]
+    [ProducesResponseType<AuthenticatedUser>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AuthenticatedUser>> Me()
     {
         var user = await bus.InvokeAsync<AuthenticatedUser?>(new CurrentUserQuery());
         return user is null ? Unauthorized() : Ok(user);
     }
 
-    [HttpPost("logout")]
+    [HttpPost("logout", Name = "Logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Logout()
     {
         await bus.InvokeAsync(new LogoutCommand());

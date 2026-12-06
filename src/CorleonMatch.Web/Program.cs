@@ -13,6 +13,7 @@ var app = builder.Build();
 await app.InitializeDatabaseAsync(args);
 app.ConfigureMiddleware();
 app.MapControllers();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSpaFallback();
 
 app.Run();
