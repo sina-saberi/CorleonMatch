@@ -26,7 +26,7 @@ public static class IdentitySetup
         var password = config["Administrator:Password"];
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(password)) return;
         var user = await users.FindByNameAsync(name);
-        if (user is null) { user = new ApplicationUser { UserName = name, DisplayName = config["Administrator:DisplayName"] ?? name }; Ensure(await users.CreateAsync(user, password)); }
+        if (user is null) { user = new ApplicationUser { UserName = name, DisplayName = config["Administrator:DisplayName"] ?? name, Email = config["Administrator:Email"] }; Ensure(await users.CreateAsync(user, password)); }
         if (!await users.IsInRoleAsync(user, "Administrator")) Ensure(await users.AddToRoleAsync(user, "Administrator"));
     }
     private static void Ensure(IdentityResult result) { if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description))); }

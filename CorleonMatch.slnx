@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/CorleonMatch.AppHost/CorleonMatch.AppHost.csproj" />
     <Project Path="src/CorleonMatch.Application/CorleonMatch.Application.csproj" />
     <Project Path="src/CorleonMatch.Contracts/CorleonMatch.Contracts.csproj" />
     <Project Path="src/CorleonMatch.Domain/CorleonMatch.Domain.csproj" />

@@ -14,15 +14,13 @@ public sealed class AuthenticationController(IMessageBus bus, IAntiforgery antif
 {
     [HttpGet("csrf")]
     [AllowAnonymous]
-    public IActionResult Csrf() =>
-        Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    public IActionResult Csrf() => Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
 
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
-        if (string.IsNullOrWhiteSpace(command.UserName) || string.IsNullOrEmpty(command.Password))
-            return BadRequest();
+        if (string.IsNullOrWhiteSpace(command.UserName) || string.IsNullOrEmpty(command.Password)) return BadRequest();
         return await bus.InvokeAsync<bool>(command) ? NoContent() : Unauthorized();
     }
 

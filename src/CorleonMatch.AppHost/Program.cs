@@ -1,0 +1,39 @@
+using Aspire.Hosting;
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+var postgresUser = builder.AddParameter("postgres-user", "corleonmatch");
+var postgresPassword = builder.AddParameter("postgres-password", secret: true);
+var postgres = builder.AddPostgres("postgres", postgresUser, postgresPassword, port: 55432)
+    .WithImageTag("17")
+    .WithDataVolume("corleonmatch-dev-db");
+var database = postgres.AddDatabase("Default", "corleonmatch");
+
+var minioUser = builder.AddParameter("minio-user", "corleonmatch");
+var minioPassword = builder.AddParameter("minio-password", secret: true);
+var minio = builder.AddContainer("minio", "minio/minio", "latest")
+    .WithImageRegistry("quay.io")
+    .WithEnvironment("MINIO_ROOT_USER", minioUser)
+    .WithEnvironment("MINIO_ROOT_PASSWORD", minioPassword)
+    .WithArgs("server", "/data", "--console-address", ":9001")
+    .WithVolume("corleonmatch-minio-data", "/data")
+    .WithHttpEndpoint(targetPort: 9000, name: "api")
+    .WithHttpEndpoint(targetPort: 9001, name: "console")
+    .WithHttpHealthCheck("/minio/health/live", endpointName: "api");
+
+var adminUser = builder.AddParameter("admin-user", "scorleon");
+var adminPassword = builder.AddParameter("admin-password", secret: true);
+
+builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName: "http")
+    .WithReference(database)
+    .WaitFor(database)
+    .WithEnvironment("Minio__Endpoint", minio.GetEndpoint("api"))
+    .WithEnvironment("Minio__AccessKey", minioUser)
+    .WithEnvironment("Minio__SecretKey", minioPassword)
+    .WaitFor(minio)
+    .WithEnvironment("Administrator__UserName", adminUser)
+    .WithEnvironment("Administrator__Password", adminPassword)
+    .WithEnvironment("Administrator__DisplayName", "sina corleon")
+    .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
+
+builder.Build().Run();

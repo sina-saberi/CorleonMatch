@@ -1,0 +1,73 @@
+@host = http://localhost:5072
+# Select the local environment in Visual Studio.
+# Send requests in order using the same HTTP client cookie session.
+# Start logged out; clear cookies if repeating from an authenticated session.
+# Expected status codes appear above each request.
+# If your HTTP client does not retain cookies, copy only name=value pairs
+# from Set-Cookie into the next request's Cookie header, and remove expired cookies.
+
+### 01 - Anonymous access (401)
+GET {{host}}/api/auth/me
+
+### 02 - Missing CSRF (400)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "invalid-user",
+  "password": "invalid-password"
+}
+
+### 03 - Anonymous CSRF token (200)
+# @name anonymousCsrf
+GET {{host}}/api/auth/csrf
+
+### 04 - Invalid CSRF (400)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: invalid-token
+
+{
+  "userName": "invalid-user",
+  "password": "invalid-password"
+}
+
+### 05 - Invalid credentials (401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{anonymousCsrf.response.body.$.token}}
+
+{
+  "userName": "nonexistent-test-user",
+  "password": "invalid-password"
+}
+
+### 06 - Valid login (204)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{anonymousCsrf.response.body.$.token}}
+
+{
+  "userName": "{{username}}",
+  "password": "{{password}}"
+}
+
+### 07 - Current user (200, roles includes Administrator)
+GET {{host}}/api/auth/me
+
+### 08 - Logout without CSRF (400)
+POST {{host}}/api/auth/logout
+
+### 09 - Authenticated CSRF token (200)
+# @name authenticatedCsrf
+GET {{host}}/api/auth/csrf
+
+### 10 - Logout (204)
+POST {{host}}/api/auth/logout
+X-CSRF-TOKEN: {{authenticatedCsrf.response.body.$.token}}
+
+### 11 - After logout (401)
+GET {{host}}/api/auth/me
+
+### 12 - Unknown API route (404)
+GET {{host}}/api/nonexistent
