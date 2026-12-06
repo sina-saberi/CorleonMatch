@@ -7,9 +7,9 @@ export function AppSidebar() {
   const { t } = useTranslation()
   return (
     <aside className="relative hidden h-full w-60 shrink-0 flex-col overflow-hidden border-e bg-sidebar text-sidebar-foreground lg:flex">
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 overflow-hidden" aria-hidden="true">
-        <img src={assets.sidebarBackground} alt="" className="h-full w-full object-cover object-bottom opacity-70" />
-        <div className="absolute inset-0 bg-linear-to-b from-sidebar via-sidebar/20 to-sidebar/10" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <img src={assets.sidebarBackground} alt="" className="h-full w-full object-fill opacity-70" />
+        <div className="absolute inset-0 bg-linear-to-b from-sidebar/20 via-sidebar/30 to-sidebar/10" />
       </div>
       <div className="relative flex h-36 shrink-0 flex-col items-center justify-center gap-1 border-b px-4">
         <img src={assets.logo} alt="CorleonMatch" className="h-24 w-40 object-contain" />
