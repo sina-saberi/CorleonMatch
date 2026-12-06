@@ -14,6 +14,9 @@ export const fa = {
     "comingSoon": "{{name}} – به‌زودی",
     "changeLanguage": "تغییر زبان به انگلیسی"
   },
+  "dashboard": {
+    "bannerDescription": "مرکز مدیریت و بردزارۛ� مسابقات"
+  },
   "navigation": {
     "dashboard": "پیشخوان",
     "tournaments": "مسابقات",

@@ -10,6 +10,9 @@ export const en = {
     "comingSoon": "{{name}} – coming soon",
     "changeLanguage": "Switch to Persian"
   },
+  "dashboard": {
+    "bannerDescription": "Tournament management and competition"
+  },
   "navigation": {
     "dashboard": "Dashboard",
     "tournaments": "Tournaments",
