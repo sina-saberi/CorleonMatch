@@ -1,3 +1,4 @@
+using CorleonMatch.Infrastructure.Persistence;
 using CorleonMatch.Application.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ public static class IdentitySetup
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        services.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(config.GetConnectionString("Default") ?? throw new InvalidOperationException("ConnectionStrings:Default is required")));
+        services.AddPersistence(config);
         services.AddIdentity<ApplicationUser, IdentityRole>(o => { o.Lockout.MaxFailedAccessAttempts = 5; }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthenticationService, IdentityService>();

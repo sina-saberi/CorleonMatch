@@ -1,1 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk.Web"><ItemGroup><ProjectReference Include="../CorleonMatch.Application/CorleonMatch.Application.csproj"/><ProjectReference Include="../CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj"/><ProjectReference Include="../CorleonMatch.Contracts/CorleonMatch.Contracts.csproj"/><PackageReference Include="WolverineFx.RuntimeCompilation"/><PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<ProjectReference Include="../CorleonMatch.Application/CorleonMatch.Application.csproj"/>
+		<ProjectReference Include="../CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj"/>
+		<ProjectReference Include="../CorleonMatch.Contracts/CorleonMatch.Contracts.csproj"/>
+		<PackageReference Include="WolverineFx.RuntimeCompilation"/>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all"/>
+	</ItemGroup>
+</Project>

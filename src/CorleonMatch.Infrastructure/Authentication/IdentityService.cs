@@ -5,7 +5,11 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 namespace CorleonMatch.Infrastructure.Authentication;
 public sealed class ApplicationUser : IdentityUser { public string DisplayName { get; set; } = ""; }
-public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options);
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, CorleonMatch.Application.Common.Persistence.IUnitOfWork
+{
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+    protected ApplicationDbContext(DbContextOptions options) : base(options) { }
+}
 public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users, IHttpContextAccessor http) : IAuthenticationService
 {
     public async Task<bool> LoginAsync(string userName, string password) => (await signIn.PasswordSignInAsync(userName, password, false, true)).Succeeded;

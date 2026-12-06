@@ -1,0 +1,320 @@
+# AGENTS.md — CorleonMatch
+
+## 1. Scope and working agreement
+
+CorleonMatch is a self-hosted Counter-Strike: Source LAN tournament manager.
+It is a modular monolith, not a microservice system. Keep the application easy
+to understand, develop, run and deploy on a modest machine.
+
+- Read this file and inspect the relevant code before making changes.
+- Implement only the requested feature. Do not redesign unrelated screens,
+  invent requirements, or add speculative infrastructure.
+- Prefer the smallest maintainable solution. Do not introduce abstractions,
+  dependencies, background workers or services merely for hypothetical reuse.
+- Preserve existing assets, user changes, configuration and persistent data.
+- Never commit, push, reset, delete persistent data or perform destructive
+  migrations without explicit authorization.
+- If a requirement conflicts with these rules, explain the conflict and obtain
+  approval rather than silently bypassing the rules.
+
+## 2. Technology and solution boundaries
+
+- Backend: .NET 10, ASP.NET Core MVC API controllers, C#, Wolverine CQRS,
+  EF Core and ASP.NET Core Identity.
+- Frontend: React, TypeScript, Vite, React Router, Zustand, Tailwind and shadcn/ui.
+- Local orchestration: Aspire AppHost, PostgreSQL and MinIO.
+- Production: a single Web application serving the SPA and API from the same
+  origin, with configurable database and object storage. Node is build-time only.
+- Future Windows game agent: separate WPF application. Do not include its source,
+  binaries or dependencies in the Web deployment or implement it prematurely.
+- Keep package versions centralized in Directory.Packages.props. Commit frontend
+  package-lock.json when authorized to commit; use npm consistently.
+- Do not replace Wolverine with MediatR or add another mediator.
+- Do not add Redis, RabbitMQ, distributed messaging or microservices without an
+  approved concrete requirement. Aspire does not change the monolithic design.
+
+Project responsibilities and allowed dependencies:
+
+| Project | Responsibility | Dependencies |
+| --- | --- | --- |
+| Domain | Entities, value objects, domain rules | None of the other projects |
+| Application | Feature commands, queries, handlers, interfaces, use cases | Domain |
+| Contracts | Public API request/response contracts when needed | No Infrastructure or Web |
+| Infrastructure | EF Core, repositories, Identity, storage and integrations | Application, Domain |
+| Web | Controllers, HTTP concerns, composition, SPA | Application, Infrastructure, Contracts |
+| AppHost | Local resource orchestration | Web project reference for orchestration |
+
+Do not create circular dependencies. Domain and Application must not depend
+on EF Core providers, MVC controllers or Infrastructure implementations.
+Keep Program.cs as a short composition root; move registration and middleware
+configuration into appropriately named extension methods.
+
+## 3. Backend feature organization and CQRS
+
+Organize use cases by business feature rather than global Commands, Queries,
+Handlers or Services directories. For example:
+
+```text
+CorleonMatch.Application/
+  Tournaments/
+    Commands/
+      CreateTournamentCommand.cs
+      CreateTournamentHandler.cs
+    Queries/
+      GetTournamentQuery.cs
+      GetTournamentHandler.cs
+    Models/
+    Interfaces/           # only feature-specific abstractions that are needed
+  Players/
+  Authentication/
+  Common/                 # genuinely shared application abstractions
+```
+
+- Prefer one command/query and its corresponding handler per clearly named file.
+- Commands mutate state; queries read and return only the required data.
+- Wolverine handlers own use-case orchestration, validation and authorization
+  rules that must hold independently of HTTP. Domain rules belong in Domain.
+- Use explicit constructor or handler-parameter injection. Do not inject
+  IServiceProvider or resolve arbitrary services in application code.
+- Keep Wolverine's strict service-location policy. A targeted explicit opt-in
+  is permitted for framework dependencies that genuinely need scoped factory
+  resolution (the existing IAuthenticationService configuration is an example).
+- Keep public API contracts distinct from EF entities. Never serialize Identity
+  entities, password hashes, navigation graphs or internal persistence models.
+- Use async I/O and propagate CancellationToken where supported. Use UTC for
+  persisted timestamps, explicit validation and consistent naming.
+- Avoid catch-all exception swallowing. Use consistent HTTP status codes and
+  ProblemDetails; do not expose stack traces or credentials in API responses.
+
+## 4. Controllers and HTTP API
+
+- Use MVC API controllers, not a growing collection of Minimal API handlers.
+- Controllers are thin transport adapters: binding, HTTP authorization, invoking
+  a Wolverine command/query and translating the result to an HTTP response.
+- A controller should normally have no more than five main actions. If it grows
+  beyond five, review its responsibilities and split into cohesive controllers
+  (for example TournamentController and TournamentParticipantsController).
+  Do not split mechanically or introduce one controller per trivial action.
+- Group routes by resource and responsibility, use appropriate HTTP verbs and
+  consistent naming. Preserve public route compatibility unless approved.
+- Keep the existing /api/auth routes and authentication semantics.
+- Protect endpoints by default and explicitly mark anonymous endpoints.
+- Never put data access, game orchestration or substantial business logic
+  directly in controllers.
+
+## 5. Persistence, repositories and provider portability
+
+The application may use PostgreSQL or SQLite in production, depending on the
+deployment environment. PostgreSQL is the current implemented provider;
+SQLite support and the generic repository are required future foundations,
+not features that already exist.
+
+- Use EF Core as the persistence implementation.
+- Introduce one generic repository abstraction (for example IRepository<TEntity>)
+  in Application/Common/Persistence, implemented in Infrastructure/Persistence.
+  Reuse it for application-owned entities rather than building a separate
+  repository interface and class for each aggregate or table.
+- Keep the generic repository small: common query, add, update and remove
+  operations as needed. Support efficient filtering, projection and pagination
+  without leaking provider-specific types or eagerly loading entire tables.
+- Keep a shared scoped DbContext and a clear unit-of-work/SaveChanges boundary
+  per command. Repository operations must not independently commit each change.
+  Do not introduce a redundant unit-of-work implementation when EF already
+  supplies the required transaction behavior.
+- Complex reads may use a focused query implementation if the generic repository
+  cannot express them efficiently. Do not force Identity framework internals
+  through a custom generic repository.
+- Do not expose DbContext or database provider objects to Web or Domain.
+- Configure the provider centrally through configuration (e.g.
+  Database:Provider = PostgreSql or Sqlite) and connection strings.
+- Avoid PostgreSQL-only SQL, types, sequences, extensions and database functions
+  in shared application logic unless explicitly justified with a portable
+  alternative. Account for SQLite differences in types, concurrency and queries.
+- Maintain provider-specific migration sets where required. Never run PostgreSQL
+  migrations against SQLite or use EnsureCreated as a substitute for migrations.
+- Test migrations and relevant queries against both supported providers before
+  claiming portability. Do not assume EF Core makes provider behavior identical.
+- Do not add a second database, change a production provider or migrate existing
+  data without approval. Use indexes, bounded queries and no-tracking reads
+  where appropriate.
+
+## 6. Frontend feature-first organization
+
+Keep the SPA inside src/CorleonMatch.Web/ClientApp. Prefer this structure:
+
+```text
+src/
+  App.tsx                  # app composition and routing while small
+  main.tsx                 # entry point
+  index.css                # official Tailwind/shadcn setup ONLY
+  features/
+    auth/
+      login-page.tsx
+      auth-store.ts
+      auth-api.ts
+      auth-types.ts
+    dashboard/
+      dashboard-page.tsx
+    tournaments/
+      tournament-list-page.tsx
+      components/
+      hooks/
+      stores/
+      api/
+      types/
+  components/
+    ui/                    # official shadcn primitives
+    shared/                # genuinely reusable app components
+  lib/
+    api.ts                 # shared HTTP transport
+    utils.ts               # shared helpers, including shadcn cn
+  assets/
+```
+
+- Treat this tree as a direction, not a reason to create empty folders.
+  Feature files can stay flat until complexity justifies nesting.
+- Keep feature-specific pages, components, hooks, state, types and API calls
+  together. Do not create large global folders of unrelated feature code.
+- Pages compose feature components; extract coherent reusable parts rather
+  than building giant pages or fragmenting every small JSX block.
+- Shared code must have a genuine cross-feature purpose. Avoid feature-to-feature
+  implementation dependencies; use an explicit public interface if necessary.
+- Use strict TypeScript, explicit domain/API types and the @/ import alias.
+  Avoid any, duplicate API types and unsafe casts; validate untrusted data
+  when appropriate.
+- Use React Router. The authenticated dashboard is /, not /dashboard.
+  /login is anonymous-only, authenticated users redirect to /, and unknown
+  routes show not found. Keep refresh/session restoration working.
+- Use semantic HTML, accessible labels, keyboard navigation, focus states,
+  responsive layouts and clear loading, empty and error states.
+- Do not invent a sidebar, charts, extra pages, palette, visual identity or
+  dashboard widgets without a specific request.
+
+## 7. Client state and API access
+
+- Zustand is the required solution for shared/global client state, including
+  authentication session state. The existing React Context authentication
+  implementation is transitional and should be migrated when working on
+  shared state; do not add another global Context store or Redux.
+- Prefer feature-scoped Zustand stores and narrow selectors; avoid a single
+  giant store. Keep local form inputs, component visibility and ephemeral UI
+  state in React useState when they do not need to be shared.
+- Derive computed state rather than keeping duplicate synchronized copies.
+- Keep asynchronous API operations in the relevant feature API/store layer.
+  Components should not implement raw fetch calls scattered across pages.
+- Keep a centralized typed HTTP transport for common behavior, errors and
+  credential handling; feature API modules own feature endpoints.
+- Use relative /api paths and same-origin cookies. Obtain fresh CSRF tokens
+  for unsafe requests, including login and logout, as the backend requires.
+- Restore sessions from /api/auth/me; handle 401 distinctly from server or
+  network failure. Clear client session state on successful logout or confirmed
+  expiration, and protect routes accordingly.
+- Never persist passwords, auth cookies, bearer tokens or CSRF tokens in
+  Zustand persistence, localStorage or sessionStorage. The server remains the
+  source of truth for identity and permissions.
+- Do not add another state management or server caching library without
+  approval and a demonstrated need.
+
+## 8. Styling and UI — strict rules
+
+- Tailwind utility classes and reusable shadcn/ui components ONLY.
+- Do not create custom CSS files, CSS modules, Sass, styled-components,
+  CSS-in-JS, inline style objects, custom global selectors or handwritten
+  utility classes for feature styling.
+- The sole application stylesheet exception is src/index.css: the official
+  Tailwind import and shadcn-generated theme variables, imports and base
+  directives. Do not append custom feature rules or override the generated
+  theme without explicit authorization.
+- Install official shadcn primitives with its CLI when needed; reuse existing
+  primitives and supported variants before writing custom components.
+- Compose reusable application components with Tailwind classes, cn and
+  supported shadcn variants. Keep component styles beside their JSX.
+- Use shadcn semantic theme tokens (background, foreground, muted, border,
+  primary, destructive, etc.) instead of hardcoded colors or a new palette.
+- Prefer standard spacing, typography, radius and responsive utilities.
+  Avoid arbitrary values and absolute positioning unless justified by a
+  specific layout requirement.
+- Preserve accessibility and component behavior when composing or extending
+  shadcn primitives. Do not change generated primitives casually.
+- Use the existing icon library when needed; do not add another icon system.
+- Keep assets intact and do not replace them with generated alternatives unless
+  specifically requested.
+
+## 9. Authentication, secrets and security
+
+- ASP.NET Core Identity with cookie authentication and antiforgery protection
+  is the established approach. Do not switch to JWT or disable CSRF for
+  convenience.
+- Keep authorization and permission checks on the server. Hiding UI is not
+  security. Preserve lockout and secure cookie configuration.
+- Seed the configured administrator idempotently; do not reset existing
+  passwords or silently create extra privileged users.
+- Use .NET User Secrets, environment variables or approved deployment secret
+  configuration. Never hardcode, log, print or commit passwords or secrets.
+- Keep .env and private HTTP environment files ignored by Git.
+- For HTTP login tests, resolve Parameters:admin-password from the AppHost's
+  existing User Secrets; do not duplicate the secret into a tracked file.
+- Treat uploaded game demos and files as untrusted input. Validate paths,
+  content, sizes and permissions; do not execute uploaded content.
+- MinIO is object storage, not a public file server. Use authorized access and
+  appropriate bucket/object naming; do not expose credentials to the SPA.
+
+## 10. Infrastructure and deployment
+
+- Aspire owns local PostgreSQL and MinIO orchestration and service readiness.
+  Web receives its connection settings via configuration.
+- Preserve named data volumes. Never run two PostgreSQL instances against the
+  same data directory. Do not remove volumes to solve startup errors.
+- Use the existing development database credentials when reusing an initialized
+  PostgreSQL volume; changing container environment variables does not reset
+  existing database passwords.
+- Aspire is a local development concern, not a required production runtime.
+- Keep Vite's development proxy aligned with the actual Web endpoint.
+- Production Web serves the built SPA, with SPA fallback excluding /api.
+  Build frontend assets in a build stage; no Node runtime in the final image.
+- Keep container builds narrowly scoped; exclude AppHost orchestration,
+  Windows Agent artifacts, node_modules, secrets and unrelated assets as
+  appropriate.
+- Use configuration rather than machine-specific absolute paths for runtime
+  features. Keep deployment instructions current.
+
+## 11. Verification and workflow
+
+- Inspect git status before editing; preserve unrelated changes.
+- Prefer small focused edits and review the diff before reporting completion.
+- Run dotnet build CorleonMatch.sln for backend changes, and npm run build
+  plus npm run lint in ClientApp for frontend changes.
+- Use Visual Studio .http files for API integration checks at this stage.
+  Keep named requests, expected status codes and environment configuration
+  current. Add feature-specific HTTP requests when adding endpoints.
+- Authentication changes must verify anonymous access, CSRF rejection,
+  invalid credentials, valid login, current user, logout and access after
+  logout. Avoid unnecessary failed attempts against the actual admin account.
+- Frontend auth changes must verify routing, login errors, successful login,
+  session restoration after refresh and logout in a browser when available.
+- Verify database/provider changes with the actual supported database engines.
+- Do not report a runtime test as passed merely because a build succeeded.
+- Do not introduce a new test framework unless approved. Add targeted
+  automated tests when business complexity warrants them and the owner agrees.
+- Do not terminate an active debugging session, change credentials or reset
+  data to make a test pass without considering the impact and permission.
+- Report changed files, validation results, warnings, blockers and assumptions.
+  State explicitly what remains unverified.
+
+## 12. Current foundation and next steps
+
+The current foundation includes Identity authentication, Wolverine handlers,
+PostgreSQL migrations, Aspire with PostgreSQL and MinIO, and an initial
+React/shadcn login and root dashboard.
+
+Known transitional work:
+- Migrate shared authentication state from React Context to Zustand.
+- Introduce the generic repository for application-owned persistence.
+- Add selectable SQLite/PostgreSQL support and appropriate migrations.
+- Complete Aspire/frontend development orchestration and production SPA/Docker
+  integration.
+- Complete full end-to-end authentication verification.
+
+These are planned foundations, not permission to implement all of them during
+an unrelated task. Do not implement tournament, matchmaking, demo processing
+or WPF Agent features until their scope is requested.
