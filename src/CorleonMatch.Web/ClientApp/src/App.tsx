@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { AuthenticatedLayout } from '@/features/auth/authenticated-layout'
 import { Button } from '@/components/ui/button'
 
 function AppRoutes() {
@@ -15,7 +16,9 @@ function AppRoutes() {
   )
   return (
     <Routes>
-      <Route path="/" element={user ? <DashboardPage /> : <Navigate to="/login" replace />} />
+      <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
+        <Route index element={<DashboardPage />} />
+      </Route>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="*" element={
         <main className="flex min-h-svh flex-col items-center justify-center gap-4">

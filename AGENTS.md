@@ -347,6 +347,50 @@ empty folders or artificial wrappers.
 - Keep assets intact and do not replace them with generated alternatives unless
   specifically requested.
 
+### CorleonMatch visual theme
+
+Use the approved Counter-Strike 2-inspired dark tactical visual direction
+for CorleonMatch (the application still manages Counter-Strike: Source games).
+The palette is orange and cool charcoal, not yellow, metallic gold or luxury
+finance styling.
+
+Approved color codes (sRGB):
+
+| Semantic role | Hex |
+| --- | --- |
+| Primary / brand accent | #F58220 |
+| Primary hover | #FF982E |
+| Background | #0D1117 |
+| Card / panel surface | #171D25 |
+| Border / separator | #2B323C |
+
+- Use these colors as the basis of the shadcn semantic theme tokens. Define
+  theme colors centrally in the existing official src/index.css theme setup
+  when implementing the approved UI; do not hardcode hex values in components.
+  Map primary, background, card and border to their semantic roles. Use
+  accessible foreground and muted foreground colors and retain semantic
+  destructive, success and warning distinctions. Do not invent a separate
+  palette or change the approved theme without authorization.
+- Favor matte dark panels, restrained orange accents, subtle steel-blue
+  undertones, clear typography and minimal glow. Use orange for emphasis,
+  navigation selection, primary actions and relevant chart series; do not
+  turn every surface orange. Avoid gold gradients and metallic effects.
+- Support Persian RTL and English LTR layouts with responsive composition.
+  Keep all UI text, labels, statistics, buttons and navigation as real HTML.
+  No generic welcome card on the dashboard.
+- The owner will supply artwork in src/assets. Inspect and reuse supplied
+  assets, referenced exclusively through named asset constants. Keep desktop
+  and mobile hero artwork separate where responsive composition requires it.
+  Use text-free background artwork and transparent brand logos; do not bake
+  UI content, rounded corners or overlays into application artwork.
+- Use Tailwind utilities and official shadcn primitives for layout, cropping,
+  borders, overlays and responsive behavior. The existing strict styling and
+  Atomic Design rules continue to apply. Dashboard mockups are visual
+  references, not full-page background images.
+- This approved palette is authorization to implement the theme when the
+  owner requests UI work, not permission to redesign screens now.
+
+
 ## 9. Authentication, secrets and security
 
 - ASP.NET Core Identity with cookie authentication and antiforgery protection
