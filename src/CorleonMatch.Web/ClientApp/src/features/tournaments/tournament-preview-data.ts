@@ -1,6 +1,6 @@
 import { assets } from '@/constants/assets'
 
-export type TournamentStatus = 'upcoming' | 'ongoing' | 'completed'
+export type TournamentStatus = 'upcoming' | 'ongoing' | 'completed' | 'cancelled' | 'aborted'
 
 export type TournamentPreview = {
   id: string
@@ -13,6 +13,7 @@ export type TournamentPreview = {
   image: string
   completedMatches: number
   winner?: string
+  archived?: boolean
 }
 
 // Presentation-only fixtures. Replace with tournament API query results.

@@ -1,47 +1,56 @@
-import { ArrowLeft, CalendarDays, Map, Trophy, UsersRound } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, CalendarDays, Map, Trophy, UsersRound, Settings2, CheckCircle2, ChartNoAxesColumn, Swords } from 'lucide-react'
+import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { tournamentPreviews } from './tournament-preview-data'
+import { useSession } from '@/features/auth/auth-queries'
+import { useTournamentPreviewStore } from './tournament-preview-store'
+
+import { TournamentActions } from './tournament-actions'
+
+const tabs = [{ id: 'overview', icon: Trophy }, { id: 'teams', icon: UsersRound }, { id: 'matches', icon: Swords }, { id: 'statistics', icon: ChartNoAxesColumn }, { id: 'configuration', icon: Settings2 }] as const
+import { previewPlayers } from '@/features/players/player-preview-data'
 
 export function TournamentDetailsPage() {
   const { id } = useParams()
   const { t, i18n } = useTranslation()
+  const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const tournament = tournamentPreviews.find(item => item.id === id)
-  return (
-    <div className="flex flex-col gap-4">
-      <Button asChild variant="ghost" className="w-fit"><Link to="/tournaments"><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link></Button>
-      {!tournament ? <Card className="p-6 border ring-0"><h1>{t('tournaments.notFound')}</h1></Card> : <>
-        <section className="relative isolate flex min-h-40 flex-col justify-end gap-2 overflow-hidden rounded-xl border bg-card p-5">
-          <img src={tournament.image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
-          <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/70 to-background/20" />
-          <span className="w-fit rounded bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{t('tournaments.' + tournament.status as 'tournaments.upcoming' | 'tournaments.ongoing' | 'tournaments.completed')}</span>
-          <h1 dir="auto" className="text-start text-2xl font-bold">{tournament.name}</h1>
-          <span className="flex items-center gap-2 text-sm"><CalendarDays className="size-4 text-primary" />{formatDateTime(tournament.date, language, 'dateTime')}</span>
-        </section>
-        <p className="text-xs text-muted-foreground">{t('tournaments.previewData')}</p>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Card className="border ring-0">
-            <CardHeader><CardTitle className="flex items-center gap-2"><UsersRound className="size-4 text-primary" />{t('tournaments.overview')}</CardTitle></CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <p>{t('tournaments.playerCount', { current: formatNumber(tournament.players, language), capacity: formatNumber(tournament.capacity, language) })}</p>
-              {tournament.winner && <p className="flex items-center gap-2"><Trophy className="size-4 text-primary" />{t('tournaments.winner', { name: tournament.winner })}</p>}
-              <p>{t('tournaments.matchProgress')}: {formatNumber(tournament.completedMatches, language)} / {formatNumber(tournament.maps.length, language)}</p>
-            </CardContent>
-          </Card>
-          <Card className="border ring-0">
-            <CardHeader><CardTitle className="flex items-center gap-2"><Map className="size-4 text-primary" />{t('tournaments.maps')}</CardTitle></CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {tournament.maps.map((map, index) => <div key={map} className="flex items-center justify-between rounded-lg border p-2"><span>{formatNumber(index + 1, language)}. {map}</span><span className="text-xs text-muted-foreground">{t(index < tournament.completedMatches ? 'tournaments.completed' : 'tournaments.upcoming')}</span></div>)}
-            </CardContent>
-          </Card>
-        </div>
-      </>}
+  const tournament = useTournamentPreviewStore(state => state.tournaments.find(item => item.id === id))
+  const config = useTournamentPreviewStore(state => id ? state.configurations[id] : undefined)
+  const number = (value: number) => formatNumber(value, language)
+  const back = <Button asChild variant="ghost" className="w-fit"><Link to="/tournaments"><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link></Button>
+  if (!tournament || !config) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t('tournaments.notFound')}</Card></div>
+  const upcoming = tournament.status === 'upcoming'
+  const completed = tournament.status === 'completed'
+  const administrator = !!user?.roles.includes('Administrator')
+  const players = previewPlayers.slice(0, tournament.players).map(player => player.name)
+  const readyCount = upcoming ? Math.max(0, players.length - 2) : players.length
+  return <div className="flex min-w-0 flex-col gap-4">
+    {back}
+    <section className="relative isolate flex min-h-44 flex-col justify-end gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:min-h-52 sm:p-6">
+      <img src={tournament.image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/75 to-background/20" />
+      <div className="mb-auto flex justify-end">
+        <TournamentActions tournament={tournament} administrator={administrator} />
+      </div>
+      <span className="w-fit rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{t(`tournaments.${tournament.status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</span>
+      <h1 dir="auto" className="text-start text-2xl font-bold sm:text-3xl">{tournament.name}</h1>
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        <span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" />{formatDateTime(tournament.date, language, 'dateTime')}</span>
+        <span className="flex items-center gap-2"><Map className="size-4 text-primary" />{number(config.maps.length)} {t('tournamentDetails.mapCount')}</span>
+        <span className="flex items-center gap-2"><Swords className="size-4 text-primary" />{number(config.maps.length * config.rounds)} {t('tournamentDetails.roundCount')}</span>
+      </div>
+    </section>
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : number(tournament.completedMatches) + '/' + number(config.maps.length) }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
     </div>
-  )
+    <div className="grid grid-cols-5 gap-1 rounded-xl border bg-card p-1" role="group" aria-label={t('tournamentDetails.sections')}>
+      {tabs.map(({ id: key, icon: Icon }) => <Button key={key} asChild variant="ghost" className="h-auto min-h-11 min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] sm:flex-row sm:gap-2 sm:text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:pointer-events-none aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground dark:aria-[current=page]:hover:bg-primary aria-[current=page]:active:translate-y-0 aria-[current=page]:cursor-default"><NavLink to={key} end><Icon className="size-4 shrink-0" /><span className="truncate">{t(`tournamentDetails.${key}`)}</span></NavLink></Button>)}
+    </div>
+    <Outlet context={{ tournament, config, upcoming, completed, players, readyCount }} />
+  </div>
 }

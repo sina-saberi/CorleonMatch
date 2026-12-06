@@ -1,0 +1,89 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { GripVertical, Shuffle, LockKeyhole } from 'lucide-react'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { PlayerIdentity } from '@/components/molecules/player-identity'
+import { previewPlayerId } from '@/features/players/player-preview-data'
+import { useSession } from '@/features/auth/auth-queries'
+import { formatNumber } from '@/lib/number-format'
+import { resolveLanguage } from '@/localization/i18n'
+import { cn } from '@/lib/utils'
+import { useTournamentDetails } from './tournament-details-context'
+import { useTournamentPreviewStore } from './tournament-preview-store'
+import { playerRating, teamRating } from './tournament-team-balance'
+
+export function TournamentTeamsPage() {
+  const { t, i18n } = useTranslation()
+  const { user } = useSession()
+  const { tournament } = useTournamentDetails()
+  const teams = useTournamentPreviewStore(state => state.teams[tournament.id])
+  const swap = useTournamentPreviewStore(state => state.swapTeamPlayers)
+  const balance = useTournamentPreviewStore(state => state.autoBalance)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [target, setTarget] = useState<string | null>(null)
+  const [changed, setChanged] = useState<string[]>([])
+  const administrator = !!user?.roles.includes('Administrator')
+  const editable = administrator && tournament.status === 'upcoming' && !tournament.archived
+  const language = resolveLanguage(i18n.resolvedLanguage)
+  const number = (value: number) => formatNumber(value, language)
+  if (!teams) return null
+  const ratings = teams.map(teamRating)
+  const total = ratings[0] + ratings[1]
+  const share = total ? ratings[0] / total : .5
+
+  function exchange(first: string, second: string) {
+    if (!editable || first === second) return
+    swap(tournament.id, first, second)
+    setChanged([first, second])
+    setSelected(null)
+    setDragging(null)
+    setTarget(null)
+  }
+
+  function choose(name: string) {
+    if (!editable) return
+    if (selected && selected !== name) exchange(selected, name)
+    else setSelected(selected === name ? null : name)
+  }
+
+  function autoBalance() {
+    if (!editable) return
+    balance(tournament.id)
+    setChanged(teams.flat())
+    setSelected(null)
+    setDragging(null)
+    setTarget(null)
+  }
+
+  return <div className="flex flex-col gap-3">
+    <Card className="border ring-0">
+      <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>{editable && <Button size="sm" onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button>}</div></CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-sm text-muted-foreground">{t(editable ? 'tournamentTeams.instructions' : 'tournamentTeams.readOnly')}</p>
+        <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">{formatNumber(share, language, { style: 'percent', maximumFractionDigits: 1 })}</span><span className="text-primary">{formatNumber(1-share, language, { style: 'percent', maximumFractionDigits: 1 })}</span></div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted"><svg viewBox="0 0 100 8" preserveAspectRatio="none" className="size-full"><rect width="100" height="8" fill="var(--primary)" /><rect width={share*100} height="8" fill="#60A5FA" className="transition-all duration-500" /></svg></div>
+        <div className="flex justify-between text-xs text-muted-foreground"><span>{number(ratings[0])}</span><span>{t('tournamentTeams.ratingTotal')}</span><span>{number(ratings[1])}</span></div>
+      </CardContent>
+    </Card>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {teams.map((team, index) => <Card key={index} className="min-w-0 border ring-0">
+        <CardHeader><CardTitle className={cn('flex items-center justify-between gap-2', index === 0 ? 'text-sky-400' : 'text-primary')}><span>{t('tournamentDetails.team')} {index === 0 ? 'Alpha' : 'Bravo'}</span><span className="text-xs font-normal text-muted-foreground">{number(team.length)} / {number(Math.ceil(tournament.capacity/2))}</span></CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {team.map(name => <div key={name}
+            onDragOver={event => { if (!editable || !dragging || dragging === name) return; event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setTarget(name) }}
+            onDragLeave={() => setTarget(old => old === name ? null : old)}
+            onDrop={event => { event.preventDefault(); if (dragging) exchange(dragging, name) }}
+            onDragEnd={() => { setDragging(null); setTarget(null) }}
+            onAnimationEnd={() => setChanged(old => old.filter(player => player !== name))}
+            className={cn('flex min-w-0 items-center gap-1 rounded-lg border bg-background/20 p-1.5 text-start text-sm transition-all duration-200', editable && 'hover:border-primary/50', selected === name && 'border-primary bg-primary/10', target === name && 'scale-[1.02] border-primary bg-primary/15 ring-1 ring-primary/30', dragging === name && 'scale-95 opacity-40', changed.includes(name) && 'animate-in fade-in zoom-in-95 duration-300 motion-reduce:animate-none')}>
+            {editable && <Button type="button" variant="ghost" size="icon-sm" draggable aria-label={t('tournamentTeams.swapPlayer', { name })} aria-pressed={selected === name} onClick={() => choose(name)} onDragStart={event => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'move'; setDragging(name); setSelected(null) }} className="shrink-0 cursor-grab active:cursor-grabbing"><GripVertical className="size-4 text-muted-foreground" /></Button>}
+            <PlayerIdentity name={name} playerId={previewPlayerId(name)} className="flex-1" trailing={<span className="text-xs tabular-nums text-muted-foreground">{number(playerRating(name))}</span>} />
+            {!editable && <LockKeyhole className="size-3 shrink-0 text-muted-foreground" />}
+          </div>)}
+        </CardContent>
+      </Card>)}
+    </div>
+  </div>
+}

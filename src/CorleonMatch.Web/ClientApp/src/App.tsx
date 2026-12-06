@@ -3,8 +3,15 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { PlayerDetailsPage } from '@/features/players/player-details-page'
 import { TournamentsPage } from '@/features/tournaments/tournaments-page'
 import { TournamentDetailsPage } from '@/features/tournaments/tournament-details-page'
+import { TournamentOverviewPage } from '@/features/tournaments/tournament-overview-page'
+import { TournamentTeamsPage } from '@/features/tournaments/tournament-teams-page'
+import { TournamentMatchesPage } from '@/features/tournaments/tournament-matches-page'
+import { TournamentStatisticsPage } from '@/features/tournaments/tournament-statistics-page'
+import { TournamentConfigurationPage } from '@/features/tournaments/tournament-configuration-page'
+import { TournamentEditPage } from '@/features/tournaments/tournament-edit-page'
 import { TournamentCreatePage } from '@/features/tournaments/tournament-create-page'
 import { AuthenticatedLayout } from '@/features/auth/authenticated-layout'
 import { Button } from '@/components/ui/button'
@@ -23,9 +30,19 @@ function AppRoutes() {
     <Routes>
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
+        <Route path="players/:id" element={<PlayerDetailsPage />} />
         <Route path="tournaments" element={<TournamentsPage />} />
         <Route path="tournaments/create" element={<TournamentCreatePage />} />
-        <Route path="tournaments/:id" element={<TournamentDetailsPage />} />
+        <Route path="tournaments/:id" element={<TournamentDetailsPage />}>
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<TournamentOverviewPage />} />
+          <Route path="teams" element={<TournamentTeamsPage />} />
+          <Route path="matches" element={<TournamentMatchesPage />} />
+          <Route path="statistics" element={<TournamentStatisticsPage />} />
+          <Route path="configuration" element={<TournamentConfigurationPage />} />
+        </Route>
+        <Route path="tournaments/:id/edit" element={<TournamentEditPage />} />
+        <Route path="tournaments/:id/view" element={<TournamentEditPage readOnly />} />
       </Route>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="*" element={

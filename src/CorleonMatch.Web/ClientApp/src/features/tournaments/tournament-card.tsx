@@ -23,7 +23,7 @@ export function TournamentCard({ tournament }: { tournament: TournamentPreview }
       <div className="relative isolate h-36 overflow-hidden bg-muted">
         <img src={tournament.image} alt="" className="absolute inset-0 size-full object-cover object-[center_40%]" />
         <div className="absolute inset-0 bg-linear-to-t from-background via-background/20 to-transparent" />
-        <span className={'absolute start-3 top-3 rounded-md px-2 py-1 text-xs font-semibold ' + statusClass}>{t('tournaments.' + status as 'tournaments.upcoming' | 'tournaments.ongoing' | 'tournaments.completed')}</span>
+        <span className={'absolute start-3 top-3 rounded-md px-2 py-1 text-xs font-semibold ' + statusClass}>{t(`tournaments.${status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</span>
         <h2 dir="auto" className="absolute inset-x-3 bottom-3 text-start text-xl font-bold">{name}</h2>
       </div>
       <CardContent className="flex flex-1 flex-col gap-3 p-4">

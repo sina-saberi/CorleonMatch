@@ -14,7 +14,7 @@ import { formatNumber } from '@/lib/number-format'
 import { TournamentWarmupFields } from './tournament-warmup-fields'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
-export function TournamentCreateSummary({ onCreate, validated }: { onCreate: () => void; validated: boolean }) {
+export function TournamentCreateSummary({ onCreate, validated, mode, back }: { onCreate: () => void; validated: boolean; mode: 'create' | 'edit' | 'readonly'; back: string }) {
   const { t, i18n } = useTranslation()
   const { control } = useFormContext<TournamentCreateValues>()
   const values = useWatch({ control })
@@ -40,9 +40,9 @@ export function TournamentCreateSummary({ onCreate, validated }: { onCreate: () 
   ]
   const content = <div className="flex flex-col gap-3">
       {rows.map(({ icon: Icon, label, value }) => <div key={label} className="flex items-center gap-2 text-sm"><Icon className="size-4 shrink-0 text-primary" /><span className="flex-1 text-muted-foreground">{label}</span><span className="font-medium tabular-nums">{value}</span></div>)}
-      <TournamentWarmupFields />
-      <div className="flex flex-col gap-2 border-t pt-3"><Button type="button" onClick={onCreate} size="lg"><Trophy />{t('tournaments.create')}</Button><Button asChild variant="outline"><Link to="/tournaments">{t('createTournament.cancel')}</Link></Button></div>
-      {validated && <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{t('createTournament.validated')}</p>}
+      <TournamentWarmupFields readOnly={mode === 'readonly'} />
+      <div className="flex flex-col gap-2 border-t pt-3">{mode !== 'readonly' && <Button type="button" onClick={onCreate} size="lg"><Trophy />{t(mode === 'edit' ? 'tournamentDetails.saveChanges' : 'tournaments.create')}</Button>}<Button asChild variant="outline"><Link to={back}>{t(mode === 'readonly' ? 'tournamentDetails.back' : 'createTournament.cancel')}</Link></Button></div>
+      {validated && <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{t(mode === 'edit' ? 'tournamentDetails.previewSaved' : 'createTournament.validated')}</p>}
   </div>
   if (mobile) return actionHost ? createPortal(
     <div className="mx-auto w-full max-w-md px-3 py-2">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2 } from 'lucide-react'
+import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2, Archive, CircleX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
@@ -8,27 +8,32 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { tournamentPreviews, type TournamentStatus } from './tournament-preview-data'
+import type { TournamentStatus } from './tournament-preview-data'
+import { useTournamentPreviewStore } from './tournament-preview-store'
 import { TournamentCard } from './tournament-card'
 
-type Filter = 'all' | TournamentStatus
+type Filter = 'all' | 'archived' | TournamentStatus
 const filters = [
   { key: 'all', icon: Trophy },
   { key: 'upcoming', icon: CalendarDays },
   { key: 'ongoing', icon: Radio },
   { key: 'completed', icon: CheckCircle2 },
+  { key: 'cancelled', icon: CircleX },
+  { key: 'aborted', icon: CircleX },
+  { key: 'archived', icon: Archive },
 ] as const
 
 export function TournamentsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
+  const tournamentPreviews = useTournamentPreviewStore(state => state.tournaments)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
-    return tournamentPreviews.filter(item => (filter === 'all' || item.status === filter) && (!query || [item.name, ...item.maps].some(value => value.toLocaleLowerCase().includes(query))))
-  }, [filter, search])
+    return tournamentPreviews.filter(item => (filter === 'archived' ? item.archived : !item.archived && (filter === 'all' || item.status === filter)) && (!query || [item.name, ...item.maps].some(value => value.toLocaleLowerCase().includes(query))))
+  }, [filter, search, tournamentPreviews])
 
   return (
     <div className="flex flex-col gap-4">
@@ -45,11 +50,11 @@ export function TournamentsPage() {
       <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap gap-1" role="group" aria-label={t('tournaments.filter')}>
           {filters.map(({ key, icon: Icon }) => {
-            const count = key === 'all' ? tournamentPreviews.length : tournamentPreviews.filter(item => item.status === key).length
+            const count = tournamentPreviews.filter(item => key === 'archived' ? item.archived : !item.archived && (key === 'all' || item.status === key)).length
             return (
               <Button key={key} variant={filter === key ? 'default' : 'ghost'} aria-pressed={filter === key} onClick={() => setFilter(key)} className="gap-2">
                 <Icon className="size-4" aria-hidden="true" />
-                {t('tournaments.' + key as 'tournaments.all' | 'tournaments.upcoming' | 'tournaments.ongoing' | 'tournaments.completed')}
+                {t(`tournaments.${key}`)}
                 <span className={filter === key ? 'rounded bg-primary-foreground/15 px-1.5 text-xs tabular-nums' : 'rounded bg-muted px-1.5 text-xs tabular-nums text-muted-foreground'}>{formatNumber(count, language)}</span>
               </Button>
             )

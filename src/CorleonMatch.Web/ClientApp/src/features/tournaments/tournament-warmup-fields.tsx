@@ -14,7 +14,7 @@ import type { TournamentCreateValues } from './tournament-create-schema'
 
 type Warmup = TournamentCreateValues['warmup']
 
-export function TournamentWarmupFields() {
+export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolean }) {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
   const { control, trigger, formState: { errors } } = useFormContext<TournamentCreateValues>()
@@ -47,7 +47,7 @@ export function TournamentWarmupFields() {
           <DialogTitle>{t('warmup.title')}</DialogTitle>
           <DialogDescription>{t('warmup.deathmatch')}</DialogDescription>
         </DialogHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-1">
+        <fieldset disabled={readOnly} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-1">
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant={draft.enabled ? 'default' : 'outline'} aria-pressed={draft.enabled} onClick={() => setDraft(old => ({ ...old, enabled: true }))}>{t('warmup.on')}</Button>
             <Button type="button" variant={!draft.enabled ? 'default' : 'outline'} aria-pressed={!draft.enabled} onClick={() => setDraft(old => ({ ...old, enabled: false }))}>{t('warmup.off')}</Button>
@@ -74,10 +74,10 @@ export function TournamentWarmupFields() {
             <div className="border-t pt-3"><TournamentWarmupWeaponPicker value={draft.allowedWeapons} onChange={allowedWeapons => setDraft(old => ({ ...old, allowedWeapons }))} />{invalidWeapons && <FieldError>{t('validation.warmupWeapons')}</FieldError>}</div>
           </>}
           <div className="flex gap-2 rounded-lg border p-3 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />{t('warmup.manualStart')}</div>
-        </div>
+        </fieldset>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('createTournament.cancel')}</Button>
-          <Button type="button" disabled={draft.enabled && (invalidMaps || invalidWeapons)} onClick={() => { field.onChange(draft); field.onBlur(); void trigger('warmup'); setOpen(false) }}>{t('warmup.applyConfig')}</Button>
+          <Button type="button" disabled={readOnly || (draft.enabled && (invalidMaps || invalidWeapons))} onClick={() => { field.onChange(draft); field.onBlur(); void trigger('warmup'); setOpen(false) }}>{t('warmup.applyConfig')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

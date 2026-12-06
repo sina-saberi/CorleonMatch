@@ -24,7 +24,7 @@ export function NavigationItemView({ item, compact = false }: NavigationItemProp
   }
 
   return (
-    <Button asChild variant="ghost" className={cn(classes, 'text-sidebar-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary aria-[current=page]:ring-1 aria-[current=page]:ring-primary/30 aria-[current=page]:hover:text-primary-hover aria-[current=page]:hover:bg-primary/15')}>
+    <Button asChild variant="ghost" className={cn(classes, 'text-sidebar-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary aria-[current=page]:ring-1 aria-[current=page]:ring-primary/30 aria-[current=page]:hover:text-primary-hover aria-[current=page]:hover:bg-primary/25 aria-[current=page]:hover:ring-primary/40')}>
       <NavLink to={item.href} end={item.href === '/'}>{content}</NavLink>
     </Button>
   )
