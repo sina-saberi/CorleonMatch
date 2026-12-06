@@ -4,6 +4,12 @@ import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { PlayerDetailsPage } from '@/features/players/player-details-page'
+import { PlayerOverviewPage } from '@/features/players/player-overview-page'
+import { PlayerPerformancePage } from '@/features/players/player-performance-page'
+import { PlayerWeaponsPage } from '@/features/players/player-weapons-page'
+import { PlayerMapsPage } from '@/features/players/player-maps-page'
+import { PlayerHistoryPage } from '@/features/players/player-history-page'
+import { PlayerSettingsPage } from '@/features/players/player-settings-page'
 import { PlayersPage } from '@/features/players/players-page'
 import { PlayerAccountPage } from '@/features/players/player-account-page'
 import { TournamentsPage } from '@/features/tournaments/tournaments-page'
@@ -34,8 +40,16 @@ function AppRoutes() {
         <Route index element={<DashboardPage />} />
         <Route path="players" element={<PlayersPage />} />
         <Route path="players/create" element={<PlayerAccountPage />} />
-        <Route path="players/:id/edit" element={<PlayerAccountPage />} />
-        <Route path="players/:id" element={<PlayerDetailsPage />} />
+        <Route path="players/:id" element={<PlayerDetailsPage />}>
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<PlayerOverviewPage />} />
+          <Route path="performance" element={<PlayerPerformancePage />} />
+          <Route path="weapons" element={<PlayerWeaponsPage />} />
+          <Route path="maps" element={<PlayerMapsPage />} />
+          <Route path="history" element={<PlayerHistoryPage />} />
+          <Route path="settings" element={<PlayerSettingsPage />} />
+          <Route path="edit" element={<Navigate to="../settings" replace />} />
+        </Route>
         <Route path="tournaments" element={<TournamentsPage />} />
         <Route path="tournaments/create" element={<TournamentCreatePage />} />
         <Route path="tournaments/:id" element={<TournamentDetailsPage />}>

@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button'
 export function MobileNavigation() {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const primaryItems = navigationItems.slice(0, 4)
-  const moreItems = navigationItems.slice(4)
+  const primaryItems = navigationItems.slice(0, 3)
+  const moreItems = navigationItems.slice(3)
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 64rem)')
@@ -23,7 +23,7 @@ export function MobileNavigation() {
 
   return (
     <nav aria-label={t('navigation.mobile')} className="relative shrink-0 border-t bg-card lg:hidden">
-      <div className="mx-auto grid w-full max-w-md grid-cols-5 gap-1 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto grid w-full max-w-md grid-cols-4 gap-1 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {primaryItems.map(item => <NavigationItemView key={item.href} item={item} compact />)}
         <BottomSheet title={t('common.more')} open={expanded} onOpenChange={setExpanded}
           trigger={

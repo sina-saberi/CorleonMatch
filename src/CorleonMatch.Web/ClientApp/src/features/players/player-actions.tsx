@@ -22,7 +22,7 @@ export function PlayerActions({ player, administrator, self }: { player: PlayerA
       <PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={t('players.actionsFor',{name:player.name})}><Ellipsis /></Button></PopoverTrigger>
       <PopoverContent align="end" className="dark w-56 p-1.5">
         <Button asChild variant="ghost" className="w-full justify-start"><Link to={'/players/'+player.id} onClick={()=>setOpen(false)}><UserRound />{t('players.details')}</Link></Button>
-        {allowed ? <Button asChild variant="ghost" className="w-full justify-start"><Link to={'/players/'+player.id+'/edit'} onClick={()=>setOpen(false)}><Pencil />{t('players.edit')}</Link></Button> : <div title={reason}><Button disabled variant="ghost" className="w-full justify-start"><Pencil />{t('players.edit')}</Button></div>}
+        {allowed ? <Button asChild variant="ghost" className="w-full justify-start"><Link to={'/players/'+player.id+'/settings'} onClick={()=>setOpen(false)}><Pencil />{t('players.edit')}</Link></Button> : <div title={reason}><Button disabled variant="ghost" className="w-full justify-start"><Pencil />{t('players.edit')}</Button></div>}
         <div title={!allowed ? reason : undefined}><Button disabled={!allowed} variant="ghost" className="w-full justify-start" onClick={()=>{setOpen(false);setAction('reset')}}><KeyRound />{t('players.reset')}</Button></div>
         <div className="my-1 border-t"/>
         <div title={self ? t('players.noSelfDelete') : !allowed ? reason : undefined}><Button disabled={!allowed||self} variant="ghost" className="w-full justify-start text-destructive hover:text-destructive" onClick={()=>{setOpen(false);setAction('delete')}}><Trash2 />{t('players.delete')}</Button></div>

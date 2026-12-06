@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/molecules/language-switcher'
 import { formatDateTime } from '@/lib/date-time'
@@ -35,13 +36,13 @@ export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
         <LanguageSwitcher />
         <Button size="icon-lg" variant="ghost" disabled aria-label={t('header.notifications')}><Bell /></Button>
         <Button size="icon-lg" variant="ghost" className="hidden sm:inline-flex" disabled aria-label={t('header.messages')}><Mail /></Button>
-        <div className="flex min-w-0 items-center gap-2 border-s ps-3">
+        <Link to="/players/me" aria-label={t('navigation.profile')} className="flex min-w-0 items-center gap-2 border-s ps-3 rounded-e-md transition-colors hover:bg-white/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
             <UserRound className="size-5" aria-hidden="true" />
           </div>
           <span className="hidden max-w-40 truncate text-sm font-medium sm:block" title={name}>{name}</span>
           <span className="sr-only sm:hidden">{name}</span>
-        </div>
+        </Link>
         <Button size="icon-lg" variant="ghost" onClick={onSignOut} disabled={signingOut} aria-label={t(signingOut ? 'header.signingOut' : 'header.signOut')} title={t('header.signOut')}><LogOut /></Button>
       </div>
     </header>
