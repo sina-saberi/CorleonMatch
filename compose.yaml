@@ -1,0 +1,64 @@
+name: corleonmatch-production
+
+services:
+  web:
+    image: corleonmatch-web:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: PostgreSql
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-corleonmatch};Username=${POSTGRES_USER:-corleonmatch};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      Minio__Endpoint: http://minio:9000
+      Minio__AccessKey: "${MINIO_ROOT_USER:-corleonmatch}"
+      Minio__SecretKey: "${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}"
+      Administrator__UserName: "${ADMIN_USERNAME:-admin}"
+      Administrator__Password: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}"
+      Administrator__DisplayName: "${ADMIN_DISPLAY_NAME:-Administrator}"
+      Administrator__Email: "${ADMIN_EMAIL:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - data-protection:/home/app/.aspnet/DataProtection-Keys
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-corleonmatch}"
+      POSTGRES_USER: "${POSTGRES_USER:-corleonmatch}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: quay.io/minio/minio:${MINIO_TAG:-latest}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-corleonmatch}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:
+  minio-data:
+  data-protection:

@@ -1,6 +1,8 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.11205.157 d18.0
+MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Contracts", "src\CorleonMatch.Contracts\CorleonMatch.Contracts.csproj", "{5851B3D0-E9C3-4B27-B821-8D1BD12CFAF9}"
@@ -14,6 +16,19 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Web", "src\CorleonMatch.Web\CorleonMatch.Web.csproj", "{6C99242C-0EA2-4C58-B30D-73E3A7EB39F6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.AppHost", "src\CorleonMatch.AppHost\CorleonMatch.AppHost.csproj", "{C6FB1A14-1606-4D7F-9C19-148E286F8030}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{D296C422-3BDB-414A-A889-E6859C7B97B0}"
+	ProjectSection(SolutionItems) = preProject
+		.dockerignore = .dockerignore
+		.env = .env
+		.env.production.example = .env.production.example
+		AGENTS.md = AGENTS.md
+		compose.yaml = compose.yaml
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+		Dockerfile = Dockerfile
+		README.md = README.md
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -108,5 +123,8 @@ Global
 		{F7A6A574-A09E-4B23-AAA3-C023B8B9FDDB} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{6C99242C-0EA2-4C58-B30D-73E3A7EB39F6} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{C6FB1A14-1606-4D7F-9C19-148E286F8030} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {2CDB688D-D323-45AB-BAF0-6928BE116312}
 	EndGlobalSection
 EndGlobal

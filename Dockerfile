@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1.19
+FROM node:24-bookworm-slim AS frontend
+WORKDIR /client
+COPY src/CorleonMatch.Web/ClientApp/package.json src/CorleonMatch.Web/ClientApp/package-lock.json ./
+RUN npm ci
+COPY src/CorleonMatch.Web/ClientApp/ ./
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS publish
+WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props ./
+COPY src/CorleonMatch.Domain/CorleonMatch.Domain.csproj src/CorleonMatch.Domain/
+COPY src/CorleonMatch.Application/CorleonMatch.Application.csproj src/CorleonMatch.Application/
+COPY src/CorleonMatch.Contracts/CorleonMatch.Contracts.csproj src/CorleonMatch.Contracts/
+COPY src/CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj src/CorleonMatch.Infrastructure/
+COPY src/CorleonMatch.Web/CorleonMatch.Web.csproj src/CorleonMatch.Web/
+RUN dotnet restore src/CorleonMatch.Web/CorleonMatch.Web.csproj
+COPY src/CorleonMatch.Domain/ src/CorleonMatch.Domain/
+COPY src/CorleonMatch.Application/ src/CorleonMatch.Application/
+COPY src/CorleonMatch.Contracts/ src/CorleonMatch.Contracts/
+COPY src/CorleonMatch.Infrastructure/ src/CorleonMatch.Infrastructure/
+COPY --exclude=ClientApp src/CorleonMatch.Web/ src/CorleonMatch.Web/
+COPY --from=frontend /client/dist/ src/CorleonMatch.Web/wwwroot/
+RUN dotnet publish src/CorleonMatch.Web/CorleonMatch.Web.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=publish /app/publish/ ./
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R app:app /home/app/.aspnet
+USER $APP_UID
+ENTRYPOINT ["dotnet", "CorleonMatch.Web.dll"]
