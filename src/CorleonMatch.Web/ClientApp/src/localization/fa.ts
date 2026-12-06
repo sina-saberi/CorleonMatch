@@ -4,6 +4,7 @@ type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : Tran
 
 export const fa = {
   "common": {
+    "close": "بستن",
     "loading": "در حال بارگذاری…",
     "retry": "تلاش مجدد",
     "connectionError": "اتصال به سرور برقرار نشد.",

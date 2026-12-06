@@ -1,5 +1,6 @@
 export const en = {
   "common": {
+    "close": "Close",
     "loading": "Loading…",
     "retry": "Retry",
     "connectionError": "Unable to connect to the server.",
