@@ -5,6 +5,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 var postgresUser = builder.AddParameter("postgres-user", "corleonmatch");
 var postgresPassword = builder.AddParameter("postgres-password", secret: true);
 var postgres = builder.AddPostgres("postgres", postgresUser, postgresPassword, port: 55432)
+    .WithImageRegistry("docker.arvancloud.ir")
+    .WithImage("library/postgres")
     .WithImageTag("17")
     .WithDataVolume("corleonmatch-dev-db");
 var database = postgres.AddDatabase("Default", "corleonmatch");
@@ -12,7 +14,7 @@ var database = postgres.AddDatabase("Default", "corleonmatch");
 var minioUser = builder.AddParameter("minio-user", "corleonmatch");
 var minioPassword = builder.AddParameter("minio-password", secret: true);
 var minio = builder.AddContainer("minio", "minio/minio", "latest")
-    .WithImageRegistry("quay.io")
+    .WithImageRegistry("mirror-docker.runflare.com")
     .WithEnvironment("MINIO_ROOT_USER", minioUser)
     .WithEnvironment("MINIO_ROOT_PASSWORD", minioPassword)
     .WithArgs("server", "/data", "--console-address", ":9001")

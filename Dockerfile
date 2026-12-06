@@ -1,11 +1,11 @@
-FROM node:24-bookworm-slim AS frontend
+FROM mirror-docker.runflare.com/library/node:24-bookworm-slim AS frontend
 WORKDIR /client
 COPY src/CorleonMatch.Web/ClientApp/package.json src/CorleonMatch.Web/ClientApp/package-lock.json ./
 RUN npm ci
 COPY src/CorleonMatch.Web/ClientApp/ ./
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS publish
+FROM mirror-docker.runflare.com/dotnet/sdk:10.0 AS publish
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/CorleonMatch.Domain/CorleonMatch.Domain.csproj src/CorleonMatch.Domain/
@@ -22,7 +22,7 @@ COPY src/CorleonMatch.Web/ src/CorleonMatch.Web/
 COPY --from=frontend /client/dist/ src/CorleonMatch.Web/wwwroot/
 RUN dotnet publish src/CorleonMatch.Web/CorleonMatch.Web.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mirror-docker.runflare.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=publish /app/publish/ ./
 ENV ASPNETCORE_ENVIRONMENT=Production \

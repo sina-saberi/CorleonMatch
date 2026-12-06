@@ -29,7 +29,7 @@ services:
       - data-protection:/home/app/.aspnet/DataProtection-Keys
 
   postgres:
-    image: postgres:17
+    image: docker.arvancloud.ir/library/postgres:17
     restart: unless-stopped
     environment:
       POSTGRES_DB: "${POSTGRES_DB:-corleonmatch}"
@@ -44,7 +44,7 @@ services:
       retries: 20
 
   minio:
-    image: quay.io/minio/minio:${MINIO_TAG:-latest}
+    image: mirror-docker.runflare.com/minio/minio:${MINIO_TAG:-latest}
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
