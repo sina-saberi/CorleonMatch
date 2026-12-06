@@ -15,6 +15,15 @@ export const fa = {
     "changeLanguage": "تغییر زبان به انگلیسی"
   },
   "dashboard": {
+    "summary": "خلاصه پیشخوان",
+    "totalPlayers": "کل بازیکنان",
+    "activeTournaments": "مسابقات فعال",
+    "winRate": "نرخ پیروزی کل",
+    "playerReadiness": "آمادگی بازیکنان",
+    "dataUnavailable": "در انتظار داده",
+    "nextTournament": "مسابقه بعدی",
+    "tournamentUnavailable": "اطلاعات مسابقه در دسترس نیست",
+    "scheduleUnavailable": "زمان‌بندی در دسترس نیست",
     "bannerDescription": "مرکز مدیریت و بردزارۛ� مسابقات"
   },
   "navigation": {

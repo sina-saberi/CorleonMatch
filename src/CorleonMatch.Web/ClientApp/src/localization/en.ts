@@ -11,6 +11,15 @@ export const en = {
     "changeLanguage": "Switch to Persian"
   },
   "dashboard": {
+    "summary": "Dashboard overview",
+    "totalPlayers": "Total players",
+    "activeTournaments": "Active tournaments",
+    "winRate": "Overall win rate",
+    "playerReadiness": "Player readiness",
+    "dataUnavailable": "Awaiting data",
+    "nextTournament": "Next tournament",
+    "tournamentUnavailable": "Tournament not available",
+    "scheduleUnavailable": "Schedule not available",
     "bannerDescription": "Tournament management and competition"
   },
   "navigation": {
