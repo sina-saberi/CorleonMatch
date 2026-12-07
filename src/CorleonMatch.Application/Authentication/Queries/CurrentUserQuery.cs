@@ -1,3 +1,3 @@
-namespace CorleonMatch.Application.Authentication;
+namespace CorleonMatch.Application.Authentication.Queries;
 
 public sealed record CurrentUserQuery;

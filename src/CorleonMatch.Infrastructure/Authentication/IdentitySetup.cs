@@ -1,16 +1,20 @@
 using CorleonMatch.Infrastructure.Persistence;
-using CorleonMatch.Application.Authentication;
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Identity.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+
 namespace CorleonMatch.Infrastructure.Authentication;
+
 public static class IdentitySetup
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddPersistence(config);
-        services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+        services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {
             options.Password.RequiredLength = 6;
             options.Password.RequireDigit = true;
@@ -23,20 +27,56 @@ public static class IdentitySetup
         services.AddScoped<IAuthenticationService, IdentityService>();
         return services;
     }
+
     public static async Task InitializeAsync(IServiceProvider provider, IConfiguration config)
     {
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await db.Database.MigrateAsync();
-        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        if (!await roles.RoleExistsAsync("Administrator")) Ensure(await roles.CreateAsync(new IdentityRole("Administrator")));
+
+        await EnsureSystemRoleAsync(db, roles, SystemRoles.Administrator, Permissions.All);
+        await EnsureSystemRoleAsync(db, roles, SystemRoles.Player, Permissions.PlayerDefaults);
+
         var name = config["Administrator:UserName"];
         var password = config["Administrator:Password"];
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(password)) return;
         var user = await users.FindByNameAsync(name);
-        if (user is null) { user = new ApplicationUser { UserName = name, DisplayName = config["Administrator:DisplayName"] ?? name, Email = config["Administrator:Email"] }; Ensure(await users.CreateAsync(user, password)); }
-        if (!await users.IsInRoleAsync(user, "Administrator")) Ensure(await users.AddToRoleAsync(user, "Administrator"));
+        if (user is null)
+        {
+            user = new ApplicationUser { UserName = name, DisplayName = config["Administrator:DisplayName"] ?? name, Email = config["Administrator:Email"] };
+            Ensure(await users.CreateAsync(user, password));
+        }
+        if (!await users.IsInRoleAsync(user, SystemRoles.Administrator))
+            Ensure(await users.AddToRoleAsync(user, SystemRoles.Administrator));
     }
-    private static void Ensure(IdentityResult result) { if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description))); }
+
+    private static async Task EnsureSystemRoleAsync(ApplicationDbContext db, RoleManager<ApplicationRole> roles,
+        string name, IReadOnlyList<string> permissions)
+    {
+        var role = await roles.FindByNameAsync(name);
+        if (role is null)
+        {
+            role = new ApplicationRole(name) { IsSystem = true };
+            Ensure(await roles.CreateAsync(role));
+        }
+        else if (!role.IsSystem)
+        {
+            role.IsSystem = true;
+            Ensure(await roles.UpdateAsync(role));
+        }
+
+        var existing = await db.RolePermissions.Where(x => x.RoleId == role.Id).ToListAsync();
+        db.RolePermissions.RemoveRange(existing.Where(x => !permissions.Contains(x.Permission)));
+        var assigned = existing.Select(x => x.Permission).ToHashSet(StringComparer.Ordinal);
+        db.RolePermissions.AddRange(permissions.Where(x => !assigned.Contains(x)).Select(x => new RolePermission(role.Id, x)));
+        await db.SaveChangesAsync();
+    }
+
+    private static void Ensure(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
+    }
 }

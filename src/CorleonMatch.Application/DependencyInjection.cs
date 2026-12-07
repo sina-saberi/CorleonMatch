@@ -1,4 +1,4 @@
-using CorleonMatch.Application.Authentication;
+using CorleonMatch.Application.Authentication.Interfaces;
 using Microsoft.Extensions.Hosting;
 using Wolverine;
 

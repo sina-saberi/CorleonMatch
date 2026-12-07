@@ -1,4 +1,7 @@
-namespace CorleonMatch.Application.Authentication;
+using CorleonMatch.Application.Authentication.Commands;
+using CorleonMatch.Application.Authentication.Interfaces;
+
+namespace CorleonMatch.Application.Authentication.Handlers;
 
 public static class LogoutHandler
 {

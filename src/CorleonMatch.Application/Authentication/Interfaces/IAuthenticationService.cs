@@ -1,4 +1,6 @@
-namespace CorleonMatch.Application.Authentication;
+using CorleonMatch.Application.Authentication.Models;
+
+namespace CorleonMatch.Application.Authentication.Interfaces;
 
 public interface IAuthenticationService
 {

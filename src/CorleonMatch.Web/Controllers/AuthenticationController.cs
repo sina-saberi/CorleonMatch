@@ -1,5 +1,7 @@
 using CorleonMatch.Contracts.Authentication;
-using CorleonMatch.Application.Authentication;
+using CorleonMatch.Application.Authentication.Commands;
+using CorleonMatch.Application.Authentication.Models;
+using CorleonMatch.Application.Authentication.Queries;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -1,4 +1,8 @@
-namespace CorleonMatch.Application.Authentication;
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Authentication.Models;
+using CorleonMatch.Application.Authentication.Queries;
+
+namespace CorleonMatch.Application.Authentication.Handlers;
 
 public static class CurrentUserHandler
 {

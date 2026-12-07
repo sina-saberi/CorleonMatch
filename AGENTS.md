@@ -70,6 +70,10 @@ CorleonMatch.Application/
   Common/                 # genuinely shared application abstractions
 ```
 
+- C# namespaces must match the project root namespace and the complete relative
+  directory structure (for example, Authentication/Handlers uses
+  CorleonMatch.Application.Authentication.Handlers). Update using directives
+  when moving files; do not suppress namespace mismatch diagnostics.
 - Prefer one command/query and its corresponding handler per clearly named file.
 - Commands mutate state; queries read and return only the required data.
 - Wolverine handlers own use-case orchestration, validation and authorization
@@ -83,6 +87,15 @@ CorleonMatch.Application/
   entities, password hashes, navigation graphs or internal persistence models.
 - Use async I/O and propagate CancellationToken where supported. Use UTC for
   persisted timestamps, explicit validation and consistent naming.
+- Store application-owned dates and times separately: use C# DateOnly and
+  TimeOnly, with distinct properties such as CreatedDate/CreatedTime and
+  UpdatedDate/UpdatedTime. Do not persist combined DateTime or DateTimeOffset
+  properties in application-owned entities. Capture the UTC clock once when
+  deriving both parts of an instant; keep nullable date/time pairs consistent.
+  Use date-only or time-only fields alone when only one is meaningful. Preserve
+  framework-owned timestamp fields (such as Identity LockoutEnd) unchanged.
+  Use separate ISO 8601 date and time strings in API contracts; combine only
+  temporarily for calculations, timezone conversion and presentation.
 - Avoid catch-all exception swallowing. Use consistent HTTP status codes and
   ProblemDetails; do not expose stack traces or credentials in API responses.
 
@@ -305,7 +318,7 @@ empty folders or artificial wrappers.
   Do not scatter date formatting, calendar conversions or global locale
   mutations through components. Display dates/times in the user's browser
   local timezone unless an explicit event timezone is specified.
-- Preserve ISO 8601/UTC timestamps in API contracts and persistence; localize
+- Preserve separate ISO 8601 date/time fields and UTC instant semantics in API contracts and persistence; localize
   only at the UI boundary. Do not send localized date strings to the server
   or change timestamp semantics when switching languages. Keep internal
   identifiers, user names and user-entered content unchanged.

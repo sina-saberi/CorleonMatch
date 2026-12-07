@@ -1,3 +1,3 @@
-namespace CorleonMatch.Application.Authentication;
+namespace CorleonMatch.Application.Authentication.Commands;
 
 public sealed record LogoutCommand;
