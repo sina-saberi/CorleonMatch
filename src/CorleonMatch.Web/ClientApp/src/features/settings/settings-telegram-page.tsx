@@ -1,12 +1,11 @@
 import { useState, type ReactNode, type FormEvent } from 'react'
-import { Bot, Send, Network, Bell, MessageSquare, ShieldCheck } from 'lucide-react'
+import { Bot, Send, Network, Bell, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '@/features/auth/auth-queries'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { useSettingsPreviewStore, type TelegramConfig } from './settings-preview-store'
 
 function ConfigSection({title,icon,children,onSave}:{title:string;icon:ReactNode;children:ReactNode;onSave:()=>void}){
@@ -30,6 +29,5 @@ export function SettingsTelegramPage(){
  <ConfigSection title={t('adminSettings.group')} icon={<Send className="size-5 text-primary"/>} onSave={()=>submit(['chatId','topicId'])}>{field('chatId')}{field('topicId')}<Button type="button" disabled variant="outline" className="self-start" title={t('adminSettings.backendRequired')}>{t('adminSettings.testMessage')}</Button></ConfigSection>
  <ConfigSection title={t('adminSettings.proxy')} icon={<Network className="size-5 text-primary"/>} onSave={()=>submit(['proxyEnabled','proxyUrl'])}>{toggle('proxyEnabled')}{field('proxyUrl')}</ConfigSection>
  <ConfigSection title={t('adminSettings.announcements')} icon={<Bell className="size-5 text-primary"/>} onSave={()=>submit(['announce','polls','results','highlights'])}>{(['announce','polls','results','highlights'] as const).map(toggle)}</ConfigSection>
- <ConfigSection title={t('adminSettings.templates')} icon={<MessageSquare className="size-5 text-primary"/>} onSave={()=>submit(['announcementTemplate','pollTemplate','resultsTemplate'])}>{(['announcementTemplate','pollTemplate','resultsTemplate'] as const).map(key=><div key={key} className="flex flex-col gap-2"><Label htmlFor={key}>{t(`adminSettings.${key}`)}</Label><Textarea id={key} className="min-h-24" value={draft[key]} maxLength={2000} onChange={e=>update(key,e.target.value)}/><p className="text-xs text-muted-foreground">{t('adminSettings.templateVariables',{variables:key==='resultsTemplate'?'{tournament}, {winner}, {score}':key==='pollTemplate'?'{tournament}, {date}':'{tournament}, {date}, {maps}'})}</p></div>)}</ConfigSection>
  </div>
 }

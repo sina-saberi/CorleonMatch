@@ -12,8 +12,8 @@ export type Role={id:string;name:string;description:string;system:boolean;permis
 export type AuditAction='created'|'updated'|'deleted'|'configured'
 export type AuditResource='roleResource'|'telegramResource'|'playerResource'|'tournamentResource'
 export type AuditEntry={id:string;date:string;actor:string;action:AuditAction;resource:AuditResource;target:string;before:string;after:string}
-export type TelegramConfig={chatId:string;topicId:string;proxyEnabled:boolean;proxyUrl:string;announce:boolean;polls:boolean;results:boolean;highlights:boolean;announcementTemplate:string;pollTemplate:string;resultsTemplate:string}
-const initialTelegram:TelegramConfig={chatId:'',topicId:'',proxyEnabled:false,proxyUrl:'',announce:true,polls:true,results:true,highlights:true,announcementTemplate:'{tournament} — {date}\n{maps}',pollTemplate:'{tournament} — {date}\nAre you ready?',resultsTemplate:'{tournament}\n{winner} — {score}'}
+export type TelegramConfig={chatId:string;topicId:string;proxyEnabled:boolean;proxyUrl:string;announce:boolean;polls:boolean;results:boolean;highlights:boolean}
+const initialTelegram:TelegramConfig={chatId:'',topicId:'',proxyEnabled:false,proxyUrl:'',announce:true,polls:true,results:true,highlights:true}
 type State={roles:Role[];telegram:TelegramConfig;logs:AuditEntry[];saveRole:(role:Role,actor:string)=>boolean;deleteRole:(id:string,actor:string)=>void;saveTelegram:(patch:Partial<TelegramConfig>,actor:string)=>void}
 const event=(actor:string,action:AuditAction,resource:AuditResource,target:string,before:string,after:string):AuditEntry=>({id:crypto.randomUUID(),date:new Date().toISOString(),actor,action,resource,target,before,after})
 // Presentation-only state. No credentials, real authorization or external requests.
