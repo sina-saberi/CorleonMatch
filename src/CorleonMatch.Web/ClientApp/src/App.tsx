@@ -6,6 +6,7 @@ import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { ReportsPage } from '@/features/reports/reports-page'
 import { ReportRankingsPage } from '@/features/reports/report-rankings-page'
 import { ReportComparisonPage } from '@/features/reports/report-comparison-page'
+import { ReportWeaponsPage } from '@/features/reports/report-weapons-page'
 import { PlayerDetailsPage } from '@/features/players/player-details-page'
 import { PlayerOverviewPage } from '@/features/players/player-overview-page'
 import { PlayerPerformancePage } from '@/features/players/player-performance-page'
@@ -46,6 +47,7 @@ function AppRoutes() {
           <Route index element={<Navigate to="rankings" replace />} />
           <Route path="rankings" element={<ReportRankingsPage />} />
           <Route path="comparison" element={<ReportComparisonPage />} />
+          <Route path="weapons" element={<ReportWeaponsPage />} />
         </Route>
         <Route path="players/create" element={<PlayerAccountPage />} />
         <Route path="players/:id" element={<PlayerDetailsPage />}>
