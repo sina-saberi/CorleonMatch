@@ -146,9 +146,53 @@ Lab folder: D:/artifacts/corleon-demo-lab. Original recordings/logs are under th
 | corleon-controlled-test.dem | Controlled human fixture |
 | auto-20261208-0158-de_dust2.dem / l1208003.log | Bot-only native logging experiment (final integrity pending) |
 
+## Follow-up: log parser and cross-source reconciliation (2026-12-08)
+
+The research prototype now parses native combat logs into structured JSON, preserving source line number, raw event, server-local timestamp, connection IDs, team, weapon, reported health/armor damage, remaining health/armor and hitgroup. It classifies enemy, friendly and self-inflicted damage using the teams recorded on each attack line. The source timezone offset is not encoded in these logs; do not treat local timestamps as UTC.
+
+A later snapshot of the same bot-only experiment produced these results:
+
+| Metric | Result |
+| --- | ---: |
+| Parsed attack events | 314 |
+| Enemy attacks | 309 |
+| Friendly attacks | 2 |
+| Self-inflicted attacks | 3 |
+| Unparsed recognized combat lines | 0 |
+| Provisional effective damage values | 309/314 |
+| Demo kills | 55 |
+| Log kills | 56 |
+| Matching ordered kill prefix | 55/55 |
+| Matching normal round results | 22/22 |
+| Round starts in each source | 24 |
+| Game-commencing markers in each source | 1 |
+
+All 55 shared kills matched attacker user ID, victim user ID, weapon and headshot status. All 22 ordered round-result messages matched after separating the game-commencing marker. The log had one trailing kill not present in the demo snapshot. The files were copied sequentially from a live server, so differing capture boundaries are a plausible explanation; the additional event must remain unmatched rather than be discarded or counted twice.
+
+Relative timing residuals, calculated from the first matched kill using a nominal 0.015-second tick interval, ranged from -0.38 to +0.58 seconds across the 55 matches. This supports correlation at the log's second-level precision for this fixture, not exact per-hit tick recovery or a general clock synchronization guarantee.
+
+The demo decoder recovered 284 events with zero event-payload errors, including 10 bomb plants and four defuses. The native log independently contained 10 plant and four defuse triggers, plus 28 bomb pickups, 12 bomb drops, four defuse starts with a kit and one without a kit. Counts agree for plants and successful defuses; per-event objective correlation has not yet been tested.
+
+Effective damage remains provisional: nonfatal hits use reported damage; a fatal hit may use the previously observed remaining HP when consistent with the reported damage. Five attacks have unknown effective damage rather than an invented starting HP. Validate respawns, missing hits, health changes and round boundaries before publishing ADR or assists. Friendly and self-inflicted attack capture is now observed in the native log; a controlled human friendly-fire test is still useful.
+
+### Capture integrity and shutdown
+
+The live demo snapshot was 4,882,432 bytes. Its initial header was not finalized (zero playback duration/tick/frame fields), and the native extractor reported an incomplete message at EOF, with no stop marker. It nevertheless emitted valid diagnostic JSON with 20,888 packets, 136,699 entity updates and 284 game events. This is partial recovery, not a successful complete-file parse. The experimental server ignored console shutdown input, so its identified test process was terminated and no srcds_win64.exe processes remained at verification. Original files and snapshots were retained; forced termination is not a production capture method.
+
+Production ingestion must distinguish complete, partial and failed captures, validate final demo headers and stop markers, and retain unmatched events with provenance. A capture may only be declared complete when artifact finalization is verified. The Agent needs a dependable command/control and graceful shutdown mechanism.
+
+### Local follow-up artifacts
+
+- parse-server-log.py / parsed-combat-log.json
+- combat-log-snapshot.log / combat-demo-snapshot.dem
+- combat-native.json / decode-combat-events.py / combat-decoded-events.json
+- reconcile-combat.py / combat-reconciliation.json
+
+These are research-only files in the existing lab folder. No production code or private artifacts are added to Git. The reconciliation is an ordered-prefix comparison for this fixture, not a general merge algorithm robust to arbitrary missing or reordered events.
+
 ## Next steps in order
 
-1. Verify final bot-test artifacts and server shutdown. Implement native log parser; reconcile kills and rounds with its matching demo. Test friendly damage, overkill, log rotation and ambiguous same-second events.
+1. Harden the validated log-parser and reconciliation prototypes: obtain a cleanly finalized demo/log pair, validate effective damage and respawn boundaries, test log rotation and ambiguous same-second events, and generalize alignment beyond a matching prefix.
 2. Investigate health decoding discrepancy, signon vs playback time, packet ordering, entity handle lifetimes and full/delta snapshot duplication. Validate against older fixtures.
 3. Economy and purchases: distinguish exact events from inferred money/equipment changes.
 4. Weapon usage and shot statistics; explicitly mark unavailable metrics.
