@@ -76,6 +76,79 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("RolePermissions");
                 });
 
+            modelBuilder.Entity("CorleonMatch.Domain.Telegram.Entities.TelegramConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AnnounceTournaments")
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NotifyParticipation")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ProtectedBotToken")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProxyAddress")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<bool>("ProxyEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("PublishResults")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("TopicId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TelegramConfigurations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TelegramConfigurations_Singleton", "\"Id\" = '2fa309d2-2e9d-4f38-a701-ff70be4e1435'");
+                        });
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Telegram.Entities.TelegramTournamentMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("CreatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CreatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("MessageId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId")
+                        .IsUnique();
+
+                    b.HasIndex("ChatId", "MessageId")
+                        .IsUnique();
+
+                    b.ToTable("TelegramTournamentMessages", (string)null);
+                });
+
             modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.Tournament", b =>
                 {
                     b.Property<Guid>("Id")
@@ -478,6 +551,15 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.HasOne("CorleonMatch.Infrastructure.Authentication.ApplicationRole", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Telegram.Entities.TelegramTournamentMessage", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.Tournament", null)
+                        .WithOne()
+                        .HasForeignKey("CorleonMatch.Domain.Telegram.Entities.TelegramTournamentMessage", "TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
