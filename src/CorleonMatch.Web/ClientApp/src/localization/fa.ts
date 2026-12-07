@@ -4,6 +4,19 @@ type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : Tran
 
 export const fa = {
   "reports": {
+    "selectPlayers": "انتخاب بازیکنان",
+    "selectionHint": "حداکثر چهار بازیکن را برای مقایسه انتخاب کنید.",
+    "addPlayer": "افزودن بازیکن",
+    "removePlayer": "حذف {{name}}",
+    "compareMinimum": "حداقل دو بازیکن را برای مقایسه انتخاب کنید.",
+    "skillComparison": "مقایسه مهارت‌ها",
+    "metricComparison": "جزئیات عملکرد",
+    "consistency": "ثبات عملکرد",
+    "killsPerMatch": "کشتار در هر بازی",
+    "deathsPerMatch": "مرگ در هر بازی",
+    "metric": "شاخص",
+    "bestValue": "بهترین مقدار",
+    "combat": "عملکرد رزمی",
     "description": "عملکرد رقابتی در تمامی مسابقات",
     "rankings": "رتبه‌بندی",
     "comparison": "مقایسه بازیکنان",

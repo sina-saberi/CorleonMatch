@@ -1,5 +1,18 @@
 export const en = {
   "reports": {
+    "selectPlayers": "Select players",
+    "selectionHint": "Choose up to four players to compare.",
+    "addPlayer": "Add player",
+    "removePlayer": "Remove {{name}}",
+    "compareMinimum": "Select at least two players to compare.",
+    "skillComparison": "Skill comparison",
+    "metricComparison": "Performance breakdown",
+    "consistency": "Consistency",
+    "killsPerMatch": "Kills per match",
+    "deathsPerMatch": "Deaths per match",
+    "metric": "Metric",
+    "bestValue": "Best value",
+    "combat": "Combat performance",
     "description": "Competitive performance across tournaments",
     "rankings": "Rankings",
     "comparison": "Player comparison",
