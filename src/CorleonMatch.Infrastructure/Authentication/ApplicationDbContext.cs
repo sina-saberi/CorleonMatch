@@ -16,6 +16,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
         builder.Entity<ApplicationUser>().Property(x => x.AvatarObjectKey).HasMaxLength(512);
         builder.Entity<ApplicationRole>().Property(x => x.Description).HasMaxLength(512);
