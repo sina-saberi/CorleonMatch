@@ -5,7 +5,7 @@ export const navigationItems = [
   { label: 'navigation.tournaments', href: '/tournaments', icon: Trophy, available: true },
   { label: 'navigation.players', href: '/players', icon: UsersRound, available: true },
   { label: 'navigation.reports', href: '/reports', icon: ChartNoAxesColumn, available: true },
-  { label: 'navigation.settings', href: '/settings', icon: Settings, available: false },
+  { label: 'navigation.settings', href: '/settings', icon: Settings, available: true },
 ] as const
 
 export type NavigationItem = (typeof navigationItems)[number]

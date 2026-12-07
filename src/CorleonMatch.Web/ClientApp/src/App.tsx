@@ -4,9 +4,16 @@ import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { ReportsPage } from '@/features/reports/reports-page'
+import { SettingsPage } from '@/features/settings/settings-page'
+import { SettingsRolesPage } from '@/features/settings/settings-roles-page'
+import { SettingsTelegramPage } from '@/features/settings/settings-telegram-page'
+import { SettingsLogsPage } from '@/features/settings/settings-logs-page'
 import { ReportRankingsPage } from '@/features/reports/report-rankings-page'
 import { ReportComparisonPage } from '@/features/reports/report-comparison-page'
 import { ReportWeaponsPage } from '@/features/reports/report-weapons-page'
+import { ReportMapsPage } from '@/features/reports/report-maps-page'
+import { ReportEconomyPage } from '@/features/reports/report-economy-page'
+import { ReportChemistryPage } from '@/features/reports/report-chemistry-page'
 import { PlayerDetailsPage } from '@/features/players/player-details-page'
 import { PlayerOverviewPage } from '@/features/players/player-overview-page'
 import { PlayerPerformancePage } from '@/features/players/player-performance-page'
@@ -43,11 +50,20 @@ function AppRoutes() {
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
         <Route path="players" element={<PlayersPage />} />
+        <Route path="settings" element={<SettingsPage />}>
+          <Route index element={<Navigate to="roles" replace />} />
+          <Route path="roles" element={<SettingsRolesPage />} />
+          <Route path="telegram" element={<SettingsTelegramPage />} />
+          <Route path="logs" element={<SettingsLogsPage />} />
+        </Route>
         <Route path="reports" element={<ReportsPage />}>
           <Route index element={<Navigate to="rankings" replace />} />
           <Route path="rankings" element={<ReportRankingsPage />} />
           <Route path="comparison" element={<ReportComparisonPage />} />
           <Route path="weapons" element={<ReportWeaponsPage />} />
+          <Route path="maps" element={<ReportMapsPage />} />
+          <Route path="economy" element={<ReportEconomyPage />} />
+          <Route path="chemistry" element={<ReportChemistryPage />} />
         </Route>
         <Route path="players/create" element={<PlayerAccountPage />} />
         <Route path="players/:id" element={<PlayerDetailsPage />}>

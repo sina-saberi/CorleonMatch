@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
+import { useSession } from '@/features/auth/auth-queries'
 import { Ellipsis } from 'lucide-react'
 import { navigationItems } from '@/constants/navigation'
 import { NavigationItemView } from '@/components/molecules/navigation-item'
@@ -10,7 +11,8 @@ export function MobileNavigation() {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const primaryItems = navigationItems.slice(0, 3)
-  const moreItems = navigationItems.slice(3)
+  const { user } = useSession()
+  const moreItems = navigationItems.slice(3).filter(item => item.href !== '/settings' || user?.roles.includes('Administrator'))
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 64rem)')
