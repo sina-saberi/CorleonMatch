@@ -1,4 +1,8 @@
 # CorleonMatch
+
+## Project documentation
+
+- [CS:S match telemetry research and decisions](docs/match-telemetry-research.md)
 ## Local development
 
 Set CorleonMatch.AppHost as the startup project in Visual Studio and press F5.
