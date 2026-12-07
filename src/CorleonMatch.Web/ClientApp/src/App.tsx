@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { ReportsPage } from '@/features/reports/reports-page'
+import { ReportRankingsPage } from '@/features/reports/report-rankings-page'
 import { PlayerDetailsPage } from '@/features/players/player-details-page'
 import { PlayerOverviewPage } from '@/features/players/player-overview-page'
 import { PlayerPerformancePage } from '@/features/players/player-performance-page'
@@ -39,6 +41,10 @@ function AppRoutes() {
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
         <Route path="players" element={<PlayersPage />} />
+        <Route path="reports" element={<ReportsPage />}>
+          <Route index element={<Navigate to="rankings" replace />} />
+          <Route path="rankings" element={<ReportRankingsPage />} />
+        </Route>
         <Route path="players/create" element={<PlayerAccountPage />} />
         <Route path="players/:id" element={<PlayerDetailsPage />}>
           <Route index element={<Navigate to="overview" replace />} />
