@@ -1,5 +1,5 @@
 import { ArrowLeft, ChartNoAxesColumn, Crosshair, Map, History, Settings2, UserRound, Trophy, Swords, Target, TrendingUp } from 'lucide-react'
-import { Link, NavLink, Outlet, useParams, Navigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useParams, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -15,13 +15,14 @@ const tabs = [{id:'overview',icon:UserRound},{id:'performance',icon:ChartNoAxesC
 
 export function PlayerDetailsPage() {
   const {id}=useParams()
+  const location=useLocation()
   const {t,i18n}=useTranslation()
   const {user}=useSession()
   const players=usePlayerPreviewStore(s=>s.players)
   const administrator=!!user?.roles.includes('Administrator')
   const own=players.find(p=>isOwnPlayer(p,user))
   const player=id==='me'?own??(user?{id:user.id,name:user.name,username:user.name,email:'',role:administrator?'Administrator' as const:'Player' as const,rating:0,matches:0,kills:0,deaths:0,wins:0,removed:false}:undefined):players.find(p=>p.id===id)
-  if(id==='me'&&own)return <Navigate to={'/players/'+own.id+'/overview'} replace/>
+  if(id==='me'&&own)return <Navigate to={'/players/'+own.id+location.pathname.replace(/^\/players\/me(?=\/|$)/,'')+location.search} replace/>
   if(!player)return <Card className="border p-6 ring-0">{t('common.notFound')}</Card>
   const self=id==='me'||isOwnPlayer(player,user)
   const context:PlayerProfileContext={player,self,administrator}

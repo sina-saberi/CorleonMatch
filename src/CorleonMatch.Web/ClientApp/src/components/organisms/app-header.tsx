@@ -36,7 +36,8 @@ export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
         <LanguageSwitcher />
         <Button size="icon-lg" variant="ghost" disabled aria-label={t('header.notifications')}><Bell /></Button>
         <Button size="icon-lg" variant="ghost" className="hidden sm:inline-flex" disabled aria-label={t('header.messages')}><Mail /></Button>
-        <Link to="/players/me" aria-label={t('navigation.profile')} className="flex min-w-0 items-center gap-2 border-s ps-3 rounded-e-md transition-colors hover:bg-white/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <div aria-hidden="true" className="h-9 w-px shrink-0 bg-border" />
+        <Link to="/players/me/settings?section=personal" aria-label={t('navigation.profile')} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-white/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
             <UserRound className="size-5" aria-hidden="true" />
           </div>
