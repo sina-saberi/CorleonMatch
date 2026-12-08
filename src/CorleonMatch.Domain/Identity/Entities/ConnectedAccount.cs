@@ -25,6 +25,20 @@ public sealed class ConnectedAccount
         };
     }
 
+    // Trusted LAN association, not a claim of verified Steam ownership.
+    public static ConnectedAccount LinkLanGame(string userId, string gameId, DateOnly date, TimeOnly time) =>
+        LinkVerified(userId, ConnectedAccountProvider.LanGame, gameId, null, date, time);
+
+    public void RelinkLanGame(string gameId, DateOnly date, TimeOnly time)
+    {
+        if (Provider != ConnectedAccountProvider.LanGame) throw new InvalidOperationException("Not a LAN game account.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(gameId);
+        if (gameId.Length > 128) throw new ArgumentException("Invalid game ID.", nameof(gameId));
+        ExternalId = gameId;
+        ConnectedDate = date;
+        ConnectedTime = time;
+    }
+
     public Guid Id { get; private set; }
     public string UserId { get; private set; } = null!;
     public ConnectedAccountProvider Provider { get; private set; }

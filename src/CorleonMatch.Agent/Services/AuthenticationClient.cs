@@ -101,6 +101,28 @@ public sealed class AuthenticationClient : IDisposable
         return user;
     }
 
+    public async Task<AgentGameIdentity> GetGameIdentityAsync(CancellationToken cancellationToken = default) =>
+        await _http.GetFromJsonAsync<AgentGameIdentity>(new Uri(Endpoint(), "/api/agent/identity"), cancellationToken)
+        ?? throw new InvalidOperationException("Missing game identity response.");
+
+    public async Task LinkGameIdentityAsync(string gameId, string? expectedGameId, CancellationToken cancellationToken = default)
+    {
+        var csrf = await GetCsrfAsync(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(Endpoint(), "/api/agent/identity"));
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        request.Content = JsonContent.Create(new { gameId, expectedGameId });
+        using var response = await _http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<IReadOnlyList<AgentTournamentSummary>> GetTournamentsAsync(CancellationToken cancellationToken = default) =>
+        await _http.GetFromJsonAsync<AgentTournamentSummary[]>(new Uri(Endpoint(), "/api/agent/tournaments"), cancellationToken)
+        ?? throw new InvalidOperationException("Missing tournament list.");
+
+    public async Task<AgentTournamentDetail> GetTournamentAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _http.GetFromJsonAsync<AgentTournamentDetail>(new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}"), cancellationToken)
+        ?? throw new InvalidOperationException("Missing tournament details.");
+
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
     {
         try

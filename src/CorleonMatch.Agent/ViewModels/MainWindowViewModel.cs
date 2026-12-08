@@ -14,6 +14,9 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _sessionBusy;
     private bool _signingOut;
     private bool _disposed;
+    private string? _identityDecision;
+    private bool _initialSync;
+    private readonly CancellationTokenSource _lifetime = new();
     private readonly System.Windows.Threading.DispatcherTimer _sessionTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
     public MainWindowViewModel(AgentLog log)
@@ -60,6 +63,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { Login.SetRestoring(false); }
         if (_enteredInterface && ReferenceEquals(CurrentPage, Settings) && Settings.CanLeave())
             ShowStatus();
+        _initialSync = true;
+        await CheckSessionAsync();
     }
 
     private async Task RestoreSessionAsync()
@@ -121,6 +126,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Status.ConnectionStatus = $"Connected as {user.Name}";
         _sessionTimer.Start();
         ShowStatus();
+        if (_initialSync) _ = CheckSessionAsync();
     }
 
     private async Task CheckSessionAsync()
@@ -141,6 +147,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             {
                 CurrentUser = user;
                 Status.ConnectionStatus = $"Connected as {user.Name}";
+                await SyncGameIdentityAsync();
             }
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
@@ -151,6 +158,43 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             Status.ConnectionStatus = "Backend connection unavailable.";
         }
         finally { _sessionBusy = false; }
+    }
+
+    private async Task SyncGameIdentityAsync()
+    {
+        if (_disposed || _signingOut || CurrentUser is null || Settings.IsSearching || Settings.IsSaving ||
+            Settings.GameIdentity is not { } identity) return;
+        try
+        {
+            var linked = await _authentication.GetGameIdentityAsync(_lifetime.Token);
+            if (_disposed || _signingOut || Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
+            if (linked.GameId == identity.SteamId64) return;
+            var decision = $"{CurrentUser.Id}|{linked.GameId}|{identity.SteamId64}";
+            if (_identityDecision == decision) return;
+            if (linked.GameId is not null)
+            {
+                // Never silently replace another installation's association.
+                _identityDecision = decision;
+                if (!System.Windows.Application.Current.MainWindow.IsVisible) { _identityDecision = null; return; }
+                if (System.Windows.MessageBox.Show(System.Windows.Application.Current.MainWindow,
+                    $"Your linked LAN game ID is {linked.GameId}. This installation reports {identity.SteamId64}. Replace the linked ID?",
+                    "Link game identity", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+                    System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
+            }
+            if (_disposed || _signingOut) return;
+            await _authentication.LinkGameIdentityAsync(identity.SteamId64, linked.GameId, _lifetime.Token);
+            _identityDecision = decision;
+            _log.Success("LAN game identity linked.");
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            _log.Warning("LAN game identity conflict. The association was not changed.");
+            _identityDecision = $"{CurrentUser?.Id}|conflict|{identity.SteamId64}";
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            if (!_disposed) _log.Warning("LAN game identity synchronization unavailable.");
+        }
     }
 
     private void ShowStatus() { Settings.RefreshIdentity(); Navigate(Status); }
@@ -192,6 +236,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         _sessionTimer.Stop();
         CurrentUser = null;
+        _identityDecision = null;
         Status.ConnectionStatus = "Disconnected";
         Login.ShowSessionMessage(message);
         CurrentPage = Login;
@@ -227,5 +272,5 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         CurrentPage = Tournament;
     }
 
-    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _authentication.Dispose(); }
+    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _lifetime.Cancel(); _authentication.Dispose(); _lifetime.Dispose(); }
 }

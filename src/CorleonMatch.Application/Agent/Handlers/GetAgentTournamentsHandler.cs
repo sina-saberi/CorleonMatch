@@ -1,0 +1,25 @@
+using CorleonMatch.Application.Agent.Models;
+using CorleonMatch.Application.Agent.Queries;
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
+
+namespace CorleonMatch.Application.Agent.Handlers;
+
+public static class GetAgentTournamentsHandler
+{
+    public static async Task<IReadOnlyList<AgentTournamentSummary>?> Handle(GetAgentTournamentsQuery query,
+        IAuthenticationService authentication, IRepository<Tournament> tournaments, CancellationToken cancellationToken)
+    {
+        var user = await authentication.CurrentUserAsync();
+        if (user is null) return null;
+        var admin = AgentTournamentProjection.IsAdministrator(user);
+        var items = await tournaments.ListAsync(t => !t.IsArchived &&
+            (t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) &&
+            (admin || t.HostUserId == user.Id || t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
+            t => t, q => q.OrderByDescending(t => t.Status == TournamentStatus.Ongoing)
+                .ThenBy(t => t.ScheduledDate).ThenBy(t => t.ScheduledTime).ThenBy(t => t.Id), 0, 4, cancellationToken);
+        return items.Select(t => AgentTournamentProjection.Summary(t, user)).ToArray();
+    }
+}
