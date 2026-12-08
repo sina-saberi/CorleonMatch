@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Aspire + Agent",
+    "Projects": [
+      {
+        "Path": "src\\CorleonMatch.AppHost\\CorleonMatch.AppHost.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\CorleonMatch.Agent\\CorleonMatch.Agent.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
