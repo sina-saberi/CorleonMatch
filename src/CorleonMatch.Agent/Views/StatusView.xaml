@@ -47,13 +47,13 @@
                 <Grid.RowDefinitions><RowDefinition Height="55"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,5">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding SignOutCommand}" ToolTip="Return to login" AutomationProperties.Name="Return to login">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding SignOutCommand}" ToolTip="{DynamicResource Loc16}" AutomationProperties.Name="{DynamicResource Loc16}">
                             <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconLogout}" Stroke="{StaticResource MutedBrush}"/>
                         </Button>
                         <Ellipse DockPanel.Dock="Left" Fill="{StaticResource AccentBrush}" Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Agent Status" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding ConnectionStatus}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{DynamicResource Loc17}" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding ConnectionStatus, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -61,8 +61,8 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel>
                         <DockPanel Margin="1,0,1,6">
-                            <TextBlock DockPanel.Dock="Right" Text="4 total" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-                            <TextBlock Text="Tournaments" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{DynamicResource Loc18}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc19}" FontSize="14" FontWeight="SemiBold"/>
                         </DockPanel>
                         <ListBox ItemsSource="{Binding Tournaments}" SelectedItem="{Binding SelectedTournament, Mode=TwoWay}" ItemContainerStyle="{StaticResource TournamentItem}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListBox.Template>
@@ -72,11 +72,22 @@
                                 <DataTemplate>
                                     <DockPanel Height="20">
                                         <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconChevron}" DockPanel.Dock="Right" Width="14" Height="14" Margin="9,0,0,0" Stroke="{StaticResource MutedBrush}"/>
-                                        <Border DockPanel.Dock="Right" CornerRadius="9" Background="{Binding StateBackground}" Padding="8,1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding State}" Foreground="{Binding StateColor}" FontSize="10" FontWeight="SemiBold"/>
-                                        </Border>
                                         <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTrophy}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,9,0" Stroke="{StaticResource MutedBrush}"/>
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13"/>
+                                        <Border CornerRadius="9" Background="{Binding StateBackground}" Padding="8,1" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="DockPanel.Dock" Value="Right"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=DockPanel}}" Value="RightToLeft">
+                                                            <Setter Property="DockPanel.Dock" Value="Left"/>
+                                                            <Setter Property="Margin" Value="0,0,8,0"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding State, Converter={StaticResource AgentTranslationConverter}}" Foreground="{Binding StateColor}" FontSize="10" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" FlowDirection="LeftToRight" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13"/>
                                     </DockPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -96,9 +107,9 @@
                                     <Border Style="{StaticResource Panel}" Padding="7,6" MinHeight="79">
                                         <StackPanel>
                                             <Path Style="{StaticResource OutlineIcon}" Data="{Binding Icon}" Width="20" Height="20" HorizontalAlignment="Left"/>
-                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,2"/>
-                                            <TextBlock Text="{Binding Value}" Foreground="{Binding Color}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Detail}" Foreground="{StaticResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding Title, Converter={StaticResource AgentTranslationConverter}}" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,2"/>
+                                            <TextBlock Text="{Binding Value, Converter={StaticResource AgentTranslationConverter}}" Foreground="{Binding Color}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -108,8 +119,8 @@
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock DockPanel.Dock="Right" Text="Sample data" FontSize="10" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Recent Activity" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{DynamicResource Loc20}" FontSize="10" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource Loc21}" FontSize="13" FontWeight="SemiBold"/>
                                 </DockPanel>
                                 <ItemsControl Grid.Row="1" ItemsSource="{Binding Activities}">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -120,7 +131,7 @@
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="61"/><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Time}" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
                                                     <Path Grid.Column="1" Style="{StaticResource OutlineIcon}" Data="{Binding Icon}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" HorizontalAlignment="Left"/>
-                                                    <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Message, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -132,7 +143,7 @@
                 <Button Command="{Binding OpenTournamentCommand}" Style="{StaticResource PrimaryButton}" Grid.Row="2" Margin="12,8,12,12" Height="42" HorizontalAlignment="Stretch">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconArrow}" Width="18" Height="18" Stroke="#101217" Margin="0,0,8,0"/>
-                        <TextBlock Text="Open Selected Tournament" Foreground="#101217" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource Loc22}" Foreground="#101217" FontSize="13" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Button>
             </Grid>
@@ -141,7 +152,7 @@
             <DockPanel Margin="12,0">
                 <TextBlock DockPanel.Dock="Right" x:Name="VersionLabel" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
                 <Ellipse DockPanel.Dock="Left" Fill="{StaticResource AccentBrush}" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Preview mode  |  1 sample tournament running" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource Loc23}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

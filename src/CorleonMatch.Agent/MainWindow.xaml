@@ -1,12 +1,13 @@
 <Window x:Class="CorleonMatch.Agent.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:CorleonMatch.Agent.Services"
         xmlns:vm="clr-namespace:CorleonMatch.Agent.ViewModels"
         xmlns:views="clr-namespace:CorleonMatch.Agent.Views"
-        Title="CorleonMatch Agent" Height="640" Width="480"
+        Title="{DynamicResource Loc0}" Height="640" Width="480"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource ForegroundBrush}"
-        FontFamily="Segoe UI" FontSize="13">
+        FontFamily="{Binding InterfaceFont, Source={x:Static loc:AgentLocalization.Instance}}" FontSize="13" FlowDirection="{Binding Direction, Source={x:Static loc:AgentLocalization.Instance}}" Language="{Binding XmlLanguage, Source={x:Static loc:AgentLocalization.Instance}}">
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:LoginViewModel}"><views:LoginView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StatusViewModel}"><views:StatusView/></DataTemplate>
@@ -70,15 +71,15 @@
             </Border.Style>
             <DockPanel LastChildFill="False">
                 <DockPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource NavigationButton}"/></DockPanel.Resources>
-                <Button DockPanel.Dock="Bottom" Margin="0,0,0,8" Command="{Binding Status.OpenSettingsCommand}" ToolTip="Settings" AutomationProperties.Name="Settings" Tag="Settings">
+                <Button DockPanel.Dock="Bottom" Margin="0,0,0,8" Command="{Binding Status.OpenSettingsCommand}" ToolTip="{DynamicResource Loc12}" AutomationProperties.Name="{DynamicResource Loc12}" Tag="Settings">
                     <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSettings}" Width="21" Height="21" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </Button>
                 <StackPanel DockPanel.Dock="Top">
                     <Image Source="{StaticResource BrandLogo}" Width="40" Height="54" Stretch="Uniform" Margin="4,0,4,4"/>
-                    <Button  Command="{Binding HomeCommand}" ToolTip="Status" AutomationProperties.Name="Status" Tag="Status">
+                    <Button  Command="{Binding HomeCommand}" ToolTip="{DynamicResource Loc13}" AutomationProperties.Name="{DynamicResource Loc13}" Tag="Status">
                     <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconHome}" Width="21" Height="21" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </Button>
-                    <Button  Command="{Binding Status.OpenLogsCommand}" ToolTip="Live logs" AutomationProperties.Name="Live logs" Tag="Logs">
+                    <Button  Command="{Binding Status.OpenLogsCommand}" ToolTip="{DynamicResource Loc14}" AutomationProperties.Name="{DynamicResource Loc14}" Tag="Logs">
                     <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTerminal}" Width="21" Height="21" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </Button>
                 </StackPanel>

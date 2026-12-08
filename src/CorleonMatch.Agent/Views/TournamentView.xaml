@@ -31,22 +31,33 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="96"/>
             </Grid.RowDefinitions>
-            <Button Command="{Binding BackCommand}" Style="{StaticResource IconButton}" Width="120" HorizontalAlignment="Left" AutomationProperties.Name="Back to tournaments">
+            <Button Command="{Binding BackCommand}" Style="{StaticResource IconButton}" Width="120" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource Loc24}">
                 <StackPanel Orientation="Horizontal">
                     <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconArrow}" Width="16" Height="16" Stroke="{StaticResource MutedBrush}" Margin="0,0,8,0" RenderTransformOrigin="0.5,0.5"><Path.RenderTransform><RotateTransform Angle="180"/></Path.RenderTransform></Path>
-                    <TextBlock Text="Tournaments" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                    <TextBlock Text="{DynamicResource Loc19}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                 </StackPanel>
             </Button>
             <Grid Grid.Row="1" Margin="0,3,0,9">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTrophy}" Width="26" Height="26" Stroke="{StaticResource AccentBrush}"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Status}" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Status}" FlowDirection="LeftToRight" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="TextAlignment" Value="Left"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="RightToLeft">
+                                        <Setter Property="TextAlignment" Value="Right"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="Map: " Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                        <TextBlock Text="{Binding Map}" FontSize="11" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Text="Phase: " Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                        <Border Background="#30271F" CornerRadius="8" Padding="7,1"><TextBlock Text="{Binding Phase}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
+                        <TextBlock Text="{DynamicResource Loc25}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                        <TextBlock Text="{Binding Map}" FlowDirection="LeftToRight" FontSize="11" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                        <TextBlock Text="{DynamicResource Loc26}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                        <Border Background="#30271F" CornerRadius="8" Padding="7,1"><TextBlock Text="{Binding Phase, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -56,19 +67,19 @@
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Style="{StaticResource Panel}" Background="#211D1C" BorderBrush="#523B29" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#523B29" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#F58220" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Alpha" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="AlphaScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Alpha}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/><TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Grid></Border>
-                        <Border Grid.Column="2" Style="{StaticResource Panel}" Background="#19232F" BorderBrush="#314760" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#314760" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#8CBFFF" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Bravo" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="BravoScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Bravo}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/><TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Grid></Border>
+                        <Border Grid.Column="0" Style="{StaticResource Panel}" Background="#211D1C" BorderBrush="#523B29" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#523B29" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#F58220" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Alpha" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="AlphaScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Alpha}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/><TextBlock Text="{Binding}" FlowDirection="LeftToRight" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Grid></Border>
+                        <Border Grid.Column="2" Style="{StaticResource Panel}" Background="#19232F" BorderBrush="#314760" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#314760" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#8CBFFF" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Bravo" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="BravoScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Bravo}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/><TextBlock Text="{Binding}" FlowDirection="LeftToRight" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Grid></Border>
                     </Grid>
                     <Grid Grid.Row="1">
                         <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Text="Operator Controls" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource Loc27}" FontSize="13" FontWeight="SemiBold"/>
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="4"/><RowDefinition Height="34"/></Grid.RowDefinitions>
-                            <Button Grid.Row="0" Grid.Column="0" Command="{Binding StartWarmupCommand}" ToolTip="Preview only: advance to the next phase" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="Start Warmup" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
-                            <Button Grid.Row="0" Grid.Column="2" Command="{Binding StartMatchCommand}" Style="{StaticResource PrimaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="#101217"/><TextBlock Text="Start Match" FontSize="11" FontWeight="SemiBold" Foreground="#101217"/></StackPanel></Button>
-                            <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPause}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="Pause" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
-                            <Button Grid.Row="2" Grid.Column="2" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="Resume" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
+                            <Button Grid.Row="0" Grid.Column="0" Command="{Binding StartWarmupCommand}" ToolTip="{DynamicResource Loc28}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc29}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
+                            <Button Grid.Row="0" Grid.Column="2" Command="{Binding StartMatchCommand}" Style="{StaticResource PrimaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="#101217"/><TextBlock Text="{DynamicResource Loc30}" FontSize="11" FontWeight="SemiBold" Foreground="#101217"/></StackPanel></Button>
+                            <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPause}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc31}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
+                            <Button Grid.Row="2" Grid.Column="2" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc32}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
                         </Grid>
                     </Grid>
                 </Grid>
@@ -77,7 +88,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="Match Phases" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Loc33}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
                         <Grid x:Name="PhaseViewport" Grid.Row="1" ClipToBounds="True" SizeChanged="PhaseViewport_SizeChanged" Loaded="PhaseViewport_Loaded" DataContextChanged="PhaseViewport_DataContextChanged">
@@ -89,8 +100,8 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="17"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <Ellipse Width="10" Height="10" Stroke="{Binding Color}" StrokeThickness="1.7" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="10.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                                            <TextBlock Text="{Binding Detail}" FontSize="10" Foreground="{Binding Color}" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding Name, Converter={StaticResource AgentTranslationConverter}}" FontWeight="SemiBold" FontSize="10.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Converter={StaticResource AgentTranslationConverter}}"/>
+                                            <TextBlock Text="{Binding Detail, Converter={StaticResource AgentTranslationConverter}}" FontSize="10" Foreground="{Binding Color}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -103,13 +114,13 @@
             <Grid Grid.Row="3" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource Panel}" Padding="7">
-                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconStorage}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="Result Cache" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="Sample" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="Not connected" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconStorage}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc34}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="{DynamicResource Loc35}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="{DynamicResource Loc36}" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="7">
-                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSync}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="Last Sync" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="Not synced" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="Preview mode" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSync}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc37}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="{DynamicResource Loc38}" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="{DynamicResource Loc39}" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
                 </Border>
                 <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="7">
-                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUpload}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="Uploads" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="1 sample file" FontSize="11" Margin="0,7,0,4"/><ProgressBar Value="68" Maximum="100" Height="6" Foreground="{StaticResource AccentBrush}" Background="{StaticResource BorderBrush}" BorderThickness="0"/><TextBlock Text="68% (sample)" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUpload}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc40}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="{DynamicResource Loc41}" FontSize="11" Margin="0,7,0,4"/><ProgressBar Value="68" Maximum="100" Height="6" Foreground="{StaticResource AccentBrush}" Background="{StaticResource BorderBrush}" BorderThickness="0"/><TextBlock Text="{DynamicResource Loc42}" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/></StackPanel>
                 </Border>
             </Grid>
         </Grid>
@@ -117,7 +128,7 @@
             <DockPanel Margin="12,0">
                 <TextBlock DockPanel.Dock="Right" x:Name="VersionLabel" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
                 <Ellipse DockPanel.Dock="Left" Fill="{StaticResource AccentBrush}" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Preview mode | Automatic SourceTV" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource Loc43}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

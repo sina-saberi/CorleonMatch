@@ -1,0 +1,159 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.ComponentModel;
+
+namespace CorleonMatch.Agent.Services;
+
+public sealed class AgentLocalization : INotifyPropertyChanged
+{
+    public static AgentLocalization Instance { get; } = new();
+    private static readonly string PreferencePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "language.txt");
+    private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
+    {
+        ["CorleonMatch Agent"] = ("Loc0", "عامل کورلئون‌مچ"),
+        ["Match operations utility"] = ("Loc1", "مدیریت عملیات مسابقه"),
+        ["Username"] = ("Loc2", "نام کاربری"),
+        ["Enter your username"] = ("Loc3", "نام کاربری را وارد کنید"),
+        ["Password"] = ("Loc4", "رمز عبور"),
+        ["Enter your password"] = ("Loc5", "رمز عبور را وارد کنید"),
+        ["Show password"] = ("Loc6", "نمایش رمز عبور"),
+        ["Hide password"] = ("Loc7", "پنهان کردن رمز عبور"),
+        ["Visible password"] = ("Loc8", "رمز عبور قابل مشاهده"),
+        ["Sign in"] = ("Loc9", "ورود"),
+        ["Signing in..."] = ("Loc10", "در حال ورود…"),
+        ["Disconnected"] = ("Loc11", "قطع اتصال"),
+        ["Settings"] = ("Loc12", "تنظیمات"),
+        ["Status"] = ("Loc13", "وضعیت"),
+        ["Live logs"] = ("Loc14", "گزارش زنده"),
+        ["Live Logs"] = ("Loc15", "گزارش زنده"),
+        ["Return to login"] = ("Loc16", "بازگشت به ورود"),
+        ["Agent Status"] = ("Loc17", "وضعیت عامل"),
+        ["4 total"] = ("Loc18", "۴ تورنمنت"),
+        ["Tournaments"] = ("Loc19", "تورنمنت‌ها"),
+        ["Sample data"] = ("Loc20", ""),
+        ["Recent Activity"] = ("Loc21", "فعالیت اخیر"),
+        ["Open Selected Tournament"] = ("Loc22", "باز کردن تورنمنت منتخب"),
+        ["Preview mode  |  1 sample tournament running"] = ("Loc23", "حالت آزمایشی | ۱ تورنمنت در حال اجرا"),
+        ["Back to tournaments"] = ("Loc24", "بازگشت به تورنمنت‌ها"),
+        ["Map: "] = ("Loc25", "نقشه: "),
+        ["Phase: "] = ("Loc26", "مرحله: "),
+        ["Operator Controls"] = ("Loc27", "کنترل مسابقه"),
+        ["Preview only: advance to the next phase"] = ("Loc28", "مرحله بعدی"),
+        ["Start Warmup"] = ("Loc29", "شروع گرم‌کردن"),
+        ["Start Match"] = ("Loc30", "شروع مسابقه"),
+        ["Pause"] = ("Loc31", "توقف موقت"),
+        ["Resume"] = ("Loc32", "ادامه"),
+        ["Match Phases"] = ("Loc33", "مراحل مسابقه"),
+        ["Result Cache"] = ("Loc34", "نتایج محلی"),
+        ["Sample"] = ("Loc35", "نمونه"),
+        ["Not connected"] = ("Loc36", "قطع اتصال"),
+        ["Last Sync"] = ("Loc37", "آخرین همگام‌سازی"),
+        ["Not synced"] = ("Loc38", "همگام نشده"),
+        ["Preview mode"] = ("Loc39", "حالت آزمایشی"),
+        ["Uploads"] = ("Loc40", "بارگذاری‌ها"),
+        ["1 sample file"] = ("Loc41", "۱ فایل"),
+        ["68% (sample)"] = ("Loc42", "۶۸٪"),
+        ["Preview mode | Automatic SourceTV"] = ("Loc43", "حالت آزمایشی | ضبط خودکار"),
+        ["Agent and game server output (sample)"] = ("Loc44", "گزارش عامل و سرور بازی"),
+        ["Clear logs"] = ("Loc45", "پاک کردن گزارش"),
+        ["Sample output only"] = ("Loc46", ""),
+        ["Local Agent preferences"] = ("Loc47", "تنظیمات محلی عامل"),
+        ["GENERAL"] = ("Loc48", "عمومی"),
+        ["Language"] = ("Loc49", "زبان"),
+        ["GAME & STORAGE"] = ("Loc50", "بازی و ذخیره‌سازی"),
+        ["Game installation folder"] = ("Loc51", "پوشه نصب بازی"),
+        ["Browse folder"] = ("Loc52", "انتخاب پوشه"),
+        ["Local data folder"] = ("Loc53", "پوشه داده‌های محلی"),
+        ["Save settings"] = ("Loc54", "ذخیره تنظیمات"),
+        ["Select folder"] = ("Loc55", "انتخاب پوشه"),
+        ["Ready"] = ("Loc56", "آماده"),
+        ["Warmup"] = ("Loc57", "گرم‌کردن"),
+        ["Running"] = ("Loc58", "در حال اجرا"),
+        ["Sync pending"] = ("Loc59", "در انتظار همگام‌سازی"),
+        ["Completed"] = ("Loc60", "پایان یافته"),
+        ["Halftime switch"] = ("Loc61", "تعویض نیمه"),
+        ["Match end"] = ("Loc62", "پایان مسابقه"),
+        ["Complete"] = ("Loc63", "انجام شد"),
+        ["In progress"] = ("Loc64", "در حال انجام"),
+        ["Pending"] = ("Loc65", "در انتظار"),
+        ["Server"] = ("Loc66", "سرور"),
+        ["Recording"] = ("Loc67", "در حال ضبط"),
+        ["Official map"] = ("Loc68", "نقشه رسمی"),
+        ["Sync"] = ("Loc69", "همگام‌سازی"),
+        ["In sync"] = ("Loc70", "همگام"),
+        ["Up to date"] = ("Loc71", "به‌روز"),
+        ["Storage"] = ("Loc72", "فضا"),
+        ["Online"] = ("Loc73", "متصل"),
+        ["35 ms"] = ("Loc74", "۳۵ میلی‌ثانیه"),
+        ["412 GB free"] = ("Loc75", "۴۱۲ گیگ آزاد"),
+        ["72% free"] = ("Loc76", "۷۲٪ آزاد"),
+        ["Player Alpha_jk joined the server"] = ("Loc77", "بازیکن Alpha_jk وارد سرور شد"),
+        ["Warmup started (Inferno)"] = ("Loc78", "گرم‌کردن آغاز شد (Inferno)"),
+        ["Official match started"] = ("Loc79", "مسابقه رسمی آغاز شد"),
+        ["Halftime - side switch"] = ("Loc80", "نیمه مسابقه - تعویض تیم"),
+        ["Demo upload in progress (68%)"] = ("Loc81", "بارگذاری دمو (۶۸٪)"),
+        ["Preview mode - not authenticated"] = ("Loc82", "حالت آزمایشی - بدون ورود"),
+        ["Enter your username and password."] = ("Loc83", "نام کاربری و رمز عبور را وارد کنید."),
+        ["Cannot complete sign-in. Check the server connection."] = ("Loc84", "ورود انجام نشد. اتصال سرور را بررسی کنید."),
+        ["The server took too long to respond."] = ("Loc85", "زمان پاسخ سرور به پایان رسید."),
+        ["Unexpected response from the server."] = ("Loc86", "پاسخ غیرمنتظره سرور."),
+        ["Invalid username or password."] = ("Loc87", "نام کاربری یا رمز عبور نادرست است."),
+        ["Unable to verify the signed-in session."] = ("Loc88", "تأیید نشست ورود ممکن نیست."),
+        ["The server did not return a security token."] = ("Loc89", "سرور توکن امنیتی ارسال نکرد."),
+    };
+
+    private string _language = "English";
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public string Language => _language;
+    public FlowDirection Direction => _language == "Persian" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    public FontFamily InterfaceFont => new(new Uri("pack://application:,,,/"), _language == "Persian" ? "./Assets/Fonts/#Vazirmatn, ./Assets/Fonts/#Geist, Segoe UI" : "./Assets/Fonts/#Geist, ./Assets/Fonts/#Vazirmatn, Segoe UI");
+    public XmlLanguage XmlLanguage => XmlLanguage.GetLanguage(_language == "Persian" ? "fa-IR" : "en-US");
+
+    public void Initialize()
+    {
+        string language = "English";
+        try { if (File.Exists(PreferencePath)) language = File.ReadAllText(PreferencePath).Trim(); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        Apply(language, false);
+    }
+
+    public void Apply(string language, bool persist = true)
+    {
+        _language = language == "Persian" ? "Persian" : "English";
+        foreach (var (english, entry) in Strings)
+            Application.Current.Resources[entry.Key] = Translate(english);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Language)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Direction)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(XmlLanguage)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(InterfaceFont)));
+        if (!persist) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PreferencePath)!);
+            File.WriteAllText(PreferencePath, _language);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    public string Translate(string value)
+    {
+        if (_language != "Persian") return value;
+        if (Strings.TryGetValue(value, out var entry)) return entry.Persian.Length == 0 ? value : entry.Persian;
+        if (value.StartsWith("Connected as ", StringComparison.Ordinal)) return "متصل: " + value["Connected as ".Length..];
+        return value;
+    }
+}
+
+// Bound values retain their original identifiers; only presentation is translated.
+public sealed class AgentTranslationConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is string text ? AgentLocalization.Instance.Translate(text) : value;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}

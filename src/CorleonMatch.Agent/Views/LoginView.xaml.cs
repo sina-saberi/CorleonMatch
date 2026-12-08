@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using CorleonMatch.Agent.ViewModels;
+using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent.Views;
 
@@ -55,7 +56,7 @@ public partial class LoginView : UserControl
 
     private void UpdateVisibilityButton()
     {
-        var label = _passwordVisible ? "Hide password" : "Show password";
+        var label = AgentLocalization.Instance.Translate(_passwordVisible ? "Hide password" : "Show password");
         PasswordVisibilityIcon.Text = _passwordVisible ? "\uED1A" : "\uE890";
         PasswordVisibilityButton.ToolTip = label;
         AutomationProperties.SetName(PasswordVisibilityButton, label);

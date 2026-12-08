@@ -2,15 +2,18 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using CorleonMatch.Agent.ViewModels;
+using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent;
 
 public partial class MainWindow : Window
 {
-    private readonly MainWindowViewModel _viewModel = new();
+    private readonly MainWindowViewModel _viewModel;
 
     public MainWindow()
     {
+        AgentLocalization.Instance.Initialize();
+        _viewModel = new MainWindowViewModel();
         InitializeComponent();
         DataContext = _viewModel;
         SourceInitialized += (_, _) => ApplyTitleBarTheme();
