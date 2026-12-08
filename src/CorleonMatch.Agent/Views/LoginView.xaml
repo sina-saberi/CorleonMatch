@@ -1,0 +1,7 @@
+﻿<UserControl x:Class="CorleonMatch.Agent.Views.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <StackPanel><TextBlock Text="Login" FontSize="24" Margin="0,0,0,16"/><TextBlock Text="Server endpoint"/><TextBox Text="{Binding ServerEndpoint, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,12"/><TextBlock Text="Username"/><TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,12"/><TextBlock Text="Password"/><PasswordBox Margin="0,4,0,12"/><Button Content="Sign in" IsEnabled="False"/><TextBlock Text="Authentication not implemented" Margin="0,12,0,0"/></StackPanel>
+    </Grid>
+</UserControl>
