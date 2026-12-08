@@ -202,3 +202,11 @@ These are research-only files in the existing lab folder. No production code or 
 8. Only after extraction is reliable: design game-data domain and persistence, integrate manual ingestion/backend processing, then implement the Windows Agent and its capture lifecycle.
 
 The roadmap is unchanged except for the approved addition of native server logs as a complementary source. Research findings are not claims of production readiness.
+
+## Follow-up: finalized controlled capture and effective damage (2026-12-08)
+
+Work-PC build 11003710, four bots on de_dust2, loopback dedicated server. Redirected Windows console startup failed with CTextConsoleWin32::GetLine; normal console startup plus authenticated local RCON succeeded. tv_stoprecord reported a 45.3-second recording; quit closed the native log and stopped the server. Demoscope 1.0.0 --check passed (one demo, zero warnings/failures), and all three recovered kills matched log order, attacker, victim, weapon and headshot. One normal round completed; the subsequent round was incomplete. SourceTV delay and general tail alignment still require testing.
+
+19 attacks yielded 575 reported HP damage, 472 reconstructed effective HP and 103 overkill, assuming 100 HP at each observed round start. Fatal cases: 107 against 56 HP, 72 against 28 HP, and 27 against 19 HP. Three successive armor observations decreased by four although the log reported three armor damage. Preserve reported armor damage and observed armor loss separately. Do not treat this fixture as general proof of exact health reconstruction, assists or ADR.
+
+Portable research scripts and filtered bot-only text/JSON fixtures now live under research/match-telemetry. The original demo, raw log and private real-match fixtures remain outside Git. Earlier native C/Python experiments remain on the unavailable home PC. No production code was changed.

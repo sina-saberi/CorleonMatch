@@ -1,0 +1,28 @@
+﻿L 12/08/2026 - 11:33:28: World triggered "Round_Start"
+L 12/08/2026 - 11:33:29: World triggered "Game_Commencing"
+L 12/08/2026 - 11:33:33: World triggered "Round_Start"
+L 12/08/2026 - 11:33:43: "Finn<4><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "glock" (damage "16") (damage_armor "0") (health "84") (armor "0") (hitgroup "left arm")
+L 12/08/2026 - 11:33:43: "Colin<5><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "glock" (damage "14") (damage_armor "0") (health "70") (armor "0") (hitgroup "stomach")
+L 12/08/2026 - 11:33:43: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "usp" (damage "18") (damage_armor "0") (health "82") (armor "0") (hitgroup "right leg")
+L 12/08/2026 - 11:33:44: "Finn<4><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "glock" (damage "17") (damage_armor "0") (health "53") (armor "0") (hitgroup "chest")
+L 12/08/2026 - 11:33:44: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "usp" (damage "26") (damage_armor "0") (health "56") (armor "0") (hitgroup "chest")
+L 12/08/2026 - 11:33:44: "Colin<5><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "glock" (damage "11") (damage_armor "0") (health "42") (armor "0") (hitgroup "chest")
+L 12/08/2026 - 11:33:44: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "usp" (damage "107") (damage_armor "0") (health "0") (armor "0") (hitgroup "head")
+L 12/08/2026 - 11:33:44: "Nate<3><BOT><CT>" killed "Finn<4><BOT><TERRORIST>" with "usp" (headshot)
+L 12/08/2026 - 11:33:45: "Colin<5><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "glock" (damage "11") (damage_armor "0") (health "31") (armor "0") (hitgroup "chest")
+L 12/08/2026 - 11:33:45: "Colin<5><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "glock" (damage "11") (damage_armor "0") (health "20") (armor "0") (hitgroup "chest")
+L 12/08/2026 - 11:33:46: "Nate<3><BOT><CT>" attacked "Colin<5><BOT><TERRORIST>" with "usp" (damage "72") (damage_armor "0") (health "28") (armor "0") (hitgroup "head")
+L 12/08/2026 - 11:33:46: "Nate<3><BOT><CT>" attacked "Colin<5><BOT><TERRORIST>" with "usp" (damage "72") (damage_armor "0") (health "0") (armor "0") (hitgroup "head")
+L 12/08/2026 - 11:33:46: "Nate<3><BOT><CT>" killed "Colin<5><BOT><TERRORIST>" with "usp" (headshot)
+L 12/08/2026 - 11:33:46: Team "CT" triggered "CTs_Win" (CT "1") (T "0")
+L 12/08/2026 - 11:33:46: World triggered "Round_End"
+L 12/08/2026 - 11:33:54: World triggered "Round_Start"
+L 12/08/2026 - 11:34:09: "Finn<4><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "galil" (damage "23") (damage_armor "3") (health "77") (armor "96") (hitgroup "chest")
+L 12/08/2026 - 11:34:09: "Finn<4><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "galil" (damage "23") (damage_armor "3") (health "54") (armor "92") (hitgroup "left arm")
+L 12/08/2026 - 11:34:09: "Finn<4><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "galil" (damage "23") (damage_armor "3") (health "31") (armor "88") (hitgroup "chest")
+L 12/08/2026 - 11:34:09: "Finn<4><BOT><TERRORIST>" attacked "Nate<3><BOT><CT>" with "galil" (damage "23") (damage_armor "3") (health "8") (armor "84") (hitgroup "chest")
+L 12/08/2026 - 11:34:10: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "ump45" (damage "27") (damage_armor "0") (health "73") (armor "0") (hitgroup "left arm")
+L 12/08/2026 - 11:34:10: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "ump45" (damage "27") (damage_armor "0") (health "46") (armor "0") (hitgroup "left arm")
+L 12/08/2026 - 11:34:10: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "ump45" (damage "27") (damage_armor "0") (health "19") (armor "0") (hitgroup "left arm")
+L 12/08/2026 - 11:34:10: "Nate<3><BOT><CT>" attacked "Finn<4><BOT><TERRORIST>" with "ump45" (damage "27") (damage_armor "0") (health "0") (armor "0") (hitgroup "left arm")
+L 12/08/2026 - 11:34:10: "Nate<3><BOT><CT>" killed "Finn<4><BOT><TERRORIST>" with "ump45"
