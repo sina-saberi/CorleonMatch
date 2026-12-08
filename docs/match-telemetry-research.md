@@ -210,3 +210,7 @@ Work-PC build 11003710, four bots on de_dust2, loopback dedicated server. Redire
 19 attacks yielded 575 reported HP damage, 472 reconstructed effective HP and 103 overkill, assuming 100 HP at each observed round start. Fatal cases: 107 against 56 HP, 72 against 28 HP, and 27 against 19 HP. Three successive armor observations decreased by four although the log reported three armor damage. Preserve reported armor damage and observed armor loss separately. Do not treat this fixture as general proof of exact health reconstruction, assists or ADR.
 
 Portable research scripts and filtered bot-only text/JSON fixtures now live under research/match-telemetry. The original demo, raw log and private real-match fixtures remain outside Git. Earlier native C/Python experiments remain on the unavailable home PC. No production code was changed.
+
+## Original native research recovered
+
+The original two C sources and nine Python scripts have been recovered into research/match-telemetry/legacy. See its README for the pinned Demogobbler revision, build instructions and limitations. The earlier offline-PC blocker is resolved for source recovery.
