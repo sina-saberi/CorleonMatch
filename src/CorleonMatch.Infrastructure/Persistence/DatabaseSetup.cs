@@ -1,4 +1,5 @@
 using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Application.Agent.Interfaces;
 using CorleonMatch.Infrastructure.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +29,7 @@ internal static class DatabaseSetup
             throw new InvalidOperationException($"Unsupported database provider '{provider}'. Use PostgreSql or Sqlite.");
         }
 
+        services.AddScoped<IAgentPlayerNames, AgentPlayerNames>();
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
         return services;

@@ -22,6 +22,8 @@ public sealed class AuthenticationClient : IDisposable
         AllowAutoRedirect = false
     }) { Timeout = TimeSpan.FromSeconds(15) };
 
+    public string Origin => Endpoint().GetLeftPart(UriPartial.Authority);
+
     private Uri Endpoint()
     {
         if (_endpoint is not null) return _endpoint;

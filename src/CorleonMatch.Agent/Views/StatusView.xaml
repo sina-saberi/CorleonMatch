@@ -64,6 +64,7 @@
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Tournaments.Count}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                             <TextBlock Text="{DynamicResource Loc19}" FontSize="14" FontWeight="SemiBold"/>
                         </DockPanel>
+                        <TextBlock Text="{Binding ListStatus, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
                         <ListBox ItemsSource="{Binding Tournaments}" SelectedItem="{Binding SelectedTournament, Mode=TwoWay}" ItemContainerStyle="{StaticResource TournamentItem}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListBox.Template>
                                 <ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate>
@@ -119,7 +120,7 @@
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock DockPanel.Dock="Right" Text="{DynamicResource Loc20}" FontSize="10" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+
                                     <TextBlock Text="{DynamicResource Loc21}" FontSize="13" FontWeight="SemiBold"/>
                                 </DockPanel>
                                 <ItemsControl Grid.Row="1" ItemsSource="{Binding Activities}">

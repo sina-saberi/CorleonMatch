@@ -1,4 +1,5 @@
 using CorleonMatch.Application.Agent.Models;
+using CorleonMatch.Application.Agent.Interfaces;
 using CorleonMatch.Application.Agent.Queries;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
@@ -12,7 +13,7 @@ namespace CorleonMatch.Application.Agent.Handlers;
 public static class GetAgentTournamentHandler
 {
     public static async Task<AgentTournamentDetail?> Handle(GetAgentTournamentQuery query, IAuthenticationService authentication,
-        IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, CancellationToken cancellationToken)
+        IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, IAgentPlayerNames playerNames, CancellationToken cancellationToken)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null) return null;
@@ -33,8 +34,10 @@ public static class GetAgentTournamentHandler
             ? await accounts.ListAsync(a => a.Provider == ConnectedAccountProvider.LanGame && ids.Contains(a.UserId),
                 a => new { a.UserId, a.ExternalId }, q => q.OrderBy(a => a.Id), 0, ids.Length, cancellationToken)
             : [];
+        var names = await playerNames.GetAsync(ids, cancellationToken);
         var roster = confirmed.Select(p => new AgentRosterMember(p.UserId, p.Team,
-            links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId)).ToArray();
+            links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId,
+            names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId)).ToArray();
         var c = t.Configuration;
         var w = t.Warmup;
         return new(summary, t.Capacity,

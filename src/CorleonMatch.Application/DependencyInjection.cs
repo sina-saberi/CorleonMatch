@@ -1,4 +1,8 @@
 using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Agent.Interfaces;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Domain.Identity.Entities;
+using CorleonMatch.Domain.Tournaments.Entities;
 using Microsoft.Extensions.Hosting;
 using Wolverine;
 
@@ -11,5 +15,9 @@ public static class DependencyInjection
         options.Discovery.IncludeAssembly(typeof(DependencyInjection).Assembly);
         // Identity and EF Core use scoped framework factories that cannot be inlined.
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAuthenticationService>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IAgentPlayerNames>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Tournament>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<ConnectedAccount>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();
     });
 }
