@@ -1,0 +1,82 @@
+round_start tick=68
+balance tick=69 uid=3 team=3 known=0 before=0 after=800
+round_end tick=69 winner=1 reason=15
+balance tick=70 uid=4 team=2 known=0 before=0 after=800
+balance tick=71 uid=5 team=2 known=0 before=0 after=800
+balance tick=72 uid=6 team=3 known=0 before=0 after=800
+round_start tick=269
+death tick=1027 attacker=3 victim=4
+balance tick=1028 uid=3 team=3 known=1 before=800 after=1100
+death tick=1700 attacker=6 victim=5
+round_end tick=1700 winner=3 reason=7
+balance tick=1701 uid=6 team=3 known=1 before=800 after=1100
+round_start tick=2100
+balance tick=2101 uid=3 team=3 known=1 before=1100 after=4350
+balance tick=2101 uid=4 team=2 known=1 before=800 after=2200
+balance tick=2101 uid=5 team=2 known=1 before=800 after=2200
+balance tick=2101 uid=6 team=3 known=1 before=1100 after=4350
+objective tick=4329 event=bomb_planted uid=5
+death tick=5030 attacker=4 victim=3
+balance tick=5031 uid=4 team=2 known=1 before=2200 after=2500
+round_end tick=5340 winner=2 reason=0
+objective tick=5340 event=bomb_exploded uid=5
+round_start tick=5674
+balance tick=5675 uid=3 team=3 known=1 before=4350 after=5750
+balance tick=5675 uid=4 team=2 known=1 before=2500 after=6000
+balance tick=5675 uid=5 team=2 known=1 before=2200 after=5700
+balance tick=5675 uid=6 team=3 known=1 before=4350 after=5750
+death tick=6771 attacker=3 victim=5
+balance tick=6772 uid=3 team=3 known=1 before=5750 after=6050
+death tick=6818 attacker=6 victim=4
+round_end tick=6818 winner=3 reason=7
+balance tick=6819 uid=6 team=3 known=1 before=5750 after=6050
+round_start tick=7235
+balance tick=7236 uid=3 team=3 known=1 before=6050 after=9300
+balance tick=7236 uid=4 team=2 known=1 before=6000 after=7400
+balance tick=7236 uid=5 team=2 known=1 before=5700 after=7100
+balance tick=7236 uid=6 team=3 known=1 before=6050 after=9300
+death tick=8484 attacker=4 victim=3
+balance tick=8485 uid=4 team=2 known=1 before=7400 after=7700
+death tick=8566 attacker=6 victim=4
+balance tick=8567 uid=6 team=3 known=1 before=9300 after=9600
+objective tick=8995 event=bomb_planted uid=5
+round_end tick=10006 winner=2 reason=0
+objective tick=10006 event=bomb_exploded uid=5
+round_start tick=10450
+balance tick=10451 uid=3 team=3 known=1 before=9300 after=10700
+balance tick=10451 uid=4 team=2 known=1 before=7700 after=11200
+balance tick=10451 uid=5 team=2 known=1 before=7100 after=10600
+balance tick=10451 uid=6 team=3 known=1 before=9600 after=11000
+objective tick=12252 event=bomb_planted uid=4
+round_end tick=13263 winner=2 reason=0
+objective tick=13263 event=bomb_exploded uid=4
+death tick=13269 attacker=5 victim=6
+balance tick=13270 uid=5 team=2 known=1 before=10600 after=10900
+round_start tick=13597
+balance tick=13598 uid=3 team=3 known=1 before=10700 after=12600
+balance tick=13598 uid=4 team=2 known=1 before=11200 after=14700
+balance tick=13598 uid=5 team=2 known=1 before=10900 after=14400
+balance tick=13598 uid=6 team=3 known=1 before=11000 after=12900
+death tick=14860 attacker=6 victim=4
+balance tick=14861 uid=6 team=3 known=1 before=12900 after=13200
+death tick=15621 attacker=3 victim=5
+round_end tick=15621 winner=3 reason=7
+balance tick=15622 uid=3 team=3 known=1 before=12600 after=12900
+round_start tick=15959
+balance tick=15960 uid=3 team=3 known=1 before=12900 after=16000
+balance tick=15960 uid=4 team=2 known=1 before=14700 after=16000
+balance tick=15960 uid=5 team=2 known=1 before=14400 after=15900
+balance tick=15960 uid=6 team=3 known=1 before=13200 after=16000
+objective tick=18296 event=bomb_planted uid=4
+round_end tick=19307 winner=2 reason=0
+objective tick=19307 event=bomb_exploded uid=4
+round_start tick=19641
+balance tick=19642 uid=5 team=2 known=1 before=15900 after=16000
+death tick=20992 attacker=6 victim=5
+death tick=21480 attacker=6 victim=4
+round_end tick=21480 winner=3 reason=7
+round_start tick=21827
+objective tick=23490 event=bomb_planted uid=4
+round_end tick=24501 winner=2 reason=0
+objective tick=24501 event=bomb_exploded uid=4
+round_start tick=24923

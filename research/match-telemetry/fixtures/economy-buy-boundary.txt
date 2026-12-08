@@ -1,0 +1,70 @@
+alias tick=86 uid=3 item=ak47 depth=1
+buy seq=1 tick=86 uid=3 item=ak47 before=16000 after=13500 delta=2500 result=0
+alias tick=87 uid=4 item=m249 depth=1
+buy seq=2 tick=87 uid=4 item=m249 before=16000 after=10250 delta=5750 result=0
+alias tick=87 uid=4 item=primammo depth=1
+buy seq=3 tick=87 uid=4 item=primammo before=10250 after=10250 delta=0 result=1
+alias tick=87 uid=4 item=vesthelm depth=1
+buy seq=4 tick=87 uid=4 item=vesthelm before=10250 after=9250 delta=1000 result=0
+alias tick=87 uid=4 item=vest depth=1
+buy seq=5 tick=87 uid=4 item=vest before=9250 after=9250 delta=0 result=1
+alias tick=87 uid=4 item=secammo depth=1
+buy seq=6 tick=87 uid=4 item=secammo before=9250 after=9250 delta=0 result=1
+alias tick=87 uid=4 item=defuser depth=1
+buy seq=7 tick=87 uid=4 item=defuser before=9250 after=9050 delta=200 result=0
+alias tick=90 uid=3 item=primammo depth=1
+buy seq=8 tick=90 uid=3 item=primammo before=13500 after=13500 delta=0 result=1
+alias tick=90 uid=3 item=vesthelm depth=1
+buy seq=9 tick=90 uid=3 item=vesthelm before=13500 after=12500 delta=1000 result=0
+alias tick=90 uid=3 item=vest depth=1
+buy seq=10 tick=90 uid=3 item=vest before=12500 after=12500 delta=0 result=1
+alias tick=90 uid=3 item=elites depth=1
+buy seq=11 tick=90 uid=3 item=elites before=12500 after=11700 delta=800 result=0
+alias tick=90 uid=3 item=secammo depth=1
+buy seq=12 tick=90 uid=3 item=secammo before=11700 after=11700 delta=0 result=1
+alias tick=286 uid=3 item=ak47 depth=1
+buy seq=13 tick=286 uid=3 item=ak47 before=16000 after=13500 delta=2500 result=0
+alias tick=286 uid=5 item=m3 depth=1
+buy seq=14 tick=286 uid=5 item=m3 before=16000 after=14300 delta=1700 result=0
+alias tick=286 uid=5 item=primammo depth=1
+buy seq=15 tick=286 uid=5 item=primammo before=14300 after=14300 delta=0 result=1
+alias tick=286 uid=5 item=vesthelm depth=1
+buy seq=16 tick=286 uid=5 item=vesthelm before=14300 after=13300 delta=1000 result=0
+alias tick=286 uid=5 item=vest depth=1
+buy seq=17 tick=286 uid=5 item=vest before=13300 after=13300 delta=0 result=1
+alias tick=286 uid=5 item=p228 depth=1
+buy seq=18 tick=286 uid=5 item=p228 before=13300 after=12700 delta=600 result=0
+alias tick=286 uid=5 item=secammo depth=1
+buy seq=19 tick=286 uid=5 item=secammo before=12700 after=12700 delta=0 result=1
+alias tick=286 uid=5 item=defuser depth=1
+buy seq=20 tick=286 uid=5 item=defuser before=12700 after=12500 delta=200 result=0
+alias tick=287 uid=4 item=aug depth=1
+buy seq=21 tick=287 uid=4 item=aug before=16000 after=12500 delta=3500 result=0
+alias tick=287 uid=4 item=primammo depth=1
+buy seq=22 tick=287 uid=4 item=primammo before=12500 after=12500 delta=0 result=1
+alias tick=287 uid=4 item=vesthelm depth=1
+buy seq=23 tick=287 uid=4 item=vesthelm before=12500 after=11500 delta=1000 result=0
+alias tick=287 uid=4 item=vest depth=1
+buy seq=24 tick=287 uid=4 item=vest before=11500 after=11500 delta=0 result=1
+alias tick=287 uid=4 item=secammo depth=1
+buy seq=25 tick=287 uid=4 item=secammo before=11500 after=11500 delta=0 result=1
+alias tick=287 uid=4 item=defuser depth=1
+buy seq=26 tick=287 uid=4 item=defuser before=11500 after=11300 delta=200 result=0
+alias tick=287 uid=6 item=ak47 depth=1
+buy seq=27 tick=287 uid=6 item=ak47 before=16000 after=13500 delta=2500 result=0
+alias tick=290 uid=3 item=primammo depth=1
+buy seq=28 tick=290 uid=3 item=primammo before=13500 after=13500 delta=0 result=1
+alias tick=290 uid=3 item=vesthelm depth=1
+buy seq=29 tick=290 uid=3 item=vesthelm before=13500 after=12500 delta=1000 result=0
+alias tick=290 uid=3 item=vest depth=1
+buy seq=30 tick=290 uid=3 item=vest before=12500 after=12500 delta=0 result=1
+alias tick=290 uid=3 item=secammo depth=1
+buy seq=31 tick=290 uid=3 item=secammo before=12500 after=12500 delta=0 result=1
+alias tick=291 uid=6 item=primammo depth=1
+buy seq=32 tick=291 uid=6 item=primammo before=13500 after=13500 delta=0 result=1
+alias tick=291 uid=6 item=vesthelm depth=1
+buy seq=33 tick=291 uid=6 item=vesthelm before=13500 after=12500 delta=1000 result=0
+alias tick=291 uid=6 item=vest depth=1
+buy seq=34 tick=291 uid=6 item=vest before=12500 after=12500 delta=0 result=1
+alias tick=291 uid=6 item=secammo depth=1
+buy seq=35 tick=291 uid=6 item=secammo before=12500 after=12500 delta=0 result=1

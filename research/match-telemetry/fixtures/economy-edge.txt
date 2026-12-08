@@ -1,0 +1,395 @@
+balance tick=69 uid=3 team=3 known=0 before=0 after=800
+round_end tick=69 winner=1 reason=15
+balance tick=70 uid=4 team=2 known=0 before=0 after=800
+balance tick=71 uid=5 team=3 known=0 before=0 after=800
+balance tick=72 uid=6 team=2 known=0 before=0 after=800
+alias tick=86 uid=3 item=xm1014 depth=1
+buy seq=1 tick=86 uid=3 item=xm1014 before=800 after=800 delta=0 result=2
+alias tick=87 uid=4 item=ak47 depth=1
+buy seq=2 tick=87 uid=4 item=ak47 before=800 after=800 delta=0 result=2
+alias tick=88 uid=3 item=mp5navy depth=1
+buy seq=3 tick=88 uid=3 item=mp5navy before=800 after=800 delta=0 result=2
+alias tick=89 uid=4 item=ak47 depth=1
+buy seq=4 tick=89 uid=4 item=ak47 before=800 after=800 delta=0 result=2
+alias tick=90 uid=3 item=tmp depth=1
+buy seq=5 tick=90 uid=3 item=tmp before=800 after=800 delta=0 result=2
+alias tick=92 uid=3 item=m4a1 depth=1
+buy seq=6 tick=92 uid=3 item=m4a1 before=800 after=800 delta=0 result=2
+alias tick=93 uid=4 item=m4a1 depth=1
+buy seq=7 tick=93 uid=4 item=m4a1 before=800 after=800 delta=0 result=4
+alias tick=94 uid=3 item=famas depth=1
+buy seq=8 tick=94 uid=3 item=famas before=800 after=800 delta=0 result=2
+alias tick=95 uid=4 item=m4a1 depth=1
+buy seq=9 tick=95 uid=4 item=m4a1 before=800 after=800 delta=0 result=4
+alias tick=96 uid=3 item=awp depth=1
+buy seq=10 tick=96 uid=3 item=awp before=800 after=800 delta=0 result=2
+alias tick=98 uid=3 item=ump45 depth=1
+buy seq=11 tick=98 uid=3 item=ump45 before=800 after=800 delta=0 result=2
+alias tick=98 uid=3 item=vesthelm depth=1
+buy seq=12 tick=98 uid=3 item=vesthelm before=800 after=800 delta=0 result=2
+alias tick=98 uid=3 item=vest depth=1
+buy seq=13 tick=98 uid=3 item=vest before=800 after=150 delta=650 result=0
+alias tick=98 uid=3 item=fn57 depth=1
+buy seq=14 tick=98 uid=3 item=fn57 before=150 after=150 delta=0 result=2
+alias tick=98 uid=3 item=secammo depth=1
+buy seq=15 tick=98 uid=3 item=secammo before=150 after=150 delta=0 result=1
+alias tick=98 uid=3 item=defuser depth=1
+buy seq=16 tick=98 uid=3 item=defuser before=150 after=150 delta=0 result=2
+balance tick=99 uid=3 team=3 known=1 before=800 after=150
+alias tick=99 uid=4 item=galil depth=1
+buy seq=17 tick=99 uid=4 item=galil before=800 after=800 delta=0 result=2
+alias tick=101 uid=4 item=galil depth=1
+buy seq=18 tick=101 uid=4 item=galil before=800 after=800 delta=0 result=2
+alias tick=105 uid=4 item=famas depth=1
+buy seq=19 tick=105 uid=4 item=famas before=800 after=800 delta=0 result=4
+alias tick=107 uid=4 item=famas depth=1
+buy seq=20 tick=107 uid=4 item=famas before=800 after=800 delta=0 result=4
+alias tick=111 uid=4 item=none depth=1
+buy seq=21 tick=111 uid=4 item=none before=800 after=800 delta=0 result=3
+alias tick=113 uid=4 item=none depth=1
+buy seq=22 tick=113 uid=4 item=none before=800 after=800 delta=0 result=3
+alias tick=117 uid=4 item=m3 depth=1
+buy seq=23 tick=117 uid=4 item=m3 before=800 after=800 delta=0 result=2
+alias tick=119 uid=4 item=awp depth=1
+buy seq=24 tick=119 uid=4 item=awp before=800 after=800 delta=0 result=2
+alias tick=121 uid=4 item=mac10 depth=1
+buy seq=25 tick=121 uid=4 item=mac10 before=800 after=800 delta=0 result=2
+alias tick=123 uid=4 item=m3 depth=1
+buy seq=26 tick=123 uid=4 item=m3 before=800 after=800 delta=0 result=2
+alias tick=125 uid=4 item=ump45 depth=1
+buy seq=27 tick=125 uid=4 item=ump45 before=800 after=800 delta=0 result=2
+alias tick=127 uid=4 item=m249 depth=1
+buy seq=28 tick=127 uid=4 item=m249 before=800 after=800 delta=0 result=2
+alias tick=129 uid=4 item=sg552 depth=1
+buy seq=29 tick=129 uid=4 item=sg552 before=800 after=800 delta=0 result=2
+alias tick=129 uid=4 item=vesthelm depth=1
+buy seq=30 tick=129 uid=4 item=vesthelm before=800 after=800 delta=0 result=2
+alias tick=129 uid=4 item=vest depth=1
+buy seq=31 tick=129 uid=4 item=vest before=800 after=150 delta=650 result=0
+alias tick=129 uid=4 item=elites depth=1
+buy seq=32 tick=129 uid=4 item=elites before=150 after=150 delta=0 result=2
+alias tick=129 uid=4 item=secammo depth=1
+buy seq=33 tick=129 uid=4 item=secammo before=150 after=150 delta=0 result=1
+alias tick=129 uid=4 item=hegrenade depth=1
+buy seq=34 tick=129 uid=4 item=hegrenade before=150 after=150 delta=0 result=3
+balance tick=130 uid=4 team=2 known=1 before=800 after=150
+balance tick=270 uid=3 team=3 known=1 before=150 after=800
+balance tick=270 uid=4 team=2 known=1 before=150 after=800
+alias tick=286 uid=3 item=xm1014 depth=1
+buy seq=35 tick=286 uid=3 item=xm1014 before=800 after=800 delta=0 result=2
+alias tick=286 uid=5 item=m4a1 depth=1
+buy seq=36 tick=286 uid=5 item=m4a1 before=800 after=800 delta=0 result=2
+alias tick=287 uid=4 item=ak47 depth=1
+buy seq=37 tick=287 uid=4 item=ak47 before=800 after=800 delta=0 result=2
+alias tick=287 uid=6 item=g3sg1 depth=1
+buy seq=38 tick=287 uid=6 item=g3sg1 before=800 after=800 delta=0 result=2
+alias tick=288 uid=3 item=mp5navy depth=1
+buy seq=39 tick=288 uid=3 item=mp5navy before=800 after=800 delta=0 result=2
+alias tick=288 uid=5 item=m4a1 depth=1
+buy seq=40 tick=288 uid=5 item=m4a1 before=800 after=800 delta=0 result=2
+alias tick=289 uid=4 item=ak47 depth=1
+buy seq=41 tick=289 uid=4 item=ak47 before=800 after=800 delta=0 result=2
+alias tick=289 uid=6 item=p90 depth=1
+buy seq=42 tick=289 uid=6 item=p90 before=800 after=800 delta=0 result=2
+alias tick=290 uid=3 item=mp5navy depth=1
+buy seq=43 tick=290 uid=3 item=mp5navy before=800 after=800 delta=0 result=2
+alias tick=291 uid=6 item=m249 depth=1
+buy seq=44 tick=291 uid=6 item=m249 before=800 after=800 delta=0 result=2
+alias tick=292 uid=3 item=p90 depth=1
+buy seq=45 tick=292 uid=3 item=p90 before=800 after=800 delta=0 result=2
+alias tick=292 uid=5 item=ak47 depth=1
+buy seq=46 tick=292 uid=5 item=ak47 before=800 after=800 delta=0 result=4
+alias tick=293 uid=4 item=m4a1 depth=1
+buy seq=47 tick=293 uid=4 item=m4a1 before=800 after=800 delta=0 result=4
+alias tick=293 uid=6 item=mp5navy depth=1
+buy seq=48 tick=293 uid=6 item=mp5navy before=800 after=800 delta=0 result=2
+alias tick=294 uid=3 item=tmp depth=1
+buy seq=49 tick=294 uid=3 item=tmp before=800 after=800 delta=0 result=2
+alias tick=294 uid=5 item=ak47 depth=1
+buy seq=50 tick=294 uid=5 item=ak47 before=800 after=800 delta=0 result=4
+alias tick=295 uid=4 item=m4a1 depth=1
+buy seq=51 tick=295 uid=4 item=m4a1 before=800 after=800 delta=0 result=4
+alias tick=295 uid=6 item=p90 depth=1
+buy seq=52 tick=295 uid=6 item=p90 before=800 after=800 delta=0 result=2
+alias tick=296 uid=3 item=ump45 depth=1
+buy seq=53 tick=296 uid=3 item=ump45 before=800 after=800 delta=0 result=2
+alias tick=297 uid=6 item=awp depth=1
+buy seq=54 tick=297 uid=6 item=awp before=800 after=800 delta=0 result=2
+alias tick=298 uid=3 item=xm1014 depth=1
+buy seq=55 tick=298 uid=3 item=xm1014 before=800 after=800 delta=0 result=2
+alias tick=298 uid=3 item=vesthelm depth=1
+buy seq=56 tick=298 uid=3 item=vesthelm before=800 after=800 delta=0 result=2
+alias tick=298 uid=3 item=vest depth=1
+buy seq=57 tick=298 uid=3 item=vest before=800 after=150 delta=650 result=0
+alias tick=298 uid=3 item=p228 depth=1
+buy seq=58 tick=298 uid=3 item=p228 before=150 after=150 delta=0 result=2
+alias tick=298 uid=3 item=secammo depth=1
+buy seq=59 tick=298 uid=3 item=secammo before=150 after=150 delta=0 result=1
+alias tick=298 uid=3 item=defuser depth=1
+buy seq=60 tick=298 uid=3 item=defuser before=150 after=150 delta=0 result=2
+alias tick=298 uid=5 item=famas depth=1
+buy seq=61 tick=298 uid=5 item=famas before=800 after=800 delta=0 result=2
+balance tick=299 uid=3 team=3 known=1 before=800 after=150
+alias tick=299 uid=4 item=galil depth=1
+buy seq=62 tick=299 uid=4 item=galil before=800 after=800 delta=0 result=2
+alias tick=299 uid=6 item=awp depth=1
+buy seq=63 tick=299 uid=6 item=awp before=800 after=800 delta=0 result=2
+alias tick=299 uid=6 item=vesthelm depth=1
+buy seq=64 tick=299 uid=6 item=vesthelm before=800 after=800 delta=0 result=2
+alias tick=299 uid=6 item=vest depth=1
+buy seq=65 tick=299 uid=6 item=vest before=800 after=150 delta=650 result=0
+alias tick=299 uid=6 item=p228 depth=1
+buy seq=66 tick=299 uid=6 item=p228 before=150 after=150 delta=0 result=2
+alias tick=299 uid=6 item=secammo depth=1
+buy seq=67 tick=299 uid=6 item=secammo before=150 after=150 delta=0 result=1
+alias tick=299 uid=6 item=hegrenade depth=1
+buy seq=68 tick=299 uid=6 item=hegrenade before=150 after=150 delta=0 result=3
+balance tick=300 uid=6 team=2 known=1 before=800 after=150
+alias tick=300 uid=5 item=famas depth=1
+buy seq=69 tick=300 uid=5 item=famas before=800 after=800 delta=0 result=2
+alias tick=301 uid=4 item=galil depth=1
+buy seq=70 tick=301 uid=4 item=galil before=800 after=800 delta=0 result=2
+alias tick=304 uid=5 item=galil depth=1
+buy seq=71 tick=304 uid=5 item=galil before=800 after=800 delta=0 result=4
+alias tick=305 uid=4 item=famas depth=1
+buy seq=72 tick=305 uid=4 item=famas before=800 after=800 delta=0 result=4
+alias tick=306 uid=5 item=galil depth=1
+buy seq=73 tick=306 uid=5 item=galil before=800 after=800 delta=0 result=4
+alias tick=307 uid=4 item=famas depth=1
+buy seq=74 tick=307 uid=4 item=famas before=800 after=800 delta=0 result=4
+alias tick=310 uid=5 item=none depth=1
+buy seq=75 tick=310 uid=5 item=none before=800 after=800 delta=0 result=3
+alias tick=311 uid=4 item=none depth=1
+buy seq=76 tick=311 uid=4 item=none before=800 after=800 delta=0 result=3
+alias tick=312 uid=5 item=none depth=1
+buy seq=77 tick=312 uid=5 item=none before=800 after=800 delta=0 result=3
+alias tick=313 uid=4 item=none depth=1
+buy seq=78 tick=313 uid=4 item=none before=800 after=800 delta=0 result=3
+alias tick=316 uid=5 item=m249 depth=1
+buy seq=79 tick=316 uid=5 item=m249 before=800 after=800 delta=0 result=2
+alias tick=317 uid=4 item=galil depth=1
+buy seq=80 tick=317 uid=4 item=galil before=800 after=800 delta=0 result=2
+alias tick=318 uid=5 item=m3 depth=1
+buy seq=81 tick=318 uid=5 item=m3 before=800 after=800 delta=0 result=2
+alias tick=319 uid=4 item=ump45 depth=1
+buy seq=82 tick=319 uid=4 item=ump45 before=800 after=800 delta=0 result=2
+alias tick=320 uid=5 item=tmp depth=1
+buy seq=83 tick=320 uid=5 item=tmp before=800 after=800 delta=0 result=2
+alias tick=321 uid=4 item=m3 depth=1
+buy seq=84 tick=321 uid=4 item=m3 before=800 after=800 delta=0 result=2
+alias tick=322 uid=5 item=mp5navy depth=1
+buy seq=85 tick=322 uid=5 item=mp5navy before=800 after=800 delta=0 result=2
+alias tick=323 uid=4 item=sg552 depth=1
+buy seq=86 tick=323 uid=4 item=sg552 before=800 after=800 delta=0 result=2
+alias tick=324 uid=5 item=famas depth=1
+buy seq=87 tick=324 uid=5 item=famas before=800 after=800 delta=0 result=2
+alias tick=325 uid=4 item=m249 depth=1
+buy seq=88 tick=325 uid=4 item=m249 before=800 after=800 delta=0 result=2
+alias tick=326 uid=5 item=xm1014 depth=1
+buy seq=89 tick=326 uid=5 item=xm1014 before=800 after=800 delta=0 result=2
+alias tick=327 uid=4 item=ak47 depth=1
+buy seq=90 tick=327 uid=4 item=ak47 before=800 after=800 delta=0 result=2
+alias tick=328 uid=5 item=aug depth=1
+buy seq=91 tick=328 uid=5 item=aug before=800 after=800 delta=0 result=2
+alias tick=328 uid=5 item=vesthelm depth=1
+buy seq=92 tick=328 uid=5 item=vesthelm before=800 after=800 delta=0 result=2
+alias tick=328 uid=5 item=vest depth=1
+buy seq=93 tick=328 uid=5 item=vest before=800 after=150 delta=650 result=0
+alias tick=328 uid=5 item=p228 depth=1
+buy seq=94 tick=328 uid=5 item=p228 before=150 after=150 delta=0 result=2
+alias tick=328 uid=5 item=secammo depth=1
+buy seq=95 tick=328 uid=5 item=secammo before=150 after=150 delta=0 result=1
+alias tick=328 uid=5 item=hegrenade depth=1
+buy seq=96 tick=328 uid=5 item=hegrenade before=150 after=150 delta=0 result=3
+alias tick=328 uid=5 item=defuser depth=1
+buy seq=97 tick=328 uid=5 item=defuser before=150 after=150 delta=0 result=2
+balance tick=329 uid=5 team=3 known=1 before=800 after=150
+alias tick=329 uid=4 item=galil depth=1
+buy seq=98 tick=329 uid=4 item=galil before=800 after=800 delta=0 result=2
+alias tick=329 uid=4 item=vesthelm depth=1
+buy seq=99 tick=329 uid=4 item=vesthelm before=800 after=800 delta=0 result=2
+alias tick=329 uid=4 item=vest depth=1
+buy seq=100 tick=329 uid=4 item=vest before=800 after=150 delta=650 result=0
+alias tick=329 uid=4 item=p228 depth=1
+buy seq=101 tick=329 uid=4 item=p228 before=150 after=150 delta=0 result=2
+alias tick=329 uid=4 item=secammo depth=1
+buy seq=102 tick=329 uid=4 item=secammo before=150 after=150 delta=0 result=1
+balance tick=330 uid=4 team=2 known=1 before=800 after=150
+death tick=1215 attacker=5 victim=6
+balance tick=1216 uid=5 team=3 known=1 before=150 after=450
+death tick=1270 attacker=4 victim=5
+balance tick=1271 uid=4 team=2 known=1 before=150 after=450
+death tick=2166 attacker=4 victim=3
+round_end tick=2166 winner=2 reason=8
+balance tick=2167 uid=4 team=2 known=1 before=450 after=750
+balance tick=2556 uid=3 team=3 known=1 before=150 after=1550
+balance tick=2556 uid=4 team=2 known=1 before=750 after=4000
+balance tick=2556 uid=5 team=3 known=1 before=450 after=1850
+balance tick=2556 uid=6 team=2 known=1 before=150 after=3400
+alias tick=2572 uid=3 item=ump45 depth=1
+buy seq=103 tick=2572 uid=3 item=ump45 before=1550 after=1550 delta=0 result=2
+alias tick=2572 uid=5 item=m4a1 depth=1
+buy seq=104 tick=2572 uid=5 item=m4a1 before=1850 after=1850 delta=0 result=2
+alias tick=2573 uid=4 item=ak47 depth=1
+buy seq=105 tick=2573 uid=4 item=ak47 before=4000 after=1500 delta=2500 result=0
+alias tick=2573 uid=6 item=ump45 depth=1
+buy seq=106 tick=2573 uid=6 item=ump45 before=3400 after=1700 delta=1700 result=0
+alias tick=2573 uid=6 item=primammo depth=1
+buy seq=107 tick=2573 uid=6 item=primammo before=1700 after=1700 delta=0 result=1
+alias tick=2573 uid=6 item=vesthelm depth=1
+buy seq=108 tick=2573 uid=6 item=vesthelm before=1700 after=700 delta=1000 result=0
+alias tick=2573 uid=6 item=vest depth=1
+buy seq=109 tick=2573 uid=6 item=vest before=700 after=700 delta=0 result=1
+alias tick=2573 uid=6 item=secammo depth=1
+buy seq=110 tick=2573 uid=6 item=secammo before=700 after=700 delta=0 result=1
+alias tick=2573 uid=6 item=flashbang depth=1
+buy seq=111 tick=2573 uid=6 item=flashbang before=700 after=500 delta=200 result=0
+balance tick=2574 uid=4 team=2 known=1 before=4000 after=1500
+balance tick=2574 uid=6 team=2 known=1 before=3400 after=500
+alias tick=2574 uid=3 item=m249 depth=1
+buy seq=112 tick=2574 uid=3 item=m249 before=1550 after=1550 delta=0 result=2
+alias tick=2574 uid=5 item=m4a1 depth=1
+buy seq=113 tick=2574 uid=5 item=m4a1 before=1850 after=1850 delta=0 result=2
+alias tick=2576 uid=3 item=mp5navy depth=1
+buy seq=114 tick=2576 uid=3 item=mp5navy before=1550 after=50 delta=1500 result=0
+alias tick=2576 uid=3 item=primammo depth=1
+buy seq=115 tick=2576 uid=3 item=primammo before=50 after=50 delta=0 result=1
+alias tick=2576 uid=3 item=vesthelm depth=1
+buy seq=116 tick=2576 uid=3 item=vesthelm before=50 after=50 delta=0 result=2
+alias tick=2576 uid=3 item=vest depth=1
+buy seq=117 tick=2576 uid=3 item=vest before=50 after=50 delta=0 result=2
+alias tick=2576 uid=3 item=secammo depth=1
+buy seq=118 tick=2576 uid=3 item=secammo before=50 after=50 delta=0 result=1
+alias tick=2576 uid=3 item=hegrenade depth=1
+buy seq=119 tick=2576 uid=3 item=hegrenade before=50 after=50 delta=0 result=3
+balance tick=2577 uid=3 team=3 known=1 before=1550 after=50
+alias tick=2577 uid=4 item=primammo depth=1
+buy seq=120 tick=2577 uid=4 item=primammo before=1500 after=1500 delta=0 result=1
+alias tick=2577 uid=4 item=vesthelm depth=1
+buy seq=121 tick=2577 uid=4 item=vesthelm before=1500 after=500 delta=1000 result=0
+alias tick=2577 uid=4 item=vest depth=1
+buy seq=122 tick=2577 uid=4 item=vest before=500 after=500 delta=0 result=1
+alias tick=2577 uid=4 item=p228 depth=1
+buy seq=123 tick=2577 uid=4 item=p228 before=500 after=500 delta=0 result=2
+alias tick=2577 uid=4 item=secammo depth=1
+buy seq=124 tick=2577 uid=4 item=secammo before=500 after=500 delta=0 result=1
+alias tick=2577 uid=4 item=hegrenade depth=1
+buy seq=125 tick=2577 uid=4 item=hegrenade before=500 after=200 delta=300 result=0
+balance tick=2578 uid=4 team=2 known=1 before=1500 after=200
+alias tick=2578 uid=5 item=ak47 depth=1
+buy seq=126 tick=2578 uid=5 item=ak47 before=1850 after=1850 delta=0 result=4
+alias tick=2580 uid=5 item=ak47 depth=1
+buy seq=127 tick=2580 uid=5 item=ak47 before=1850 after=1850 delta=0 result=4
+alias tick=2584 uid=5 item=famas depth=1
+buy seq=128 tick=2584 uid=5 item=famas before=1850 after=1850 delta=0 result=2
+alias tick=2586 uid=5 item=famas depth=1
+buy seq=129 tick=2586 uid=5 item=famas before=1850 after=1850 delta=0 result=2
+alias tick=2590 uid=5 item=galil depth=1
+buy seq=130 tick=2590 uid=5 item=galil before=1850 after=1850 delta=0 result=4
+alias tick=2592 uid=5 item=galil depth=1
+buy seq=131 tick=2592 uid=5 item=galil before=1850 after=1850 delta=0 result=4
+alias tick=2596 uid=5 item=none depth=1
+buy seq=132 tick=2596 uid=5 item=none before=1850 after=1850 delta=0 result=3
+alias tick=2598 uid=5 item=none depth=1
+buy seq=133 tick=2598 uid=5 item=none before=1850 after=1850 delta=0 result=3
+alias tick=2602 uid=5 item=aug depth=1
+buy seq=134 tick=2602 uid=5 item=aug before=1850 after=1850 delta=0 result=2
+alias tick=2604 uid=5 item=p90 depth=1
+buy seq=135 tick=2604 uid=5 item=p90 before=1850 after=1850 delta=0 result=2
+alias tick=2606 uid=5 item=tmp depth=1
+buy seq=136 tick=2606 uid=5 item=tmp before=1850 after=600 delta=1250 result=0
+alias tick=2606 uid=5 item=primammo depth=1
+buy seq=137 tick=2606 uid=5 item=primammo before=600 after=600 delta=0 result=1
+alias tick=2606 uid=5 item=vesthelm depth=1
+buy seq=138 tick=2606 uid=5 item=vesthelm before=600 after=600 delta=0 result=2
+alias tick=2606 uid=5 item=vest depth=1
+buy seq=139 tick=2606 uid=5 item=vest before=600 after=600 delta=0 result=2
+alias tick=2606 uid=5 item=secammo depth=1
+buy seq=140 tick=2606 uid=5 item=secammo before=600 after=600 delta=0 result=1
+alias tick=2606 uid=5 item=defuser depth=1
+buy seq=141 tick=2606 uid=5 item=defuser before=600 after=400 delta=200 result=0
+balance tick=2607 uid=5 team=3 known=1 before=1850 after=400
+death tick=3465 attacker=5 victim=4
+balance tick=3466 uid=5 team=3 known=1 before=400 after=700
+death tick=3522 attacker=5 victim=6
+round_end tick=3522 winner=3 reason=7
+balance tick=3523 uid=5 team=3 known=1 before=700 after=1000
+balance tick=3861 uid=3 team=3 known=1 before=50 after=3300
+balance tick=3861 uid=4 team=2 known=1 before=200 after=1600
+balance tick=3861 uid=5 team=3 known=1 before=1000 after=4250
+balance tick=3861 uid=6 team=2 known=1 before=500 after=1900
+alias tick=3877 uid=4 item=ak47 depth=1
+buy seq=142 tick=3877 uid=4 item=ak47 before=1600 after=1600 delta=0 result=2
+alias tick=3877 uid=6 item=ak47 depth=1
+buy seq=143 tick=3877 uid=6 item=ak47 before=1900 after=1900 delta=0 result=2
+alias tick=3878 uid=3 item=primammo depth=1
+buy seq=144 tick=3878 uid=3 item=primammo before=3300 after=3300 delta=0 result=1
+alias tick=3878 uid=3 item=vesthelm depth=1
+buy seq=145 tick=3878 uid=3 item=vesthelm before=3300 after=2300 delta=1000 result=0
+alias tick=3878 uid=3 item=vest depth=1
+buy seq=146 tick=3878 uid=3 item=vest before=2300 after=2300 delta=0 result=1
+alias tick=3878 uid=3 item=secammo depth=1
+buy seq=147 tick=3878 uid=3 item=secammo before=2300 after=2300 delta=0 result=1
+alias tick=3878 uid=3 item=defuser depth=1
+buy seq=148 tick=3878 uid=3 item=defuser before=2300 after=2100 delta=200 result=0
+alias tick=3878 uid=5 item=m4a1 depth=1
+buy seq=149 tick=3878 uid=5 item=m4a1 before=4250 after=1150 delta=3100 result=0
+balance tick=3879 uid=3 team=3 known=1 before=3300 after=2100
+balance tick=3879 uid=5 team=3 known=1 before=4250 after=1150
+alias tick=3879 uid=4 item=ak47 depth=1
+buy seq=150 tick=3879 uid=4 item=ak47 before=1600 after=1600 delta=0 result=2
+alias tick=3879 uid=6 item=mp5navy depth=1
+buy seq=151 tick=3879 uid=6 item=mp5navy before=1900 after=400 delta=1500 result=0
+alias tick=3879 uid=6 item=primammo depth=1
+buy seq=152 tick=3879 uid=6 item=primammo before=400 after=400 delta=0 result=1
+alias tick=3879 uid=6 item=vesthelm depth=1
+buy seq=153 tick=3879 uid=6 item=vesthelm before=400 after=400 delta=0 result=2
+alias tick=3879 uid=6 item=vest depth=1
+buy seq=154 tick=3879 uid=6 item=vest before=400 after=400 delta=0 result=2
+alias tick=3879 uid=6 item=secammo depth=1
+buy seq=155 tick=3879 uid=6 item=secammo before=400 after=400 delta=0 result=1
+alias tick=3879 uid=6 item=hegrenade depth=1
+buy seq=156 tick=3879 uid=6 item=hegrenade before=400 after=100 delta=300 result=0
+balance tick=3880 uid=6 team=2 known=1 before=1900 after=100
+alias tick=3882 uid=5 item=primammo depth=1
+buy seq=157 tick=3882 uid=5 item=primammo before=1150 after=1150 delta=0 result=1
+alias tick=3882 uid=5 item=vesthelm depth=1
+buy seq=158 tick=3882 uid=5 item=vesthelm before=1150 after=150 delta=1000 result=0
+alias tick=3882 uid=5 item=vest depth=1
+buy seq=159 tick=3882 uid=5 item=vest before=150 after=150 delta=0 result=1
+alias tick=3882 uid=5 item=p228 depth=1
+buy seq=160 tick=3882 uid=5 item=p228 before=150 after=150 delta=0 result=2
+alias tick=3882 uid=5 item=secammo depth=1
+buy seq=161 tick=3882 uid=5 item=secammo before=150 after=150 delta=0 result=1
+alias tick=3882 uid=5 item=smokegrenade depth=1
+buy seq=162 tick=3882 uid=5 item=smokegrenade before=150 after=150 delta=0 result=3
+balance tick=3883 uid=5 team=3 known=1 before=1150 after=150
+alias tick=3883 uid=4 item=m4a1 depth=1
+buy seq=163 tick=3883 uid=4 item=m4a1 before=1600 after=1600 delta=0 result=4
+alias tick=3885 uid=4 item=m4a1 depth=1
+buy seq=164 tick=3885 uid=4 item=m4a1 before=1600 after=1600 delta=0 result=4
+alias tick=3889 uid=4 item=galil depth=1
+buy seq=165 tick=3889 uid=4 item=galil before=1600 after=1600 delta=0 result=2
+alias tick=3891 uid=4 item=galil depth=1
+buy seq=166 tick=3891 uid=4 item=galil before=1600 after=1600 delta=0 result=2
+alias tick=3895 uid=4 item=famas depth=1
+buy seq=167 tick=3895 uid=4 item=famas before=1600 after=1600 delta=0 result=4
+alias tick=3897 uid=4 item=famas depth=1
+buy seq=168 tick=3897 uid=4 item=famas before=1600 after=1600 delta=0 result=4
+alias tick=3901 uid=4 item=none depth=1
+buy seq=169 tick=3901 uid=4 item=none before=1600 after=1600 delta=0 result=3
+alias tick=3903 uid=4 item=none depth=1
+buy seq=170 tick=3903 uid=4 item=none before=1600 after=1600 delta=0 result=3
+alias tick=3907 uid=4 item=mp5navy depth=1
+buy seq=171 tick=3907 uid=4 item=mp5navy before=1600 after=100 delta=1500 result=0
+alias tick=3907 uid=4 item=primammo depth=1
+buy seq=172 tick=3907 uid=4 item=primammo before=100 after=100 delta=0 result=1
+alias tick=3907 uid=4 item=vesthelm depth=1
+buy seq=173 tick=3907 uid=4 item=vesthelm before=100 after=100 delta=0 result=2
+alias tick=3907 uid=4 item=vest depth=1
+buy seq=174 tick=3907 uid=4 item=vest before=100 after=100 delta=0 result=2
+alias tick=3907 uid=4 item=p228 depth=1
+buy seq=175 tick=3907 uid=4 item=p228 before=100 after=100 delta=0 result=2
+alias tick=3907 uid=4 item=secammo depth=1
+buy seq=176 tick=3907 uid=4 item=secammo before=100 after=100 delta=0 result=1
+balance tick=3908 uid=4 team=2 known=1 before=1600 after=100

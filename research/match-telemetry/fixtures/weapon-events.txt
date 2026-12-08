@@ -1,0 +1,1565 @@
+round_start tick=68 winner=0 reason=0
+round_end tick=69 winner=1 reason=15
+round_start tick=269 winner=0 reason=0
+fire tick=729 uid=5 weapon=hegrenade
+fire tick=799 uid=3 weapon=ak47
+impact tick=799 uid=3 x=-351.517 y=1375.968 z=-51.714
+fire tick=817 uid=3 weapon=ak47
+impact tick=817 uid=3 x=-387.322 y=714.284 z=2.967
+impact tick=817 uid=3 x=-387.322 y=714.284 z=2.967
+impact tick=817 uid=3 x=-387.322 y=714.284 z=2.967
+fire tick=837 uid=3 weapon=ak47
+impact tick=837 uid=3 x=-335.846 y=1433.680 z=-31.968
+impact tick=837 uid=3 x=-323.638 y=1629.871 z=-46.239
+impact tick=837 uid=3 x=-310.180 y=1846.136 z=-61.969
+hurt tick=844 attacker=5 victim=5 weapon=hegrenade damage=53 health=47 hitgroup=0
+fire tick=869 uid=3 weapon=ak47
+impact tick=869 uid=3 x=-364.824 y=1649.077 z=-14.274
+impact tick=869 uid=3 x=-318.231 y=2366.187 z=-51.197
+fire tick=891 uid=5 weapon=m4a1
+impact tick=891 uid=5 x=-488.375 y=-1015.968 z=203.193
+fire tick=911 uid=3 weapon=ak47
+impact tick=911 uid=3 x=-366.877 y=1498.411 z=-62.296
+hurt tick=911 attacker=3 victim=5 weapon=ak47 damage=26 health=21 hitgroup=4
+impact tick=911 uid=3 x=-353.469 y=1643.782 z=-75.574
+impact tick=911 uid=3 x=-301.638 y=2205.739 z=-126.906
+fire tick=915 uid=5 weapon=m4a1
+impact tick=915 uid=5 x=-467.214 y=201.784 z=66.526
+hurt tick=915 attacker=5 victim=6 weapon=m4a1 damage=85 health=15 hitgroup=1
+impact tick=915 uid=5 x=-491.038 y=-79.968 z=93.598
+impact tick=915 uid=5 x=-511.968 y=-327.498 z=117.382
+fire tick=926 uid=6 weapon=ak47
+impact tick=926 uid=6 x=-438.587 y=710.663 z=2.902
+fire tick=947 uid=5 weapon=m4a1
+impact tick=947 uid=5 x=-511.968 y=30.931 z=80.320
+fire tick=952 uid=6 weapon=ak47
+impact tick=952 uid=6 x=-351.135 y=1517.822 z=-81.372
+hurt tick=952 attacker=6 victim=5 weapon=ak47 damage=26 health=0 hitgroup=2
+death tick=952 attacker=6 victim=5 weapon=ak47 headshot=0
+impact tick=952 uid=6 x=-336.531 y=1635.883 z=-95.282
+impact tick=952 uid=6 x=-315.279 y=1807.676 z=-115.523
+hurt tick=952 attacker=6 victim=4 weapon=ak47 damage=6 health=94 hitgroup=6
+fire tick=953 uid=3 weapon=ak47
+impact tick=953 uid=3 x=-358.973 y=1646.348 z=-67.003
+impact tick=953 uid=3 x=-300.127 y=2311.114 z=-123.944
+fire tick=978 uid=6 weapon=ak47
+impact tick=978 uid=6 x=-452.588 y=659.936 z=3.530
+fire tick=981 uid=3 weapon=ak47
+impact tick=981 uid=3 x=-477.918 y=319.650 z=44.505
+impact tick=981 uid=3 x=-441.873 y=760.734 z=2.473
+impact tick=981 uid=3 x=-369.115 y=1651.078 z=-82.369
+fire tick=1242 uid=6 weapon=ak47
+impact tick=1242 uid=6 x=-325.189 y=1375.968 z=-34.890
+fire tick=1252 uid=6 weapon=ak47
+impact tick=1252 uid=6 x=-431.782 y=1590.144 z=-84.187
+impact tick=1252 uid=6 x=-499.403 y=1799.290 z=-126.184
+fire tick=1290 uid=6 weapon=ak47
+impact tick=1290 uid=6 x=-334.610 y=1375.968 z=-38.521
+impact tick=1290 uid=6 x=-569.367 y=2034.363 z=-120.988
+impact tick=1290 uid=6 x=-569.367 y=2034.363 z=-120.988
+fire tick=1848 uid=6 weapon=ak47
+impact tick=1848 uid=6 x=-739.002 y=2079.467 z=-90.033
+hurt tick=1848 attacker=6 victim=4 weapon=ak47 damage=27 health=67 hitgroup=4
+impact tick=1848 uid=6 x=-806.845 y=2048.031 z=-101.721
+fire tick=1852 uid=4 weapon=m249
+impact tick=1852 uid=4 x=-563.985 y=2162.076 z=-70.358
+hurt tick=1852 attacker=4 victim=6 weapon=m249 damage=27 health=0 hitgroup=2
+death tick=1852 attacker=4 victim=6 weapon=m249 headshot=0
+impact tick=1852 uid=4 x=-268.990 y=2316.945 z=-57.399
+fire tick=1858 uid=4 weapon=m249
+impact tick=1858 uid=4 x=-269.093 y=2317.049 z=-89.347
+fire tick=1863 uid=4 weapon=m249
+impact tick=1863 uid=4 x=-546.876 y=2172.015 z=-82.749
+impact tick=1863 uid=4 x=-543.939 y=2173.570 z=-82.809
+impact tick=1863 uid=4 x=-543.939 y=2173.570 z=-82.809
+fire tick=1868 uid=4 weapon=m249
+impact tick=1868 uid=4 x=-720.031 y=2079.652 z=-78.339
+impact tick=1868 uid=4 x=-263.771 y=2311.727 z=-75.014
+fire tick=1874 uid=4 weapon=m249
+impact tick=1874 uid=4 x=-720.031 y=2079.703 z=-76.959
+impact tick=1874 uid=4 x=-264.303 y=2312.259 z=-53.158
+fire tick=1879 uid=4 weapon=m249
+impact tick=1879 uid=4 x=-720.031 y=2079.302 z=-76.166
+impact tick=1879 uid=4 x=-260.064 y=2308.020 z=-40.268
+fire tick=1884 uid=4 weapon=m249
+impact tick=1884 uid=4 x=-720.031 y=2079.568 z=-76.306
+impact tick=1884 uid=4 x=-262.885 y=2310.841 z=-42.708
+fire tick=1890 uid=4 weapon=m249
+impact tick=1890 uid=4 x=-720.031 y=2078.677 z=-76.632
+impact tick=1890 uid=4 x=-247.635 y=2303.968 z=-46.927
+fire tick=1895 uid=4 weapon=m249
+impact tick=1895 uid=4 x=-720.031 y=2078.683 z=-76.127
+impact tick=1895 uid=4 x=-247.810 y=2303.968 z=-38.668
+fire tick=1955 uid=3 weapon=m4a1
+impact tick=1955 uid=3 x=-856.013 y=2098.030 z=-94.484
+fire tick=1962 uid=3 weapon=m4a1
+impact tick=1962 uid=3 x=-896.473 y=2087.630 z=-80.051
+fire tick=1968 uid=3 weapon=m4a1
+impact tick=1968 uid=3 x=-907.271 y=2048.031 z=-64.758
+fire tick=1974 uid=3 weapon=m4a1
+impact tick=1974 uid=3 x=-840.651 y=2048.031 z=-76.000
+fire tick=1980 uid=3 weapon=m4a1
+impact tick=1980 uid=3 x=-870.770 y=2048.031 z=-54.453
+fire tick=1986 uid=3 weapon=m4a1
+impact tick=1986 uid=3 x=-834.397 y=2048.031 z=-66.283
+fire tick=1988 uid=4 weapon=m249
+impact tick=1988 uid=4 x=-390.768 y=2450.892 z=-62.126
+impact tick=1988 uid=4 x=-390.768 y=2450.892 z=-62.126
+impact tick=1988 uid=4 x=-390.768 y=2450.892 z=-62.126
+fire tick=1992 uid=3 weapon=m4a1
+impact tick=1992 uid=3 x=-805.177 y=2048.031 z=-67.070
+fire tick=1994 uid=4 weapon=m249
+impact tick=1994 uid=4 x=-414.606 y=2449.996 z=-62.189
+impact tick=1994 uid=4 x=-414.606 y=2449.996 z=-62.189
+impact tick=1994 uid=4 x=-414.606 y=2449.996 z=-62.189
+fire tick=1998 uid=3 weapon=m4a1
+impact tick=1998 uid=3 x=-757.315 y=2099.193 z=-60.989
+hurt tick=1998 attacker=3 victim=4 weapon=m4a1 damage=90 health=0 hitgroup=1
+death tick=1998 attacker=3 victim=4 weapon=m4a1 headshot=1
+round_end tick=1998 winner=2 reason=8
+impact tick=1998 uid=3 x=-800.492 y=2048.031 z=-66.324
+fire tick=2004 uid=3 weapon=m4a1
+impact tick=2004 uid=3 x=-798.438 y=2048.031 z=-58.096
+fire tick=2010 uid=3 weapon=m4a1
+impact tick=2010 uid=3 x=-788.217 y=2048.031 z=-58.267
+fire tick=2016 uid=3 weapon=m4a1
+impact tick=2016 uid=3 x=-788.839 y=2048.031 z=-61.270
+fire tick=2022 uid=3 weapon=m4a1
+impact tick=2022 uid=3 x=-790.354 y=2048.031 z=-70.731
+fire tick=2028 uid=3 weapon=m4a1
+impact tick=2028 uid=3 x=-804.292 y=2048.031 z=-65.197
+fire tick=2034 uid=3 weapon=m4a1
+impact tick=2034 uid=3 x=-799.705 y=2048.031 z=-60.234
+round_start tick=2336 winner=0 reason=0
+fire tick=4068 uid=6 weapon=ak47
+impact tick=4068 uid=6 x=640.374 y=-415.968 z=51.927
+fire tick=4080 uid=6 weapon=ak47
+impact tick=4080 uid=6 x=22.108 y=288.031 z=50.168
+fire tick=4686 uid=6 weapon=ak47
+impact tick=4686 uid=6 x=123.118 y=310.434 z=42.780
+hurt tick=4686 attacker=6 victim=4 weapon=ak47 damage=26 health=74 hitgroup=4
+impact tick=4686 uid=6 x=767.968 y=170.962 z=32.832
+fire tick=4712 uid=4 weapon=sg550
+impact tick=4712 uid=4 x=-666.094 y=464.143 z=66.917
+hurt tick=4712 attacker=4 victim=6 weapon=sg550 damage=196 health=0 hitgroup=1
+death tick=4712 attacker=4 victim=6 weapon=sg550 headshot=1
+impact tick=4712 uid=4 x=-719.364 y=474.713 z=68.110
+fire tick=4740 uid=4 weapon=sg550
+impact tick=4740 uid=4 x=-719.364 y=475.406 z=66.274
+fire tick=5649 uid=3 weapon=m4a1
+impact tick=5649 uid=3 x=282.859 y=1344.031 z=77.770
+fire tick=5675 uid=3 weapon=m4a1
+impact tick=5675 uid=3 x=399.852 y=2112.632 z=96.031
+fire tick=5701 uid=3 weapon=m4a1
+impact tick=5701 uid=3 x=376.591 y=1979.060 z=96.031
+fire tick=5713 uid=3 weapon=m4a1
+impact tick=5713 uid=3 x=535.370 y=2365.795 z=128.031
+fire tick=5720 uid=4 weapon=sg550
+impact tick=5720 uid=4 x=670.630 y=2719.968 z=139.919
+impact tick=5720 uid=4 x=702.255 y=2799.968 z=139.600
+fire tick=5725 uid=3 weapon=m4a1
+impact tick=5725 uid=3 x=371.880 y=1968.031 z=133.910
+hurt tick=5725 attacker=3 victim=4 weapon=m4a1 damage=22 health=52 hitgroup=4
+impact tick=5725 uid=3 x=256.031 y=1707.062 z=124.300
+fire tick=5746 uid=4 weapon=sg550
+impact tick=5746 uid=4 x=765.681 y=2751.968 z=139.265
+fire tick=5765 uid=3 weapon=m4a1
+impact tick=5765 uid=3 x=360.422 y=1958.613 z=112.349
+hurt tick=5765 attacker=3 victim=4 weapon=m4a1 damage=23 health=29 hitgroup=6
+impact tick=5765 uid=3 x=256.031 y=1783.178 z=101.063
+fire tick=5768 uid=4 weapon=sg550
+impact tick=5768 uid=4 x=802.956 y=2690.993 z=136.060
+hurt tick=5768 attacker=4 victim=3 weapon=sg550 damage=49 health=51 hitgroup=2
+impact tick=5768 uid=4 x=838.711 y=2751.968 z=135.496
+fire tick=5792 uid=4 weapon=sg550
+impact tick=5792 uid=4 x=845.544 y=2659.006 z=137.966
+hurt tick=5792 attacker=4 victim=3 weapon=sg550 damage=49 health=2 hitgroup=2
+impact tick=5792 uid=4 x=868.976 y=2693.898 z=137.721
+fire tick=5805 uid=3 weapon=m4a1
+impact tick=5805 uid=3 x=256.031 y=1788.258 z=152.853
+fire tick=5829 uid=3 weapon=m4a1
+impact tick=5829 uid=3 x=365.898 y=1947.499 z=157.598
+hurt tick=5829 attacker=3 victim=4 weapon=m4a1 damage=87 health=0 hitgroup=1
+death tick=5829 attacker=3 victim=4 weapon=m4a1 headshot=1
+impact tick=5829 uid=3 x=256.031 y=1810.708 z=157.128
+fire tick=6387 uid=3 weapon=m4a1
+impact tick=6387 uid=3 x=1244.031 y=1594.925 z=3.669
+impact tick=6387 uid=3 x=1240.671 y=1569.410 z=0.485
+fire tick=6397 uid=3 weapon=m4a1
+impact tick=6397 uid=3 x=1264.341 y=1619.336 z=0.869
+fire tick=6405 uid=3 weapon=m4a1
+impact tick=6405 uid=3 x=1338.301 y=2311.251 z=82.005
+hurt tick=6405 attacker=3 victim=5 weapon=m4a1 damage=88 health=12 hitgroup=1
+impact tick=6405 uid=3 x=1262.328 y=1734.506 z=1.283
+fire tick=6417 uid=5 weapon=m4a1
+impact tick=6417 uid=5 x=1432.788 y=3021.768 z=177.626
+hurt tick=6417 attacker=5 victim=3 weapon=m4a1 damage=22 health=0 hitgroup=4
+death tick=6417 attacker=5 victim=3 weapon=m4a1 headshot=0
+impact tick=6417 uid=5 x=1439.774 y=3071.968 z=184.597
+fire tick=6425 uid=5 weapon=m4a1
+impact tick=6425 uid=5 x=1437.229 y=3071.968 z=186.206
+fire tick=6435 uid=5 weapon=m4a1
+impact tick=6435 uid=5 x=1443.029 y=3071.968 z=183.332
+fire tick=6449 uid=5 weapon=m4a1
+impact tick=6449 uid=5 x=1439.072 y=3071.968 z=173.501
+round_end tick=7388 winner=3 reason=6
+round_start tick=7722 winner=0 reason=0
+fire tick=8613 uid=5 weapon=flashbang
+fire tick=8644 uid=6 weapon=ak47
+impact tick=8644 uid=6 x=816.270 y=949.656 z=52.958
+hurt tick=8644 attacker=6 victim=5 weapon=ak47 damage=27 health=73 hitgroup=2
+impact tick=8644 uid=6 x=1052.494 y=1192.131 z=36.001
+fire tick=8651 uid=6 weapon=ak47
+impact tick=8651 uid=6 x=815.963 y=948.940 z=49.529
+hurt tick=8651 attacker=6 victim=5 weapon=ak47 damage=27 health=46 hitgroup=2
+impact tick=8651 uid=6 x=1052.494 y=1191.266 z=28.553
+fire tick=8658 uid=6 weapon=ak47
+impact tick=8658 uid=6 x=811.310 y=946.132 z=54.036
+hurt tick=8658 attacker=6 victim=5 weapon=ak47 damage=27 health=19 hitgroup=2
+impact tick=8658 uid=6 x=1052.494 y=1195.593 z=37.594
+fire tick=8665 uid=6 weapon=ak47
+impact tick=8665 uid=6 x=816.622 y=942.348 z=57.139
+hurt tick=8665 attacker=6 victim=5 weapon=ak47 damage=27 health=0 hitgroup=4
+death tick=8665 attacker=6 victim=5 weapon=ak47 headshot=0
+impact tick=8665 uid=6 x=908.570 y=1033.289 z=52.425
+hurt tick=8665 attacker=6 victim=4 weapon=ak47 damage=16 health=84 hitgroup=3
+impact tick=8665 uid=6 x=1087.206 y=1209.968 z=43.268
+fire tick=8668 uid=4 weapon=smokegrenade
+fire tick=8671 uid=6 weapon=ak47
+impact tick=8671 uid=6 x=904.621 y=1016.991 z=68.623
+hurt tick=8671 attacker=6 victim=4 weapon=ak47 damage=109 health=0 hitgroup=1
+death tick=8671 attacker=6 victim=4 weapon=ak47 headshot=1
+round_end tick=8671 winner=2 reason=8
+impact tick=8671 uid=6 x=1108.453 y=1209.968 z=69.304
+fire tick=8678 uid=6 weapon=ak47
+impact tick=8678 uid=6 x=1061.269 y=1203.968 z=71.517
+round_start tick=9009 winner=0 reason=0
+fire tick=11549 uid=5 weapon=hegrenade
+fire tick=11847 uid=5 weapon=m4a1
+impact tick=11847 uid=5 x=-373.759 y=1520.475 z=-71.197
+hurt tick=11847 attacker=5 victim=6 weapon=m4a1 damage=85 health=15 hitgroup=1
+impact tick=11847 uid=5 x=-369.624 y=1651.315 z=-85.838
+impact tick=11847 uid=5 x=-357.905 y=2022.096 z=-127.327
+fire tick=11869 uid=5 weapon=m4a1
+impact tick=11869 uid=5 x=-376.691 y=1477.421 z=-71.059
+hurt tick=11869 attacker=5 victim=6 weapon=m4a1 damage=21 health=0 hitgroup=2
+death tick=11869 attacker=5 victim=6 weapon=m4a1 headshot=0
+impact tick=11869 uid=5 x=-371.398 y=1652.142 z=-91.291
+impact tick=11869 uid=5 x=-361.864 y=1966.828 z=-127.732
+fire tick=11905 uid=5 weapon=m4a1
+impact tick=11905 uid=5 x=-368.174 y=1650.639 z=-94.499
+impact tick=11905 uid=5 x=-359.020 y=1930.779 z=-127.629
+fire tick=13054 uid=4 weapon=smokegrenade
+fire tick=13071 uid=3 weapon=m4a1
+impact tick=13071 uid=3 x=469.392 y=2036.467 z=144.503
+fire tick=13091 uid=3 weapon=m4a1
+impact tick=13091 uid=3 x=472.066 y=2036.467 z=128.279
+fire tick=13115 uid=3 weapon=m4a1
+impact tick=13115 uid=3 x=256.031 y=1722.887 z=159.203
+fire tick=13153 uid=3 weapon=m4a1
+impact tick=13153 uid=3 x=382.743 y=1920.351 z=151.676
+hurt tick=13153 attacker=3 victim=4 weapon=m4a1 damage=31 health=69 hitgroup=4
+impact tick=13153 uid=3 x=256.031 y=1749.803 z=149.681
+fire tick=13170 uid=4 weapon=usp
+impact tick=13170 uid=4 x=1274.149 y=3071.968 z=155.700
+fire tick=13173 uid=3 weapon=m4a1
+impact tick=13173 uid=3 x=373.399 y=1918.337 z=152.874
+hurt tick=13173 attacker=3 victim=4 weapon=m4a1 damage=31 health=38 hitgroup=4
+impact tick=13173 uid=3 x=256.031 y=1762.661 z=151.318
+fire tick=13190 uid=4 weapon=usp
+impact tick=13190 uid=4 x=908.491 y=2629.733 z=131.813
+hurt tick=13190 attacker=4 victim=3 weapon=usp damage=13 health=87 hitgroup=3
+fire tick=13203 uid=3 weapon=m4a1
+impact tick=13203 uid=3 x=461.670 y=2036.467 z=147.699
+fire tick=13210 uid=4 weapon=usp
+impact tick=13210 uid=4 x=910.903 y=2622.728 z=128.715
+hurt tick=13210 attacker=4 victim=3 weapon=usp damage=16 health=71 hitgroup=6
+fire tick=13240 uid=4 weapon=usp
+impact tick=13240 uid=4 x=893.520 y=2617.626 z=150.045
+hurt tick=13240 attacker=4 victim=3 weapon=usp damage=11 health=60 hitgroup=4
+fire tick=13241 uid=3 weapon=m4a1
+impact tick=13241 uid=3 x=466.151 y=2036.467 z=149.279
+fire tick=13268 uid=4 weapon=usp
+impact tick=13268 uid=4 x=762.692 y=2426.826 z=134.781
+fire tick=13269 uid=3 weapon=m4a1
+impact tick=13269 uid=3 x=372.179 y=1909.288 z=159.207
+hurt tick=13269 attacker=3 victim=4 weapon=m4a1 damage=124 health=0 hitgroup=1
+death tick=13269 attacker=3 victim=4 weapon=m4a1 headshot=1
+impact tick=13269 uid=3 x=256.031 y=1753.637 z=159.030
+fire tick=13295 uid=3 weapon=m4a1
+impact tick=13295 uid=3 x=256.031 y=1755.568 z=159.045
+hurt tick=13515 attacker=0 victim=3 weapon= damage=12 health=48 hitgroup=4
+fire tick=13537 uid=5 weapon=m4a1
+impact tick=13537 uid=5 x=503.660 y=2192.927 z=-76.002
+hurt tick=13537 attacker=5 victim=3 weapon=m4a1 damage=22 health=26 hitgroup=2
+impact tick=13537 uid=5 x=660.939 y=2229.483 z=-84.016
+fire tick=13543 uid=5 weapon=m4a1
+impact tick=13543 uid=5 x=481.684 y=2187.345 z=-78.085
+hurt tick=13543 attacker=5 victim=3 weapon=m4a1 damage=22 health=4 hitgroup=4
+impact tick=13543 uid=5 x=645.215 y=2225.241 z=-88.699
+fire tick=13549 uid=5 weapon=m4a1
+impact tick=13549 uid=5 x=477.512 y=2189.167 z=-74.663
+hurt tick=13549 attacker=5 victim=3 weapon=m4a1 damage=22 health=0 hitgroup=4
+death tick=13549 attacker=5 victim=3 weapon=m4a1 headshot=0
+impact tick=13549 uid=5 x=658.565 y=2233.308 z=-83.959
+impact tick=13549 uid=5 x=658.565 y=2233.308 z=-83.959
+fire tick=13555 uid=5 weapon=m4a1
+impact tick=13555 uid=5 x=665.138 y=2224.691 z=-83.624
+fire tick=13561 uid=5 weapon=m4a1
+impact tick=13561 uid=5 x=704.321 y=2242.382 z=-70.689
+impact tick=13561 uid=5 x=704.321 y=2242.382 z=-70.689
+impact tick=13561 uid=5 x=704.321 y=2242.382 z=-70.689
+fire tick=13567 uid=5 weapon=m4a1
+impact tick=13567 uid=5 x=739.114 y=2240.819 z=-62.420
+impact tick=13567 uid=5 x=739.114 y=2240.819 z=-62.420
+impact tick=13567 uid=5 x=739.114 y=2240.819 z=-62.420
+fire tick=13573 uid=5 weapon=m4a1
+impact tick=13573 uid=5 x=744.753 y=2230.353 z=-62.854
+impact tick=13573 uid=5 x=744.753 y=2230.353 z=-62.854
+impact tick=13573 uid=5 x=744.753 y=2230.353 z=-62.854
+fire tick=13579 uid=5 weapon=m4a1
+impact tick=13579 uid=5 x=746.843 y=2240.659 z=-60.565
+impact tick=13579 uid=5 x=746.843 y=2240.659 z=-60.565
+impact tick=13579 uid=5 x=746.843 y=2240.659 z=-60.565
+fire tick=13585 uid=5 weapon=m4a1
+impact tick=13585 uid=5 x=739.501 y=2235.131 z=-63.313
+impact tick=13585 uid=5 x=739.501 y=2235.131 z=-63.313
+impact tick=13585 uid=5 x=739.501 y=2235.131 z=-63.313
+round_end tick=14620 winner=2 reason=0
+hurt tick=14620 attacker=0 victim=5 weapon= damage=298 health=0 hitgroup=0
+round_start tick=14954 winner=0 reason=0
+fire tick=15377 uid=5 weapon=flashbang
+fire tick=15436 uid=4 weapon=ump45
+impact tick=15436 uid=4 x=-401.292 y=65.235 z=91.707
+hurt tick=15436 attacker=4 victim=3 weapon=ump45 damage=8 health=92 hitgroup=2
+fire tick=15458 uid=4 weapon=ump45
+impact tick=15458 uid=4 x=-433.369 y=-1015.968 z=292.097
+fire tick=15473 uid=3 weapon=ak47
+impact tick=15473 uid=3 x=-336.424 y=655.195 z=5.979
+impact tick=15473 uid=3 x=-336.424 y=655.195 z=5.979
+impact tick=15473 uid=3 x=-336.424 y=655.195 z=5.979
+fire tick=15492 uid=4 weapon=ump45
+impact tick=15492 uid=4 x=-389.089 y=793.768 z=-3.838
+fire tick=15512 uid=4 weapon=ump45
+impact tick=15512 uid=4 x=-397.060 y=97.087 z=56.061
+hurt tick=15512 attacker=4 victim=6 weapon=ump45 damage=8 health=92 hitgroup=2
+fire tick=15517 uid=3 weapon=ak47
+impact tick=15517 uid=3 x=-352.031 y=1394.159 z=-58.782
+fire tick=15532 uid=4 weapon=ump45
+impact tick=15532 uid=4 x=-416.063 y=231.512 z=46.174
+hurt tick=15532 attacker=4 victim=3 weapon=ump45 damage=8 health=84 hitgroup=4
+fire tick=15535 uid=3 weapon=ak47
+impact tick=15535 uid=3 x=-346.182 y=1640.384 z=-87.138
+impact tick=15535 uid=3 x=-328.826 y=2008.069 z=-126.843
+fire tick=15556 uid=4 weapon=ump45
+impact tick=15556 uid=4 x=-399.173 y=869.858 z=-22.193
+fire tick=15579 uid=3 weapon=ak47
+impact tick=15579 uid=3 x=-351.682 y=1570.627 z=-80.473
+hurt tick=15579 attacker=3 victim=4 weapon=ak47 damage=34 health=66 hitgroup=2
+impact tick=15579 uid=3 x=-348.454 y=1641.443 z=-88.166
+impact tick=15579 uid=3 x=-332.306 y=1995.734 z=-126.651
+fire tick=15590 uid=4 weapon=ump45
+impact tick=15590 uid=4 x=-453.695 y=-1015.968 z=261.579
+fire tick=15613 uid=3 weapon=ak47
+impact tick=15613 uid=3 x=-349.749 y=1375.968 z=-64.411
+fire tick=15634 uid=4 weapon=ump45
+impact tick=15634 uid=4 x=-405.831 y=234.566 z=47.073
+hurt tick=15634 attacker=4 victim=3 weapon=ump45 damage=8 health=76 hitgroup=4
+fire tick=15653 uid=3 weapon=ak47
+impact tick=15653 uid=3 x=-348.735 y=1375.968 z=-52.871
+fire tick=15670 uid=4 weapon=ump45
+impact tick=15670 uid=4 x=-389.953 y=769.925 z=1.837
+fire tick=15683 uid=3 weapon=ak47
+impact tick=15683 uid=3 x=-374.673 y=1570.942 z=-67.273
+hurt tick=15683 attacker=3 victim=4 weapon=ak47 damage=34 health=32 hitgroup=2
+impact tick=15683 uid=3 x=-372.336 y=1652.579 z=-75.345
+impact tick=15683 uid=3 x=-357.267 y=2178.843 z=-127.381
+fire tick=15694 uid=6 weapon=ak47
+impact tick=15694 uid=6 x=-407.415 y=207.010 z=60.126
+impact tick=15694 uid=6 x=-364.970 y=1567.822 z=-52.838
+hurt tick=15694 attacker=6 victim=4 weapon=ak47 damage=67 health=0 hitgroup=1
+death tick=15694 attacker=6 victim=4 weapon=ak47 headshot=1
+impact tick=15694 uid=6 x=-362.470 y=1647.979 z=-59.492
+fire tick=15709 uid=3 weapon=ak47
+impact tick=15709 uid=3 x=-364.943 y=1649.132 z=-75.278
+impact tick=15709 uid=3 x=-347.170 y=2174.181 z=-127.295
+fire tick=15734 uid=6 weapon=ak47
+impact tick=15734 uid=6 x=-409.720 y=205.962 z=60.499
+impact tick=15734 uid=6 x=-412.632 y=2349.312 z=-108.664
+impact tick=15734 uid=6 x=-412.632 y=2349.312 z=-108.664
+fire tick=15739 uid=3 weapon=ak47
+impact tick=15739 uid=3 x=-403.235 y=1541.560 z=-86.154
+hurt tick=15739 attacker=3 victim=5 weapon=ak47 damage=33 health=67 hitgroup=3
+impact tick=15739 uid=3 x=-402.265 y=1666.535 z=-100.561
+impact tick=15739 uid=3 x=-400.465 y=1898.303 z=-127.279
+fire tick=15759 uid=3 weapon=ak47
+impact tick=15759 uid=3 x=-420.257 y=759.581 z=2.278
+impact tick=15759 uid=3 x=-429.300 y=1496.030 z=-84.930
+hurt tick=15759 attacker=3 victim=5 weapon=ak47 damage=9 health=58 hitgroup=3
+fire tick=15762 uid=6 weapon=ak47
+impact tick=15762 uid=6 x=-411.467 y=205.036 z=59.178
+impact tick=15762 uid=6 x=-445.669 y=1484.283 z=-67.671
+hurt tick=15762 attacker=6 victim=5 weapon=ak47 damage=13 health=45 hitgroup=4
+impact tick=15762 uid=6 x=-448.711 y=1598.039 z=-78.951
+fire tick=15779 uid=3 weapon=ak47
+impact tick=15779 uid=3 x=-450.040 y=1483.087 z=-76.875
+hurt tick=15779 attacker=3 victim=5 weapon=ak47 damage=26 health=19 hitgroup=2
+impact tick=15779 uid=3 x=-453.406 y=1600.229 z=-90.145
+impact tick=15779 uid=3 x=-462.844 y=1928.647 z=-127.349
+fire tick=15790 uid=6 weapon=ak47
+impact tick=15790 uid=6 x=-412.060 y=206.853 z=58.958
+impact tick=15790 uid=6 x=-456.523 y=1498.091 z=-69.806
+hurt tick=15790 attacker=6 victim=5 weapon=ak47 damage=13 health=6 hitgroup=5
+impact tick=15790 uid=6 x=-460.149 y=1603.373 z=-80.305
+fire tick=15813 uid=3 weapon=ak47
+impact tick=15813 uid=3 x=-403.474 y=1516.650 z=-60.980
+hurt tick=15813 attacker=3 victim=5 weapon=ak47 damage=105 health=0 hitgroup=1
+death tick=15813 attacker=3 victim=5 weapon=ak47 headshot=1
+round_end tick=15813 winner=2 reason=8
+impact tick=15813 uid=3 x=-402.315 y=1666.559 z=-75.697
+impact tick=15813 uid=3 x=-398.228 y=2195.345 z=-127.608
+fire tick=15828 uid=6 weapon=ak47
+impact tick=15828 uid=6 x=-409.852 y=204.950 z=58.897
+impact tick=15828 uid=6 x=-411.658 y=751.840 z=2.365
+impact tick=15828 uid=6 x=-411.658 y=751.840 z=2.365
+fire tick=15837 uid=3 weapon=ak47
+impact tick=15837 uid=3 x=-384.901 y=1658.438 z=-73.017
+impact tick=15837 uid=3 x=-373.752 y=2220.884 z=-127.499
+round_start tick=16151 winner=0 reason=0
+fire tick=19252 uid=6 weapon=ak47
+impact tick=19252 uid=6 x=362.516 y=1906.599 z=130.498
+hurt tick=19252 attacker=6 victim=5 weapon=ak47 damage=33 health=67 hitgroup=3
+impact tick=19252 uid=6 x=238.166 y=1352.031 z=122.427
+fire tick=19271 uid=5 weapon=hegrenade
+fire tick=19290 uid=6 weapon=ak47
+impact tick=19290 uid=6 x=366.752 y=1923.695 z=135.147
+hurt tick=19290 attacker=6 victim=5 weapon=ak47 damage=33 health=34 hitgroup=3
+impact tick=19290 uid=6 x=238.841 y=1352.031 z=129.807
+fire tick=19309 uid=3 weapon=ak47
+impact tick=19309 uid=3 x=360.639 y=1933.454 z=143.923
+hurt tick=19309 attacker=3 victim=5 weapon=ak47 damage=26 health=8 hitgroup=4
+impact tick=19309 uid=3 x=256.031 y=1723.667 z=144.157
+fire tick=19316 uid=6 weapon=ak47
+impact tick=19316 uid=6 x=251.101 y=1352.031 z=130.075
+fire tick=19335 uid=3 weapon=ak47
+impact tick=19335 uid=3 x=256.031 y=1802.702 z=145.644
+fire tick=19336 uid=6 weapon=ak47
+impact tick=19336 uid=6 x=355.888 y=1943.926 z=130.298
+hurt tick=19336 attacker=6 victim=5 weapon=ak47 damage=33 health=0 hitgroup=3
+death tick=19336 attacker=6 victim=5 weapon=ak47 headshot=0
+impact tick=19336 uid=6 x=210.451 y=1344.031 z=121.024
+fire tick=19364 uid=6 weapon=ak47
+impact tick=19364 uid=6 x=210.728 y=1344.031 z=122.280
+fire tick=19673 uid=3 weapon=ak47
+impact tick=19673 uid=3 x=1342.789 y=2435.397 z=190.154
+hurt tick=19673 attacker=3 victim=4 weapon=ak47 damage=27 health=73 hitgroup=2
+impact tick=19673 uid=3 x=1599.968 y=2297.090 z=204.177
+fire tick=19683 uid=3 weapon=ak47
+impact tick=19683 uid=3 x=1199.968 y=2505.313 z=158.330
+impact tick=19683 uid=3 x=1334.031 y=2431.817 z=157.785
+hurt tick=19683 attacker=3 victim=4 weapon=ak47 damage=64 health=9 hitgroup=1
+impact tick=19683 uid=3 x=1599.968 y=2286.023 z=156.704
+fire tick=19769 uid=3 weapon=ak47
+impact tick=19769 uid=3 x=1042.979 y=2570.506 z=145.240
+impact tick=19769 uid=3 x=1199.968 y=2493.131 z=136.137
+impact tick=19769 uid=3 x=1599.968 y=2295.985 z=112.943
+fire tick=19783 uid=3 weapon=ak47
+impact tick=19783 uid=3 x=1295.856 y=2500.120 z=187.175
+hurt tick=19783 attacker=3 victim=4 weapon=ak47 damage=109 health=0 hitgroup=1
+death tick=19783 attacker=3 victim=4 weapon=ak47 headshot=1
+round_end tick=19783 winner=2 reason=8
+impact tick=19783 uid=3 x=1599.968 y=2377.409 z=204.270
+fire tick=19795 uid=3 weapon=ak47
+impact tick=19795 uid=3 x=1599.968 y=2399.411 z=205.678
+fire tick=19805 uid=3 weapon=ak47
+impact tick=19805 uid=3 x=1599.968 y=2383.086 z=195.809
+fire tick=19819 uid=3 weapon=ak47
+impact tick=19819 uid=3 x=1599.968 y=2355.453 z=192.058
+round_start tick=20121 winner=0 reason=0
+fire tick=22775 uid=5 weapon=m4a1
+impact tick=22775 uid=5 x=-1542.335 y=1883.918 z=39.432
+fire tick=22781 uid=5 weapon=m4a1
+impact tick=22781 uid=5 x=-1577.253 y=1873.020 z=26.901
+impact tick=22781 uid=5 x=-1578.316 y=1836.465 z=25.189
+impact tick=22781 uid=5 x=-1579.859 y=1783.406 z=22.704
+fire tick=22787 uid=5 weapon=m4a1
+impact tick=22787 uid=5 x=-1597.941 y=1857.092 z=42.390
+impact tick=22787 uid=5 x=-1601.946 y=1777.471 z=40.017
+impact tick=22787 uid=5 x=-1603.274 y=1751.073 z=39.230
+fire tick=22911 uid=5 weapon=m4a1
+impact tick=22911 uid=5 x=-1727.968 y=2501.327 z=59.744
+fire tick=22982 uid=6 weapon=ak47
+impact tick=22982 uid=6 x=-1601.466 y=2515.240 z=67.853
+impact tick=22982 uid=6 x=-1512.028 y=2780.272 z=66.387
+hurt tick=22982 attacker=6 victim=5 weapon=ak47 damage=65 health=35 hitgroup=1
+impact tick=22982 uid=6 x=-1482.699 y=2867.183 z=65.906
+fire tick=23066 uid=6 weapon=ak47
+impact tick=23066 uid=6 x=-1510.416 y=2750.420 z=46.961
+hurt tick=23066 attacker=6 victim=5 weapon=ak47 damage=26 health=9 hitgroup=6
+impact tick=23066 uid=6 x=-1470.088 y=2859.616 z=39.922
+fire tick=23073 uid=6 weapon=ak47
+impact tick=23073 uid=6 x=-1459.884 y=2853.494 z=112.225
+fire tick=23080 uid=6 weapon=ak47
+impact tick=23080 uid=6 x=-1461.762 y=2854.621 z=144.738
+fire tick=23086 uid=6 weapon=ak47
+impact tick=23086 uid=6 x=-1522.384 y=2713.928 z=130.584
+hurt tick=23086 attacker=6 victim=5 weapon=ak47 damage=27 health=0 hitgroup=2
+death tick=23086 attacker=6 victim=5 weapon=ak47 headshot=0
+impact tick=23086 uid=6 x=-1476.031 y=2863.182 z=160.590
+fire tick=23093 uid=6 weapon=ak47
+impact tick=23093 uid=6 x=-1473.795 y=2861.840 z=186.306
+fire tick=23100 uid=6 weapon=ak47
+impact tick=23100 uid=6 x=-1481.546 y=2866.491 z=195.702
+fire tick=23107 uid=6 weapon=ak47
+impact tick=23107 uid=6 x=-1489.060 y=2870.999 z=201.863
+fire tick=23113 uid=6 weapon=ak47
+impact tick=23113 uid=6 x=-1487.478 y=2870.050 z=202.169
+fire tick=23114 uid=4 weapon=usp
+impact tick=23114 uid=4 x=-728.790 y=2177.760 z=-125.540
+fire tick=23120 uid=6 weapon=ak47
+impact tick=23120 uid=6 x=-1459.285 y=2853.135 z=178.946
+fire tick=23132 uid=4 weapon=usp
+impact tick=23132 uid=4 x=-127.968 y=2213.532 z=-44.262
+fire tick=24366 uid=6 weapon=ak47
+impact tick=24366 uid=6 x=-1327.110 y=2190.709 z=36.634
+hurt tick=24366 attacker=6 victim=4 weapon=ak47 damage=33 health=67 hitgroup=3
+impact tick=24366 uid=6 x=-1282.798 y=2112.031 z=32.637
+impact tick=24366 uid=6 x=-1264.775 y=2080.031 z=31.012
+fire tick=24372 uid=4 weapon=usp
+impact tick=24372 uid=4 x=-1697.571 y=2851.943 z=68.174
+hurt tick=24372 attacker=4 victim=6 weapon=usp damage=11 health=89 hitgroup=4
+fire tick=24380 uid=6 weapon=ak47
+impact tick=24380 uid=6 x=-1328.756 y=2196.998 z=34.816
+hurt tick=24380 attacker=6 victim=4 weapon=ak47 damage=26 health=41 hitgroup=6
+impact tick=24380 uid=6 x=-1280.660 y=2112.031 z=30.228
+impact tick=24380 uid=6 x=-1262.546 y=2080.031 z=28.500
+fire tick=24390 uid=6 weapon=ak47
+impact tick=24390 uid=6 x=-1285.471 y=2112.031 z=35.096
+impact tick=24390 uid=6 x=-1267.562 y=2080.031 z=33.575
+fire tick=24394 uid=4 weapon=usp
+impact tick=24394 uid=4 x=-1696.476 y=2843.208 z=51.707
+hurt tick=24394 attacker=4 victim=6 weapon=usp damage=11 health=78 hitgroup=4
+fire tick=24404 uid=6 weapon=ak47
+impact tick=24404 uid=6 x=-1284.700 y=2112.031 z=25.772
+impact tick=24404 uid=6 x=-1266.759 y=2080.031 z=23.854
+fire tick=24412 uid=6 weapon=ak47
+impact tick=24412 uid=6 x=-1281.666 y=2112.031 z=27.881
+impact tick=24412 uid=6 x=-1263.595 y=2080.031 z=26.053
+fire tick=24418 uid=4 weapon=usp
+impact tick=24418 uid=4 x=-1700.980 y=2850.921 z=63.117
+hurt tick=24418 attacker=4 victim=6 weapon=usp damage=11 health=67 hitgroup=2
+fire tick=24422 uid=6 weapon=ak47
+impact tick=24422 uid=6 x=-1286.554 y=2112.031 z=45.840
+impact tick=24422 uid=6 x=-1268.691 y=2080.031 z=44.776
+fire tick=24434 uid=6 weapon=ak47
+impact tick=24434 uid=6 x=-1333.349 y=2206.426 z=55.260
+hurt tick=24434 attacker=6 victim=4 weapon=ak47 damage=27 health=14 hitgroup=4
+impact tick=24434 uid=6 x=-1261.660 y=2080.031 z=52.267
+fire tick=24448 uid=6 weapon=ak47
+impact tick=24448 uid=6 x=-1326.224 y=2198.504 z=43.517
+hurt tick=24448 attacker=6 victim=4 weapon=ak47 damage=33 health=0 hitgroup=3
+death tick=24448 attacker=6 victim=4 weapon=ak47 headshot=0
+round_end tick=24448 winner=2 reason=8
+impact tick=24448 uid=6 x=-1258.560 y=2080.031 z=38.654
+fire tick=24462 uid=6 weapon=ak47
+impact tick=24462 uid=6 x=-1256.479 y=2080.031 z=51.674
+fire tick=24472 uid=6 weapon=ak47
+impact tick=24472 uid=6 x=-1258.648 y=2080.031 z=63.359
+fire tick=24484 uid=6 weapon=ak47
+impact tick=24484 uid=6 x=-1243.877 y=2080.031 z=87.859
+round_start tick=24786 winner=0 reason=0
+fire tick=26618 uid=4 weapon=deagle
+impact tick=26618 uid=4 x=798.347 y=2399.968 z=28.093
+fire tick=26656 uid=4 weapon=deagle
+impact tick=26656 uid=4 x=1238.995 y=2172.131 z=52.854
+hurt tick=26656 attacker=4 victim=6 weapon=deagle damage=31 health=69 hitgroup=4
+impact tick=26656 uid=4 x=1074.860 y=2303.968 z=40.183
+fire tick=26660 uid=6 weapon=smokegrenade
+fire tick=26690 uid=4 weapon=deagle
+impact tick=26690 uid=4 x=1276.976 y=2192.413 z=47.761
+hurt tick=26690 attacker=4 victim=6 weapon=deagle damage=32 health=37 hitgroup=2
+impact tick=26690 uid=4 x=1156.760 y=2303.968 z=36.111
+fire tick=26697 uid=5 weapon=m4a1
+impact tick=26697 uid=5 x=1284.546 y=2216.346 z=49.085
+hurt tick=26697 attacker=5 victim=6 weapon=m4a1 damage=22 health=15 hitgroup=2
+impact tick=26697 uid=5 x=1222.099 y=2069.000 z=11.774
+impact tick=26697 uid=5 x=1222.099 y=2069.000 z=11.774
+fire tick=26711 uid=5 weapon=m4a1
+impact tick=26711 uid=5 x=1344.031 y=2387.185 z=80.638
+impact tick=26711 uid=5 x=1226.658 y=2131.652 z=2.964
+fire tick=26718 uid=4 weapon=deagle
+impact tick=26718 uid=4 x=1285.560 y=2234.913 z=42.239
+hurt tick=26718 attacker=4 victim=6 weapon=deagle damage=31 health=0 hitgroup=2
+death tick=26718 attacker=4 victim=6 weapon=deagle headshot=0
+impact tick=26718 uid=4 x=1220.076 y=2303.968 z=34.850
+fire tick=26721 uid=5 weapon=m4a1
+impact tick=26721 uid=5 x=1344.031 y=2409.826 z=86.486
+impact tick=26721 uid=5 x=1207.266 y=2137.932 z=2.095
+fire tick=26733 uid=5 weapon=m4a1
+impact tick=26733 uid=5 x=1344.031 y=2402.171 z=85.010
+impact tick=26733 uid=5 x=1260.363 y=2229.911 z=32.222
+impact tick=26733 uid=5 x=1213.013 y=2132.424 z=2.348
+fire tick=26738 uid=4 weapon=deagle
+impact tick=26738 uid=4 x=1227.074 y=2303.968 z=38.191
+fire tick=26743 uid=5 weapon=m4a1
+impact tick=26743 uid=5 x=1344.031 y=2406.457 z=87.234
+impact tick=26743 uid=5 x=1204.812 y=2125.311 z=2.245
+fire tick=26753 uid=5 weapon=m4a1
+impact tick=26753 uid=5 x=1199.213 y=2106.386 z=5.479
+reload tick=26962 uid=4
+fire tick=27913 uid=3 weapon=ak47
+impact tick=27913 uid=3 x=-1022.445 y=2191.180 z=9.175
+hurt tick=27913 attacker=3 victim=5 weapon=ak47 damage=35 health=65 hitgroup=2
+impact tick=27913 uid=3 x=-398.184 y=2371.208 z=-104.555
+impact tick=27913 uid=3 x=-398.184 y=2371.208 z=-104.555
+fire tick=27920 uid=3 weapon=ak47
+impact tick=27920 uid=3 x=-1023.277 y=2197.676 z=8.720
+hurt tick=27920 attacker=3 victim=5 weapon=ak47 damage=35 health=30 hitgroup=2
+impact tick=27920 uid=3 x=-451.673 y=2379.415 z=-96.938
+impact tick=27920 uid=3 x=-451.673 y=2379.415 z=-96.938
+fire tick=27927 uid=3 weapon=ak47
+impact tick=27927 uid=3 x=-1027.264 y=2204.698 z=9.560
+hurt tick=27927 attacker=3 victim=5 weapon=ak47 damage=35 health=0 hitgroup=4
+death tick=27927 attacker=3 victim=5 weapon=ak47 headshot=0
+impact tick=27927 uid=3 x=-465.351 y=2404.164 z=-94.046
+impact tick=27927 uid=3 x=-465.351 y=2404.164 z=-94.046
+fire tick=27934 uid=3 weapon=ak47
+impact tick=27934 uid=3 x=-398.074 y=2422.090 z=-93.235
+impact tick=27934 uid=3 x=-398.074 y=2422.090 z=-93.235
+impact tick=27934 uid=3 x=-398.074 y=2422.090 z=-93.235
+fire tick=27940 uid=3 weapon=ak47
+impact tick=27940 uid=3 x=-387.042 y=2438.570 z=-87.487
+impact tick=27940 uid=3 x=-387.042 y=2438.570 z=-87.487
+impact tick=27940 uid=3 x=-387.042 y=2438.570 z=-87.487
+fire tick=27947 uid=3 weapon=ak47
+impact tick=27947 uid=3 x=-368.753 y=2442.897 z=-77.694
+impact tick=27947 uid=3 x=-368.752 y=2442.897 z=-77.694
+impact tick=27947 uid=3 x=-368.752 y=2442.897 z=-77.694
+fire tick=27954 uid=3 weapon=ak47
+impact tick=27954 uid=3 x=-304.314 y=2447.729 z=-53.861
+fire tick=27960 uid=3 weapon=ak47
+impact tick=27960 uid=3 x=-320.031 y=2418.288 z=-13.129
+fire tick=28119 uid=3 weapon=ak47
+impact tick=28119 uid=3 x=-627.605 y=2316.129 z=-55.689
+hurt tick=28119 attacker=3 victim=4 weapon=ak47 damage=27 health=73 hitgroup=4
+impact tick=28119 uid=3 x=-361.742 y=2397.526 z=-101.111
+impact tick=28119 uid=3 x=-361.742 y=2397.526 z=-101.111
+fire tick=28129 uid=3 weapon=ak47
+impact tick=28129 uid=3 x=-648.847 y=2327.868 z=-52.598
+hurt tick=28129 attacker=3 victim=4 weapon=ak47 damage=27 health=46 hitgroup=4
+impact tick=28129 uid=3 x=-401.202 y=2411.187 z=-95.129
+impact tick=28129 uid=3 x=-401.202 y=2411.187 z=-95.129
+fire tick=28139 uid=3 weapon=ak47
+impact tick=28139 uid=3 x=-657.007 y=2341.406 z=-43.863
+hurt tick=28139 attacker=3 victim=4 weapon=ak47 damage=27 health=19 hitgroup=4
+impact tick=28139 uid=3 x=-389.347 y=2438.796 z=-86.527
+impact tick=28139 uid=3 x=-389.347 y=2438.796 z=-86.527
+fire tick=28147 uid=3 weapon=ak47
+impact tick=28147 uid=3 x=-688.216 y=2353.525 z=-46.217
+hurt tick=28147 attacker=3 victim=4 weapon=ak47 damage=27 health=0 hitgroup=4
+death tick=28147 attacker=3 victim=4 weapon=ak47 headshot=0
+round_end tick=28147 winner=2 reason=8
+impact tick=28147 uid=3 x=-492.521 y=2432.890 z=-79.957
+impact tick=28147 uid=3 x=-492.521 y=2432.890 z=-79.958
+fire tick=28157 uid=3 weapon=ak47
+impact tick=28157 uid=3 x=-461.308 y=2430.870 z=-83.606
+impact tick=28157 uid=3 x=-461.308 y=2430.870 z=-83.606
+impact tick=28157 uid=3 x=-461.308 y=2430.870 z=-83.606
+fire tick=28169 uid=3 weapon=ak47
+impact tick=28169 uid=3 x=-470.780 y=2430.697 z=-83.743
+fire tick=28181 uid=3 weapon=ak47
+impact tick=28181 uid=3 x=-464.770 y=2427.687 z=-88.600
+impact tick=28181 uid=3 x=-464.770 y=2427.687 z=-88.600
+impact tick=28181 uid=3 x=-464.770 y=2427.687 z=-88.600
+round_start tick=28596 winner=0 reason=0
+fire tick=29971 uid=3 weapon=smokegrenade
+fire tick=30036 uid=4 weapon=famas
+impact tick=30036 uid=4 x=-87.999 y=2171.817 z=-125.099
+fire tick=30070 uid=4 weapon=famas
+impact tick=30070 uid=4 x=32.868 y=2099.019 z=-126.989
+fire tick=30093 uid=3 weapon=ak47
+impact tick=30093 uid=3 x=1725.618 y=2675.707 z=318.544
+fire tick=30102 uid=4 weapon=famas
+impact tick=30102 uid=4 x=151.864 y=2059.344 z=-125.813
+fire tick=30105 uid=3 weapon=ak47
+impact tick=30105 uid=3 x=720.152 y=2303.968 z=-22.248
+impact tick=30105 uid=3 x=903.485 y=2399.968 z=-3.382
+fire tick=30391 uid=3 weapon=ak47
+impact tick=30391 uid=3 x=1109.615 y=2303.968 z=62.876
+fire tick=30398 uid=3 weapon=ak47
+impact tick=30398 uid=3 x=1003.094 y=2270.079 z=64.844
+hurt tick=30398 attacker=3 victim=4 weapon=ak47 damage=27 health=73 hitgroup=2
+impact tick=30398 uid=3 x=1791.968 y=2161.773 z=111.575
+fire tick=30405 uid=3 weapon=ak47
+impact tick=30405 uid=3 x=1017.637 y=2263.083 z=69.446
+hurt tick=30405 attacker=3 victim=4 weapon=ak47 damage=27 health=46 hitgroup=2
+impact tick=30405 uid=3 x=1791.968 y=2097.711 z=119.623
+fire tick=30412 uid=3 weapon=ak47
+impact tick=30412 uid=3 x=1030.928 y=2258.727 z=71.056
+hurt tick=30412 attacker=3 victim=4 weapon=ak47 damage=27 health=19 hitgroup=2
+impact tick=30412 uid=3 x=1791.968 y=2066.374 z=115.446
+fire tick=30418 uid=3 weapon=ak47
+impact tick=30418 uid=3 x=1791.968 y=2047.698 z=166.084
+fire tick=30425 uid=3 weapon=ak47
+impact tick=30425 uid=3 x=1791.968 y=2049.076 z=172.889
+fire tick=30432 uid=3 weapon=ak47
+impact tick=30432 uid=3 x=1791.968 y=2069.884 z=172.661
+fire tick=30438 uid=3 weapon=ak47
+impact tick=30438 uid=3 x=1051.581 y=2265.774 z=86.858
+hurt tick=30438 attacker=3 victim=4 weapon=ak47 damage=110 health=0 hitgroup=1
+death tick=30438 attacker=3 victim=4 weapon=ak47 headshot=1
+impact tick=30438 uid=3 x=1791.968 y=2116.081 z=185.282
+fire tick=30445 uid=3 weapon=ak47
+impact tick=30445 uid=3 x=1040.297 y=2261.241 z=82.597
+impact tick=30445 uid=3 x=1791.968 y=2079.047 z=170.275
+fire tick=30452 uid=3 weapon=ak47
+impact tick=30452 uid=3 x=1791.968 y=2075.106 z=182.913
+fire tick=30458 uid=3 weapon=ak47
+impact tick=30458 uid=3 x=1791.968 y=2082.883 z=186.897
+fire tick=30465 uid=3 weapon=ak47
+impact tick=30465 uid=3 x=1791.968 y=2053.728 z=181.364
+fire tick=30472 uid=3 weapon=ak47
+impact tick=30472 uid=3 x=1791.968 y=2064.514 z=169.750
+reload tick=30675 uid=3
+fire tick=30857 uid=5 weapon=m4a1
+impact tick=30857 uid=5 x=1749.336 y=1845.539 z=80.952
+impact tick=30857 uid=5 x=1791.968 y=1823.250 z=81.994
+fire tick=30863 uid=5 weapon=m4a1
+impact tick=30863 uid=5 x=1698.065 y=1912.634 z=75.835
+fire tick=30869 uid=5 weapon=m4a1
+impact tick=30869 uid=5 x=1791.968 y=1898.456 z=160.058
+fire tick=30875 uid=5 weapon=m4a1
+impact tick=30875 uid=5 x=1791.968 y=1861.969 z=139.482
+fire tick=30881 uid=5 weapon=m4a1
+impact tick=30881 uid=5 x=1791.968 y=1883.472 z=144.725
+fire tick=30887 uid=5 weapon=m4a1
+impact tick=30887 uid=5 x=1791.968 y=1895.274 z=146.921
+fire tick=30893 uid=5 weapon=m4a1
+impact tick=30893 uid=5 x=1791.968 y=1881.848 z=131.051
+fire tick=30899 uid=5 weapon=m4a1
+impact tick=30899 uid=5 x=1791.968 y=1901.802 z=146.189
+fire tick=30915 uid=5 weapon=m4a1
+impact tick=30915 uid=5 x=1714.745 y=2001.185 z=82.856
+impact tick=30915 uid=5 x=1791.968 y=1971.860 z=86.310
+fire tick=30929 uid=5 weapon=m4a1
+impact tick=30929 uid=5 x=1274.428 y=2202.140 z=64.081
+hurt tick=30929 attacker=5 victim=3 weapon=m4a1 damage=22 health=78 hitgroup=2
+impact tick=30929 uid=5 x=1791.968 y=2042.874 z=88.247
+fire tick=30939 uid=5 weapon=m4a1
+impact tick=30939 uid=5 x=1295.714 y=2218.876 z=70.902
+hurt tick=30939 attacker=5 victim=3 weapon=m4a1 damage=89 health=0 hitgroup=1
+death tick=30939 attacker=5 victim=3 weapon=m4a1 headshot=1
+impact tick=30939 uid=5 x=1791.968 y=2089.745 z=99.975
+fire tick=30947 uid=5 weapon=m4a1
+impact tick=30947 uid=5 x=1791.968 y=2095.612 z=126.384
+fire tick=30959 uid=5 weapon=m4a1
+impact tick=30959 uid=5 x=1791.968 y=2106.188 z=121.853
+fire tick=30971 uid=5 weapon=m4a1
+impact tick=30971 uid=5 x=1791.968 y=2104.589 z=119.430
+reload tick=31177 uid=5
+fire tick=32288 uid=6 weapon=ak47
+impact tick=32288 uid=6 x=-1421.482 y=2306.111 z=59.114
+hurt tick=32288 attacker=6 victim=5 weapon=ak47 damage=34 health=66 hitgroup=2
+impact tick=32288 uid=6 x=-1344.031 y=2335.216 z=58.140
+fire tick=32320 uid=6 weapon=ak47
+impact tick=32320 uid=6 x=-1344.031 y=2370.468 z=60.591
+fire tick=32342 uid=6 weapon=ak47
+impact tick=32342 uid=6 x=-1344.031 y=2360.491 z=55.652
+fire tick=32343 uid=5 weapon=m4a1
+impact tick=32343 uid=5 x=-2175.968 y=1987.981 z=59.762
+fire tick=32377 uid=5 weapon=m4a1
+impact tick=32377 uid=5 x=-2137.926 y=2030.054 z=67.993
+hurt tick=32377 attacker=5 victim=6 weapon=m4a1 damage=88 health=12 hitgroup=1
+impact tick=32377 uid=5 x=-2175.968 y=2014.850 z=67.978
+fire tick=32384 uid=6 weapon=ak47
+impact tick=32384 uid=6 x=-1427.833 y=2316.380 z=42.374
+hurt tick=32384 attacker=6 victim=5 weapon=ak47 damage=43 health=23 hitgroup=3
+impact tick=32384 uid=6 x=-1375.580 y=2336.919 z=40.516
+fire tick=32396 uid=6 weapon=ak47
+impact tick=32396 uid=6 x=-1426.533 y=2311.323 z=47.819
+hurt tick=32396 attacker=6 victim=5 weapon=ak47 damage=34 health=0 hitgroup=2
+death tick=32396 attacker=6 victim=5 weapon=ak47 headshot=0
+round_end tick=32396 winner=2 reason=8
+impact tick=32396 uid=6 x=-1367.976 y=2333.895 z=46.175
+impact tick=32396 uid=6 x=-1344.031 y=2343.125 z=45.503
+fire tick=32404 uid=6 weapon=ak47
+impact tick=32404 uid=6 x=-1344.031 y=2340.684 z=51.433
+fire tick=32412 uid=6 weapon=ak47
+impact tick=32412 uid=6 x=-1447.027 y=2304.460 z=56.484
+impact tick=32412 uid=6 x=-1344.031 y=2344.312 z=54.762
+fire tick=32420 uid=6 weapon=ak47
+impact tick=32420 uid=6 x=-1344.031 y=2334.012 z=56.826
+fire tick=32430 uid=6 weapon=ak47
+impact tick=32430 uid=6 x=-1344.031 y=2340.407 z=61.134
+round_start tick=32831 winner=0 reason=0
+fire tick=33240 uid=6 weapon=flashbang
+fire tick=33275 uid=5 weapon=hegrenade
+hurt tick=33390 attacker=5 victim=5 weapon=hegrenade damage=11 health=89 hitgroup=0
+fire tick=33593 uid=5 weapon=m4a1
+impact tick=33593 uid=5 x=-511.968 y=-340.422 z=176.930
+fire tick=33623 uid=5 weapon=m4a1
+impact tick=33623 uid=5 x=-463.044 y=-63.968 z=34.746
+fire tick=33645 uid=5 weapon=m4a1
+impact tick=33645 uid=5 x=-426.127 y=293.668 z=45.642
+hurt tick=33645 attacker=5 victim=6 weapon=m4a1 damage=22 health=78 hitgroup=4
+impact tick=33645 uid=5 x=-384.031 y=-215.737 z=64.233
+fire tick=33659 uid=5 weapon=m4a1
+impact tick=33659 uid=5 x=-384.031 y=-27.603 z=65.816
+fire tick=33669 uid=5 weapon=m4a1
+impact tick=33669 uid=5 x=-470.899 y=306.280 z=33.908
+hurt tick=33669 attacker=5 victim=6 weapon=m4a1 damage=23 health=55 hitgroup=6
+impact tick=33669 uid=5 x=-476.070 y=-63.968 z=33.258
+fire tick=33677 uid=5 weapon=m4a1
+impact tick=33677 uid=5 x=-490.128 y=-79.968 z=121.410
+impact tick=33677 uid=5 x=-511.968 y=-619.699 z=166.146
+fire tick=33685 uid=5 weapon=m4a1
+impact tick=33685 uid=5 x=-442.946 y=-607.968 z=49.040
+fire tick=33699 uid=5 weapon=m4a1
+impact tick=33699 uid=5 x=-449.338 y=-607.968 z=71.503
+fire tick=33707 uid=5 weapon=m4a1
+impact tick=33707 uid=5 x=-454.403 y=-63.968 z=43.740
+fire tick=33721 uid=5 weapon=m4a1
+impact tick=33721 uid=5 x=-478.195 y=-79.968 z=69.535
+impact tick=33721 uid=5 x=-511.968 y=-462.111 z=70.928
+fire tick=33733 uid=5 weapon=m4a1
+impact tick=33733 uid=5 x=-511.968 y=97.288 z=51.790
+fire tick=33743 uid=5 weapon=m4a1
+impact tick=33743 uid=5 x=-467.752 y=340.510 z=71.594
+hurt tick=33743 attacker=5 victim=6 weapon=m4a1 damage=90 health=0 hitgroup=1
+death tick=33743 attacker=5 victim=6 weapon=m4a1 headshot=1
+impact tick=33743 uid=5 x=-511.968 y=156.949 z=73.727
+fire tick=33753 uid=5 weapon=m4a1
+impact tick=33753 uid=5 x=-511.968 y=128.964 z=79.018
+fire tick=33765 uid=5 weapon=m4a1
+impact tick=33765 uid=5 x=-511.968 y=111.832 z=70.174
+fire tick=33777 uid=5 weapon=m4a1
+impact tick=33777 uid=5 x=-511.968 y=150.037 z=65.437
+fire tick=33823 uid=3 weapon=ak47
+impact tick=33823 uid=3 x=-377.601 y=661.486 z=54.697
+hurt tick=33823 attacker=3 victim=5 weapon=ak47 damage=27 health=62 hitgroup=2
+impact tick=33823 uid=3 x=-511.968 y=752.744 z=52.209
+fire tick=33837 uid=3 weapon=ak47
+impact tick=33837 uid=3 x=-386.849 y=620.939 z=43.212
+hurt tick=33837 attacker=3 victim=5 weapon=ak47 damage=27 health=35 hitgroup=2
+impact tick=33837 uid=3 x=-543.968 y=719.534 z=36.827
+fire tick=33849 uid=3 weapon=ak47
+impact tick=33849 uid=3 x=-381.865 y=596.795 z=47.713
+hurt tick=33849 attacker=3 victim=5 weapon=ak47 damage=27 health=8 hitgroup=2
+impact tick=33849 uid=3 x=-543.968 y=693.993 z=42.278
+fire tick=33863 uid=3 weapon=ak47
+impact tick=33863 uid=3 x=-376.424 y=567.769 z=44.838
+hurt tick=33863 attacker=3 victim=5 weapon=ak47 damage=34 health=0 hitgroup=3
+death tick=33863 attacker=3 victim=5 weapon=ak47 headshot=0
+impact tick=33863 uid=3 x=-543.968 y=660.264 z=38.226
+fire tick=33877 uid=3 weapon=ak47
+impact tick=33877 uid=3 x=-545.222 y=646.733 z=47.473
+fire tick=33889 uid=3 weapon=ak47
+impact tick=33889 uid=3 x=-543.968 y=649.105 z=41.471
+fire tick=33897 uid=3 weapon=ak47
+impact tick=33897 uid=3 x=-543.968 y=662.850 z=73.630
+fire tick=38137 uid=3 weapon=ak47
+impact tick=38137 uid=3 x=-1515.153 y=2680.482 z=42.246
+hurt tick=38137 attacker=3 victim=4 weapon=ak47 damage=27 health=73 hitgroup=2
+impact tick=38137 uid=3 x=-1655.066 y=2576.031 z=10.805
+impact tick=38137 uid=3 x=-1675.074 y=2561.094 z=6.309
+fire tick=38144 uid=3 weapon=ak47
+impact tick=38144 uid=3 x=-1512.427 y=2681.814 z=40.176
+hurt tick=38144 attacker=3 victim=4 weapon=ak47 damage=27 health=46 hitgroup=4
+impact tick=38144 uid=3 x=-1652.762 y=2576.031 z=5.397
+impact tick=38144 uid=3 x=-1674.412 y=2559.711 z=0.031
+fire tick=38151 uid=3 weapon=ak47
+impact tick=38151 uid=3 x=-1515.986 y=2679.532 z=42.775
+hurt tick=38151 attacker=3 victim=4 weapon=ak47 damage=27 health=19 hitgroup=2
+impact tick=38151 uid=3 x=-1653.902 y=2576.031 z=12.576
+impact tick=38151 uid=3 x=-1680.897 y=2555.772 z=6.665
+fire tick=38157 uid=3 weapon=ak47
+impact tick=38157 uid=3 x=-1516.603 y=2677.448 z=44.534
+hurt tick=38157 attacker=3 victim=4 weapon=ak47 damage=27 health=0 hitgroup=2
+death tick=38157 attacker=3 victim=4 weapon=ak47 headshot=0
+round_end tick=38157 winner=2 reason=8
+impact tick=38157 uid=3 x=-1649.374 y=2576.031 z=17.537
+impact tick=38157 uid=3 x=-1697.725 y=2539.098 z=7.705
+fire tick=38164 uid=3 weapon=ak47
+impact tick=38164 uid=3 x=-1641.480 y=2576.031 z=28.135
+impact tick=38164 uid=3 x=-1727.968 y=2507.847 z=13.710
+fire tick=38171 uid=3 weapon=ak47
+impact tick=38171 uid=3 x=-1647.747 y=2576.031 z=27.152
+impact tick=38171 uid=3 x=-1727.968 y=2514.358 z=13.792
+fire tick=38177 uid=3 weapon=ak47
+impact tick=38177 uid=3 x=-1641.764 y=2576.031 z=38.699
+impact tick=38177 uid=3 x=-1727.968 y=2508.149 z=28.035
+fire tick=38184 uid=3 weapon=ak47
+impact tick=38184 uid=3 x=-1632.876 y=2576.031 z=57.092
+impact tick=38184 uid=3 x=-1727.968 y=2498.347 z=52.255
+fire tick=38191 uid=3 weapon=ak47
+impact tick=38191 uid=3 x=-1628.516 y=2576.031 z=58.924
+impact tick=38191 uid=3 x=-1727.968 y=2493.266 z=54.552
+round_start tick=38495 winner=0 reason=0
+fire tick=39493 uid=5 weapon=hegrenade
+fire tick=39530 uid=6 weapon=ak47
+impact tick=39530 uid=6 x=-1496.943 y=1065.761 z=80.202
+hurt tick=39530 attacker=6 victim=5 weapon=ak47 damage=35 health=65 hitgroup=2
+impact tick=39530 uid=6 x=-1326.411 y=1125.421 z=32.031
+fire tick=39537 uid=6 weapon=ak47
+impact tick=39537 uid=6 x=-1496.764 y=1065.335 z=79.249
+hurt tick=39537 attacker=6 victim=5 weapon=ak47 damage=35 health=30 hitgroup=2
+impact tick=39537 uid=6 x=-1338.595 y=1119.294 z=32.031
+fire tick=39544 uid=6 weapon=ak47
+impact tick=39544 uid=6 x=-1498.738 y=1064.378 z=79.877
+hurt tick=39544 attacker=6 victim=5 weapon=ak47 damage=35 health=0 hitgroup=2
+death tick=39544 attacker=6 victim=5 weapon=ak47 headshot=0
+impact tick=39544 uid=6 x=-1338.088 y=1118.344 z=32.031
+fire tick=39550 uid=6 weapon=ak47
+impact tick=39550 uid=6 x=-1319.931 y=1125.294 z=32.031
+fire tick=39557 uid=6 weapon=ak47
+impact tick=39557 uid=6 x=-1314.778 y=1120.727 z=32.031
+fire tick=39564 uid=6 weapon=ak47
+impact tick=39564 uid=6 x=-1275.756 y=1132.981 z=32.031
+impact tick=39564 uid=6 x=-1215.130 y=1151.968 z=18.035
+fire tick=39570 uid=6 weapon=ak47
+impact tick=39570 uid=6 x=-1204.330 y=1151.968 z=32.062
+fire tick=39577 uid=6 weapon=ak47
+impact tick=39577 uid=6 x=-1217.342 y=1151.968 z=41.710
+hurt tick=39608 attacker=5 victim=6 weapon=hegrenade damage=62 health=38 hitgroup=0
+fire tick=41440 uid=4 weapon=hegrenade
+fire tick=41466 uid=6 weapon=ak47
+impact tick=41466 uid=6 x=-1958.086 y=1767.576 z=78.133
+hurt tick=41466 attacker=6 victim=4 weapon=ak47 damage=27 health=73 hitgroup=2
+impact tick=41466 uid=6 x=-2047.968 y=1586.768 z=79.750
+fire tick=41476 uid=6 weapon=ak47
+impact tick=41476 uid=6 x=-1956.909 y=1778.456 z=74.468
+hurt tick=41476 attacker=6 victim=4 weapon=ak47 damage=27 health=46 hitgroup=4
+impact tick=41476 uid=6 x=-2047.968 y=1597.291 z=74.547
+fire tick=41488 uid=6 weapon=ak47
+impact tick=41488 uid=6 x=-1951.124 y=1764.606 z=69.916
+hurt tick=41488 attacker=6 victim=4 weapon=ak47 damage=34 health=12 hitgroup=3
+impact tick=41488 uid=6 x=-2047.968 y=1560.004 z=67.863
+fire tick=41500 uid=6 weapon=ak47
+impact tick=41500 uid=6 x=-1944.890 y=1792.961 z=78.103
+hurt tick=41500 attacker=6 victim=4 weapon=ak47 damage=27 health=0 hitgroup=4
+death tick=41500 attacker=6 victim=4 weapon=ak47 headshot=0
+round_end tick=41500 winner=2 reason=8
+impact tick=41500 uid=6 x=-2047.968 y=1583.028 z=80.074
+fire tick=41512 uid=6 weapon=ak47
+impact tick=41512 uid=6 x=-2047.968 y=1564.731 z=68.963
+fire tick=41526 uid=6 weapon=ak47
+impact tick=41526 uid=6 x=-2047.968 y=1568.139 z=70.916
+fire tick=41534 uid=6 weapon=ak47
+impact tick=41534 uid=6 x=-2047.968 y=1567.012 z=92.365
+hurt tick=41555 attacker=4 victim=6 weapon=hegrenade damage=39 health=0 hitgroup=0
+death tick=41555 attacker=4 victim=6 weapon=hegrenade headshot=0
+round_start tick=41838 winner=0 reason=0
+fire tick=42467 uid=3 weapon=ak47
+impact tick=42467 uid=3 x=-408.755 y=760.710 z=2.282
+impact tick=42467 uid=3 x=-409.037 y=1083.059 z=-32.256
+hurt tick=42467 attacker=3 victim=4 weapon=ak47 damage=9 health=91 hitgroup=3
+impact tick=42467 uid=3 x=-409.814 y=1972.756 z=-127.587
+fire tick=42476 uid=6 weapon=ak47
+impact tick=42476 uid=6 x=-409.911 y=135.966 z=57.556
+impact tick=42476 uid=6 x=-418.491 y=2395.258 z=-96.253
+impact tick=42476 uid=6 x=-418.491 y=2395.258 z=-96.253
+fire tick=42493 uid=3 weapon=ak47
+impact tick=42493 uid=3 x=-393.810 y=567.928 z=4.503
+impact tick=42493 uid=3 x=-393.810 y=567.928 z=4.503
+impact tick=42493 uid=3 x=-393.810 y=567.928 z=4.503
+fire tick=42494 uid=4 weapon=scout
+impact tick=42494 uid=4 x=-406.816 y=105.875 z=48.086
+hurt tick=42494 attacker=4 victim=3 weapon=scout damage=61 health=39 hitgroup=4
+impact tick=42494 uid=4 x=-407.717 y=-26.612 z=55.650
+hurt tick=42494 attacker=4 victim=6 weapon=scout damage=29 health=71 hitgroup=2
+fire tick=42514 uid=6 weapon=ak47
+impact tick=42514 uid=6 x=-404.201 y=34.333 z=60.297
+impact tick=42514 uid=6 x=-338.564 y=1389.306 z=-31.968
+fire tick=42527 uid=3 weapon=ak47
+impact tick=42527 uid=3 x=-428.480 y=1588.604 z=-66.125
+impact tick=42527 uid=3 x=-436.964 y=2277.689 z=-123.845
+impact tick=42527 uid=3 x=-436.964 y=2277.689 z=-123.845
+fire tick=42529 uid=5 weapon=m4a1
+impact tick=42529 uid=5 x=-402.295 y=1091.390 z=-15.543
+impact tick=42529 uid=5 x=-406.924 y=793.281 z=-3.781
+fire tick=42536 uid=6 weapon=ak47
+impact tick=42536 uid=6 x=-406.202 y=-14.012 z=65.899
+impact tick=42536 uid=6 x=-347.296 y=1640.903 z=6.014
+impact tick=42536 uid=6 x=-320.031 y=2406.905 z=-21.704
+fire tick=42561 uid=5 weapon=m4a1
+impact tick=42561 uid=5 x=-401.713 y=1090.105 z=-15.271
+impact tick=42561 uid=5 x=-399.773 y=794.082 z=-4.000
+fire tick=42567 uid=3 weapon=ak47
+impact tick=42567 uid=3 x=-384.031 y=167.716 z=56.766
+fire tick=42576 uid=6 weapon=ak47
+impact tick=42576 uid=6 x=-409.742 y=-138.837 z=58.191
+impact tick=42576 uid=6 x=-400.299 y=278.611 z=3.570
+impact tick=42576 uid=6 x=-400.299 y=278.611 z=3.570
+fire tick=42596 uid=6 weapon=ak47
+impact tick=42596 uid=6 x=-410.850 y=-190.706 z=74.348
+impact tick=42596 uid=6 x=-377.366 y=1599.968 z=88.128
+fire tick=42597 uid=5 weapon=m4a1
+impact tick=42597 uid=5 x=-401.997 y=1089.741 z=-14.325
+impact tick=42597 uid=5 x=-406.723 y=-188.575 z=77.093
+hurt tick=42597 attacker=5 victim=3 weapon=m4a1 damage=42 health=0 hitgroup=1
+death tick=42597 attacker=5 victim=3 weapon=m4a1 headshot=1
+impact tick=42597 uid=5 x=-408.273 y=-607.968 z=107.087
+fire tick=42628 uid=6 weapon=ak47
+impact tick=42628 uid=6 x=-420.941 y=500.675 z=5.388
+impact tick=42628 uid=6 x=-420.941 y=500.675 z=5.388
+impact tick=42628 uid=6 x=-420.941 y=500.675 z=5.388
+fire tick=42635 uid=5 weapon=m4a1
+impact tick=42635 uid=5 x=-402.648 y=1091.696 z=-14.604
+impact tick=42635 uid=5 x=-452.158 y=-607.968 z=97.827
+fire tick=42662 uid=4 weapon=scout
+impact tick=42662 uid=4 x=-458.677 y=-500.063 z=68.636
+hurt tick=42662 attacker=4 victim=6 weapon=scout damage=59 health=12 hitgroup=2
+impact tick=42662 uid=4 x=-462.662 y=-607.968 z=73.840
+fire tick=42679 uid=5 weapon=m4a1
+impact tick=42679 uid=5 x=-402.785 y=1091.909 z=-14.683
+impact tick=42679 uid=5 x=-461.799 y=-607.968 z=93.453
+fire tick=42682 uid=6 weapon=ak47
+impact tick=42682 uid=6 x=-424.511 y=610.297 z=3.836
+impact tick=42682 uid=6 x=-424.511 y=610.297 z=3.836
+impact tick=42682 uid=6 x=-424.511 y=610.297 z=3.836
+fire tick=42704 uid=6 weapon=ak47
+impact tick=42704 uid=6 x=-438.955 y=1593.489 z=-46.249
+impact tick=42704 uid=6 x=-448.654 y=2396.781 z=-94.354
+impact tick=42704 uid=6 x=-448.654 y=2396.781 z=-94.354
+fire tick=42711 uid=5 weapon=m4a1
+impact tick=42711 uid=5 x=-401.934 y=1089.490 z=-14.622
+impact tick=42711 uid=5 x=-404.374 y=-607.968 z=87.779
+fire tick=42765 uid=5 weapon=m4a1
+impact tick=42765 uid=5 x=-432.676 y=-607.968 z=68.140
+fire tick=42789 uid=5 weapon=m4a1
+impact tick=42789 uid=5 x=-425.112 y=-423.148 z=60.129
+hurt tick=42789 attacker=5 victim=6 weapon=m4a1 damage=21 health=0 hitgroup=4
+death tick=42789 attacker=5 victim=6 weapon=m4a1 headshot=0
+round_end tick=42789 winner=3 reason=7
+impact tick=42789 uid=5 x=-414.963 y=-607.968 z=67.765
+fire tick=42822 uid=4 weapon=scout
+impact tick=42822 uid=4 x=-408.763 y=-607.968 z=78.980
+fire tick=42823 uid=5 weapon=m4a1
+impact tick=42823 uid=5 x=-497.345 y=822.253 z=-4.417
+impact tick=42823 uid=5 x=-497.345 y=822.253 z=-4.417
+impact tick=42823 uid=5 x=-497.345 y=822.253 z=-4.417
+round_start tick=43233 winner=0 reason=0
+fire tick=46916 uid=6 weapon=ak47
+impact tick=46916 uid=6 x=-1317.145 y=2112.031 z=25.662
+fire tick=46926 uid=6 weapon=ak47
+impact tick=46926 uid=6 x=-1338.152 y=2112.031 z=32.135
+fire tick=46934 uid=6 weapon=ak47
+impact tick=46934 uid=6 x=-1281.679 y=2112.031 z=42.628
+impact tick=46934 uid=6 x=-1265.385 y=2080.031 z=40.991
+fire tick=46944 uid=6 weapon=ak47
+impact tick=46944 uid=6 x=-1293.689 y=2112.031 z=19.601
+fire tick=46956 uid=6 weapon=ak47
+impact tick=46956 uid=6 x=-1347.855 y=2268.958 z=35.418
+hurt tick=46956 attacker=6 victim=4 weapon=ak47 damage=27 health=73 hitgroup=4
+impact tick=46956 uid=6 x=-1264.456 y=2080.031 z=22.780
+fire tick=46964 uid=6 weapon=ak47
+impact tick=46964 uid=6 x=-1334.009 y=2112.031 z=53.653
+fire tick=46972 uid=6 weapon=ak47
+impact tick=46972 uid=6 x=-1460.031 y=2618.956 z=92.757
+impact tick=46972 uid=6 x=-1344.031 y=2358.819 z=119.881
+fire tick=46973 uid=3 weapon=ak47
+impact tick=46973 uid=3 x=-1300.821 y=2271.159 z=70.066
+impact tick=46973 uid=3 x=-944.080 y=2450.138 z=67.297
+impact tick=46973 uid=3 x=-656.056 y=2594.643 z=65.061
+fire tick=47007 uid=3 weapon=ak47
+impact tick=47007 uid=3 x=-1342.687 y=2167.605 z=33.661
+impact tick=47007 uid=3 x=-1308.110 y=2179.837 z=32.236
+hurt tick=47007 attacker=3 victim=5 weapon=ak47 damage=15 health=85 hitgroup=6
+impact tick=47007 uid=3 x=-483.454 y=2471.559 z=-1.759
+fire tick=47027 uid=3 weapon=ak47
+impact tick=47027 uid=3 x=-1293.900 y=2256.318 z=102.948
+impact tick=47027 uid=3 x=-941.575 y=2431.187 z=120.949
+impact tick=47027 uid=3 x=-597.168 y=2602.126 z=138.546
+fire tick=47035 uid=3 weapon=ak47
+impact tick=47035 uid=3 x=-1290.605 y=2249.250 z=49.834
+impact tick=47035 uid=3 x=-937.800 y=2429.521 z=42.446
+impact tick=47035 uid=3 x=-653.789 y=2574.641 z=36.499
+fire tick=47043 uid=3 weapon=ak47
+impact tick=47043 uid=3 x=-1298.634 y=2266.470 z=61.032
+impact tick=47043 uid=3 x=-687.876 y=2614.865 z=57.450
+impact tick=47043 uid=3 x=-687.876 y=2614.865 z=57.450
+fire tick=47055 uid=3 weapon=ak47
+impact tick=47055 uid=3 x=-1290.736 y=2249.532 z=13.709
+impact tick=47055 uid=3 x=-1241.866 y=2277.979 z=9.902
+impact tick=47055 uid=3 x=-1221.171 y=2290.026 z=8.290
+fire tick=47065 uid=3 weapon=ak47
+impact tick=47065 uid=3 x=-1304.352 y=2278.732 z=111.576
+impact tick=47065 uid=3 x=-645.496 y=2703.132 z=159.452
+fire tick=47079 uid=3 weapon=ak47
+impact tick=47079 uid=3 x=-1344.031 y=2363.323 z=82.654
+fire tick=47091 uid=3 weapon=ak47
+impact tick=47091 uid=3 x=-1344.031 y=2336.045 z=220.936
+impact tick=47091 uid=3 x=-948.610 y=2615.327 z=327.711
+fire tick=47105 uid=3 weapon=ak47
+impact tick=47105 uid=3 x=-1344.031 y=2375.020 z=166.402
+fire tick=47117 uid=3 weapon=ak47
+impact tick=47117 uid=3 x=-1344.031 y=2397.539 z=114.698
+fire tick=47125 uid=3 weapon=ak47
+impact tick=47125 uid=3 x=-1344.031 y=2356.688 z=102.891
+fire tick=47133 uid=3 weapon=ak47
+impact tick=47133 uid=3 x=-1344.031 y=2336.100 z=124.525
+fire tick=47145 uid=3 weapon=ak47
+impact tick=47145 uid=3 x=-1344.031 y=2439.682 z=112.967
+fire tick=47150 uid=4 weapon=scout
+impact tick=47150 uid=4 x=-1835.678 y=1856.031 z=50.204
+impact tick=47150 uid=4 x=-1885.360 y=1792.031 z=47.704
+fire tick=47151 uid=5 weapon=m4a1
+impact tick=47151 uid=5 x=-2047.968 y=1731.859 z=48.470
+fire tick=47155 uid=3 weapon=ak47
+impact tick=47155 uid=3 x=-1344.031 y=2401.369 z=109.942
+fire tick=47165 uid=5 weapon=m4a1
+impact tick=47165 uid=5 x=-1744.244 y=1900.552 z=55.945
+hurt tick=47165 attacker=5 victim=3 weapon=m4a1 damage=22 health=78 hitgroup=2
+impact tick=47165 uid=5 x=-1800.035 y=1856.031 z=54.544
+fire tick=47165 uid=3 weapon=ak47
+impact tick=47165 uid=3 x=-1344.031 y=2505.196 z=126.694
+fire tick=47173 uid=5 weapon=m4a1
+impact tick=47173 uid=5 x=-1791.968 y=1842.937 z=60.352
+fire tick=47179 uid=3 weapon=ak47
+impact tick=47179 uid=3 x=-1344.031 y=2512.455 z=118.775
+fire tick=47181 uid=5 weapon=m4a1
+impact tick=47181 uid=5 x=-1791.968 y=1820.391 z=52.763
+fire tick=47193 uid=5 weapon=m4a1
+impact tick=47193 uid=5 x=-1775.051 y=1791.096 z=47.271
+fire tick=47193 uid=3 weapon=ak47
+impact tick=47193 uid=3 x=-1356.115 y=2589.936 z=90.925
+impact tick=47193 uid=3 x=-1344.031 y=2616.018 z=91.729
+fire tick=47201 uid=3 weapon=ak47
+impact tick=47201 uid=3 x=-1336.349 y=2672.148 z=121.992
+fire tick=47205 uid=5 weapon=m4a1
+impact tick=47205 uid=5 x=-1699.977 y=1819.143 z=55.358
+hurt tick=47205 attacker=5 victim=3 weapon=m4a1 damage=22 health=56 hitgroup=4
+impact tick=47205 uid=5 x=-1748.814 y=1764.859 z=53.908
+fire tick=47211 uid=3 weapon=ak47
+impact tick=47211 uid=3 x=-1344.031 y=2739.708 z=137.429
+fire tick=47219 uid=5 weapon=m4a1
+impact tick=47219 uid=5 x=-1687.666 y=1796.365 z=57.581
+hurt tick=47219 attacker=5 victim=3 weapon=m4a1 damage=22 health=34 hitgroup=4
+impact tick=47219 uid=5 x=-1729.538 y=1745.582 z=56.554
+fire tick=47219 uid=3 weapon=ak47
+impact tick=47219 uid=3 x=-1344.031 y=2767.177 z=150.493
+fire tick=47227 uid=3 weapon=ak47
+impact tick=47227 uid=3 x=-1418.879 y=3327.968 z=445.326
+fire tick=47229 uid=5 weapon=m4a1
+impact tick=47229 uid=5 x=-1356.067 y=2197.037 z=69.025
+impact tick=47229 uid=5 x=-1673.492 y=1795.275 z=98.316
+hurt tick=47229 attacker=5 victim=3 weapon=m4a1 damage=13 health=21 hitgroup=4
+impact tick=47229 uid=5 x=-1727.968 y=1726.325 z=103.342
+fire tick=47235 uid=3 weapon=ak47
+impact tick=47235 uid=3 x=-1345.122 y=2784.637 z=144.749
+fire tick=47245 uid=3 weapon=ak47
+impact tick=47245 uid=3 x=-1344.031 y=2770.181 z=197.221
+fire tick=47257 uid=3 weapon=ak47
+impact tick=47257 uid=3 x=-1417.800 y=3009.366 z=264.978
+impact tick=47257 uid=3 x=-1417.800 y=3009.367 z=264.978
+impact tick=47257 uid=3 x=-1417.800 y=3009.367 z=264.978
+fire tick=47267 uid=3 weapon=ak47
+impact tick=47267 uid=3 x=-1452.202 y=2595.968 z=84.867
+fire tick=47275 uid=3 weapon=ak47
+impact tick=47275 uid=3 x=-1346.948 y=2785.732 z=148.915
+fire tick=47289 uid=3 weapon=ak47
+impact tick=47289 uid=3 x=-1406.003 y=2585.571 z=108.159
+impact tick=47289 uid=3 x=-1385.782 y=2657.968 z=108.642
+fire tick=47301 uid=3 weapon=ak47
+impact tick=47301 uid=3 x=-1457.608 y=3110.170 z=317.361
+impact tick=47301 uid=3 x=-1457.608 y=3110.170 z=317.361
+impact tick=47301 uid=3 x=-1457.608 y=3110.170 z=317.361
+fire tick=47311 uid=3 weapon=ak47
+impact tick=47311 uid=3 x=-1440.045 y=2589.521 z=17.244
+reload tick=47318 uid=3
+fire tick=47326 uid=6 weapon=ak47
+impact tick=47326 uid=6 x=-1452.374 y=1811.675 z=88.462
+fire tick=47328 uid=4 weapon=scout
+impact tick=47328 uid=4 x=-1622.890 y=1806.919 z=167.142
+hurt tick=47328 attacker=4 victim=3 weapon=scout damage=62 health=0 hitgroup=4
+death tick=47328 attacker=4 victim=3 weapon=scout headshot=0
+impact tick=47328 uid=4 x=-1684.849 y=1600.031 z=205.785
+fire tick=47333 uid=6 weapon=ak47
+impact tick=47333 uid=6 x=-1452.375 y=2644.031 z=69.299
+fire tick=47570 uid=6 weapon=ak47
+impact tick=47570 uid=6 x=-1727.968 y=2650.971 z=7.344
+fire tick=47577 uid=6 weapon=ak47
+impact tick=47577 uid=6 x=-1521.478 y=2681.498 z=29.038
+hurt tick=47577 attacker=6 victim=4 weapon=ak47 damage=27 health=46 hitgroup=4
+impact tick=47577 uid=6 x=-1678.707 y=2621.020 z=6.005
+impact tick=47577 uid=6 x=-1678.707 y=2621.020 z=6.005
+fire tick=47632 uid=6 weapon=ak47
+impact tick=47632 uid=6 x=-1506.450 y=2659.245 z=49.475
+hurt tick=47632 attacker=6 victim=4 weapon=ak47 damage=27 health=19 hitgroup=4
+impact tick=47632 uid=6 x=-1604.590 y=2576.031 z=32.943
+fire tick=47639 uid=6 weapon=ak47
+impact tick=47639 uid=6 x=-1516.769 y=2646.830 z=47.203
+hurt tick=47639 attacker=6 victim=4 weapon=ak47 damage=26 health=0 hitgroup=6
+death tick=47639 attacker=6 victim=4 weapon=ak47 headshot=0
+impact tick=47639 uid=6 x=-1599.968 y=2573.377 z=32.562
+fire tick=47646 uid=6 weapon=ak47
+impact tick=47646 uid=6 x=-1601.712 y=2561.125 z=65.816
+fire tick=47652 uid=6 weapon=ak47
+impact tick=47652 uid=6 x=-1409.477 y=2722.031 z=71.586
+impact tick=47652 uid=6 x=-1600.606 y=2551.414 z=83.939
+impact tick=47652 uid=6 x=-1759.968 y=2409.155 z=94.240
+fire tick=47659 uid=6 weapon=ak47
+impact tick=47659 uid=6 x=-1398.469 y=2722.031 z=71.848
+impact tick=47659 uid=6 x=-1600.501 y=2550.494 z=86.627
+fire tick=47774 uid=6 weapon=ak47
+impact tick=47774 uid=6 x=-1599.968 y=2527.080 z=37.744
+impact tick=47774 uid=6 x=-1661.403 y=2444.795 z=26.789
+hurt tick=47774 attacker=6 victim=5 weapon=ak47 damage=15 health=70 hitgroup=7
+impact tick=47774 uid=6 x=-1775.937 y=2291.390 z=6.365
+fire tick=47784 uid=6 weapon=ak47
+impact tick=47784 uid=6 x=-2157.077 y=1792.031 z=72.795
+fire tick=47791 uid=6 weapon=ak47
+impact tick=47791 uid=6 x=-2175.968 y=1829.311 z=82.862
+fire tick=47922 uid=6 weapon=ak47
+impact tick=47922 uid=6 x=-1727.968 y=2636.534 z=49.731
+fire tick=47929 uid=6 weapon=ak47
+impact tick=47929 uid=6 x=-1702.704 y=2659.952 z=46.834
+hurt tick=47929 attacker=6 victim=5 weapon=ak47 damage=34 health=36 hitgroup=3
+impact tick=47929 uid=6 x=-1727.968 y=2653.803 z=46.431
+fire tick=47936 uid=6 weapon=ak47
+impact tick=47936 uid=6 x=-1708.902 y=2672.003 z=47.508
+hurt tick=47936 attacker=6 victim=5 weapon=ak47 damage=34 health=2 hitgroup=3
+impact tick=47936 uid=6 x=-1832.869 y=2646.691 z=45.809
+fire tick=47942 uid=6 weapon=ak47
+impact tick=47942 uid=6 x=-1708.677 y=2678.688 z=49.748
+hurt tick=47942 attacker=6 victim=5 weapon=ak47 damage=27 health=0 hitgroup=2
+death tick=47942 attacker=6 victim=5 weapon=ak47 headshot=0
+round_end tick=47942 winner=2 reason=8
+impact tick=47942 uid=6 x=-1804.148 y=2661.027 z=49.058
+fire tick=47949 uid=6 weapon=ak47
+impact tick=47949 uid=6 x=-1727.968 y=2674.720 z=55.380
+fire tick=47956 uid=6 weapon=ak47
+impact tick=47956 uid=6 x=-1684.992 y=2678.900 z=56.350
+impact tick=47956 uid=6 x=-1727.968 y=2670.394 z=56.897
+fire tick=47962 uid=6 weapon=ak47
+impact tick=47962 uid=6 x=-2111.968 y=2582.153 z=95.242
+fire tick=47969 uid=6 weapon=ak47
+impact tick=47969 uid=6 x=-2111.968 y=2580.901 z=115.887
+fire tick=47976 uid=6 weapon=ak47
+impact tick=47976 uid=6 x=-2111.968 y=2572.946 z=135.877
+round_start tick=48391 winner=0 reason=0
+fire tick=49072 uid=6 weapon=flashbang
+fire tick=49109 uid=5 weapon=m4a1
+impact tick=49109 uid=5 x=669.071 y=-415.968 z=63.269
+fire tick=49121 uid=5 weapon=m4a1
+impact tick=49121 uid=5 x=51.723 y=332.194 z=44.623
+hurt tick=49121 attacker=5 victim=6 weapon=m4a1 damage=22 health=78 hitgroup=5
+impact tick=49121 uid=5 x=667.920 y=-415.968 z=49.283
+fire tick=49131 uid=3 weapon=hegrenade
+fire tick=49135 uid=5 weapon=m4a1
+impact tick=49135 uid=5 x=27.597 y=340.655 z=43.111
+hurt tick=49135 attacker=5 victim=6 weapon=m4a1 damage=22 health=56 hitgroup=4
+impact tick=49135 uid=5 x=627.088 y=-415.968 z=45.812
+fire tick=49147 uid=5 weapon=m4a1
+impact tick=49147 uid=5 x=22.264 y=334.488 z=51.122
+hurt tick=49147 attacker=5 victim=6 weapon=m4a1 damage=22 health=34 hitgroup=2
+impact tick=49147 uid=5 x=603.036 y=-415.968 z=64.612
+fire tick=49188 uid=4 weapon=aug
+impact tick=49188 uid=4 x=-231.506 y=652.323 z=24.825
+impact tick=49188 uid=4 x=0.127 y=288.031 z=36.669
+fire tick=49189 uid=5 weapon=m4a1
+impact tick=49189 uid=5 x=700.123 y=-415.968 z=84.862
+fire tick=49191 uid=6 weapon=ak47
+impact tick=49191 uid=6 x=-250.032 y=600.563 z=44.328
+impact tick=49191 uid=6 x=-543.968 y=1041.286 z=6.074
+fire tick=49195 uid=4 weapon=aug
+impact tick=49195 uid=4 x=-241.367 y=647.918 z=51.375
+impact tick=49195 uid=4 x=-25.042 y=288.031 z=89.340
+fire tick=49195 uid=5 weapon=m4a1
+impact tick=49195 uid=5 x=598.289 y=-383.968 z=172.186
+fire tick=49198 uid=6 weapon=ak47
+impact tick=49198 uid=6 x=-231.962 y=605.793 z=73.205
+impact tick=49198 uid=6 x=-530.790 y=1140.715 z=89.745
+fire tick=49201 uid=4 weapon=aug
+impact tick=49201 uid=4 x=-257.528 y=636.475 z=60.199
+impact tick=49201 uid=4 x=-69.228 y=288.031 z=104.146
+fire tick=49201 uid=5 weapon=m4a1
+impact tick=49201 uid=5 x=126.362 y=193.681 z=135.883
+impact tick=49201 uid=5 x=582.063 y=-383.968 z=214.756
+fire tick=49205 uid=6 weapon=ak47
+impact tick=49205 uid=6 x=-220.746 y=616.825 z=82.439
+impact tick=49205 uid=6 x=-527.640 y=1262.225 z=126.911
+fire tick=49207 uid=4 weapon=aug
+impact tick=49207 uid=4 x=-252.393 y=636.148 z=78.354
+impact tick=49207 uid=4 x=-59.625 y=288.031 z=138.824
+fire tick=49208 uid=5 weapon=m4a1
+impact tick=49208 uid=5 x=-254.869 y=630.678 z=90.975
+impact tick=49208 uid=5 x=-10.661 y=288.031 z=155.690
+fire tick=49211 uid=6 weapon=ak47
+impact tick=49211 uid=6 x=-622.224 y=1523.094 z=141.855
+fire tick=49213 uid=4 weapon=aug
+impact tick=49213 uid=4 x=-254.670 y=629.322 z=95.439
+impact tick=49213 uid=4 x=-70.730 y=288.031 z=168.313
+fire tick=49214 uid=5 weapon=m4a1
+impact tick=49214 uid=5 x=-248.978 y=637.931 z=93.628
+impact tick=49214 uid=5 x=46.879 y=273.164 z=165.668
+fire tick=49218 uid=6 weapon=ak47
+impact tick=49218 uid=6 x=-591.968 y=1400.652 z=197.464
+fire tick=49219 uid=4 weapon=aug
+impact tick=49219 uid=4 x=-254.213 y=622.440 z=109.347
+impact tick=49219 uid=4 x=-76.361 y=288.031 z=190.545
+fire tick=49220 uid=5 weapon=m4a1
+impact tick=49220 uid=5 x=-237.228 y=641.722 z=104.032
+impact tick=49220 uid=5 x=1023.968 y=-792.467 z=445.506
+fire tick=49225 uid=4 weapon=aug
+impact tick=49225 uid=4 x=-252.442 y=632.946 z=117.306
+impact tick=49225 uid=4 x=-62.500 y=288.031 z=209.321
+fire tick=49225 uid=6 weapon=ak47
+impact tick=49225 uid=6 x=-659.147 y=1523.991 z=334.994
+fire tick=49226 uid=5 weapon=m4a1
+impact tick=49226 uid=5 x=-229.754 y=641.234 z=104.794
+impact tick=49226 uid=5 x=1023.968 y=-775.915 z=444.904
+fire tick=49231 uid=4 weapon=aug
+impact tick=49231 uid=4 x=-255.341 y=625.045 z=88.948
+impact tick=49231 uid=4 x=-75.242 y=288.031 z=154.284
+fire tick=49231 uid=6 weapon=ak47
+impact tick=49231 uid=6 x=-522.516 y=1266.115 z=116.665
+fire tick=49232 uid=5 weapon=m4a1
+impact tick=49232 uid=5 x=1023.968 y=-787.366 z=606.679
+fire tick=49237 uid=4 weapon=aug
+impact tick=49237 uid=4 x=-244.641 y=640.590 z=108.161
+impact tick=49237 uid=4 x=-39.937 y=288.031 z=195.137
+fire tick=49238 uid=5 weapon=m4a1
+impact tick=49238 uid=5 x=750.542 y=-398.968 z=246.447
+impact tick=49238 uid=5 x=1023.968 y=-699.687 z=294.725
+fire tick=49238 uid=6 weapon=ak47
+impact tick=49238 uid=6 x=-653.619 y=1519.095 z=299.016
+fire tick=49243 uid=4 weapon=aug
+impact tick=49243 uid=4 x=-248.577 y=636.868 z=111.110
+impact tick=49243 uid=4 x=-50.871 y=288.031 z=198.427
+fire tick=49244 uid=5 weapon=m4a1
+impact tick=49244 uid=5 x=1023.968 y=-918.298 z=434.492
+fire tick=49245 uid=6 weapon=ak47
+impact tick=49245 uid=6 x=-681.687 y=1513.011 z=362.591
+hurt tick=49246 attacker=3 victim=3 weapon=hegrenade damage=5 health=95 hitgroup=0
+fire tick=49249 uid=4 weapon=aug
+impact tick=49249 uid=4 x=16.506 y=288.031 z=194.381
+fire tick=49250 uid=5 weapon=m4a1
+impact tick=49250 uid=5 x=1023.968 y=-811.783 z=531.605
+fire tick=49251 uid=6 weapon=ak47
+impact tick=49251 uid=6 x=-622.224 y=1583.355 z=214.103
+fire tick=49255 uid=4 weapon=aug
+impact tick=49255 uid=4 x=-136.031 y=690.048 z=110.150
+fire tick=49256 uid=5 weapon=m4a1
+impact tick=49256 uid=5 x=-128.031 y=599.639 z=116.197
+fire tick=49258 uid=6 weapon=ak47
+impact tick=49258 uid=6 x=-646.641 y=1623.437 z=330.275
+fire tick=49259 uid=3 weapon=ak47
+impact tick=49259 uid=3 x=-108.560 y=546.173 z=61.658
+impact tick=49259 uid=3 x=-463.960 y=989.719 z=20.982
+hurt tick=49259 attacker=3 victim=5 weapon=ak47 damage=54 health=46 hitgroup=1
+impact tick=49259 uid=3 x=-543.968 y=1089.572 z=11.825
+fire tick=49261 uid=4 weapon=aug
+impact tick=49261 uid=4 x=-128.031 y=1014.183 z=64.785
+fire tick=49262 uid=5 weapon=m4a1
+impact tick=49262 uid=5 x=-128.031 y=618.238 z=110.138
+fire tick=49265 uid=6 weapon=ak47
+impact tick=49265 uid=6 x=-591.968 y=1419.241 z=162.925
+fire tick=49267 uid=4 weapon=aug
+impact tick=49267 uid=4 x=64.546 y=1599.409 z=139.191
+fire tick=49268 uid=5 weapon=m4a1
+impact tick=49268 uid=5 x=-128.031 y=634.315 z=113.481
+fire tick=49271 uid=3 weapon=ak47
+impact tick=49271 uid=3 x=-133.771 y=566.518 z=56.307
+impact tick=49271 uid=3 x=-452.196 y=992.817 z=-0.732
+hurt tick=49271 attacker=3 victim=5 weapon=ak47 damage=13 health=33 hitgroup=4
+impact tick=49271 uid=3 x=-543.968 y=1115.680 z=-17.172
+fire tick=49271 uid=6 weapon=ak47
+impact tick=49271 uid=6 x=-642.909 y=1526.604 z=287.183
+fire tick=49273 uid=4 weapon=aug
+impact tick=49273 uid=4 x=-403.165 y=1599.968 z=82.171
+fire tick=49274 uid=5 weapon=m4a1
+impact tick=49274 uid=5 x=-136.031 y=657.444 z=105.903
+fire tick=49278 uid=6 weapon=ak47
+impact tick=49278 uid=6 x=-591.968 y=1382.618 z=181.390
+fire tick=49279 uid=4 weapon=aug
+impact tick=49279 uid=4 x=-497.611 y=1599.968 z=69.175
+fire tick=49279 uid=3 weapon=ak47
+impact tick=49279 uid=3 x=-148.226 y=581.873 z=52.339
+impact tick=49279 uid=3 x=-455.871 y=1002.015 z=-18.097
+hurt tick=49279 attacker=3 victim=5 weapon=ak47 damage=13 health=20 hitgroup=6
+impact tick=49279 uid=3 x=-513.808 y=1081.138 z=-31.362
+hurt tick=49279 attacker=3 victim=4 weapon=ak47 damage=10 health=90 hitgroup=3
+fire tick=49280 uid=5 weapon=m4a1
+impact tick=49280 uid=5 x=-136.031 y=670.989 z=108.055
+fire tick=49285 uid=4 weapon=aug
+impact tick=49285 uid=4 x=-430.123 y=1589.370 z=36.598
+impact tick=49285 uid=4 x=-305.222 y=2353.177 z=109.326
+fire tick=49285 uid=6 weapon=ak47
+impact tick=49285 uid=6 x=-622.224 y=1280.456 z=196.943
+fire tick=49286 uid=5 weapon=m4a1
+impact tick=49286 uid=5 x=-136.031 y=690.757 z=109.637
+fire tick=49289 uid=3 weapon=ak47
+impact tick=49289 uid=3 x=-514.499 y=1125.456 z=32.774
+fire tick=49291 uid=4 weapon=aug
+impact tick=49291 uid=4 x=-107.653 y=1599.968 z=103.750
+fire tick=49291 uid=6 weapon=ak47
+impact tick=49291 uid=6 x=-622.224 y=1250.628 z=179.287
+fire tick=49292 uid=5 weapon=m4a1
+impact tick=49292 uid=5 x=-136.031 y=674.022 z=107.674
+fire tick=49297 uid=4 weapon=aug
+impact tick=49297 uid=4 x=-128.031 y=1060.850 z=64.017
+fire tick=49298 uid=5 weapon=m4a1
+impact tick=49298 uid=5 x=-136.031 y=672.660 z=92.123
+fire tick=49298 uid=6 weapon=ak47
+impact tick=49298 uid=6 x=-623.968 y=1227.787 z=229.472
+fire tick=49303 uid=4 weapon=aug
+impact tick=49303 uid=4 x=-245.922 y=639.947 z=102.112
+impact tick=49303 uid=4 x=-35.212 y=288.031 z=181.779
+fire tick=49303 uid=3 weapon=ak47
+impact tick=49303 uid=3 x=-171.729 y=615.155 z=67.189
+impact tick=49303 uid=3 x=-519.240 y=1120.715 z=49.513
+fire tick=49304 uid=5 weapon=m4a1
+impact tick=49304 uid=5 x=-136.031 y=659.600 z=107.808
+fire tick=49305 uid=6 weapon=ak47
+impact tick=49305 uid=6 x=-622.224 y=1232.291 z=189.287
+fire tick=49309 uid=4 weapon=aug
+impact tick=49309 uid=4 x=-514.504 y=880.031 z=38.652
+fire tick=49310 uid=5 weapon=m4a1
+impact tick=49310 uid=5 x=-136.031 y=680.146 z=102.688
+fire tick=49311 uid=6 weapon=ak47
+impact tick=49311 uid=6 x=-592.676 y=1311.968 z=221.686
+impact tick=49311 uid=6 x=-623.968 y=1360.456 z=232.375
+fire tick=49315 uid=4 weapon=aug
+impact tick=49315 uid=4 x=-515.935 y=880.031 z=38.004
+fire tick=49315 uid=3 weapon=ak47
+impact tick=49315 uid=3 x=-543.968 y=1074.349 z=-32.826
+fire tick=49316 uid=5 weapon=m4a1
+impact tick=49316 uid=5 x=-136.031 y=695.391 z=111.075
+fire tick=49318 uid=6 weapon=ak47
+impact tick=49318 uid=6 x=-622.224 y=1215.475 z=192.028
+fire tick=49321 uid=4 weapon=aug
+impact tick=49321 uid=4 x=-517.472 y=880.031 z=39.387
+fire tick=49322 uid=5 weapon=m4a1
+impact tick=49322 uid=5 x=-136.031 y=691.152 z=111.975
+fire tick=49325 uid=6 weapon=ak47
+impact tick=49325 uid=6 x=-622.224 y=1212.767 z=188.644
+fire tick=49327 uid=4 weapon=aug
+impact tick=49327 uid=4 x=-515.826 y=880.031 z=37.895
+fire tick=49327 uid=3 weapon=ak47
+impact tick=49327 uid=3 x=-543.968 y=1070.514 z=24.129
+fire tick=49328 uid=5 weapon=m4a1
+impact tick=49328 uid=5 x=-136.031 y=669.956 z=115.332
+fire tick=49331 uid=6 weapon=ak47
+impact tick=49331 uid=6 x=-622.224 y=1226.601 z=196.830
+fire tick=49333 uid=4 weapon=aug
+impact tick=49333 uid=4 x=-311.471 y=114.215 z=385.009
+fire tick=49334 uid=5 weapon=m4a1
+impact tick=49334 uid=5 x=-136.031 y=668.119 z=122.773
+fire tick=49337 uid=3 weapon=ak47
+impact tick=49337 uid=3 x=-543.968 y=1049.107 z=67.498
+fire tick=49338 uid=6 weapon=ak47
+impact tick=49338 uid=6 x=-622.224 y=1232.765 z=178.220
+fire tick=49339 uid=4 weapon=aug
+impact tick=49339 uid=4 x=-539.861 y=880.031 z=52.923
+fire tick=49340 uid=5 weapon=m4a1
+impact tick=49340 uid=5 x=-136.031 y=662.565 z=119.259
+fire tick=49345 uid=4 weapon=aug
+impact tick=49345 uid=4 x=-537.134 y=880.031 z=99.093
+fire tick=49345 uid=6 weapon=ak47
+impact tick=49345 uid=6 x=-622.224 y=1291.882 z=184.608
+fire tick=49346 uid=5 weapon=m4a1
+fire tick=49351 uid=4 weapon=aug
+impact tick=49351 uid=4 x=-518.440 y=880.031 z=93.764
+fire tick=49351 uid=3 weapon=ak47
+impact tick=49351 uid=3 x=-543.968 y=1100.248 z=75.236
+fire tick=49351 uid=6 weapon=ak47
+impact tick=49351 uid=6 x=-622.224 y=1183.624 z=202.290
+fire tick=49357 uid=4 weapon=aug
+impact tick=49357 uid=4 x=-533.155 y=880.031 z=89.575
+fire tick=49358 uid=6 weapon=ak47
+impact tick=49358 uid=6 x=-622.224 y=1226.301 z=172.057
+fire tick=49363 uid=4 weapon=aug
+impact tick=49363 uid=4 x=-511.968 y=865.033 z=95.115
+fire tick=49363 uid=3 weapon=ak47
+impact tick=49363 uid=3 x=-622.224 y=1240.716 z=137.573
+fire tick=49365 uid=6 weapon=ak47
+impact tick=49365 uid=6 x=-622.224 y=1289.217 z=183.504
+fire tick=49369 uid=4 weapon=aug
+fire tick=49371 uid=6 weapon=ak47
+impact tick=49371 uid=6 x=-598.052 y=1311.968 z=199.337
+fire tick=49375 uid=3 weapon=ak47
+impact tick=49375 uid=3 x=-622.224 y=1252.677 z=139.839
+fire tick=49378 uid=6 weapon=ak47
+impact tick=49378 uid=6 x=-622.224 y=1291.008 z=210.352
+fire tick=49383 uid=3 weapon=ak47
+impact tick=49383 uid=3 x=-523.441 y=1143.147 z=114.754
+fire tick=49385 uid=6 weapon=ak47
+impact tick=49385 uid=6 x=-622.224 y=1305.650 z=173.385
+fire tick=49391 uid=6 weapon=ak47
+fire tick=49395 uid=3 weapon=ak47
+impact tick=49395 uid=3 x=-511.968 y=1134.683 z=38.275
+fire tick=49403 uid=3 weapon=ak47
+impact tick=49403 uid=3 x=-511.968 y=1170.383 z=29.117
+fire tick=49413 uid=3 weapon=ak47
+impact tick=49413 uid=3 x=-511.968 y=1176.824 z=37.486
+fire tick=49423 uid=3 weapon=ak47
+impact tick=49423 uid=3 x=-511.968 y=1224.024 z=40.400
+fire tick=49435 uid=3 weapon=ak47
+impact tick=49435 uid=3 x=-511.968 y=1155.021 z=30.614
+fire tick=49445 uid=3 weapon=ak47
+impact tick=49445 uid=3 x=-511.968 y=1331.383 z=0.693
+fire tick=49457 uid=3 weapon=ak47
+impact tick=49457 uid=3 x=-449.632 y=1093.264 z=33.859
+hurt tick=49457 attacker=3 victim=4 weapon=ak47 damage=35 health=55 hitgroup=4
+impact tick=49457 uid=3 x=-511.968 y=1173.224 z=26.876
+fire tick=49467 uid=3 weapon=ak47
+impact tick=49467 uid=3 x=-520.773 y=1119.968 z=10.362
+fire tick=49479 uid=3 weapon=ak47
+impact tick=49479 uid=3 x=-543.968 y=1102.503 z=14.892
+fire tick=49491 uid=3 weapon=ak47
+impact tick=49491 uid=3 x=-543.968 y=1058.211 z=31.196
+fire tick=49505 uid=3 weapon=ak47
+impact tick=49505 uid=3 x=-543.968 y=1057.232 z=29.225
+fire tick=49517 uid=3 weapon=ak47
+impact tick=49517 uid=3 x=-543.968 y=1095.919 z=40.335
+fire tick=49527 uid=3 weapon=ak47
+impact tick=49527 uid=3 x=-543.968 y=1100.650 z=19.960
+fire tick=49541 uid=3 weapon=ak47
+impact tick=49541 uid=3 x=-511.968 y=1135.665 z=-17.289
+fire tick=49561 uid=3 weapon=ak47
+impact tick=49561 uid=3 x=-511.968 y=1154.259 z=-10.144
+fire tick=49569 uid=3 weapon=ak47
+impact tick=49569 uid=3 x=-511.968 y=1305.438 z=-11.703
+fire tick=49577 uid=3 weapon=ak47
+impact tick=49577 uid=3 x=-569.148 y=1535.968 z=-109.103
+fire tick=49589 uid=3 weapon=ak47
+impact tick=49589 uid=3 x=-511.968 y=1309.525 z=-47.854
+reload tick=49646 uid=4
+fire tick=49655 uid=3 weapon=p228
+impact tick=49655 uid=3 x=-440.855 y=1476.676 z=-72.731
+hurt tick=49655 attacker=3 victim=5 weapon=p228 damage=19 health=1 hitgroup=5
+impact tick=49655 uid=3 x=-478.497 y=1611.930 z=-100.872
+fire tick=49675 uid=3 weapon=p228
+impact tick=49675 uid=3 x=-409.514 y=1526.195 z=-79.980
+hurt tick=49675 attacker=3 victim=5 weapon=p228 damage=20 health=0 hitgroup=2
+death tick=49675 attacker=3 victim=5 weapon=p228 headshot=0
+impact tick=49675 uid=3 x=-454.539 y=1772.111 z=-127.008
+fire tick=49691 uid=3 weapon=p228
+impact tick=49691 uid=3 x=-474.205 y=1892.482 z=-127.352
+reload tick=49720 uid=6
+fire tick=49911 uid=3 weapon=p228
+impact tick=49911 uid=3 x=-511.968 y=747.006 z=31.747
+fire tick=49912 uid=4 weapon=aug
+impact tick=49912 uid=4 x=-503.217 y=752.816 z=6.171
+impact tick=49912 uid=4 x=-503.217 y=752.816 z=6.171
+impact tick=49912 uid=4 x=-503.217 y=752.816 z=6.171
+fire tick=49931 uid=3 weapon=p228
+impact tick=49931 uid=3 x=-570.020 y=395.366 z=43.266
+hurt tick=49931 attacker=3 victim=4 weapon=p228 damage=23 health=32 hitgroup=7
+impact tick=49931 uid=3 x=-629.208 y=176.031 z=45.473
+fire tick=49934 uid=4 weapon=aug
+impact tick=49934 uid=4 x=-256.031 y=1357.171 z=-17.370
+fire tick=49948 uid=4 weapon=aug
+impact tick=49948 uid=4 x=-417.398 y=850.886 z=17.802
+hurt tick=49948 attacker=4 victim=3 weapon=aug damage=26 health=69 hitgroup=3
+impact tick=49948 uid=4 x=-256.031 y=1319.394 z=-36.763
+fire tick=49951 uid=3 weapon=p228
+impact tick=49951 uid=3 x=-584.675 y=356.644 z=53.224
+hurt tick=49951 attacker=3 victim=4 weapon=p228 damage=39 health=0 hitgroup=3
+death tick=49951 attacker=3 victim=4 weapon=p228 headshot=0
+round_end tick=49951 winner=2 reason=8
+impact tick=49951 uid=3 x=-642.944 y=194.988 z=53.472
+fire tick=49969 uid=3 weapon=p228
+impact tick=49969 uid=3 x=-647.805 y=199.849 z=55.268
+round_start tick=50289 winner=0 reason=0

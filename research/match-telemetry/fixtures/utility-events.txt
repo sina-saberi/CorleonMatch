@@ -1,0 +1,253 @@
+destroy tick=67 ref=-1053818838 uid=0
+destroy tick=67 ref=-1053622230 uid=0
+destroy tick=67 ref=-1053556694 uid=0
+round_start tick=68 winner=0 reason=0
+round_end tick=69 winner=1 reason=15
+round_start tick=269 winner=0 reason=0
+throw tick=734 uid=6 team=3 weapon=hegrenade x=-355.105 y=1540.708 z=-124.839
+spawn tick=741 ref=-1878065092 uid=6 class=hegrenade_projectile
+position tick=744 ref=-1878065092 uid=6 x=-351.684 y=1491.605 z=-54.210
+position tick=752 ref=-1878065092 uid=6 x=-350.314 y=1502.143 z=-48.926
+position tick=760 ref=-1878065092 uid=6 x=-349.189 y=1539.625 z=-49.396
+position tick=768 ref=-1878065092 uid=6 x=-348.065 y=1577.107 z=-54.475
+position tick=776 ref=-1878065092 uid=6 x=-346.940 y=1614.590 z=-64.161
+position tick=784 ref=-1878065092 uid=6 x=-350.977 y=1633.273 z=-75.182
+position tick=792 ref=-1878065092 uid=6 x=-363.572 y=1622.044 z=-85.906
+position tick=800 ref=-1878065092 uid=6 x=-376.168 y=1610.814 z=-101.237
+position tick=808 ref=-1878065092 uid=6 x=-388.764 y=1599.585 z=-121.177
+position tick=816 ref=-1878065092 uid=6 x=-395.245 y=1594.039 z=-116.328
+position tick=824 ref=-1878065092 uid=6 x=-400.937 y=1589.225 z=-112.293
+position tick=832 ref=-1878065092 uid=6 x=-406.630 y=1584.412 z=-112.867
+position tick=840 ref=-1878065092 uid=6 x=-412.323 y=1579.598 z=-118.049
+throw tick=845 uid=5 team=2 weapon=flashbang x=-409.240 y=80.958 z=1.357
+position tick=848 ref=-1878065092 uid=6 x=-416.842 y=1575.841 z=-122.109
+he_hurt tick=849 attacker=6 victim=3 ateam=3 vteam=3 damage=54 health=46
+he_hurt tick=849 attacker=6 victim=6 ateam=3 vteam=3 damage=42 health=58
+detonate tick=849 uid=6 event=hegrenade_detonate x=-417.168 y=1575.595 z=-125.027
+destroy tick=850 ref=-1878065092 uid=6
+spawn tick=852 ref=-1916010435 uid=5 class=flashbang_projectile
+position tick=856 ref=-1916010435 uid=5 x=-409.183 y=136.342 z=65.762
+position tick=864 ref=-1916010435 uid=5 x=-408.605 y=212.094 z=62.719
+position tick=872 ref=-1916010435 uid=5 x=-408.027 y=287.846 z=55.067
+position tick=880 ref=-1916010435 uid=5 x=-407.448 y=363.598 z=42.807
+position tick=888 ref=-1916010435 uid=5 x=-406.870 y=439.351 z=25.939
+position tick=896 ref=-1916010435 uid=5 x=-406.343 y=509.839 z=8.602
+position tick=904 ref=-1916010435 uid=5 x=-406.167 y=544.256 z=15.024
+position tick=912 ref=-1916010435 uid=5 x=-405.991 y=578.674 z=16.839
+position tick=920 ref=-1916010435 uid=5 x=-405.815 y=613.091 z=14.045
+position tick=928 ref=-1916010435 uid=5 x=-405.639 y=647.509 z=6.644
+position tick=936 ref=-1916010435 uid=5 x=-405.627 y=665.050 z=7.743
+position tick=944 ref=-1916010435 uid=5 x=-405.635 y=680.612 z=5.777
+position tick=952 ref=-1916010435 uid=5 x=-405.675 y=688.471 z=5.440
+position tick=960 ref=-1916010435 uid=5 x=-405.678 y=688.964 z=5.281
+blind tick=960 victim=4 team=2 duration=5.327 alpha=255.000
+blind tick=960 victim=5 team=2 duration=4.340 alpha=255.000
+detonate tick=960 uid=5 event=flashbang_detonate x=-405.678 y=688.964 z=5.281
+destroy tick=960 ref=-1916010435 uid=5
+round_end tick=2326 winner=3 reason=7
+round_start tick=2664 winner=0 reason=0
+throw tick=6077 uid=3 team=3 weapon=smokegrenade x=-910.380 y=2164.521 z=-73.730
+spawn tick=6084 ref=-1877868484 uid=3 class=smokegrenade_projectile
+position tick=6088 ref=-1877868484 uid=3 x=-926.716 y=2208.130 z=0.246
+position tick=6096 ref=-1877868484 uid=3 x=-950.531 y=2279.630 z=11.883
+position tick=6104 ref=-1877868484 uid=3 x=-974.347 y=2351.130 z=18.913
+position tick=6112 ref=-1877868484 uid=3 x=-998.163 y=2422.630 z=21.335
+position tick=6120 ref=-1877868484 uid=3 x=-1021.979 y=2494.130 z=19.148
+position tick=6128 ref=-1877868484 uid=3 x=-1045.706 y=2565.441 z=12.474
+position tick=6136 ref=-1877868484 uid=3 x=-1042.930 y=2567.864 z=19.130
+position tick=6144 ref=-1877868484 uid=3 x=-1041.390 y=2567.436 z=12.952
+position tick=6152 ref=-1877868484 uid=3 x=-1038.317 y=2563.871 z=10.317
+position tick=6160 ref=-1877868484 uid=3 x=-1035.167 y=2560.498 z=5.058
+position tick=6168 ref=-1877868484 uid=3 x=-1031.695 y=2557.925 z=3.634
+position tick=6176 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6184 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+detonate tick=6188 uid=3 event=smokegrenade_detonate x=-1030.520 y=2557.054 z=2.100
+position tick=6192 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6200 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6208 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6216 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6224 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6232 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6240 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6248 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6256 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6264 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6272 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6280 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6288 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6296 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6304 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6312 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6320 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6328 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6336 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6344 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6352 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6360 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6368 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6376 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6384 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6392 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6400 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6408 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6416 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6424 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6432 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6440 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6448 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6456 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6464 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6472 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6480 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6488 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6496 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6504 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6512 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6520 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6528 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6536 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6544 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6552 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6560 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6568 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6576 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6584 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6592 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6600 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6608 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6616 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6624 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6632 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6640 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6648 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6656 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6664 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6672 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6680 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6688 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6696 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6704 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6712 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6720 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6728 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6736 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6744 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6752 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6760 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6768 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6776 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6784 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6792 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6800 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6808 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6816 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6824 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6832 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6840 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6848 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6856 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6864 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6872 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6880 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6888 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6896 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6904 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6912 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6920 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6928 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6936 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6944 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6952 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6960 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6968 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6976 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6984 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=6992 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+round_end tick=6995 winner=2 reason=8
+position tick=7000 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7008 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7016 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7024 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7032 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7040 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7048 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7056 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7064 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7072 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7080 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7088 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7096 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7104 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7112 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7120 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7128 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7136 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7144 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7152 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7160 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7168 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7176 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7184 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7192 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7200 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7208 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7216 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7224 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7232 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7240 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7248 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7256 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7264 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7272 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7280 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7288 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7296 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7304 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7312 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7320 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+position tick=7328 ref=-1877868484 uid=3 x=-1030.520 y=2557.054 z=2.100
+destroy tick=7333 ref=-1877868484 uid=3
+round_start tick=7333 winner=0 reason=0
+throw tick=8147 uid=3 team=3 weapon=hegrenade x=1229.476 y=1070.963 z=1.024
+spawn tick=8154 ref=-1877802948 uid=3 class=hegrenade_projectile
+throw tick=8159 uid=5 team=2 weapon=hegrenade x=649.102 y=757.099 z=4.695
+position tick=8160 ref=-1877802948 uid=3 x=1177.674 y=1038.232 z=67.409
+spawn tick=8166 ref=-1915813827 uid=5 class=hegrenade_projectile
+position tick=8168 ref=-1877802948 uid=3 x=1119.149 y=1002.714 z=66.051
+position tick=8168 ref=-1915813827 uid=5 x=675.951 y=771.421 z=69.780
+position tick=8176 ref=-1877802948 uid=3 x=1060.624 y=967.197 z=60.085
+position tick=8176 ref=-1915813827 uid=5 x=738.448 y=805.496 z=69.673
+position tick=8184 ref=-1877802948 uid=3 x=1002.098 y=931.679 z=49.510
+position tick=8184 ref=-1915813827 uid=5 x=800.945 y=839.572 z=64.958
+position tick=8192 ref=-1877802948 uid=3 x=943.573 y=896.161 z=34.328
+position tick=8192 ref=-1915813827 uid=5 x=863.441 y=873.647 z=55.636
+position tick=8200 ref=-1877802948 uid=3 x=885.049 y=860.644 z=14.538
+position tick=8200 ref=-1915813827 uid=5 x=925.938 y=907.722 z=41.705
+position tick=8208 ref=-1877802948 uid=3 x=842.573 y=835.366 z=7.321
+position tick=8208 ref=-1915813827 uid=5 x=988.434 y=941.797 z=23.167
+position tick=8216 ref=-1877802948 uid=3 x=815.283 y=819.778 z=11.761
+position tick=8216 ref=-1915813827 uid=5 x=1045.381 y=972.816 z=5.823
+position tick=8224 ref=-1877802948 uid=3 x=787.994 y=804.191 z=11.594
+position tick=8224 ref=-1915813827 uid=5 x=1073.645 y=988.041 z=13.930
+position tick=8232 ref=-1877802948 uid=3 x=760.704 y=788.603 z=6.818
+position tick=8232 ref=-1915813827 uid=5 x=1101.908 y=1003.265 z=17.429
+position tick=8240 ref=-1877802948 uid=3 x=743.408 y=778.383 z=6.334
+position tick=8240 ref=-1915813827 uid=5 x=1130.172 y=1018.490 z=16.320
+position tick=8248 ref=-1877802948 uid=3 x=731.665 y=771.147 z=6.195
+position tick=8248 ref=-1915813827 uid=5 x=1158.436 y=1033.715 z=10.602
+position tick=8256 ref=-1877802948 uid=3 x=723.706 y=766.133 z=5.460
+position tick=8256 ref=-1915813827 uid=5 x=1183.709 y=1047.323 z=3.653
+he_hurt tick=8262 attacker=3 victim=5 ateam=3 vteam=2 damage=56 health=44
+detonate tick=8262 uid=3 event=hegrenade_detonate x=720.993 y=764.333 z=3.242
+destroy tick=8263 ref=-1877802948 uid=3
+position tick=8264 ref=-1915813827 uid=5 x=1196.352 y=1054.103 z=6.458
+position tick=8272 ref=-1915813827 uid=5 x=1208.995 y=1060.883 z=4.654
+he_hurt tick=8274 attacker=5 victim=3 ateam=2 vteam=3 damage=29 health=71
+detonate tick=8274 uid=5 event=hegrenade_detonate x=1212.153 y=1062.577 z=1.341
+destroy tick=8275 ref=-1915813827 uid=5
+round_end tick=10799 winner=3 reason=7
+round_start tick=11137 winner=0 reason=0
+round_end tick=15974 winner=2 reason=0
+round_start tick=16308 winner=0 reason=0
+round_end tick=19631 winner=2 reason=8
+round_start tick=19969 winner=0 reason=0

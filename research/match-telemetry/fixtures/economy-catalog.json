@@ -1,0 +1,204 @@
+﻿{
+    "GameBuild":  11003710,
+    "Items":  [
+                  {
+                      "Id":  1,
+                      "Item":  "p228",
+                      "DefaultPrice":  600,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  2,
+                      "Item":  "glock",
+                      "DefaultPrice":  400,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  3,
+                      "Item":  "scout",
+                      "DefaultPrice":  2750,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  4,
+                      "Item":  "hegrenade",
+                      "DefaultPrice":  300,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  5,
+                      "Item":  "xm1014",
+                      "DefaultPrice":  3000,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  6,
+                      "Item":  "c4",
+                      "DefaultPrice":  0,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  7,
+                      "Item":  "mac10",
+                      "DefaultPrice":  1400,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  8,
+                      "Item":  "aug",
+                      "DefaultPrice":  3500,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  9,
+                      "Item":  "smokegrenade",
+                      "DefaultPrice":  300,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  10,
+                      "Item":  "elite",
+                      "DefaultPrice":  800,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  11,
+                      "Item":  "fiveseven",
+                      "DefaultPrice":  750,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  12,
+                      "Item":  "ump45",
+                      "DefaultPrice":  1700,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  13,
+                      "Item":  "sg550",
+                      "DefaultPrice":  4200,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  14,
+                      "Item":  "galil",
+                      "DefaultPrice":  2000,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  15,
+                      "Item":  "famas",
+                      "DefaultPrice":  2250,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  16,
+                      "Item":  "usp",
+                      "DefaultPrice":  500,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  17,
+                      "Item":  "awp",
+                      "DefaultPrice":  4750,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  18,
+                      "Item":  "mp5navy",
+                      "DefaultPrice":  1500,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  19,
+                      "Item":  "m249",
+                      "DefaultPrice":  5750,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  20,
+                      "Item":  "m3",
+                      "DefaultPrice":  1700,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  21,
+                      "Item":  "m4a1",
+                      "DefaultPrice":  3100,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  22,
+                      "Item":  "tmp",
+                      "DefaultPrice":  1250,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  23,
+                      "Item":  "g3sg1",
+                      "DefaultPrice":  5000,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  24,
+                      "Item":  "flashbang",
+                      "DefaultPrice":  200,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  25,
+                      "Item":  "deagle",
+                      "DefaultPrice":  650,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  26,
+                      "Item":  "sg552",
+                      "DefaultPrice":  3500,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  27,
+                      "Item":  "ak47",
+                      "DefaultPrice":  2500,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  28,
+                      "Item":  "knife",
+                      "DefaultPrice":  0,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  29,
+                      "Item":  "p90",
+                      "DefaultPrice":  2350,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  31,
+                      "Item":  "kevlar",
+                      "DefaultPrice":  650,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  32,
+                      "Item":  "assaultsuit",
+                      "DefaultPrice":  1000,
+                      "Source":  "engine_default"
+                  },
+                  {
+                      "Id":  33,
+                      "Item":  "nightvision",
+                      "DefaultPrice":  1250,
+                      "Source":  "engine_default"
+                  }
+              ],
+    "SeparatelyObserved":  [
+                               {
+                                   "Item":  "defuser",
+                                   "Cost":  200,
+                                   "Source":  "purchase_debit"
+                               }
+                           ]
+}

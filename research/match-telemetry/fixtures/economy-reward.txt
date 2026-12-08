@@ -1,0 +1,48 @@
+balance tick=68 uid=2 team=2 known=0 before=0 after=800
+end tick=68 stage=0 winner=1 reason=15
+balance tick=69 uid=3 team=3 known=0 before=0 after=800
+balance tick=70 uid=4 team=3 known=0 before=0 after=800
+balance tick=71 uid=5 team=2 known=0 before=0 after=800
+start tick=268 stage=0
+force tick=340 stage=0 reason=7
+end tick=340 stage=1 winner=3 reason=7
+start tick=407 stage=1
+balance tick=408 uid=2 team=2 known=1 before=800 after=2200
+balance tick=408 uid=5 team=2 known=1 before=800 after=2200
+force tick=480 stage=1 reason=7
+end tick=480 stage=2 winner=3 reason=7
+start tick=547 stage=2
+balance tick=548 uid=2 team=2 known=1 before=2200 after=4100
+balance tick=548 uid=5 team=2 known=1 before=2200 after=4100
+force tick=620 stage=2 reason=7
+end tick=620 stage=3 winner=3 reason=7
+start tick=687 stage=3
+balance tick=688 uid=2 team=2 known=1 before=4100 after=6500
+balance tick=688 uid=5 team=2 known=1 before=4100 after=6500
+force tick=760 stage=3 reason=7
+end tick=760 stage=4 winner=3 reason=7
+start tick=827 stage=4
+balance tick=828 uid=2 team=2 known=1 before=6500 after=9400
+balance tick=828 uid=5 team=2 known=1 before=6500 after=9400
+force tick=900 stage=4 reason=7
+end tick=900 stage=5 winner=3 reason=7
+start tick=967 stage=5
+balance tick=968 uid=2 team=2 known=1 before=9400 after=12800
+balance tick=968 uid=5 team=2 known=1 before=9400 after=12800
+force tick=1040 stage=5 reason=7
+end tick=1040 stage=6 winner=3 reason=7
+start tick=1107 stage=6
+balance tick=1108 uid=2 team=2 known=1 before=12800 after=16000
+balance tick=1108 uid=5 team=2 known=1 before=12800 after=16000
+force tick=1180 stage=6 reason=8
+end tick=1180 stage=7 winner=2 reason=8
+start tick=1247 stage=7
+balance tick=1248 uid=3 team=3 known=1 before=800 after=2300
+balance tick=1248 uid=4 team=3 known=1 before=800 after=2300
+force tick=1320 stage=7 reason=0
+end tick=1320 stage=8 winner=2 reason=0
+start tick=1387 stage=8
+balance tick=1388 uid=3 team=3 known=1 before=2300 after=4300
+balance tick=1388 uid=4 team=3 known=1 before=2300 after=4300
+force tick=1460 stage=8 reason=6
+end tick=1460 stage=9 winner=3 reason=6
