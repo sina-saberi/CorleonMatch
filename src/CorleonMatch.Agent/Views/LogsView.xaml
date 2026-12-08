@@ -4,12 +4,12 @@
         <StackPanel Grid.Row="0" Margin="0,9,0,12"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTerminal}" Stroke="{StaticResource AccentBrush}" Width="24" Height="24" Margin="0,0,9,0"/><TextBlock Text="{DynamicResource Loc15}" FontSize="22" FontWeight="Bold"/></StackPanel><TextBlock Text="{DynamicResource Loc44}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"/></StackPanel>
         <Border Grid.Row="1" FlowDirection="LeftToRight" Background="#080B0F" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10">
             <Grid><Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <DockPanel><TextBlock DockPanel.Dock="Right" Text="PREVIEW" Foreground="{StaticResource AccentBrush}" FontSize="10"/><TextBlock Text="&gt; corleon-agent" FontFamily="Consolas" FontSize="12" Foreground="#76E4B3"/></DockPanel>
-                <ScrollViewer Grid.Row="1" Style="{StaticResource SlimScrollViewer}">
+                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{DynamicResource Loc96}" Foreground="{StaticResource AccentBrush}" FontSize="10"/><TextBlock Text="&gt; corleon-agent" FontFamily="Consolas" FontSize="12" Foreground="#76E4B3"/></DockPanel>
+                <ScrollViewer x:Name="LogScroll" ScrollChanged="LogScrollChanged" Grid.Row="1" Style="{StaticResource SlimScrollViewer}">
                     <ItemsControl ItemsSource="{Binding Entries}">
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <Grid Margin="0,0,0,8" TextElement.FontFamily="Consolas" TextElement.FontSize="11">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="59"/><ColumnDefinition Width="43"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="59"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Time}" Foreground="#7E8B99"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Level}" Foreground="{Binding Color}" FontWeight="Bold"/>
                                 <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" Foreground="#D4DFE8"/>
@@ -20,8 +20,8 @@
             </Grid>
         </Border>
         <DockPanel Grid.Row="2" Margin="0,8,0,0">
-            <Button DockPanel.Dock="Right" Command="{Binding ClearCommand}" Style="{StaticResource IconButton}" Width="90" Background="{StaticResource SurfaceBrush}"><TextBlock Text="{DynamicResource Loc45}" FontSize="12"/></Button>
-            <TextBlock Text="{DynamicResource Loc46}" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
+            <Button DockPanel.Dock="Right" Command="{Binding ClearCommand}" Style="{StaticResource IconButton}" Width="110" Background="{StaticResource SurfaceBrush}"><TextBlock Text="{DynamicResource Loc45}" FontSize="12"/></Button>
+
         </DockPanel>
     </Grid>
 </UserControl>

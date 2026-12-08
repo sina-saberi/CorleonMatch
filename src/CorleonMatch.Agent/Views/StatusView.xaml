@@ -61,7 +61,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel>
                         <DockPanel Margin="1,0,1,6">
-                            <TextBlock DockPanel.Dock="Right" Text="{DynamicResource Loc18}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Tournaments.Count}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                             <TextBlock Text="{DynamicResource Loc19}" FontSize="14" FontWeight="SemiBold"/>
                         </DockPanel>
                         <ListBox ItemsSource="{Binding Tournaments}" SelectedItem="{Binding SelectedTournament, Mode=TwoWay}" ItemContainerStyle="{StaticResource TournamentItem}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
@@ -152,7 +152,10 @@
             <DockPanel Margin="12,0">
                 <TextBlock DockPanel.Dock="Right" x:Name="VersionLabel" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
                 <Ellipse DockPanel.Dock="Left" Fill="{StaticResource AccentBrush}" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <TextBlock Text="{DynamicResource Loc23}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Loc95}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,5,0"/>
+                    <TextBlock Text="{Binding GameIdentity.SteamId64, FallbackValue=—, TargetNullValue=—}" FlowDirection="LeftToRight" FontSize="11" Foreground="{StaticResource MutedBrush}" ToolTip="{Binding GameIdentity.SteamId}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
             </DockPanel>
         </Border>
     </Grid>

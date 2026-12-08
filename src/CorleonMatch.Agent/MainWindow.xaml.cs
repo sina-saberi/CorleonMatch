@@ -13,7 +13,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         AgentLocalization.Instance.Initialize();
-        _viewModel = new MainWindowViewModel();
+        var log = new AgentLog(Dispatcher);
+        _viewModel = new MainWindowViewModel(log);
         InitializeComponent();
         DataContext = _viewModel;
         Loaded += OnLoaded;

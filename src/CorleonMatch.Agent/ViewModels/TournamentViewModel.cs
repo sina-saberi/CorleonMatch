@@ -1,4 +1,5 @@
 using CorleonMatch.Agent.Commands;
+using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent.ViewModels;
 
@@ -6,6 +7,8 @@ public sealed record PhasePreview(string Name, string Detail, string Color, stri
 
 public sealed class TournamentViewModel : ViewModelBase
 {
+    private GameIdentity? _gameIdentity;
+    public GameIdentity? GameIdentity { get => _gameIdentity; set => SetProperty(ref _gameIdentity, value); }
     private string _status = "No tournament selected";
     private string _map = "Inferno";
     private string _phase = "Ready";

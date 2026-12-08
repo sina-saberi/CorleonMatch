@@ -7,18 +7,25 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 {
     private readonly AuthenticationClient _authentication = new();
     private ViewModelBase _currentPage;
+    private readonly AgentLog _log;
 
-    public MainWindowViewModel()
+    public MainWindowViewModel(AgentLog log)
     {
-        Login = new LoginViewModel(_authentication, OnSignedIn, ShowPreview);
-        Logs = new LogsViewModel(ShowStatus);
-        Settings = new SettingsViewModel(ShowStatus);
+        _log = log;
+        Login = new LoginViewModel(_authentication, OnSignedIn, ShowPreview, log);
+        Logs = new LogsViewModel(log, ShowStatus);
+        Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
         Tournament = new TournamentViewModel(ShowStatus);
         _currentPage = Login;
         HomeCommand = new RelayCommand(ShowStatus, () => !Settings.RequiresInstallation);
         Settings.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(SettingsViewModel.GameIdentity))
+            {
+                Status.GameIdentity = Settings.GameIdentity;
+                Tournament.GameIdentity = Settings.GameIdentity;
+            }
             if (e.PropertyName == nameof(SettingsViewModel.RequiresInstallation))
             {
                 HomeCommand.NotifyCanExecuteChanged();
@@ -26,6 +33,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             }
         };
         NavigationLocked = Settings.RequiresInstallation;
+        _log.Info("Agent initialized.");
     }
 
     public async Task InitializeAsync()
@@ -71,17 +79,19 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void OnSignedIn(string name)
     {
+        _log.Success("Backend sign-in completed.");
         Status.ConnectionStatus = $"Connected as {name}";
         ShowStatus();
     }
 
     private void ShowPreview()
     {
+        _log.Info("Opened local interface; no backend session established.");
         Status.ConnectionStatus = "Preview mode - not authenticated";
         ShowStatus();
     }
 
-    private void ShowStatus() => Navigate(Status);
+    private void ShowStatus() { Settings.RefreshIdentity(); Navigate(Status); }
     private void ShowLogs() => Navigate(Logs);
     private void ShowSettings() => CurrentPage = Settings;
 
@@ -89,7 +99,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         CurrentPage = Settings.CanLeave() ? page : Settings;
     }
-    private void ShowLogin() => CurrentPage = Login;
+    private void ShowLogin() { _log.Info("Returned to sign-in screen."); CurrentPage = Login; }
 
     private void OpenTournament(TournamentPreview selected)
     {

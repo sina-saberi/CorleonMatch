@@ -58,7 +58,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["1 sample file"] = ("Loc41", "۱ فایل"),
         ["68% (sample)"] = ("Loc42", "۶۸٪"),
         ["Preview mode | Automatic SourceTV"] = ("Loc43", "حالت آزمایشی | ضبط خودکار"),
-        ["Agent and game server output (sample)"] = ("Loc44", "گزارش عامل و سرور بازی"),
+        ["Agent and game server output"] = ("Loc44", "گزارش عامل و سرور بازی"),
         ["Clear logs"] = ("Loc45", "پاک کردن گزارش"),
         ["Sample output only"] = ("Loc46", ""),
         ["Local Agent preferences"] = ("Loc47", "تنظیمات محلی عامل"),
@@ -108,6 +108,8 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Detect automatically"] = ("Loc92", "جستجوی خودکار"),
         ["Unable to save installation path. Check local permissions."] = ("Loc93", "ذخیره مسیر نصب ممکن نیست. دسترسی‌ها را بررسی کنید."),
         ["Could not complete installation search. Select the game folder manually."] = ("Loc94", "جستجوی پوشه نصب انجام نشد. پوشه بازی را دستی انتخاب کنید."),
+        ["LIVE"] = ("Loc96", "زنده"),
+        ["Game ID:"] = ("Loc95", "شناسه بازی:"),
         ["The server did not return a security token."] = ("Loc89", "سرور توکن امنیتی ارسال نکرد."),
     };
 

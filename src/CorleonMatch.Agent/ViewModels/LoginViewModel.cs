@@ -3,7 +3,7 @@ using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent.ViewModels;
 
-public sealed class LoginViewModel(AuthenticationClient authentication, Action<string> signedIn, Action showPreview) : ViewModelBase
+public sealed class LoginViewModel(AuthenticationClient authentication, Action<string> signedIn, Action showPreview, AgentLog log) : ViewModelBase
 {
     private string _userName = "";
     private string _error = "";
@@ -25,12 +25,13 @@ public sealed class LoginViewModel(AuthenticationClient authentication, Action<s
             Error = "Enter your username and password.";
             return;
         }
+        log.Info("Backend sign-in requested.");
         IsBusy = true;
         try { signedIn(await authentication.SignInAsync(UserName.Trim(), password)); }
-        catch (InvalidOperationException ex) { Error = ex.Message; }
-        catch (HttpRequestException) { Error = "Cannot complete sign-in. Check the server connection."; }
-        catch (OperationCanceledException) { Error = "The server took too long to respond."; }
-        catch (System.Text.Json.JsonException) { Error = "Unexpected response from the server."; }
+        catch (InvalidOperationException ex) { Error = ex.Message; log.Warning("Backend sign-in rejected."); }
+        catch (HttpRequestException) { log.Warning("Backend connection unavailable."); Error = "Cannot complete sign-in. Check the server connection."; }
+        catch (OperationCanceledException) { log.Warning("Backend sign-in timed out."); Error = "The server took too long to respond."; }
+        catch (System.Text.Json.JsonException) { log.Error("Unexpected backend sign-in response."); Error = "Unexpected response from the server."; }
         finally { IsBusy = false; }
     }
 }
