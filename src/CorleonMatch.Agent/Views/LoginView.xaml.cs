@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using CorleonMatch.Agent.ViewModels;
 using CorleonMatch.Agent.Services;
 
@@ -13,6 +15,8 @@ public partial class LoginView : UserControl
     public LoginView()
     {
         InitializeComponent();
+        Loaded += (_, _) => StartSpinner();
+        Unloaded += (_, _) => LoginSpinnerRotation.BeginAnimation(RotateTransform.AngleProperty, null);
         var version = typeof(LoginView).Assembly.GetName().Version;
         VersionLabel.Text = version is null ? "CorleonMatch" : $"v{version.ToString(3)}";
     }
@@ -62,17 +66,32 @@ public partial class LoginView : UserControl
         AutomationProperties.SetName(PasswordVisibilityButton, label);
     }
 
+    private void StartSpinner() => LoginSpinnerRotation.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation
+    {
+        From = 0, To = 360,
+        Duration = new Duration(TimeSpan.FromMilliseconds(850)),
+        RepeatBehavior = RepeatBehavior.Forever
+    });
+
     private async void SignIn_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not LoginViewModel vm || vm.IsBusy) return;
         var password = _passwordVisible ? VisiblePasswordInput.Text : PasswordInput.Password;
         _passwordVisible = false;
+        PasswordInput.Password = password;
         VisiblePasswordInput.Clear();
-        PasswordInput.Clear();
         VisiblePasswordInput.Visibility = Visibility.Collapsed;
         PasswordInput.Visibility = Visibility.Visible;
         UpdateVisibilityButton();
         UpdatePlaceholder();
-        await vm.SignInAsync(password);
+        // The spinner is animated while the view is loaded; visibility is bound to IsBusy.
+        try
+        {
+            if (await vm.SignInAsync(password)) PasswordInput.Clear();
+        }
+        finally
+        {
+            password = "";
+        }
     }
 }

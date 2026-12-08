@@ -118,6 +118,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Signed out locally. Backend sign-out could not be confirmed."] = ("Loc103", "خروج محلی انجام شد. خروج از سرور تأیید نشد."),
         ["Backend connection unavailable."] = ("Loc104", "اتصال به سرور در دسترس نیست."),
         ["Configure CORLEONMATCH_API_URL with an HTTPS server or local HTTP endpoint."] = ("Loc105", "نشانی معتبر سرور را در تنظیمات استقرار مشخص کنید."),
+        ["Restoring session..."] = ("Loc106", "در حال بازیابی نشست..."),
         ["Game ID:"] = ("Loc95", "شناسه بازی:"),
         ["The server did not return a security token."] = ("Loc89", "سرور توکن امنیتی ارسال نکرد."),
     };

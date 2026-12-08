@@ -15,7 +15,7 @@
                 <TextBlock Text="{DynamicResource Loc0}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,4"/>
                 <TextBlock Text="{DynamicResource Loc1}" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,30"/>
                 <TextBlock Text="{DynamicResource Loc2}" Margin="0,0,0,6"/>
-                <Border Style="{StaticResource InputBorder}" Margin="0,0,0,16">
+                <Border Margin="0,0,0,16"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource InputBorder}"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Left" Text="&#xE77B;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="10,0,2,0"/>
                         <Grid>
@@ -34,7 +34,7 @@
                     </DockPanel>
                 </Border>
                 <TextBlock Text="{DynamicResource Loc4}" Margin="0,0,0,6"/>
-                <Border Style="{StaticResource InputBorder}" Margin="0,0,0,20">
+                <Border Margin="0,0,0,20"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource InputBorder}"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="10,0,2,0"/>
                         <Button x:Name="PasswordVisibilityButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="PasswordVisibility_Click" ToolTip="{DynamicResource Loc6}" AutomationProperties.Name="{DynamicResource Loc6}">
@@ -47,15 +47,28 @@
                         </Grid>
                     </DockPanel>
                 </Border>
-                <Button IsDefault="True" Click="SignIn_Click">
+                <Button IsDefault="True" Click="SignIn_Click" AutomationProperties.Name="{DynamicResource Loc9}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                            <Setter Property="Content" Value="{DynamicResource Loc9}"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False"/><Setter Property="Content" Value="{DynamicResource Loc10}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False"/><Setter Property="AutomationProperties.Name" Value="{DynamicResource Loc10}"/></DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
+                    <Grid>
+                        <TextBlock Foreground="#101217" Text="{DynamicResource Loc9}" HorizontalAlignment="Center">
+                            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                            <Path Width="16" Height="16" Stretch="Uniform" Data="M 8,1 A 7,7 0 1 1 1,8" Stroke="#101217" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,8,0" RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform><RotateTransform x:Name="LoginSpinnerRotation"/></Path.RenderTransform>
+                            </Path>
+                            <TextBlock Foreground="#101217" VerticalAlignment="Center">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{DynamicResource Loc10}"/><Style.Triggers><DataTrigger Binding="{Binding IsRestoring}" Value="True"><Setter Property="Text" Value="{DynamicResource Loc106}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
                 </Button>
                 <TextBlock Text="{Binding Error, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>

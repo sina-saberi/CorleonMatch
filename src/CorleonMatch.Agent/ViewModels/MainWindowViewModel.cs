@@ -19,6 +19,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     public MainWindowViewModel(AgentLog log)
     {
         _log = log;
+        _authentication.PersistenceWarning += log.Warning;
         Login = new LoginViewModel(_authentication, OnSignedIn, log);
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
@@ -51,9 +52,31 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     public async Task InitializeAsync()
     {
-        await Settings.DetectAsync();
+        Login.SetRestoring(true);
+        try
+        {
+            await Task.WhenAll(Settings.DetectAsync(), RestoreSessionAsync());
+        }
+        finally { Login.SetRestoring(false); }
         if (_enteredInterface && ReferenceEquals(CurrentPage, Settings) && Settings.CanLeave())
             ShowStatus();
+    }
+
+    private async Task RestoreSessionAsync()
+    {
+        try
+        {
+            var user = await _authentication.RestoreSessionAsync();
+            if (_disposed || user is null) return;
+            _log.Success("Saved session restored.");
+            OnSignedIn(user);
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            if (_disposed) return;
+            _log.Warning("Saved session could not be verified with the backend.");
+            Login.ShowSessionMessage("Cannot complete sign-in. Check the server connection.");
+        }
     }
 
     private bool _navigationLocked;

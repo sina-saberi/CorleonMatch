@@ -12,6 +12,7 @@ public sealed class AuthenticationClient : IDisposable
     private HttpClient _http;
     private Uri? _endpoint;
     private bool _disposed;
+    public event Action<string>? PersistenceWarning;
 
     public AuthenticationClient() => _http = CreateClient();
 
@@ -63,6 +64,27 @@ public sealed class AuthenticationClient : IDisposable
         }
     }
 
+    public async Task<AgentUser?> RestoreSessionAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!SessionStore.Restore(Endpoint(), _cookies)) return null;
+        }
+        catch (Exception ex) when (IsPersistenceError(ex))
+        {
+            PersistenceWarning?.Invoke("Saved session could not be restored.");
+            ClearSession();
+            return null;
+        }
+        var user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null) ClearSession();
+        return user;
+    }
+
+    private static bool IsPersistenceError(Exception ex) => ex is System.IO.IOException or UnauthorizedAccessException
+        or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException or CookieException
+        or InvalidOperationException or ArgumentException;
+
     public async Task<AgentUser?> GetCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         using var response = await _http.GetAsync(new Uri(Endpoint(), "/api/auth/me"), cancellationToken);
@@ -71,6 +93,11 @@ public sealed class AuthenticationClient : IDisposable
         var user = await response.Content.ReadFromJsonAsync<AgentUser>(cancellationToken);
         if (user is null || string.IsNullOrWhiteSpace(user.Id) || string.IsNullOrWhiteSpace(user.Name) || user.Roles is null)
             throw new InvalidOperationException("Unable to verify the signed-in session.");
+        if (!_disposed)
+        {
+            try { SessionStore.Save(Endpoint(), _cookies); }
+            catch (Exception ex) when (IsPersistenceError(ex)) { PersistenceWarning?.Invoke("Session could not be saved securely."); }
+        }
         return user;
     }
 
@@ -87,10 +114,12 @@ public sealed class AuthenticationClient : IDisposable
         finally { ClearSession(); }
     }
 
-    // Session cookies are memory-only. A new client discards both identity and CSRF cookies.
+    // Explicit logout, rejection or new sign-in discards the saved session.
     public void ClearSession()
     {
         if (_disposed) return;
+        try { SessionStore.Delete(); }
+        catch (Exception ex) when (IsPersistenceError(ex)) { PersistenceWarning?.Invoke("Saved session could not be deleted. Check local permissions."); }
         _http.Dispose();
         _cookies = new CookieContainer();
         _http = CreateClient();
