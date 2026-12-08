@@ -1,21 +1,16 @@
-﻿<Window x:Class="CorleonMatch.Agent.MainWindow"
+<Window x:Class="CorleonMatch.Agent.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:CorleonMatch.Agent.ViewModels"
         xmlns:views="clr-namespace:CorleonMatch.Agent.Views"
-        Title="CorleonMatch Agent" Height="640" Width="420"
-        MinHeight="480" MinWidth="360" WindowStartupLocation="CenterScreen">
+        Title="CorleonMatch Agent" Height="640" Width="480"
+        ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource ForegroundBrush}"
+        FontFamily="Segoe UI" FontSize="13">
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:LoginViewModel}"><views:LoginView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StatusViewModel}"><views:StatusView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:TournamentViewModel}"><views:TournamentView/></DataTemplate>
     </Window.Resources>
-    <DockPanel>
-        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="12">
-            <Button Content="Login" Command="{Binding ShowLoginCommand}" Margin="2"/>
-            <Button Content="Status" Command="{Binding ShowStatusCommand}" Margin="2"/>
-            <Button Content="Tournament" Command="{Binding ShowTournamentCommand}" Margin="2"/>
-        </UniformGrid>
-        <ContentControl Content="{Binding CurrentPage}"/>
-    </DockPanel>
+    <ContentControl Content="{Binding CurrentPage}"/>
 </Window>

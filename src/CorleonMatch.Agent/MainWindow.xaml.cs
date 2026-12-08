@@ -1,13 +1,39 @@
-﻿using System.Windows;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
 using CorleonMatch.Agent.ViewModels;
 
 namespace CorleonMatch.Agent;
 
 public partial class MainWindow : Window
 {
+    private readonly MainWindowViewModel _viewModel = new();
+
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = new MainWindowViewModel();
+        DataContext = _viewModel;
+        SourceInitialized += (_, _) => ApplyTitleBarTheme();
+        Closed += (_, _) => _viewModel.Dispose();
     }
+
+    private void ApplyTitleBarTheme()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        int darkMode = 1;
+        if (DwmSetWindowAttribute(handle, 20, ref darkMode, sizeof(int)) != 0)
+            DwmSetWindowAttribute(handle, 19, ref darkMode, sizeof(int));
+
+        // Windows 11 supports explicit caption, border and text colors.
+        // Unsupported attributes on older versions leave the native chrome intact.
+        int caption = 0x0017110D;
+        int border = 0x003C322B;
+        int text = 0x00F5F3F1;
+        DwmSetWindowAttribute(handle, 35, ref caption, sizeof(int));
+        DwmSetWindowAttribute(handle, 34, ref border, sizeof(int));
+        DwmSetWindowAttribute(handle, 36, ref text, sizeof(int));
+    }
+
+    [DllImport("dwmapi.dll", ExactSpelling = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 }

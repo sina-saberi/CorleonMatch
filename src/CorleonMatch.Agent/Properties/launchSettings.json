@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "CorleonMatch.Agent": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "CORLEONMATCH_API_URL": "http://localhost:5072"
+      }
+    }
+  }
+}

@@ -1,31 +1,33 @@
-﻿using CorleonMatch.Agent.Commands;
+using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent.ViewModels;
 
-public sealed class MainWindowViewModel : ViewModelBase
+public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 {
+    private readonly AuthenticationClient _authentication = new();
     private ViewModelBase _currentPage;
 
     public MainWindowViewModel()
     {
-        Login = new LoginViewModel();
         Status = new StatusViewModel();
-        Tournament = new TournamentViewModel();
+        Login = new LoginViewModel(_authentication, name =>
+        {
+            Status.ConnectionStatus = $"Connected as {name}";
+            CurrentPage = Status;
+        }, () =>
+        {
+            Status.ConnectionStatus = "Preview mode — not authenticated";
+            CurrentPage = Status;
+        });
         _currentPage = Login;
-        ShowLoginCommand = new RelayCommand(() => CurrentPage = Login);
-        ShowStatusCommand = new RelayCommand(() => CurrentPage = Status);
-        ShowTournamentCommand = new RelayCommand(() => CurrentPage = Tournament);
     }
 
     public LoginViewModel Login { get; }
     public StatusViewModel Status { get; }
-    public TournamentViewModel Tournament { get; }
-    public RelayCommand ShowLoginCommand { get; }
-    public RelayCommand ShowStatusCommand { get; }
-    public RelayCommand ShowTournamentCommand { get; }
     public ViewModelBase CurrentPage
     {
         get => _currentPage;
         private set => SetProperty(ref _currentPage, value);
     }
+    public void Dispose() => _authentication.Dispose();
 }
