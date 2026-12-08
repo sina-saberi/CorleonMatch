@@ -20,6 +20,8 @@
     <Geometry x:Key="IconEyeOff">M 2,2 L 22,22 M 2,12 Q 5,7 9,5 M 13,4 Q 18,5 22,12 Q 20,15 17,17 M 13,20 Q 7,20 2,12</Geometry>
     <Geometry x:Key="IconPause">M 8,4 V 20 M 16,4 V 20</Geometry>
     <Geometry x:Key="IconUsers">M 15,7 A 4,4 0 1 1 7,7 A 4,4 0 1 1 15,7 M 2,21 V 18 Q 2,13 11,13 Q 20,13 20,18 V 21 M 17,3 Q 23,7 17,11 M 21,14 Q 24,16 24,20</Geometry>
+    <Geometry x:Key="IconTerminal">M 3,4 H 21 V 20 H 3 Z M 6,8 L 10,12 L 6,16 M 13,16 H 18</Geometry>
+    <Geometry x:Key="IconFolder">M 2,6 H 9 L 12,9 H 22 V 20 H 2 Z</Geometry>
     <Style x:Key="OutlineIcon" TargetType="Path">
         <Setter Property="Width" Value="18"/>
         <Setter Property="Height" Value="18"/>

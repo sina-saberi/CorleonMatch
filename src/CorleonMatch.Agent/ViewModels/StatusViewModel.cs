@@ -11,7 +11,7 @@ public sealed class StatusViewModel : ViewModelBase
     private string _connectionStatus = "Preview mode - not authenticated";
     private TournamentPreview? _selectedTournament;
 
-    public StatusViewModel(Action<TournamentPreview> openTournament, Action signOut)
+    public StatusViewModel(Action<TournamentPreview> openTournament, Action signOut, Action openLogs, Action openSettings)
     {
         _selectedTournament = Tournaments[2];
         OpenTournamentCommand = new RelayCommand(() =>
@@ -19,6 +19,8 @@ public sealed class StatusViewModel : ViewModelBase
             if (SelectedTournament is { } selected) openTournament(selected);
         }, () => SelectedTournament is not null);
         SignOutCommand = new RelayCommand(signOut);
+        OpenLogsCommand = new RelayCommand(openLogs);
+        OpenSettingsCommand = new RelayCommand(openSettings);
     }
 
     public IReadOnlyList<TournamentPreview> Tournaments { get; } =
@@ -48,6 +50,8 @@ public sealed class StatusViewModel : ViewModelBase
 
     public RelayCommand OpenTournamentCommand { get; }
     public RelayCommand SignOutCommand { get; }
+    public RelayCommand OpenLogsCommand { get; }
+    public RelayCommand OpenSettingsCommand { get; }
 
     public TournamentPreview? SelectedTournament
     {

@@ -1,0 +1,25 @@
+<UserControl x:Class="CorleonMatch.Agent.Views.SettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12,8,12,12">
+        <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,9,0,12"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSettings}" Stroke="{StaticResource AccentBrush}" Width="24" Height="24" Margin="0,0,9,0"/><TextBlock Text="Settings" FontSize="22" FontWeight="Bold"/></StackPanel><TextBlock Text="Local Agent preferences" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"/></StackPanel>
+        <StackPanel Grid.Row="1">
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="GENERAL" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,8"/>
+                    <TextBlock Text="Language" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                    <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language, Mode=TwoWay}"/>
+                </StackPanel>
+            </Border>
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="GAME &amp; STORAGE" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,8"/>
+                    <TextBlock Text="Game installation folder" FontWeight="SemiBold" Margin="0,0,0,5"/><Border Style="{StaticResource InputBorder}" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="BrowseGame_Click" ToolTip="Browse folder"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconFolder}" Width="18" Height="18"/></Button><TextBox Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/></DockPanel></Border>
+                    <TextBlock Text="Local data folder" FontWeight="SemiBold" Margin="0,0,0,5"/><Border Style="{StaticResource InputBorder}"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="BrowseStorage_Click" ToolTip="Browse folder"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconFolder}" Width="18" Height="18"/></Button><TextBox Text="{Binding StoragePath, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/></DockPanel></Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <StackPanel Grid.Row="2">
+            <Button Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" Content="Save settings"/>
+        </StackPanel>
+    </Grid>
+</UserControl>
