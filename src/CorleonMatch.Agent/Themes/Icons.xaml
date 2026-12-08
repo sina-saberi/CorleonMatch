@@ -18,6 +18,8 @@
     <Geometry x:Key="IconLock">M 5,10 H 19 V 22 H 5 Z M 8,10 V 6 A 4,4 0 0 1 16,6 V 10</Geometry>
     <Geometry x:Key="IconEye">M 2,12 Q 12,-2 22,12 Q 12,26 2,12 Z M 15,12 A 3,3 0 1 1 9,12 A 3,3 0 1 1 15,12</Geometry>
     <Geometry x:Key="IconEyeOff">M 2,2 L 22,22 M 2,12 Q 5,7 9,5 M 13,4 Q 18,5 22,12 Q 20,15 17,17 M 13,20 Q 7,20 2,12</Geometry>
+    <Geometry x:Key="IconPause">M 8,4 V 20 M 16,4 V 20</Geometry>
+    <Geometry x:Key="IconUsers">M 15,7 A 4,4 0 1 1 7,7 A 4,4 0 1 1 15,7 M 2,21 V 18 Q 2,13 11,13 Q 20,13 20,18 V 21 M 17,3 Q 23,7 17,11 M 21,14 Q 24,16 24,20</Geometry>
     <Style x:Key="OutlineIcon" TargetType="Path">
         <Setter Property="Width" Value="18"/>
         <Setter Property="Height" Value="18"/>

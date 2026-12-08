@@ -41,7 +41,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void OpenTournament(TournamentPreview selected)
     {
-        Tournament.Status = selected.Name;
+        Tournament.Load(selected);
         CurrentPage = Tournament;
     }
 
