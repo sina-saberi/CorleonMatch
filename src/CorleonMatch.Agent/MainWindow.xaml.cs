@@ -16,8 +16,15 @@ public partial class MainWindow : Window
         _viewModel = new MainWindowViewModel();
         InitializeComponent();
         DataContext = _viewModel;
+        Loaded += OnLoaded;
         SourceInitialized += (_, _) => ApplyTitleBarTheme();
         Closed += (_, _) => _viewModel.Dispose();
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        await _viewModel.InitializeAsync();
     }
 
     private void ApplyTitleBarTheme()

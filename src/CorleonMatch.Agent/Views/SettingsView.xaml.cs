@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.ComponentModel;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Microsoft.Win32;
 using CorleonMatch.Agent.ViewModels;
 using CorleonMatch.Agent.Services;
@@ -8,7 +11,55 @@ namespace CorleonMatch.Agent.Views;
 
 public partial class SettingsView : UserControl
 {
-    public SettingsView() => InitializeComponent();
+    private SettingsViewModel? _observed;
+
+    public SettingsView()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => Attach();
+        Unloaded += (_, _) => Detach();
+        DataContextChanged += (_, _) => { if (IsLoaded) Attach(); };
+    }
+
+    private void Attach()
+    {
+        Detach();
+        _observed = DataContext as SettingsViewModel;
+        if (_observed is not null) _observed.PropertyChanged += OnSettingsChanged;
+        UpdateSpin();
+    }
+
+    private void Detach()
+    {
+        if (_observed is not null) _observed.PropertyChanged -= OnSettingsChanged;
+        _observed = null;
+        RefreshRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+        RefreshRotation.Angle = 0;
+    }
+
+    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsViewModel.IsSearching)) UpdateSpin();
+    }
+
+    private void UpdateSpin()
+    {
+        if (_observed?.IsSearching == true)
+        {
+            RefreshRotation.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation
+            {
+                From = 0,
+                To = 360,
+                Duration = new Duration(TimeSpan.FromMilliseconds(850)),
+                RepeatBehavior = RepeatBehavior.Forever
+            });
+        }
+        else
+        {
+            RefreshRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+            RefreshRotation.Angle = 0;
+        }
+    }
 
     private void BrowseGame_Click(object sender, RoutedEventArgs e)
     {

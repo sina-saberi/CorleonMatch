@@ -103,6 +103,11 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Unexpected response from the server."] = ("Loc86", "پاسخ غیرمنتظره سرور."),
         ["Invalid username or password."] = ("Loc87", "نام کاربری یا رمز عبور نادرست است."),
         ["Unable to verify the signed-in session."] = ("Loc88", "تأیید نشست ورود ممکن نیست."),
+        ["Select a valid Counter-Strike: Source server installation."] = ("Loc90", "پوشه نصب معتبر سرور کانتر استرایک سورس را انتخاب کنید."),
+        ["Installation verified"] = ("Loc91", "پوشه نصب تأیید شد"),
+        ["Detect automatically"] = ("Loc92", "جستجوی خودکار"),
+        ["Unable to save installation path. Check local permissions."] = ("Loc93", "ذخیره مسیر نصب ممکن نیست. دسترسی‌ها را بررسی کنید."),
+        ["Could not complete installation search. Select the game folder manually."] = ("Loc94", "جستجوی پوشه نصب انجام نشد. پوشه بازی را دستی انتخاب کنید."),
         ["The server did not return a security token."] = ("Loc89", "سرور توکن امنیتی ارسال نکرد."),
     };
 

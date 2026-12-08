@@ -13,12 +13,30 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Login = new LoginViewModel(_authentication, OnSignedIn, ShowPreview);
         Logs = new LogsViewModel(ShowStatus);
         Settings = new SettingsViewModel(ShowStatus);
-        Status = new StatusViewModel(OpenTournament, ShowLogin, () => CurrentPage = Logs, () => CurrentPage = Settings);
+        Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
         Tournament = new TournamentViewModel(ShowStatus);
         _currentPage = Login;
-        HomeCommand = new RelayCommand(ShowStatus);
+        HomeCommand = new RelayCommand(ShowStatus, () => !Settings.RequiresInstallation);
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.RequiresInstallation))
+            {
+                HomeCommand.NotifyCanExecuteChanged();
+                NavigationLocked = Settings.RequiresInstallation;
+            }
+        };
+        NavigationLocked = Settings.RequiresInstallation;
     }
 
+    public async Task InitializeAsync()
+    {
+        await Settings.DetectAsync();
+        if (Settings.ValidInstallation && !Settings.SaveFailed && ReferenceEquals(CurrentPage, Settings) && !Settings.RequiresInstallation)
+            ShowStatus();
+    }
+
+    private bool _navigationLocked;
+    public bool NavigationLocked { get => _navigationLocked; private set => SetProperty(ref _navigationLocked, value); }
     private bool _showNavigation;
     private bool _isStatusPage;
     private bool _isLogsPage;
@@ -63,11 +81,19 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         ShowStatus();
     }
 
-    private void ShowStatus() => CurrentPage = Status;
+    private void ShowStatus() => Navigate(Status);
+    private void ShowLogs() => Navigate(Logs);
+    private void ShowSettings() => CurrentPage = Settings;
+
+    private void Navigate(ViewModelBase page)
+    {
+        CurrentPage = Settings.CanLeave() ? page : Settings;
+    }
     private void ShowLogin() => CurrentPage = Login;
 
     private void OpenTournament(TournamentPreview selected)
     {
+        if (!Settings.CanLeave()) { ShowSettings(); return; }
         Tournament.Load(selected);
         CurrentPage = Tournament;
     }

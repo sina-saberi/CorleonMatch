@@ -75,6 +75,7 @@
                     <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSettings}" Width="21" Height="21" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </Button>
                 <StackPanel DockPanel.Dock="Top">
+                    <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding NavigationLocked}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                     <Image Source="{StaticResource BrandLogo}" Width="40" Height="54" Stretch="Uniform" Margin="4,0,4,4"/>
                     <Button  Command="{Binding HomeCommand}" ToolTip="{DynamicResource Loc13}" AutomationProperties.Name="{DynamicResource Loc13}" Tag="Status">
                     <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconHome}" Width="21" Height="21" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>

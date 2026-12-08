@@ -13,7 +13,53 @@
             <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource Loc50}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,8"/>
-                    <TextBlock Text="{DynamicResource Loc51}" FontWeight="SemiBold" Margin="0,0,0,5"/><Border Style="{StaticResource InputBorder}" Margin="0,0,0,12"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="BrowseGame_Click" ToolTip="{DynamicResource Loc52}"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconFolder}" Width="18" Height="18"/></Button><TextBox FlowDirection="LeftToRight" Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/></DockPanel></Border>
+                    <DockPanel Margin="0,0,0,5">
+                        <Button DockPanel.Dock="Right" Command="{Binding DetectCommand}" Style="{StaticResource IconButton}" Width="Auto" Padding="4" ToolTip="{DynamicResource Loc92}"><Path x:Name="RefreshIcon" Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSync}" Width="15" Height="15" Stroke="{StaticResource AccentBrush}" RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform><RotateTransform x:Name="RefreshRotation" Angle="0"/></Path.RenderTransform>
+                            </Path></Button>
+                        <TextBlock Text="{DynamicResource Loc51}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Border Style="{StaticResource InputBorder}" Margin="0,0,0,4">
+                        <Grid>
+                            <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsSearching}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="32"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" FlowDirection="LeftToRight" Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                            <Grid Grid.Column="1" Width="22" Height="22" Margin="0,0,3,0" VerticalAlignment="Center" ToolTip="{DynamicResource Loc91}" AutomationProperties.Name="{DynamicResource Loc91}">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ValidInstallation}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Ellipse Width="17" Height="17" Stroke="#76E4B3" StrokeThickness="1.5"/>
+                                <Path Data="M 0,4 L 3.5,7.5 L 9,1.5" Stroke="#76E4B3" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Click="BrowseGame_Click" ToolTip="{DynamicResource Loc52}">
+                                <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconFolder}" Width="18" Height="18"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBlock TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{DynamicResource Loc90}"/>
+                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ValidInstallation}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding SaveFailed}" Value="True"><Setter Property="Visibility" Value="Visible"/><Setter Property="Text" Value="{DynamicResource Loc93}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding SearchFailed}" Value="True"><Setter Property="Visibility" Value="Visible"/><Setter Property="Text" Value="{DynamicResource Loc94}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSearching}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Border Height="8"/>
                     <TextBlock Text="{DynamicResource Loc53}" FontWeight="SemiBold" Margin="0,0,0,5"/><Border Style="{StaticResource InputBorder}"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="BrowseStorage_Click" ToolTip="{DynamicResource Loc52}"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconFolder}" Width="18" Height="18"/></Button><TextBox FlowDirection="LeftToRight" Text="{Binding StoragePath, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/></DockPanel></Border>
                 </StackPanel>
             </Border>
