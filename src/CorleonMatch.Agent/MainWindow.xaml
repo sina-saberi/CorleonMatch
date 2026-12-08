@@ -4,7 +4,7 @@
         xmlns:loc="clr-namespace:CorleonMatch.Agent.Services"
         xmlns:vm="clr-namespace:CorleonMatch.Agent.ViewModels"
         xmlns:views="clr-namespace:CorleonMatch.Agent.Views"
-        Title="{DynamicResource Loc0}" Height="640" Width="480"
+        Icon="Assets/app-icon.ico" Title="{DynamicResource Loc0}" Height="640" Width="480"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource ForegroundBrush}"
         FontFamily="{Binding InterfaceFont, Source={x:Static loc:AgentLocalization.Instance}}" FontSize="13" FlowDirection="{Binding Direction, Source={x:Static loc:AgentLocalization.Instance}}" Language="{Binding XmlLanguage, Source={x:Static loc:AgentLocalization.Instance}}">

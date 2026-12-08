@@ -8,17 +8,24 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly AuthenticationClient _authentication = new();
     private ViewModelBase _currentPage;
     private readonly AgentLog _log;
+    private AgentUser? _currentUser;
+    public AgentUser? CurrentUser { get => _currentUser; private set => SetProperty(ref _currentUser, value); }
+    private bool _enteredInterface => CurrentUser is not null;
+    private bool _sessionBusy;
+    private bool _signingOut;
+    private bool _disposed;
+    private readonly System.Windows.Threading.DispatcherTimer _sessionTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
     public MainWindowViewModel(AgentLog log)
     {
         _log = log;
-        Login = new LoginViewModel(_authentication, OnSignedIn, ShowPreview, log);
+        Login = new LoginViewModel(_authentication, OnSignedIn, log);
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
         Tournament = new TournamentViewModel(ShowStatus);
         _currentPage = Login;
-        HomeCommand = new RelayCommand(ShowStatus, () => !Settings.RequiresInstallation);
+        HomeCommand = new RelayCommand(ShowStatus, () => !NavigationLocked);
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.GameIdentity))
@@ -26,20 +33,26 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 Status.GameIdentity = Settings.GameIdentity;
                 Tournament.GameIdentity = Settings.GameIdentity;
             }
-            if (e.PropertyName == nameof(SettingsViewModel.RequiresInstallation))
+            if (e.PropertyName is nameof(SettingsViewModel.RequiresInstallation) or nameof(SettingsViewModel.StorageReady) or nameof(SettingsViewModel.IsSearching) or nameof(SettingsViewModel.IsSaving))
             {
-                HomeCommand.NotifyCanExecuteChanged();
-                NavigationLocked = Settings.RequiresInstallation;
+                UpdateNavigationLock();
             }
         };
-        NavigationLocked = Settings.RequiresInstallation;
+        UpdateNavigationLock();
+        _sessionTimer.Tick += async (_, _) => await CheckSessionAsync();
         _log.Info("Agent initialized.");
+    }
+
+    private void UpdateNavigationLock()
+    {
+        NavigationLocked = Settings.RequiresInstallation || !Settings.StorageReady || Settings.IsSearching || Settings.IsSaving;
+        HomeCommand.NotifyCanExecuteChanged();
     }
 
     public async Task InitializeAsync()
     {
         await Settings.DetectAsync();
-        if (Settings.ValidInstallation && !Settings.SaveFailed && ReferenceEquals(CurrentPage, Settings) && !Settings.RequiresInstallation)
+        if (_enteredInterface && ReferenceEquals(CurrentPage, Settings) && Settings.CanLeave())
             ShowStatus();
     }
 
@@ -77,29 +90,112 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         ShowNavigation = IsStatusPage || IsLogsPage || IsSettingsPage;
     }
 
-    private void OnSignedIn(string name)
+    private void OnSignedIn(AgentUser user)
     {
+        if (_disposed) return;
+        CurrentUser = user;
         _log.Success("Backend sign-in completed.");
-        Status.ConnectionStatus = $"Connected as {name}";
+        Status.ConnectionStatus = $"Connected as {user.Name}";
+        _sessionTimer.Start();
         ShowStatus();
     }
 
-    private void ShowPreview()
+    private async Task CheckSessionAsync()
     {
-        _log.Info("Opened local interface; no backend session established.");
-        Status.ConnectionStatus = "Preview mode - not authenticated";
-        ShowStatus();
+        if (_disposed || !_enteredInterface || _sessionBusy || _signingOut) return;
+        _sessionBusy = true;
+        try
+        {
+            var user = await _authentication.GetCurrentUserAsync();
+            if (_disposed || _signingOut) return;
+            if (user is null)
+            {
+                _authentication.ClearSession();
+                EndSession("Session expired. Please sign in again.");
+                _log.Warning("Backend session expired.");
+            }
+            else
+            {
+                CurrentUser = user;
+                Status.ConnectionStatus = $"Connected as {user.Name}";
+            }
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            if (_disposed || _signingOut) return;
+            if (Status.ConnectionStatus != "Backend connection unavailable.")
+                _log.Warning("Backend session could not be checked; retaining local session.");
+            Status.ConnectionStatus = "Backend connection unavailable.";
+        }
+        finally { _sessionBusy = false; }
     }
 
     private void ShowStatus() { Settings.RefreshIdentity(); Navigate(Status); }
     private void ShowLogs() => Navigate(Logs);
-    private void ShowSettings() => CurrentPage = Settings;
+    private void ShowSettings() => CurrentPage = _enteredInterface ? Settings : Login;
 
     private void Navigate(ViewModelBase page)
     {
-        CurrentPage = Settings.CanLeave() ? page : Settings;
+        CurrentPage = !_enteredInterface ? Login : Settings.CanLeave() ? page : Settings;
     }
-    private void ShowLogin() { _log.Info("Returned to sign-in screen."); CurrentPage = Login; }
+    private async void ShowLogin()
+    {
+        if (_disposed || !_enteredInterface || _signingOut) return;
+        _signingOut = true;
+        _sessionTimer.Stop();
+        while (_sessionBusy && !_disposed) await Task.Delay(50);
+        if (_disposed) return;
+        _sessionBusy = true;
+        var message = "";
+        try
+        {
+            await _authentication.SignOutAsync();
+            _log.Success("Backend sign-out completed.");
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            message = "Signed out locally. Backend sign-out could not be confirmed.";
+            _log.Warning(message);
+        }
+        finally
+        {
+            if (!_disposed) EndSession(message);
+            _sessionBusy = false;
+            _signingOut = false;
+        }
+    }
+
+    private void EndSession(string message)
+    {
+        _sessionTimer.Stop();
+        CurrentUser = null;
+        Status.ConnectionStatus = "Disconnected";
+        Login.ShowSessionMessage(message);
+        CurrentPage = Login;
+    }
+
+    // Preview state only; real active-match ownership belongs to the future server coordinator.
+    public bool HasActiveTournament => _enteredInterface && Tournament.Phase is "Warmup" or "Running";
+
+    public (string Status, bool CanOpenLogs, bool CanOpenSettings) GetTrayState()
+    {
+        var status = Settings.IsSearching ? "Searching for game"
+            : !_enteredInterface ? "Sign-in required"
+            : Settings.RequiresInstallation || !Settings.ValidInstallation || !Settings.StorageReady ? "Local setup required"
+            : HasActiveTournament ? "Tournament active"
+            : "Ready";
+        return (status, _enteredInterface && !NavigationLocked && Settings.ValidInstallation, _enteredInterface);
+    }
+
+    public void OpenTrayLogs()
+    {
+        if (GetTrayState().CanOpenLogs) ShowLogs();
+    }
+
+    public void OpenTraySettings()
+    {
+        if (GetTrayState().CanOpenSettings) ShowSettings();
+    }
 
     private void OpenTournament(TournamentPreview selected)
     {
@@ -108,5 +204,5 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         CurrentPage = Tournament;
     }
 
-    public void Dispose() => _authentication.Dispose();
+    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _authentication.Dispose(); }
 }

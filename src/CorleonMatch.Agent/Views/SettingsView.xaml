@@ -3,6 +3,7 @@
         <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Margin="0,9,0,12"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSettings}" Stroke="{StaticResource AccentBrush}" Width="24" Height="24" Margin="0,0,9,0"/><TextBlock Text="{DynamicResource Loc12}" FontSize="22" FontWeight="Bold"/></StackPanel><TextBlock Text="{DynamicResource Loc47}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"/></StackPanel>
         <StackPanel Grid.Row="1">
+            <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding IsSaving}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
             <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource Loc48}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,8"/>
@@ -52,7 +53,7 @@
                                 <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ValidInstallation}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    <DataTrigger Binding="{Binding SaveFailed}" Value="True"><Setter Property="Visibility" Value="Visible"/><Setter Property="Text" Value="{DynamicResource Loc93}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding SaveFailed}" Value="True"><Setter Property="Visibility" Value="Visible"/><Setter Property="Text" Value="{DynamicResource Loc97}"/></DataTrigger>
                                     <DataTrigger Binding="{Binding SearchFailed}" Value="True"><Setter Property="Visibility" Value="Visible"/><Setter Property="Text" Value="{DynamicResource Loc94}"/></DataTrigger>
                                     <DataTrigger Binding="{Binding IsSearching}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                 </Style.Triggers>
@@ -61,6 +62,7 @@
                     </TextBlock>
                     <Border Height="8"/>
                     <TextBlock Text="{DynamicResource Loc53}" FontWeight="SemiBold" Margin="0,0,0,5"/><Border Style="{StaticResource InputBorder}"><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="BrowseStorage_Click" ToolTip="{DynamicResource Loc52}"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconFolder}" Width="18" Height="18"/></Button><TextBox FlowDirection="LeftToRight" Text="{Binding StoragePath, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/></DockPanel></Border>
+                    <TextBlock Text="{Binding StorageError, Converter={StaticResource AgentTranslationConverter}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource ErrorBrush}" Margin="0,4,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding StorageError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                 </StackPanel>
             </Border>
         </StackPanel>

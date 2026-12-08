@@ -3,7 +3,7 @@ using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent.ViewModels;
 
-public sealed class LoginViewModel(AuthenticationClient authentication, Action<string> signedIn, Action showPreview, AgentLog log) : ViewModelBase
+public sealed class LoginViewModel(AuthenticationClient authentication, Action<AgentUser> signedIn, AgentLog log) : ViewModelBase
 {
     private string _userName = "";
     private string _error = "";
@@ -13,8 +13,7 @@ public sealed class LoginViewModel(AuthenticationClient authentication, Action<s
     public string Error { get => _error; private set => SetProperty(ref _error, value); }
     public bool IsBusy { get => _isBusy; private set => SetProperty(ref _isBusy, value); }
 
-    // Temporary UI-only navigation. Does not create an authenticated session.
-    public void OpenPreview() => showPreview();
+    public void ShowSessionMessage(string message) => Error = message;
 
     public async Task SignInAsync(string password)
     {

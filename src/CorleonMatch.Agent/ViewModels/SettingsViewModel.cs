@@ -17,30 +17,28 @@ public sealed class SettingsViewModel : ViewModelBase
     private bool _searchFailed;
     private GameIdentity? _gameIdentity;
     public GameIdentity? GameIdentity { get => _gameIdentity; private set => SetProperty(ref _gameIdentity, value); }
-    private string _storagePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "Data");
+    private string _storagePath = LocalStorage.DefaultPath;
+    private string _storageError = "";
+    private bool _storageReady;
+    private bool _isSaving;
+    private bool _storageChecked;
+    private string? _checkedStoragePath;
+    private string? _checkedGamePath;
+    public string StorageError { get => _storageError; private set => SetProperty(ref _storageError, value); }
+    public bool StorageReady { get => _storageReady; private set => SetProperty(ref _storageReady, value); }
+    public bool IsSaving { get => _isSaving; private set { if (SetProperty(ref _isSaving, value)) { SaveCommand.NotifyCanExecuteChanged(); DetectCommand.NotifyCanExecuteChanged(); } } }
 
     public SettingsViewModel(Action goBack, AgentLog log)
     {
         _log = log;
+        goBackAfterSave = goBack;
         BackCommand = new RelayCommand(goBack);
-        SaveCommand = new RelayCommand(() =>
-        {
-            Validate();
-            if (!ValidInstallation) return;
-            try
-            {
-                GameInstallation.Save(GamePath);
-                _log.Success("Game installation settings saved.");
-                RefreshIdentity();
-                SaveFailed = false;
-                RequiresInstallation = false;
-                goBack();
-            }
-            catch (IOException) { SaveFailed = true; _log.Error("Could not save game installation path."); }
-            catch (UnauthorizedAccessException) { SaveFailed = true; _log.Error("Access denied while saving game installation path."); }
-            catch (InvalidOperationException) { Validate(); }
-        }, () => ValidInstallation && !IsSearching);
-        DetectCommand = new RelayCommand(async () => await DetectAsync(), () => !IsSearching);
+        SaveCommand = new RelayCommand(async () => await SaveAsync(), () => ValidInstallation && !IsSearching && !IsSaving && LocalStorage.Normalize(StoragePath) is not null);
+        DetectCommand = new RelayCommand(async () => await DetectAsync(), () => !IsSearching && !IsSaving);
+        try { _storagePath = LocalStorage.Load(); }
+        catch (IOException) { _log.Warning("Saved data folder could not be read; using the default."); }
+        catch (UnauthorizedAccessException) { _log.Warning("Saved data folder could not be read; using the default."); }
+        _log.Info("Local configuration loaded.");
     }
 
     public RelayCommand BackCommand { get; }
@@ -60,7 +58,7 @@ public sealed class SettingsViewModel : ViewModelBase
     public string GamePath
     {
         get => _gamePath;
-        set { if (SetProperty(ref _gamePath, value)) { Validate(); RefreshIdentity(); } }
+        set { if (SetProperty(ref _gamePath, value)) { Validate(); RefreshIdentity(); InvalidateStorageIfChanged(); } }
     }
 
     public bool ValidInstallation { get => _validInstallation; private set => SetProperty(ref _validInstallation, value); }
@@ -81,7 +79,7 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public async Task DetectAsync()
     {
-        if (IsSearching) return;
+        if (IsSearching || IsSaving) return;
         IsSearching = true;
         _log.Info("Searching for Counter-Strike: Source installation.");
         SearchFailed = false;
@@ -110,6 +108,7 @@ public sealed class SettingsViewModel : ViewModelBase
         {
             Validate();
             RefreshIdentity();
+            if (!_storageChecked || !StorageMatchesCheck()) await CheckStorageAsync();
             IsSearching = false;
         }
     }
@@ -141,7 +140,76 @@ public sealed class SettingsViewModel : ViewModelBase
     public bool CanLeave()
     {
         Validate();
-        return !IsSearching && ValidInstallation && !RequiresInstallation;
+        return !IsSearching && !IsSaving && ValidInstallation && !RequiresInstallation && StorageReady && StorageMatchesCheck();
     }
-    public string StoragePath { get => _storagePath; set => SetProperty(ref _storagePath, value); }
+    public string StoragePath
+    {
+        get => _storagePath;
+        set
+        {
+            if (!SetProperty(ref _storagePath, value)) return;
+            InvalidateStorageIfChanged();
+            SaveCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private bool StorageMatchesCheck() =>
+        string.Equals(_checkedStoragePath, LocalStorage.Normalize(StoragePath), StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(_checkedGamePath, GameInstallation.Normalize(GamePath), StringComparison.OrdinalIgnoreCase);
+
+    private void InvalidateStorageIfChanged()
+    {
+        if (StorageMatchesCheck()) return;
+        StorageReady = false;
+        StorageError = "";
+    }
+
+    private async Task<StorageCheck> CheckStorageAsync()
+    {
+        var path = StoragePath;
+        var game = GamePath;
+        var result = await Task.Run(() => LocalStorage.Check(path, game));
+        _storageChecked = true;
+        _checkedStoragePath = LocalStorage.Normalize(path);
+        _checkedGamePath = GameInstallation.Normalize(game);
+        StorageReady = result.IsValid && StorageMatchesCheck();
+        StorageError = result.Error ?? "";
+        if (result.IsValid)
+        {
+            _log.Success($"Local data folder verified: {result.Path}");
+            if (result.AvailableBytes is { } bytes)
+                _log.Info($"Available data storage: {bytes / 1073741824d:F1} GiB.");
+            else _log.Warning("Available disk space could not be determined.");
+        }
+        else _log.Warning(result.Error ?? "Local data folder unavailable.");
+        return result;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (IsSaving || IsSearching) return;
+        Validate();
+        if (!ValidInstallation) return;
+        IsSaving = true;
+        SaveFailed = false;
+        var saved = false;
+        try
+        {
+            var storage = await CheckStorageAsync();
+            if (!storage.IsValid || !StorageReady) return;
+            GameInstallation.Save(GamePath);
+            LocalStorage.Save(storage.Path!);
+            _log.Success("Game and local data folder settings saved.");
+            RefreshIdentity();
+            RequiresInstallation = false;
+            saved = true;
+        }
+        catch (IOException) { SaveFailed = true; _log.Error("Could not save local settings."); }
+        catch (UnauthorizedAccessException) { SaveFailed = true; _log.Error("Access denied while saving local settings."); }
+        catch (InvalidOperationException) { Validate(); }
+        finally { IsSaving = false; }
+        if (saved) goBackAfterSave();
+    }
+
+    private readonly Action goBackAfterSave;
 }

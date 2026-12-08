@@ -1,12 +1,62 @@
-using System.Configuration;
-using System.Data;
+using System.Threading;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace CorleonMatch.Agent;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
+    private Mutex? _instance;
+    private bool _ownsInstance;
+    private EventWaitHandle? _activate;
+    private RegisteredWaitHandle? _activationWait;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        // Local namespace scopes the instance to this interactive Windows session.
+        const string name = @"Local\CorleonMatch.Agent.v1";
+        _instance = new Mutex(false, name);
+        try { _ownsInstance = _instance.WaitOne(0); }
+        catch (AbandonedMutexException) { _ownsInstance = true; }
+
+        if (!_ownsInstance)
+        {
+            // The first process may still be creating its activation event.
+            for (var attempt = 0; attempt < 40; attempt++)
+            {
+                try
+                {
+                    using var signal = EventWaitHandle.OpenExisting(name + ".Activate");
+                    signal.Set();
+                    Shutdown();
+                    return;
+                }
+                catch (WaitHandleCannotBeOpenedException) { Thread.Sleep(50); }
+            }
+            System.Windows.MessageBox.Show("CorleonMatch Agent is already running.", "CorleonMatch Agent");
+            Shutdown();
+            return;
+        }
+
+        _activate = new EventWaitHandle(false, EventResetMode.AutoReset, name + ".Activate");
+        var window = new MainWindow();
+        MainWindow = window;
+        _activationWait = ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) =>
+        {
+            if (!Dispatcher.HasShutdownStarted)
+                Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(window.RestoreFromTray));
+        }, null, Timeout.Infinite, false);
+        SessionEnding += (_, _) => window.AllowSystemShutdown();
+        window.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _activationWait?.Unregister(null);
+        _activate?.Dispose();
+        if (_ownsInstance) _instance?.ReleaseMutex();
+        _instance?.Dispose();
+        base.OnExit(e);
+    }
 }

@@ -9,17 +9,69 @@ namespace CorleonMatch.Agent;
 public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
+    private readonly AgentLog _log;
+    private readonly AgentTray _tray;
+    private bool _allowExit;
+    private bool _shownHideNotice;
 
     public MainWindow()
     {
         AgentLocalization.Instance.Initialize();
-        var log = new AgentLog(Dispatcher);
-        _viewModel = new MainWindowViewModel(log);
+        _log = new AgentLog(Dispatcher);
+        _viewModel = new MainWindowViewModel(_log);
         InitializeComponent();
         DataContext = _viewModel;
         Loaded += OnLoaded;
         SourceInitialized += (_, _) => ApplyTitleBarTheme();
-        Closed += (_, _) => _viewModel.Dispose();
+        _tray = new AgentTray(RestoreFromTray,
+            () => { RestoreFromTray(); _viewModel.OpenTrayLogs(); },
+            () => { RestoreFromTray(); _viewModel.OpenTraySettings(); },
+            RequestExit, _viewModel.GetTrayState);
+        Closing += (_, e) =>
+        {
+            if (_allowExit) return;
+            e.Cancel = true;
+            Hide();
+            _log.Info("Agent window hidden to system tray.");
+            if (!_shownHideNotice)
+            {
+                _shownHideNotice = true;
+                _tray.NotifyHidden();
+            }
+        };
+        Closed += (_, _) =>
+        {
+            _tray.Dispose();
+            _viewModel.Dispose();
+        };
+    }
+
+    internal void RestoreFromTray()
+    {
+        if (_allowExit) return;
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    internal void AllowSystemShutdown() => _allowExit = true;
+
+    private void RequestExit()
+    {
+        if (_allowExit) return;
+        // Until real server ownership is implemented this is a preview-state guard.
+        // Replace it with the operational match coordinator's shutdown policy.
+        if (_viewModel.HasActiveTournament)
+        {
+            RestoreFromTray();
+            if (System.Windows.MessageBox.Show(this,
+                "A tournament is marked active. Exit CorleonMatch Agent?",
+                "Exit Agent", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        }
+        _allowExit = true;
+        _log.Info("Agent exit requested.");
+        System.Windows.Application.Current.Shutdown();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

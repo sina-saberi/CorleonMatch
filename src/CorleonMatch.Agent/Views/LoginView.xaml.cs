@@ -62,9 +62,10 @@ public partial class LoginView : UserControl
         AutomationProperties.SetName(PasswordVisibilityButton, label);
     }
 
-    private void SignIn_Click(object sender, RoutedEventArgs e)
+    private async void SignIn_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not LoginViewModel vm) return;
+        if (DataContext is not LoginViewModel vm || vm.IsBusy) return;
+        var password = _passwordVisible ? VisiblePasswordInput.Text : PasswordInput.Password;
         _passwordVisible = false;
         VisiblePasswordInput.Clear();
         PasswordInput.Clear();
@@ -72,6 +73,6 @@ public partial class LoginView : UserControl
         PasswordInput.Visibility = Visibility.Visible;
         UpdateVisibilityButton();
         UpdatePlaceholder();
-        vm.OpenPreview();
+        await vm.SignInAsync(password);
     }
 }
