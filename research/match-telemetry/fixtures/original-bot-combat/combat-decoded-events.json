@@ -1,0 +1,5455 @@
+{
+  "schemaVersion": 1,
+  "eventSchema": {
+    "0": [
+      "server_spawn",
+      [
+        [
+          1,
+          "hostname"
+        ],
+        [
+          1,
+          "address"
+        ],
+        [
+          3,
+          "ip"
+        ],
+        [
+          4,
+          "port"
+        ],
+        [
+          1,
+          "game"
+        ],
+        [
+          1,
+          "mapname"
+        ],
+        [
+          3,
+          "maxplayers"
+        ],
+        [
+          1,
+          "os"
+        ],
+        [
+          6,
+          "dedicated"
+        ],
+        [
+          6,
+          "password"
+        ]
+      ]
+    ],
+    "1": [
+      "server_changelevel_failed",
+      [
+        [
+          1,
+          "levelname"
+        ]
+      ]
+    ],
+    "2": [
+      "server_shutdown",
+      [
+        [
+          1,
+          "reason"
+        ]
+      ]
+    ],
+    "3": [
+      "server_cvar",
+      [
+        [
+          1,
+          "cvarname"
+        ],
+        [
+          1,
+          "cvarvalue"
+        ]
+      ]
+    ],
+    "4": [
+      "server_message",
+      [
+        [
+          1,
+          "text"
+        ]
+      ]
+    ],
+    "5": [
+      "server_addban",
+      [
+        [
+          1,
+          "name"
+        ],
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "networkid"
+        ],
+        [
+          1,
+          "ip"
+        ],
+        [
+          1,
+          "duration"
+        ],
+        [
+          1,
+          "by"
+        ],
+        [
+          6,
+          "kicked"
+        ]
+      ]
+    ],
+    "6": [
+      "server_removeban",
+      [
+        [
+          1,
+          "networkid"
+        ],
+        [
+          1,
+          "ip"
+        ],
+        [
+          1,
+          "by"
+        ]
+      ]
+    ],
+    "7": [
+      "player_connect",
+      [
+        [
+          1,
+          "name"
+        ],
+        [
+          5,
+          "index"
+        ],
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "networkid"
+        ],
+        [
+          1,
+          "address"
+        ],
+        [
+          4,
+          "bot"
+        ]
+      ]
+    ],
+    "8": [
+      "player_connect_client",
+      [
+        [
+          1,
+          "name"
+        ],
+        [
+          5,
+          "index"
+        ],
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "networkid"
+        ],
+        [
+          4,
+          "bot"
+        ]
+      ]
+    ],
+    "9": [
+      "player_info",
+      [
+        [
+          1,
+          "name"
+        ],
+        [
+          5,
+          "index"
+        ],
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "networkid"
+        ],
+        [
+          6,
+          "bot"
+        ]
+      ]
+    ],
+    "10": [
+      "player_disconnect",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "reason"
+        ],
+        [
+          1,
+          "name"
+        ],
+        [
+          1,
+          "networkid"
+        ],
+        [
+          4,
+          "bot"
+        ]
+      ]
+    ],
+    "11": [
+      "player_activate",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "12": [
+      "player_say",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "text"
+        ]
+      ]
+    ],
+    "13": [
+      "client_disconnect",
+      [
+        [
+          1,
+          "message"
+        ]
+      ]
+    ],
+    "14": [
+      "client_beginconnect",
+      [
+        [
+          1,
+          "address"
+        ],
+        [
+          3,
+          "ip"
+        ],
+        [
+          4,
+          "port"
+        ],
+        [
+          1,
+          "source"
+        ]
+      ]
+    ],
+    "15": [
+      "client_connected",
+      [
+        [
+          1,
+          "address"
+        ],
+        [
+          3,
+          "ip"
+        ],
+        [
+          4,
+          "port"
+        ]
+      ]
+    ],
+    "16": [
+      "client_fullconnect",
+      [
+        [
+          1,
+          "address"
+        ],
+        [
+          3,
+          "ip"
+        ],
+        [
+          4,
+          "port"
+        ]
+      ]
+    ],
+    "17": [
+      "host_quit",
+      []
+    ],
+    "18": [
+      "team_info",
+      [
+        [
+          5,
+          "teamid"
+        ],
+        [
+          1,
+          "teamname"
+        ]
+      ]
+    ],
+    "19": [
+      "team_score",
+      [
+        [
+          5,
+          "teamid"
+        ],
+        [
+          4,
+          "score"
+        ]
+      ]
+    ],
+    "20": [
+      "teamplay_broadcast_audio",
+      [
+        [
+          5,
+          "team"
+        ],
+        [
+          1,
+          "sound"
+        ]
+      ]
+    ],
+    "21": [
+      "player_team",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          5,
+          "team"
+        ],
+        [
+          5,
+          "oldteam"
+        ],
+        [
+          6,
+          "disconnect"
+        ],
+        [
+          6,
+          "autoteam"
+        ],
+        [
+          6,
+          "silent"
+        ],
+        [
+          1,
+          "name"
+        ]
+      ]
+    ],
+    "22": [
+      "player_class",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "class"
+        ]
+      ]
+    ],
+    "23": [
+      "player_death",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "attacker"
+        ],
+        [
+          1,
+          "weapon"
+        ],
+        [
+          6,
+          "headshot"
+        ],
+        [
+          4,
+          "dominated"
+        ],
+        [
+          4,
+          "revenge"
+        ]
+      ]
+    ],
+    "24": [
+      "player_hurt",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "attacker"
+        ],
+        [
+          5,
+          "health"
+        ],
+        [
+          5,
+          "armor"
+        ],
+        [
+          1,
+          "weapon"
+        ],
+        [
+          5,
+          "dmg_health"
+        ],
+        [
+          5,
+          "dmg_armor"
+        ],
+        [
+          5,
+          "hitgroup"
+        ]
+      ]
+    ],
+    "25": [
+      "player_chat",
+      [
+        [
+          6,
+          "teamonly"
+        ],
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "text"
+        ]
+      ]
+    ],
+    "26": [
+      "player_score",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "kills"
+        ],
+        [
+          4,
+          "deaths"
+        ],
+        [
+          4,
+          "score"
+        ]
+      ]
+    ],
+    "27": [
+      "player_spawn",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "28": [
+      "player_shoot",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          5,
+          "weapon"
+        ],
+        [
+          5,
+          "mode"
+        ]
+      ]
+    ],
+    "29": [
+      "player_use",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "entity"
+        ]
+      ]
+    ],
+    "30": [
+      "player_changename",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "oldname"
+        ],
+        [
+          1,
+          "newname"
+        ]
+      ]
+    ],
+    "31": [
+      "player_hintmessage",
+      [
+        [
+          1,
+          "hintmessage"
+        ]
+      ]
+    ],
+    "32": [
+      "base_player_teleported",
+      [
+        [
+          4,
+          "entindex"
+        ]
+      ]
+    ],
+    "33": [
+      "game_init",
+      []
+    ],
+    "34": [
+      "game_newmap",
+      [
+        [
+          1,
+          "mapname"
+        ]
+      ]
+    ],
+    "35": [
+      "game_start",
+      [
+        [
+          3,
+          "roundslimit"
+        ],
+        [
+          3,
+          "timelimit"
+        ],
+        [
+          3,
+          "fraglimit"
+        ],
+        [
+          1,
+          "objective"
+        ]
+      ]
+    ],
+    "36": [
+      "game_end",
+      [
+        [
+          5,
+          "winner"
+        ]
+      ]
+    ],
+    "37": [
+      "round_start",
+      [
+        [
+          3,
+          "timelimit"
+        ],
+        [
+          3,
+          "fraglimit"
+        ],
+        [
+          1,
+          "objective"
+        ]
+      ]
+    ],
+    "38": [
+      "round_end",
+      [
+        [
+          5,
+          "winner"
+        ],
+        [
+          5,
+          "reason"
+        ],
+        [
+          1,
+          "message"
+        ]
+      ]
+    ],
+    "39": [
+      "game_message",
+      [
+        [
+          5,
+          "target"
+        ],
+        [
+          1,
+          "text"
+        ]
+      ]
+    ],
+    "40": [
+      "break_breakable",
+      [
+        [
+          3,
+          "entindex"
+        ],
+        [
+          4,
+          "userid"
+        ],
+        [
+          5,
+          "material"
+        ]
+      ]
+    ],
+    "41": [
+      "break_prop",
+      [
+        [
+          3,
+          "entindex"
+        ],
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "42": [
+      "entity_killed",
+      [
+        [
+          3,
+          "entindex_killed"
+        ],
+        [
+          3,
+          "entindex_attacker"
+        ],
+        [
+          3,
+          "entindex_inflictor"
+        ],
+        [
+          3,
+          "damagebits"
+        ]
+      ]
+    ],
+    "43": [
+      "bonus_updated",
+      [
+        [
+          4,
+          "numadvanced"
+        ],
+        [
+          4,
+          "numbronze"
+        ],
+        [
+          4,
+          "numsilver"
+        ],
+        [
+          4,
+          "numgold"
+        ]
+      ]
+    ],
+    "44": [
+      "achievement_event",
+      [
+        [
+          1,
+          "achievement_name"
+        ],
+        [
+          4,
+          "cur_val"
+        ],
+        [
+          4,
+          "max_val"
+        ]
+      ]
+    ],
+    "45": [
+      "achievement_increment",
+      [
+        [
+          3,
+          "achievement_id"
+        ],
+        [
+          4,
+          "cur_val"
+        ],
+        [
+          4,
+          "max_val"
+        ]
+      ]
+    ],
+    "46": [
+      "physgun_pickup",
+      [
+        [
+          3,
+          "entindex"
+        ]
+      ]
+    ],
+    "47": [
+      "flare_ignite_npc",
+      [
+        [
+          3,
+          "entindex"
+        ]
+      ]
+    ],
+    "48": [
+      "helicopter_grenade_punt_miss",
+      []
+    ],
+    "49": [
+      "user_data_downloaded",
+      []
+    ],
+    "50": [
+      "ragdoll_dissolved",
+      [
+        [
+          3,
+          "entindex"
+        ]
+      ]
+    ],
+    "51": [
+      "hltv_changed_mode",
+      [
+        [
+          4,
+          "oldmode"
+        ],
+        [
+          4,
+          "newmode"
+        ],
+        [
+          4,
+          "obs_target"
+        ]
+      ]
+    ],
+    "52": [
+      "hltv_changed_target",
+      [
+        [
+          4,
+          "mode"
+        ],
+        [
+          4,
+          "old_target"
+        ],
+        [
+          4,
+          "obs_target"
+        ]
+      ]
+    ],
+    "53": [
+      "vote_ended",
+      []
+    ],
+    "54": [
+      "vote_started",
+      [
+        [
+          1,
+          "issue"
+        ],
+        [
+          1,
+          "param1"
+        ],
+        [
+          5,
+          "team"
+        ],
+        [
+          3,
+          "initiator"
+        ],
+        [
+          3,
+          "voteidx"
+        ]
+      ]
+    ],
+    "55": [
+      "vote_changed",
+      [
+        [
+          5,
+          "vote_option1"
+        ],
+        [
+          5,
+          "vote_option2"
+        ],
+        [
+          5,
+          "vote_option3"
+        ],
+        [
+          5,
+          "vote_option4"
+        ],
+        [
+          5,
+          "vote_option5"
+        ],
+        [
+          5,
+          "potentialVotes"
+        ],
+        [
+          3,
+          "voteidx"
+        ]
+      ]
+    ],
+    "56": [
+      "vote_passed",
+      [
+        [
+          1,
+          "details"
+        ],
+        [
+          1,
+          "param1"
+        ],
+        [
+          5,
+          "team"
+        ],
+        [
+          3,
+          "voteidx"
+        ]
+      ]
+    ],
+    "57": [
+      "vote_failed",
+      [
+        [
+          5,
+          "team"
+        ],
+        [
+          3,
+          "voteidx"
+        ]
+      ]
+    ],
+    "58": [
+      "vote_cast",
+      [
+        [
+          5,
+          "vote_option"
+        ],
+        [
+          4,
+          "team"
+        ],
+        [
+          3,
+          "entityid"
+        ],
+        [
+          3,
+          "voteidx"
+        ]
+      ]
+    ],
+    "59": [
+      "vote_options",
+      [
+        [
+          5,
+          "count"
+        ],
+        [
+          1,
+          "option1"
+        ],
+        [
+          1,
+          "option2"
+        ],
+        [
+          1,
+          "option3"
+        ],
+        [
+          1,
+          "option4"
+        ],
+        [
+          1,
+          "option5"
+        ],
+        [
+          3,
+          "voteidx"
+        ]
+      ]
+    ],
+    "60": [
+      "gameui_activate",
+      []
+    ],
+    "61": [
+      "gameui_hide",
+      []
+    ],
+    "62": [
+      "single_player_death",
+      []
+    ],
+    "63": [
+      "weapon_equipped",
+      [
+        [
+          1,
+          "class"
+        ],
+        [
+          3,
+          "entindex"
+        ],
+        [
+          3,
+          "owner_entindex"
+        ]
+      ]
+    ],
+    "64": [
+      "ammo_pickup",
+      [
+        [
+          3,
+          "ammo_index"
+        ],
+        [
+          3,
+          "amount"
+        ],
+        [
+          3,
+          "total"
+        ]
+      ]
+    ],
+    "65": [
+      "take_health",
+      [
+        [
+          3,
+          "amount"
+        ],
+        [
+          3,
+          "total"
+        ],
+        [
+          3,
+          "entindex"
+        ]
+      ]
+    ],
+    "66": [
+      "take_armor",
+      [
+        [
+          3,
+          "amount"
+        ],
+        [
+          3,
+          "total"
+        ]
+      ]
+    ],
+    "67": [
+      "enter_vehicle",
+      [
+        [
+          3,
+          "vehicle"
+        ]
+      ]
+    ],
+    "68": [
+      "leave_vehicle",
+      [
+        [
+          3,
+          "vehicle"
+        ]
+      ]
+    ],
+    "69": [
+      "replay_saved",
+      []
+    ],
+    "70": [
+      "entered_performance_mode",
+      []
+    ],
+    "71": [
+      "browse_replays",
+      []
+    ],
+    "72": [
+      "replay_youtube_stats",
+      [
+        [
+          3,
+          "views"
+        ],
+        [
+          3,
+          "likes"
+        ],
+        [
+          3,
+          "favorited"
+        ]
+      ]
+    ],
+    "73": [
+      "inventory_updated",
+      []
+    ],
+    "74": [
+      "cart_updated",
+      []
+    ],
+    "75": [
+      "store_pricesheet_updated",
+      []
+    ],
+    "76": [
+      "econ_inventory_connected",
+      []
+    ],
+    "77": [
+      "item_schema_initialized",
+      []
+    ],
+    "78": [
+      "gc_new_session",
+      []
+    ],
+    "79": [
+      "gc_lost_session",
+      []
+    ],
+    "80": [
+      "bomb_beginplant",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "site"
+        ]
+      ]
+    ],
+    "81": [
+      "bomb_abortplant",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "site"
+        ]
+      ]
+    ],
+    "82": [
+      "bomb_planted",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "site"
+        ],
+        [
+          4,
+          "posx"
+        ],
+        [
+          4,
+          "posy"
+        ]
+      ]
+    ],
+    "83": [
+      "bomb_defused",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "site"
+        ]
+      ]
+    ],
+    "84": [
+      "bomb_exploded",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "site"
+        ]
+      ]
+    ],
+    "85": [
+      "bomb_dropped",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "86": [
+      "bomb_pickup",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "87": [
+      "bomb_begindefuse",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          6,
+          "haskit"
+        ]
+      ]
+    ],
+    "88": [
+      "bomb_abortdefuse",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "89": [
+      "hostage_follows",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "hostage"
+        ]
+      ]
+    ],
+    "90": [
+      "hostage_hurt",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "hostage"
+        ]
+      ]
+    ],
+    "91": [
+      "hostage_killed",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "hostage"
+        ]
+      ]
+    ],
+    "92": [
+      "hostage_rescued",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "hostage"
+        ],
+        [
+          4,
+          "site"
+        ]
+      ]
+    ],
+    "93": [
+      "hostage_stops_following",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "hostage"
+        ]
+      ]
+    ],
+    "94": [
+      "hostage_rescued_all",
+      []
+    ],
+    "95": [
+      "hostage_call_for_help",
+      [
+        [
+          4,
+          "hostage"
+        ]
+      ]
+    ],
+    "96": [
+      "vip_escaped",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "97": [
+      "vip_killed",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "attacker"
+        ]
+      ]
+    ],
+    "98": [
+      "player_radio",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "slot"
+        ]
+      ]
+    ],
+    "99": [
+      "bomb_beep",
+      [
+        [
+          3,
+          "entindex"
+        ]
+      ]
+    ],
+    "100": [
+      "weapon_fire",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "weapon"
+        ]
+      ]
+    ],
+    "101": [
+      "weapon_fire_on_empty",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "weapon"
+        ]
+      ]
+    ],
+    "102": [
+      "weapon_reload",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "103": [
+      "weapon_zoom",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "104": [
+      "item_pickup",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          1,
+          "item"
+        ]
+      ]
+    ],
+    "105": [
+      "grenade_bounce",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "106": [
+      "hegrenade_detonate",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          2,
+          "x"
+        ],
+        [
+          2,
+          "y"
+        ],
+        [
+          2,
+          "z"
+        ]
+      ]
+    ],
+    "107": [
+      "flashbang_detonate",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          2,
+          "x"
+        ],
+        [
+          2,
+          "y"
+        ],
+        [
+          2,
+          "z"
+        ]
+      ]
+    ],
+    "108": [
+      "smokegrenade_detonate",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          2,
+          "x"
+        ],
+        [
+          2,
+          "y"
+        ],
+        [
+          2,
+          "z"
+        ]
+      ]
+    ],
+    "109": [
+      "bullet_impact",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          2,
+          "x"
+        ],
+        [
+          2,
+          "y"
+        ],
+        [
+          2,
+          "z"
+        ]
+      ]
+    ],
+    "110": [
+      "player_footstep",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "111": [
+      "player_jump",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "112": [
+      "player_blind",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "113": [
+      "player_falldamage",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          2,
+          "damage"
+        ]
+      ]
+    ],
+    "114": [
+      "door_moving",
+      [
+        [
+          3,
+          "entindex"
+        ],
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "115": [
+      "round_freeze_end",
+      []
+    ],
+    "116": [
+      "nav_blocked",
+      [
+        [
+          3,
+          "area"
+        ],
+        [
+          6,
+          "blocked"
+        ]
+      ]
+    ],
+    "117": [
+      "nav_generate",
+      []
+    ],
+    "118": [
+      "player_stats_updated",
+      [
+        [
+          6,
+          "forceupload"
+        ]
+      ]
+    ],
+    "119": [
+      "spec_target_updated",
+      []
+    ],
+    "120": [
+      "cs_win_panel_round",
+      [
+        [
+          6,
+          "show_timer_defend"
+        ],
+        [
+          6,
+          "show_timer_attack"
+        ],
+        [
+          4,
+          "timer_time"
+        ],
+        [
+          5,
+          "final_event"
+        ],
+        [
+          1,
+          "funfact_token"
+        ],
+        [
+          4,
+          "funfact_player"
+        ],
+        [
+          3,
+          "funfact_data1"
+        ],
+        [
+          3,
+          "funfact_data2"
+        ],
+        [
+          3,
+          "funfact_data3"
+        ]
+      ]
+    ],
+    "121": [
+      "cs_win_panel_match",
+      [
+        [
+          4,
+          "t_score"
+        ],
+        [
+          4,
+          "ct_score"
+        ],
+        [
+          2,
+          "t_kd"
+        ],
+        [
+          2,
+          "ct_kd"
+        ],
+        [
+          4,
+          "t_objectives_done"
+        ],
+        [
+          4,
+          "ct_objectives_done"
+        ],
+        [
+          3,
+          "t_money_earned"
+        ],
+        [
+          3,
+          "ct_money_earned"
+        ]
+      ]
+    ],
+    "122": [
+      "show_freezepanel",
+      [
+        [
+          4,
+          "killer"
+        ]
+      ]
+    ],
+    "123": [
+      "hide_freezepanel",
+      []
+    ],
+    "124": [
+      "freezecam_started",
+      []
+    ],
+    "125": [
+      "player_avenged_teammate",
+      [
+        [
+          4,
+          "avenger_id"
+        ],
+        [
+          4,
+          "avenged_player_id"
+        ]
+      ]
+    ],
+    "126": [
+      "achievement_earned",
+      [
+        [
+          5,
+          "player"
+        ],
+        [
+          4,
+          "achievement"
+        ]
+      ]
+    ],
+    "127": [
+      "achievement_earned_local",
+      [
+        [
+          4,
+          "achievement"
+        ]
+      ]
+    ],
+    "128": [
+      "match_end_conditions",
+      [
+        [
+          3,
+          "frags"
+        ],
+        [
+          3,
+          "max_rounds"
+        ],
+        [
+          3,
+          "win_rounds"
+        ],
+        [
+          3,
+          "time"
+        ]
+      ]
+    ],
+    "129": [
+      "round_mvp",
+      [
+        [
+          4,
+          "userid"
+        ],
+        [
+          4,
+          "reason"
+        ]
+      ]
+    ],
+    "130": [
+      "player_decal",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "131": [
+      "teamplay_round_start",
+      [
+        [
+          6,
+          "full_reset"
+        ]
+      ]
+    ],
+    "132": [
+      "christmas_gift_grab",
+      [
+        [
+          4,
+          "userid"
+        ]
+      ]
+    ],
+    "133": [
+      "hltv_status",
+      [
+        [
+          3,
+          "clients"
+        ],
+        [
+          3,
+          "slots"
+        ],
+        [
+          4,
+          "proxies"
+        ],
+        [
+          1,
+          "master"
+        ]
+      ]
+    ],
+    "134": [
+      "hltv_cameraman",
+      [
+        [
+          4,
+          "index"
+        ]
+      ]
+    ],
+    "135": [
+      "hltv_rank_camera",
+      [
+        [
+          5,
+          "index"
+        ],
+        [
+          2,
+          "rank"
+        ],
+        [
+          4,
+          "target"
+        ]
+      ]
+    ],
+    "136": [
+      "hltv_rank_entity",
+      [
+        [
+          4,
+          "index"
+        ],
+        [
+          2,
+          "rank"
+        ],
+        [
+          4,
+          "target"
+        ]
+      ]
+    ],
+    "137": [
+      "hltv_fixed",
+      [
+        [
+          3,
+          "posx"
+        ],
+        [
+          3,
+          "posy"
+        ],
+        [
+          3,
+          "posz"
+        ],
+        [
+          4,
+          "theta"
+        ],
+        [
+          4,
+          "phi"
+        ],
+        [
+          4,
+          "offset"
+        ],
+        [
+          2,
+          "fov"
+        ],
+        [
+          4,
+          "target"
+        ]
+      ]
+    ],
+    "138": [
+      "hltv_chase",
+      [
+        [
+          4,
+          "target1"
+        ],
+        [
+          4,
+          "target2"
+        ],
+        [
+          4,
+          "distance"
+        ],
+        [
+          4,
+          "theta"
+        ],
+        [
+          4,
+          "phi"
+        ],
+        [
+          5,
+          "inertia"
+        ],
+        [
+          5,
+          "ineye"
+        ]
+      ]
+    ],
+    "139": [
+      "hltv_message",
+      [
+        [
+          1,
+          "text"
+        ]
+      ]
+    ],
+    "140": [
+      "hltv_title",
+      [
+        [
+          1,
+          "text"
+        ]
+      ]
+    ],
+    "141": [
+      "hltv_chat",
+      [
+        [
+          1,
+          "text"
+        ]
+      ]
+    ]
+  },
+  "events": [
+    {
+      "tick": 1,
+      "messageIndex": 3,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sv_tags",
+        "cvarvalue": "friendlyfire,increased_maxplayers"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 4,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sv_tags",
+        "cvarvalue": "bots,friendlyfire,increased_maxplayers"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 5,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sv_tags",
+        "cvarvalue": "bots,friendlyfire,increased_maxplayers,startmoney"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 6,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sv_tags",
+        "cvarvalue": "bots,friendlyfire,increased_maxplayers,startmoney"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 7,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sv_tags",
+        "cvarvalue": "bots,friendlyfire,startmoney"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 8,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sv_tags",
+        "cvarvalue": "bots,friendlyfire,startmoney"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 26,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 1,
+      "messageIndex": 27,
+      "eventId": 21,
+      "event": "player_team",
+      "fields": {
+        "userid": 3,
+        "team": 3,
+        "oldteam": 0,
+        "disconnect": false,
+        "autoteam": false,
+        "silent": false,
+        "name": "Zane"
+      }
+    },
+    {
+      "tick": 5,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 5,
+      "messageIndex": 1,
+      "eventId": 3,
+      "event": "server_cvar",
+      "fields": {
+        "cvarname": "sm_nextmap",
+        "cvarvalue": "de_piranesi"
+      }
+    },
+    {
+      "tick": 5,
+      "messageIndex": 2,
+      "eventId": 21,
+      "event": "player_team",
+      "fields": {
+        "userid": 4,
+        "team": 2,
+        "oldteam": 0,
+        "disconnect": false,
+        "autoteam": false,
+        "silent": false,
+        "name": "Dan"
+      }
+    },
+    {
+      "tick": 5,
+      "messageIndex": 3,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 1,
+        "reason": 15,
+        "message": "#Game_Commencing"
+      }
+    },
+    {
+      "tick": 5,
+      "messageIndex": 5,
+      "eventId": 21,
+      "event": "player_team",
+      "fields": {
+        "userid": 5,
+        "team": 2,
+        "oldteam": 0,
+        "disconnect": false,
+        "autoteam": false,
+        "silent": false,
+        "name": "Victor"
+      }
+    },
+    {
+      "tick": 5,
+      "messageIndex": 7,
+      "eventId": 21,
+      "event": "player_team",
+      "fields": {
+        "userid": 6,
+        "team": 3,
+        "oldteam": 0,
+        "disconnect": false,
+        "autoteam": false,
+        "silent": false,
+        "name": "Joe"
+      }
+    },
+    {
+      "tick": 205,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 537,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 953,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 1073,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 1077,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 1569,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 1569,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 7,
+        "message": "#CTs_Win"
+      }
+    },
+    {
+      "tick": 1605,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 1969,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 2141,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 2673,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 3209,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 3741,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 4277,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 4517,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 5,
+        "site": 208,
+        "posx": -1661,
+        "posy": 2492
+      }
+    },
+    {
+      "tick": 4809,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 5269,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 5345,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 5585,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 5585,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 5877,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 5921,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 6413,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 6801,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 6945,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 7481,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 8013,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 8549,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 9081,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 9617,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 9885,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 4,
+        "site": 211,
+        "posx": 1153,
+        "posy": 2598
+      }
+    },
+    {
+      "tick": 10149,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 10581,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 10685,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 11081,
+      "messageIndex": 0,
+      "eventId": 83,
+      "event": "bomb_defused",
+      "fields": {
+        "userid": 6,
+        "site": 211
+      }
+    },
+    {
+      "tick": 11081,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 6,
+        "message": "#Bomb_Defused"
+      }
+    },
+    {
+      "tick": 11217,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 11413,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 11753,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 12285,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 12377,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 12429,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 12821,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 13349,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 13349,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 7,
+        "message": "#CTs_Win"
+      }
+    },
+    {
+      "tick": 13353,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 13797,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 13889,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 14421,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 14957,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 15489,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 16025,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 16093,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 4,
+        "site": 208,
+        "posx": -1480,
+        "posy": 2769
+      }
+    },
+    {
+      "tick": 16557,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 17093,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 17625,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 18161,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 18593,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "sg552",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 18693,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 19105,
+      "messageIndex": 1,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 0,
+        "message": "#Target_Bombed"
+      }
+    },
+    {
+      "tick": 19229,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 19441,
+      "messageIndex": 17,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 19761,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 20297,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 20465,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "sg552",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 20829,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 21365,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 21897,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 22037,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 5,
+        "site": 211,
+        "posx": 1180,
+        "posy": 2478
+      }
+    },
+    {
+      "tick": 22433,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 22965,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 23245,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 23245,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 23501,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 23585,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 24033,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 24569,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 25101,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 25637,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 25701,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "sg552",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 25869,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 26169,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 26541,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 26541,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 26705,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 26881,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 27237,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 27773,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 28305,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 28841,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 29373,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 29909,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 30097,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 5,
+        "site": 211,
+        "posx": 1213,
+        "posy": 2560
+      }
+    },
+    {
+      "tick": 30329,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 30441,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 30977,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 31509,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 31545,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 31925,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 32045,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 32577,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 32621,
+      "messageIndex": 0,
+      "eventId": 83,
+      "event": "bomb_defused",
+      "fields": {
+        "userid": 6,
+        "site": 211
+      }
+    },
+    {
+      "tick": 32621,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 6,
+        "message": "#Bomb_Defused"
+      }
+    },
+    {
+      "tick": 32953,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 33113,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 33609,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 1,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 33645,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 33685,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 4,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 33685,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 34101,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 34181,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 34713,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 35249,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 35781,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 36317,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 36377,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 5,
+        "site": 208,
+        "posx": -1682,
+        "posy": 2828
+      }
+    },
+    {
+      "tick": 36465,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 36849,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 37385,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 37533,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 1,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 37533,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 37877,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 37917,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 38453,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 38985,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 39521,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 40053,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 40401,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 40589,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 40977,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 41121,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 41657,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 41905,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 1
+      }
+    },
+    {
+      "tick": 41905,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 7,
+        "message": "#CTs_Win"
+      }
+    },
+    {
+      "tick": 42189,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 42241,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 42725,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 43257,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 43629,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 43793,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 43877,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 44325,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 44861,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 45393,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 45929,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 46229,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 4,
+        "site": 211,
+        "posx": 1088,
+        "posy": 2473
+      }
+    },
+    {
+      "tick": 46461,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 46997,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 47529,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 47881,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 48065,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 48597,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 48841,
+      "messageIndex": 0,
+      "eventId": 83,
+      "event": "bomb_defused",
+      "fields": {
+        "userid": 6,
+        "site": 211
+      }
+    },
+    {
+      "tick": 48841,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 6,
+        "message": "#Bomb_Defused"
+      }
+    },
+    {
+      "tick": 49133,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 49173,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 49665,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 50001,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 50201,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 50273,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 1
+      }
+    },
+    {
+      "tick": 50273,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 7,
+        "message": "#CTs_Win"
+      }
+    },
+    {
+      "tick": 50609,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 50733,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 51269,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 51801,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 52337,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 52829,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 52869,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 53405,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 53937,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 54053,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 54053,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 7,
+        "message": "#CTs_Win"
+      }
+    },
+    {
+      "tick": 54389,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 54473,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 55005,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 55485,
+      "messageIndex": 2,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 55541,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 55729,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 56073,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 56609,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 57141,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 57677,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 57825,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 4,
+        "site": 211,
+        "posx": 1190,
+        "posy": 2337
+      }
+    },
+    {
+      "tick": 58209,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 58745,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 59277,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 59813,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 59973,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 4,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 59973,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 60313,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 60345,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 60881,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 61413,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 61473,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 61485,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 61881,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 61881,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 61949,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 62221,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 62481,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 63017,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 63549,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 63721,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "galil",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 64085,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 64353,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 4,
+        "site": 208,
+        "posx": -1528,
+        "posy": 2710
+      }
+    },
+    {
+      "tick": 64617,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 65153,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 65685,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 66217,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "aug",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 66221,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 66433,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 4,
+        "weapon": "galil",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 66433,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 66753,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 66881,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 67289,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 67821,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 68357,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 68393,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 68889,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 68961,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 68961,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 69297,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 69425,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 69957,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 70493,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 71025,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 71561,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 71581,
+      "messageIndex": 0,
+      "eventId": 82,
+      "event": "bomb_planted",
+      "fields": {
+        "userid": 4,
+        "site": 208,
+        "posx": -1569,
+        "posy": 2770
+      }
+    },
+    {
+      "tick": 72093,
+      "messageIndex": 1,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 72629,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 72729,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 72745,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 6,
+        "weapon": "famas",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 73161,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 73337,
+      "messageIndex": 0,
+      "eventId": 83,
+      "event": "bomb_defused",
+      "fields": {
+        "userid": 3,
+        "site": 208
+      }
+    },
+    {
+      "tick": 73337,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 3,
+        "reason": 6,
+        "message": "#Bomb_Defused"
+      }
+    },
+    {
+      "tick": 73673,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 73697,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 74229,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 74385,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 74765,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 75297,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 75833,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 76365,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 76437,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 76461,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "galil",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 76461,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 76837,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 76901,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 77433,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 77969,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 78501,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 78597,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 4,
+        "weapon": "galil",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 79037,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 79481,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 4,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 79569,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 79989,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": false,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 79989,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 80105,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 80329,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 80637,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 81145,
+      "messageIndex": 1,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 6,
+        "attacker": 5,
+        "weapon": "ak47",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 81173,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 81401,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 5,
+        "attacker": 3,
+        "weapon": "p90",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 81705,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 81893,
+      "messageIndex": 0,
+      "eventId": 23,
+      "event": "player_death",
+      "fields": {
+        "userid": 3,
+        "attacker": 4,
+        "weapon": "galil",
+        "headshot": true,
+        "dominated": 0,
+        "revenge": 0
+      }
+    },
+    {
+      "tick": 81893,
+      "messageIndex": 2,
+      "eventId": 38,
+      "event": "round_end",
+      "fields": {
+        "winner": 2,
+        "reason": 8,
+        "message": "#Terrorists_Win"
+      }
+    },
+    {
+      "tick": 82241,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 82361,
+      "messageIndex": 16,
+      "eventId": 37,
+      "event": "round_start",
+      "fields": {
+        "timelimit": 60,
+        "fraglimit": 0,
+        "objective": "BOMB TARGET"
+      }
+    },
+    {
+      "tick": 82773,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    },
+    {
+      "tick": 83309,
+      "messageIndex": 0,
+      "eventId": 133,
+      "event": "hltv_status",
+      "fields": {
+        "clients": 0,
+        "slots": 128,
+        "proxies": 0,
+        "master": "172.20.208.1"
+      }
+    }
+  ],
+  "errors": []
+}

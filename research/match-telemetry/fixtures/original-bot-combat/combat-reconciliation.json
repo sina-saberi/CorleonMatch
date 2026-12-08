@@ -1,0 +1,501 @@
+{
+  "matchedKillPrefix": 55,
+  "demoKills": 55,
+  "logKills": 56,
+  "matchedKills": [
+    {
+      "tick": 953,
+      "serverLocalTime": "2026-12-08T01:58:23",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 1077,
+      "serverLocalTime": "2026-12-08T01:58:25",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 1569,
+      "serverLocalTime": "2026-12-08T01:58:32",
+      "attacker": 3,
+      "victim": 5,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 5269,
+      "serverLocalTime": "2026-12-08T01:59:28",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 5585,
+      "serverLocalTime": "2026-12-08T01:59:33",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 6801,
+      "serverLocalTime": "2026-12-08T01:59:51",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 10581,
+      "serverLocalTime": "2026-12-08T02:00:48",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 12377,
+      "serverLocalTime": "2026-12-08T02:01:14",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 12429,
+      "serverLocalTime": "2026-12-08T02:01:15",
+      "attacker": 6,
+      "victim": 4,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 13349,
+      "serverLocalTime": "2026-12-08T02:01:29",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 18593,
+      "serverLocalTime": "2026-12-08T02:02:48",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "sg552",
+      "headshot": false
+    },
+    {
+      "tick": 20465,
+      "serverLocalTime": "2026-12-08T02:03:16",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "sg552",
+      "headshot": false
+    },
+    {
+      "tick": 23245,
+      "serverLocalTime": "2026-12-08T02:03:57",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 25701,
+      "serverLocalTime": "2026-12-08T02:04:34",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "sg552",
+      "headshot": false
+    },
+    {
+      "tick": 25869,
+      "serverLocalTime": "2026-12-08T02:04:37",
+      "attacker": 6,
+      "victim": 4,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 26541,
+      "serverLocalTime": "2026-12-08T02:04:47",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 30329,
+      "serverLocalTime": "2026-12-08T02:05:44",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 31545,
+      "serverLocalTime": "2026-12-08T02:06:02",
+      "attacker": 6,
+      "victim": 4,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 31925,
+      "serverLocalTime": "2026-12-08T02:06:08",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 33609,
+      "serverLocalTime": "2026-12-08T02:06:33",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 33685,
+      "serverLocalTime": "2026-12-08T02:06:34",
+      "attacker": 4,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 36465,
+      "serverLocalTime": "2026-12-08T02:07:16",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 37533,
+      "serverLocalTime": "2026-12-08T02:07:32",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 40401,
+      "serverLocalTime": "2026-12-08T02:08:15",
+      "attacker": 6,
+      "victim": 4,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 40977,
+      "serverLocalTime": "2026-12-08T02:08:23",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 41905,
+      "serverLocalTime": "2026-12-08T02:08:37",
+      "attacker": 3,
+      "victim": 5,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 43629,
+      "serverLocalTime": "2026-12-08T02:09:03",
+      "attacker": 3,
+      "victim": 5,
+      "weapon": "p90",
+      "headshot": true
+    },
+    {
+      "tick": 43877,
+      "serverLocalTime": "2026-12-08T02:09:07",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 47881,
+      "serverLocalTime": "2026-12-08T02:10:07",
+      "attacker": 6,
+      "victim": 4,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 50001,
+      "serverLocalTime": "2026-12-08T02:10:39",
+      "attacker": 3,
+      "victim": 5,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 50273,
+      "serverLocalTime": "2026-12-08T02:10:43",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": true
+    },
+    {
+      "tick": 52829,
+      "serverLocalTime": "2026-12-08T02:11:21",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "aug",
+      "headshot": true
+    },
+    {
+      "tick": 54053,
+      "serverLocalTime": "2026-12-08T02:11:40",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 55485,
+      "serverLocalTime": "2026-12-08T02:12:01",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 55729,
+      "serverLocalTime": "2026-12-08T02:12:05",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 59973,
+      "serverLocalTime": "2026-12-08T02:13:08",
+      "attacker": 4,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 61473,
+      "serverLocalTime": "2026-12-08T02:13:31",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 61485,
+      "serverLocalTime": "2026-12-08T02:13:31",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 61881,
+      "serverLocalTime": "2026-12-08T02:13:37",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 63721,
+      "serverLocalTime": "2026-12-08T02:14:05",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "galil",
+      "headshot": true
+    },
+    {
+      "tick": 66217,
+      "serverLocalTime": "2026-12-08T02:14:42",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "aug",
+      "headshot": false
+    },
+    {
+      "tick": 66433,
+      "serverLocalTime": "2026-12-08T02:14:45",
+      "attacker": 4,
+      "victim": 6,
+      "weapon": "galil",
+      "headshot": false
+    },
+    {
+      "tick": 68393,
+      "serverLocalTime": "2026-12-08T02:15:15",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 68961,
+      "serverLocalTime": "2026-12-08T02:15:23",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 72729,
+      "serverLocalTime": "2026-12-08T02:16:20",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": true
+    },
+    {
+      "tick": 72745,
+      "serverLocalTime": "2026-12-08T02:16:20",
+      "attacker": 6,
+      "victim": 5,
+      "weapon": "famas",
+      "headshot": false
+    },
+    {
+      "tick": 74385,
+      "serverLocalTime": "2026-12-08T02:16:45",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 76437,
+      "serverLocalTime": "2026-12-08T02:17:15",
+      "attacker": 3,
+      "victim": 5,
+      "weapon": "p90",
+      "headshot": true
+    },
+    {
+      "tick": 76461,
+      "serverLocalTime": "2026-12-08T02:17:16",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "galil",
+      "headshot": false
+    },
+    {
+      "tick": 78597,
+      "serverLocalTime": "2026-12-08T02:17:48",
+      "attacker": 4,
+      "victim": 6,
+      "weapon": "galil",
+      "headshot": false
+    },
+    {
+      "tick": 79481,
+      "serverLocalTime": "2026-12-08T02:18:01",
+      "attacker": 3,
+      "victim": 4,
+      "weapon": "p90",
+      "headshot": false
+    },
+    {
+      "tick": 79989,
+      "serverLocalTime": "2026-12-08T02:18:09",
+      "attacker": 5,
+      "victim": 3,
+      "weapon": "ak47",
+      "headshot": false
+    },
+    {
+      "tick": 81145,
+      "serverLocalTime": "2026-12-08T02:18:26",
+      "attacker": 5,
+      "victim": 6,
+      "weapon": "ak47",
+      "headshot": true
+    },
+    {
+      "tick": 81401,
+      "serverLocalTime": "2026-12-08T02:18:30",
+      "attacker": 3,
+      "victim": 5,
+      "weapon": "p90",
+      "headshot": true
+    },
+    {
+      "tick": 81893,
+      "serverLocalTime": "2026-12-08T02:18:37",
+      "attacker": 4,
+      "victim": 3,
+      "weapon": "galil",
+      "headshot": true
+    }
+  ],
+  "roundResultsEqual": true,
+  "demoRoundResults": [
+    "CTs_Win",
+    "Terrorists_Win",
+    "Bomb_Defused",
+    "CTs_Win",
+    "Target_Bombed",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Bomb_Defused",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "CTs_Win",
+    "Bomb_Defused",
+    "CTs_Win",
+    "CTs_Win",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Bomb_Defused",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Terrorists_Win"
+  ],
+  "logRoundResults": [
+    "CTs_Win",
+    "Terrorists_Win",
+    "Bomb_Defused",
+    "CTs_Win",
+    "Target_Bombed",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Bomb_Defused",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "CTs_Win",
+    "Bomb_Defused",
+    "CTs_Win",
+    "CTs_Win",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Bomb_Defused",
+    "Terrorists_Win",
+    "Terrorists_Win",
+    "Terrorists_Win"
+  ],
+  "relativeTimingResidualSeconds": [
+    -0.37999999999999545,
+    0.5800000000000125
+  ],
+  "partialCapture": true
+}

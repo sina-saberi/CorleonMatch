@@ -214,3 +214,5 @@ Portable research scripts and filtered bot-only text/JSON fixtures now live unde
 ## Original native research recovered
 
 The original two C sources and nine Python scripts have been recovered into research/match-telemetry/legacy. See its README for the pinned Demogobbler revision, build instructions and limitations. The earlier offline-PC blocker is resolved for source recovery.
+
+The original bot-only partial demo, filtered combat log, decoded event reference and reconciliation report are now tracked under research/match-telemetry/fixtures/original-bot-combat. This preserves the earlier partial-capture regression separately from the clean 19-hit fixture.
