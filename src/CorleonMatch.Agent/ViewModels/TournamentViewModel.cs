@@ -1,8 +1,11 @@
-﻿namespace CorleonMatch.Agent.ViewModels;
+using CorleonMatch.Agent.Commands;
 
-public sealed class TournamentViewModel : ViewModelBase
+namespace CorleonMatch.Agent.ViewModels;
+
+public sealed class TournamentViewModel(Action goBack) : ViewModelBase
 {
     private string _status = "No tournament selected";
+    public RelayCommand BackCommand { get; } = new(goBack);
 
     public string Status
     {

@@ -1,7 +1,10 @@
-﻿<UserControl x:Class="CorleonMatch.Agent.Views.TournamentView"
+<UserControl x:Class="CorleonMatch.Agent.Views.TournamentView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="24">
-        <StackPanel><TextBlock Text="Tournament" FontSize="24" Margin="0,0,0,16"/><TextBlock Text="{Binding Status}"/><TextBlock Text="Game controls not implemented" Margin="0,12,0,0"/></StackPanel>
-    </Grid>
+    <StackPanel Margin="24">
+        <Button Content="Back to tournaments" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="0,0,0,20"/>
+        <TextBlock Text="{Binding Status}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock Text="Tournament control preview" Foreground="{StaticResource MutedBrush}" Margin="0,12,0,0"/>
+        <TextBlock Text="Game controls not implemented" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
+    </StackPanel>
 </UserControl>
