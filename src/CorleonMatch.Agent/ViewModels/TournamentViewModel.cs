@@ -31,9 +31,9 @@ public sealed class TournamentViewModel : ViewModelBase
         ShowJoinControls && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint);
     public RelayCommand LaunchJoinCommand { get; }
 
-    public TournamentViewModel(Action goBack)
+    public TournamentViewModel(Action goBack, Action toggleServer, Func<bool> canToggleServer)
     {
-        BackCommand = new RelayCommand(goBack);
+        BackCommand = new RelayCommand(goBack); PrepareServerCommand = new RelayCommand(toggleServer, canToggleServer);
         // No local fake transitions. The operational coordinator will supply these actions.
         StartWarmupCommand = new RelayCommand(() => { }, () => false);
         StartMatchCommand = new RelayCommand(() => { }, () => false);
@@ -53,6 +53,17 @@ public sealed class TournamentViewModel : ViewModelBase
     public IReadOnlyList<string> Alpha { get => _alpha; private set => SetProperty(ref _alpha, value); }
     public IReadOnlyList<string> Bravo { get => _bravo; private set => SetProperty(ref _bravo, value); }
     public RelayCommand BackCommand { get; }
+    public RelayCommand PrepareServerCommand { get; }
+    private string _serverState = "Offline";
+    private string _serverAction = "Prepare server";
+    public string ServerState { get => _serverState; private set => SetProperty(ref _serverState, value); }
+    public string ServerAction { get => _serverAction; private set => SetProperty(ref _serverAction, value); }
+    public void UpdateServer(string state, bool owned)
+    {
+        ServerState = state;
+        ServerAction = owned ? "Stop server" : "Prepare server";
+        PrepareServerCommand.NotifyCanExecuteChanged();
+    }
     public RelayCommand StartWarmupCommand { get; }
     public RelayCommand StartMatchCommand { get; }
     public RelayCommand PauseCommand { get; }
@@ -111,7 +122,7 @@ public sealed class TournamentViewModel : ViewModelBase
         foreach (var property in new[] { nameof(ShowOperatorControls), nameof(ShowJoinControls), nameof(ShowReadOnly),
             nameof(AssignedTeam), nameof(AccessStatus), nameof(CanOperate), nameof(CanJoin) })
             OnPropertyChanged(property);
-        StartWarmupCommand.NotifyCanExecuteChanged();
+        PrepareServerCommand.NotifyCanExecuteChanged(); StartWarmupCommand.NotifyCanExecuteChanged();
         StartMatchCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();

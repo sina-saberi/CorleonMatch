@@ -59,6 +59,23 @@ public sealed class StatusViewModel : ViewModelBase
         SetProperty(ref _activities, entries.TakeLast(5).Select(e =>
             new ActivityPreview(e.Time, "M 3,12 H 7 L 10,5 L 14,19 L 17,12 H 21", e.Message)).ToArray(), nameof(Activities));
 
+    private string _serverState = "Offline";
+    private string _serverDetail = "Local server";
+    private string _serverColor = "#A1AAB6";
+
+    public void SetServerState(string state, string detail, string color)
+    {
+        _serverState = state;
+        _serverDetail = detail;
+        _serverColor = color;
+        if (_metrics.Count > 0)
+        {
+            var metrics = _metrics.ToArray();
+            metrics[0] = metrics[0] with { Value = state, Detail = detail, Color = color };
+            SetProperty(ref _metrics, metrics, nameof(Metrics));
+        }
+    }
+
     public void UpdateMetrics(string? storagePath, bool synchronized, DateTimeOffset? lastSync)
     {
         string free = "—", percent = "—";
@@ -74,7 +91,7 @@ public sealed class StatusViewModel : ViewModelBase
         }
         SetProperty(ref _metrics, new MetricPreview[]
         {
-            new("M 3,3 H 21 V 10 H 3 Z M 3,14 H 21 V 21 H 3 Z M 6,6.5 H 7 M 6,17.5 H 7 M 12,6.5 H 18 M 12,17.5 H 18", "Server", "—", "Not monitored", "#A1AAB6"),
+            new("M 3,3 H 21 V 10 H 3 Z M 3,14 H 21 V 21 H 3 Z M 6,6.5 H 7 M 6,17.5 H 7 M 12,6.5 H 18 M 12,17.5 H 18", "Server", _serverState, _serverDetail, _serverColor),
             new("M 3,5 H 15 Q 17,5 17,7 V 17 Q 17,19 15,19 H 3 Q 1,19 1,17 V 7 Q 1,5 3,5 Z M 17,9 L 22,6 V 18 L 17,15", "SourceTV", "—", "Not monitored", "#A1AAB6"),
             new("M 20,7 A 9,9 0 0 0 4,8 M 20,2 V 7 H 15 M 4,17 A 9,9 0 0 0 20,16 M 4,22 V 17 H 9", "Sync", synchronized ? "In sync" : lastSync is null ? "Not synced" : "Stale", lastSync?.ToLocalTime().ToString("HH:mm:ss") ?? "—", synchronized ? "#76E4B3" : "#F7CB70"),
             new("M 3,5 C 3,1 21,1 21,5 C 21,9 3,9 3,5 Z M 3,5 V 19 C 3,23 21,23 21,19 V 5 M 3,12 C 3,16 21,16 21,12", "Storage", free, percent, "#F1F3F5")

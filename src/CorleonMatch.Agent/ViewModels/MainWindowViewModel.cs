@@ -8,6 +8,13 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly AuthenticationClient _authentication = new();
     private ViewModelBase _currentPage;
     private readonly AgentLog _log;
+    private readonly DedicatedServer _server;
+    private readonly System.Windows.Threading.DispatcherTimer _serverTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private CancellationTokenSource? _serverStartup;
+    private bool _serverBusy;
+    private bool _shuttingDown;
+    private string _serverState = "Offline";
+    private string? _serverUserId;
     private AgentUser? _currentUser;
     public AgentUser? CurrentUser { get => _currentUser; private set => SetProperty(ref _currentUser, value); }
     private bool _enteredInterface => CurrentUser is not null;
@@ -24,13 +31,13 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     public MainWindowViewModel(AgentLog log)
     {
-        _log = log;
+        _log = log; _server = new DedicatedServer(log);
         _authentication.PersistenceWarning += log.Warning;
         Login = new LoginViewModel(_authentication, OnSignedIn, log);
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
-        Tournament = new TournamentViewModel(ShowStatus);
+        Tournament = new TournamentViewModel(ShowStatus, ToggleServer, CanToggleServer);
         _currentPage = Login;
         HomeCommand = new RelayCommand(ShowStatus, () => !NavigationLocked);
         Settings.PropertyChanged += (_, e) =>
@@ -51,13 +58,15 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             if (_enteredInterface) Status.SetActivities(log.Entries);
         };
         _sessionTimer.Tick += async (_, _) => await CheckSessionAsync();
+        _serverTimer.Tick += (_, _) => ObserveServer();
+        _serverTimer.Start();
         _log.Info("Agent initialized.");
     }
 
     private void UpdateNavigationLock()
     {
         NavigationLocked = Settings.RequiresInstallation || !Settings.StorageReady || Settings.IsSearching || Settings.IsSaving;
-        HomeCommand.NotifyCanExecuteChanged();
+        HomeCommand.NotifyCanExecuteChanged(); Tournament.PrepareServerCommand.NotifyCanExecuteChanged();
     }
 
     public async Task InitializeAsync()
@@ -257,6 +266,11 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private async void ShowLogin()
     {
         if (_disposed || !_enteredInterface || _signingOut) return;
+        if (HasActiveTournament)
+        {
+            _log.Warning("Stop the local server before signing out.");
+            return;
+        }
         _signingOut = true;
         _sessionTimer.Stop();
         while ((_sessionBusy || _detailBusy) && !_disposed) await Task.Delay(50);
@@ -284,7 +298,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private void EndSession(string message)
     {
         _sessionTimer.Stop();
-        CurrentUser = null;
+        _serverStartup?.Cancel(); CurrentUser = null;
         _identityDecision = null;
         _lastTournamentSync = null;
         _navigationRevision++;
@@ -299,7 +313,111 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     // Actual owned-server state will be supplied by the server coordinator.
-    public bool HasActiveTournament => false;
+    public bool HasActiveTournament => _serverBusy || _server.IsOwned;
+
+    private bool CanToggleServer() =>
+        !_disposed && !_shuttingDown && !_signingOut && !_serverBusy &&
+        CurrentUser is not null && Tournament.Detail is { } detail &&
+        (_server.IsOwned
+            ? _server.TournamentId == detail.Tournament.Id && _serverUserId == CurrentUser.Id
+            : Tournament.CanOperate && !NavigationLocked && detail.Tournament.Status == "Upcoming");
+
+    private async void ToggleServer()
+    {
+        if (!CanToggleServer() || Tournament.Detail is not { } selected || CurrentUser is not { } user) return;
+        _serverBusy = true;
+        try
+        {
+            if (_server.IsOwned)
+            {
+                if (System.Windows.MessageBox.Show("Stop the local dedicated server?", "Stop server",
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+                    System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
+                SetServerState("Stopping");
+                await _server.StopAsync();
+                _serverUserId = null;
+                SetServerState("Offline");
+                return;
+            }
+
+            SetServerState("Starting");
+            using var startup = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+            _serverStartup = startup;
+            var fresh = await _authentication.GetTournamentAsync(selected.Tournament.Id, startup.Token);
+            if (_disposed || _signingOut || _shuttingDown || CurrentUser?.Id != user.Id ||
+                Tournament.Detail?.Tournament.Id != selected.Tournament.Id ||
+                fresh.Tournament.Id != selected.Tournament.Id || !fresh.Tournament.CanManage ||
+                fresh.Tournament.Status != "Upcoming" || !Settings.CanLeave())
+                throw new InvalidOperationException("Server startup authorization or configuration is no longer valid.");
+            Tournament.Load(fresh, DateTimeOffset.UtcNow, false);
+            _serverUserId = user.Id;
+            await _server.StartAsync(fresh, Settings.GamePath, startup.Token);
+            SetServerState("Ready");
+        }
+        catch (OperationCanceledException) when (_shuttingDown || _signingOut || _disposed)
+        {
+            SetServerState(_server.IsOwned ? "Failed" : "Offline");
+        }
+        catch (Exception ex)
+        {
+            _log.Error("Server operation failed: " + ex.GetType().Name);
+            if (ex is InvalidOperationException or UnauthorizedAccessException or TimeoutException)
+                _log.Warning(ex.Message);
+            SetServerState("Failed");
+        }
+        finally
+        {
+            _serverStartup = null;
+            _serverBusy = false;
+            ObserveServer();
+        }
+    }
+
+    private void SetServerState(string state)
+    {
+        _serverState = state;
+        var detail = _server.IsOwned ? $"Port {_server.Port}" : "Local server";
+        var color = state == "Ready" ? "#76E4B3" : state == "Failed" ? "#FF9696" :
+            state is "Starting" or "Stopping" ? "#F7CB70" : "#A1AAB6";
+        Status.SetServerState(state, detail, color);
+        Tournament.UpdateServer(state, _server.IsOwned && _server.TournamentId == Tournament.Detail?.Tournament.Id);
+    }
+
+    private void ObserveServer()
+    {
+        if (_disposed) return;
+        if (!_serverBusy && _serverState == "Ready" && !_server.IsOwned)
+        {
+            _log.Warning("Local dedicated server terminated unexpectedly.");
+            _serverUserId = null;
+            SetServerState("Failed");
+        }
+        else Tournament.UpdateServer(_serverState, _server.IsOwned && _server.TournamentId == Tournament.Detail?.Tournament.Id);
+    }
+
+    public async Task<bool> ShutdownServerAsync()
+    {
+        _shuttingDown = true;
+        _serverStartup?.Cancel();
+        try
+        {
+            while (_serverBusy) await Task.Delay(50);
+            if (_server.IsOwned)
+            {
+                SetServerState("Stopping");
+                await _server.StopAsync();
+            }
+            SetServerState("Offline");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _log.Error("Server shutdown failed: " + ex.GetType().Name);
+            _shuttingDown = false;
+            SetServerState("Failed");
+            return false;
+        }
+    }
 
     public (string Status, bool CanOpenLogs, bool CanOpenSettings) GetTrayState()
     {
@@ -386,5 +504,5 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { _detailBusy = false; Status.IsLoading = false; }
     }
 
-    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _lifetime.Cancel(); _authentication.Dispose(); _lifetime.Dispose(); }
+    public void Dispose() { _disposed = true; _serverTimer.Stop(); _serverStartup?.Cancel(); _server.Dispose(); _sessionTimer.Stop(); _lifetime.Cancel(); _authentication.Dispose(); _lifetime.Dispose(); }
 }

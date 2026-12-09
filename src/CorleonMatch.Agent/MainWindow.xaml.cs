@@ -56,7 +56,7 @@ public partial class MainWindow : Window
 
     internal void AllowSystemShutdown() => _allowExit = true;
 
-    private void RequestExit()
+    private async void RequestExit()
     {
         if (_allowExit) return;
         // Until real server ownership is implemented this is a preview-state guard.
@@ -65,11 +65,11 @@ public partial class MainWindow : Window
         {
             RestoreFromTray();
             if (System.Windows.MessageBox.Show(this,
-                "A tournament is marked active. Exit CorleonMatch Agent?",
+                "The local server is active. Stop it and exit CorleonMatch Agent?",
                 "Exit Agent", MessageBoxButton.YesNo, MessageBoxImage.Warning,
                 MessageBoxResult.No) != MessageBoxResult.Yes) return;
         }
-        _allowExit = true;
+        if (!await _viewModel.ShutdownServerAsync()) return; _allowExit = true;
         _log.Info("Agent exit requested.");
         System.Windows.Application.Current.Shutdown();
     }
