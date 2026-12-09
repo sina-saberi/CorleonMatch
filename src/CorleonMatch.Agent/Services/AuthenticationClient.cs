@@ -125,6 +125,31 @@ public sealed class AuthenticationClient : IDisposable
         await _http.GetFromJsonAsync<AgentTournamentDetail>(new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}"), cancellationToken)
         ?? throw new InvalidOperationException("Missing tournament details.");
 
+    public async Task RegisterServerAsync(Guid id, Guid version, Guid instanceId, string address,
+        CorleonMatch.GameServers.Contracts.GameConnection connection, CancellationToken token)
+    {
+        var csrf = await GetCsrfAsync(token);
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}/server"));
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        request.Content = JsonContent.Create(new { version, instanceId, address, connection.Port, connection.Password });
+        using var response = await _http.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task RemoveServerAsync(Guid id, Guid instanceId, CancellationToken token)
+    {
+        var csrf = await GetCsrfAsync(token);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}/server/{instanceId:D}"));
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        using var response = await _http.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<CorleonMatch.GameServers.Contracts.GameConnection> GetServerConnectionAsync(Guid id, CancellationToken token) =>
+        await _http.GetFromJsonAsync<CorleonMatch.GameServers.Contracts.GameConnection>(
+            new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}/server/connection"), token)
+        ?? throw new InvalidOperationException("Missing server connection.");
+
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
     {
         try

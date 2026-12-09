@@ -31,7 +31,7 @@ public sealed class TournamentViewModel : ViewModelBase
         ShowJoinControls && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint);
     public RelayCommand LaunchJoinCommand { get; }
 
-    public TournamentViewModel(Action goBack, Action toggleServer, Func<bool> canToggleServer)
+    public TournamentViewModel(Action goBack, Action toggleServer, Func<bool> canToggleServer, Action launchJoin, Func<bool> canLaunchJoin)
     {
         BackCommand = new RelayCommand(goBack); PrepareServerCommand = new RelayCommand(toggleServer, canToggleServer);
         // No local fake transitions. The operational coordinator will supply these actions.
@@ -40,7 +40,7 @@ public sealed class TournamentViewModel : ViewModelBase
         PauseCommand = new RelayCommand(() => { }, () => false);
         ResumeCommand = new RelayCommand(() => { }, () => false);
         SyncCommand = new RelayCommand(() => { }, () => false);
-        LaunchJoinCommand = new RelayCommand(() => { }, () => false);
+        LaunchJoinCommand = new RelayCommand(launchJoin, canLaunchJoin);
     }
 
     public string Status { get => _status; private set => SetProperty(ref _status, value); }

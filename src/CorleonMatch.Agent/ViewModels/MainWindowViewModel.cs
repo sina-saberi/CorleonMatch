@@ -15,6 +15,12 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _shuttingDown;
     private string _serverState = "Offline";
     private string? _serverUserId;
+    private readonly CorleonMatch.GameServers.Contracts.IGameClient _gameClient = new CorleonMatch.GameServers.CounterStrikeSource.CounterStrikeSourceClient();
+    private Guid _serverInstance; private Guid _registeredTournament;
+    private Guid _serverVersion;
+    private string? _serverAddress;
+    private bool _registrationBusy;
+    private bool _joinBusy;
     private AgentUser? _currentUser;
     public AgentUser? CurrentUser { get => _currentUser; private set => SetProperty(ref _currentUser, value); }
     private bool _enteredInterface => CurrentUser is not null;
@@ -37,7 +43,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
-        Tournament = new TournamentViewModel(ShowStatus, ToggleServer, CanToggleServer);
+        Tournament = new TournamentViewModel(ShowStatus, ToggleServer, CanToggleServer, LaunchJoin, CanLaunchJoin);
         _currentPage = Login;
         HomeCommand = new RelayCommand(ShowStatus, () => !NavigationLocked);
         Settings.PropertyChanged += (_, e) =>
@@ -164,7 +170,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             {
                 CurrentUser = user;
                 Status.ConnectionStatus = $"Connected as {user.Name}";
-                await RefreshTournamentsAsync();
+                await RenewServerAsync(); await RefreshTournamentsAsync();
                 await SyncGameIdentityAsync();
             }
         }
@@ -334,7 +340,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
                     System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
                 SetServerState("Stopping");
-                await _server.StopAsync();
+                await _server.StopAsync(); await RemoveRegistrationAsync();
                 _serverUserId = null;
                 SetServerState("Offline");
                 return;
@@ -350,8 +356,21 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 fresh.Tournament.Status != "Upcoming" || !Settings.CanLeave())
                 throw new InvalidOperationException("Server startup authorization or configuration is no longer valid.");
             Tournament.Load(fresh, DateTimeOffset.UtcNow, false);
+            _serverAddress = LanAddress.Resolve();
+            _registeredTournament = fresh.Tournament.Id; _serverInstance = Guid.NewGuid();
+            _serverVersion = fresh.Tournament.Version;
             _serverUserId = user.Id;
             await _server.StartAsync(fresh, Settings.GamePath, startup.Token);
+            try
+            {
+                await _authentication.RegisterServerAsync(fresh.Tournament.Id, _serverVersion, _serverInstance,
+                    _serverAddress, _server.GetLocalConnection(), startup.Token);
+            }
+            catch
+            {
+                await _server.StopAsync();
+                throw;
+            }
             SetServerState("Ready");
         }
         catch (OperationCanceledException) when (_shuttingDown || _signingOut || _disposed)
@@ -371,6 +390,74 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             _serverBusy = false;
             ObserveServer();
         }
+    }
+
+    private async Task RenewServerAsync()
+    {
+        if (_serverBusy || _registrationBusy || !_server.IsReady || _serverAddress is null ||
+            _serverUserId != CurrentUser?.Id || _shuttingDown) return;
+        _registrationBusy = true;
+        try
+        {
+            await _authentication.RegisterServerAsync(_registeredTournament, _serverVersion, _serverInstance,
+                _serverAddress, _server.GetLocalConnection(), _lifetime.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidOperationException)
+        {
+            _log.Warning("Server registration renewal unavailable. New joins may be unavailable.");
+        }
+        finally { _registrationBusy = false; }
+    }
+
+    private async Task RemoveRegistrationAsync()
+    {
+        while (_registrationBusy) await Task.Delay(50);
+        if (_registeredTournament == Guid.Empty || _serverInstance == Guid.Empty) return;
+        try
+        {
+            await _authentication.RemoveServerAsync(_registeredTournament, _serverInstance, _lifetime.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidOperationException)
+        {
+            _log.Warning("Server registration could not be removed; it will expire automatically.");
+        }
+        finally { _registeredTournament = Guid.Empty; _serverInstance = Guid.Empty; }
+    }
+
+    private bool CanLaunchJoin() => !_disposed && !_signingOut && !_shuttingDown && !_joinBusy &&
+        CurrentUser is not null && !NavigationLocked && Tournament.CanJoin;
+
+    private async void LaunchJoin()
+    {
+        if (!CanLaunchJoin() || Tournament.Detail is not { } selected || CurrentUser is not { } user) return;
+        _joinBusy = true;
+        Tournament.LaunchJoinCommand.NotifyCanExecuteChanged();
+        var revision = _navigationRevision;
+        try
+        {
+            var fresh = await _authentication.GetTournamentAsync(selected.Tournament.Id, _lifetime.Token);
+            if (!fresh.Tournament.CanJoin || fresh.Tournament.Id != selected.Tournament.Id ||
+                fresh.Tournament.AssignedTeam is not ("Alpha" or "Bravo"))
+                throw new UnauthorizedAccessException("Tournament join not authorized.");
+            var connection = await _authentication.GetServerConnectionAsync(selected.Tournament.Id, _lifetime.Token);
+            if (_disposed || _signingOut || _shuttingDown || CurrentUser?.Id != user.Id ||
+                revision != _navigationRevision || Tournament.Detail?.Tournament.Id != selected.Tournament.Id ||
+                !Settings.CanLeave()) return;
+            if (_server.IsReady && _server.TournamentId == selected.Tournament.Id && _serverUserId == user.Id)
+                connection = _server.GetLocalConnection();
+            var result = _gameClient.LaunchAndJoin(Settings.GamePath, connection);
+            if (result == CorleonMatch.GameServers.Contracts.ClientLaunchResult.AlreadyRunning)
+            {
+                _log.Warning("Game already running. Close it before Launch & Join.");
+                System.Windows.MessageBox.Show("Close the running game and select Launch & Join again.", "Launch & Join");
+            }
+            else _log.Info("Game launch requested. Awaiting server-side connection confirmation.");
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed) _log.Warning("Game join could not be requested: " + ex.GetType().Name);
+        }
+        finally { _joinBusy = false; Tournament.LaunchJoinCommand.NotifyCanExecuteChanged(); }
     }
 
     private void SetServerState(string state)
@@ -393,6 +480,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             SetServerState("Failed");
         }
         else Tournament.UpdateServer(_serverState, _server.IsOwned && _server.TournamentId == Tournament.Detail?.Tournament.Id);
+        Tournament.LaunchJoinCommand.NotifyCanExecuteChanged();
     }
 
     public async Task<bool> ShutdownServerAsync()
@@ -405,7 +493,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             if (_server.IsOwned)
             {
                 SetServerState("Stopping");
-                await _server.StopAsync();
+                await _server.StopAsync(); await RemoveRegistrationAsync();
             }
             SetServerState("Offline");
             return true;

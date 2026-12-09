@@ -14,6 +14,7 @@ public static class IdentitySetup
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddPersistence(config);
+        services.AddSingleton<CorleonMatch.Application.Agent.Interfaces.IAgentServerRegistry, CorleonMatch.Infrastructure.Agent.AgentServerRegistry>();
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {
             options.Password.RequiredLength = 6;
