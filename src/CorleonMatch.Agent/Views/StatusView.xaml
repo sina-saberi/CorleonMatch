@@ -64,10 +64,27 @@
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Tournaments.Count}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                             <TextBlock Text="{DynamicResource Loc19}" FontSize="14" FontWeight="SemiBold"/>
                         </DockPanel>
-                        <TextBlock Text="{Binding ListStatus, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                        <ListBox ItemsSource="{Binding Tournaments}" SelectedItem="{Binding SelectedTournament, Mode=TwoWay}" ItemContainerStyle="{StaticResource TournamentItem}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <Border Height="140" Style="{StaticResource Panel}" Margin="0,0,0,3" Padding="4"><Grid>
+                            <Border Padding="12" IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Tournaments.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTrophy}" Width="26" Height="26" Stroke="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock Text="{Binding ListStatus, Converter={StaticResource AgentTranslationConverter}}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding ListStatus, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Foreground="{StaticResource MutedBrush}">
+                                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ListStatus}" Value="Stale"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                </TextBlock>
+                        <ListBox ItemsSource="{Binding Tournaments}" SelectedItem="{Binding SelectedTournament, Mode=TwoWay}" ItemContainerStyle="{StaticResource TournamentItem}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VerticalAlignment="Stretch">
+                            <ListBox.Style><Style TargetType="ListBox"><Style.Triggers><DataTrigger Binding="{Binding Tournaments.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
                             <ListBox.Template>
-                                <ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate>
+                                <ControlTemplate TargetType="ListBox"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer></ControlTemplate>
                             </ListBox.Template>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
@@ -93,6 +110,8 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                            </DockPanel>
+                        </Grid></Border>
                     </StackPanel>
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Metrics}" Margin="0,5,0,8">
                             <ItemsControl.AlternationCount>4</ItemsControl.AlternationCount>
