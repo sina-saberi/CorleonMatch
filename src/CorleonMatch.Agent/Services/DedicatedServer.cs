@@ -68,6 +68,9 @@ internal sealed class DedicatedServer(AgentLog log) : IDisposable
 
     public Task<string> StatusAsync(CancellationToken token) => _server.StatusAsync(token);
 
+    public async Task<IReadOnlyList<string>> ObserveActiveGameIdsAsync(CancellationToken token) =>
+        CounterStrikeSourceStatus.ActiveGameIds(await _server.StatusAsync(token));
+
     public async Task StopAsync()
     {
         await _gate.WaitAsync();

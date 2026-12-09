@@ -126,12 +126,12 @@ public sealed class AuthenticationClient : IDisposable
         ?? throw new InvalidOperationException("Missing tournament details.");
 
     public async Task RegisterServerAsync(Guid id, Guid version, Guid instanceId, string address,
-        CorleonMatch.GameServers.Contracts.GameConnection connection, CancellationToken token)
+        CorleonMatch.GameServers.Contracts.GameConnection connection, CancellationToken token, IReadOnlyList<string>? observedGameIds = null)
     {
         var csrf = await GetCsrfAsync(token);
         using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}/server"));
         request.Headers.Add("X-CSRF-TOKEN", csrf);
-        request.Content = JsonContent.Create(new { version, instanceId, address, connection.Port, connection.Password });
+        request.Content = JsonContent.Create(new { version, instanceId, address, connection.Port, connection.Password, observedGameIds });
         using var response = await _http.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
     }

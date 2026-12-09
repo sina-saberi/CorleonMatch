@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using CorleonMatch.Application.Agent.Commands;
@@ -25,9 +26,18 @@ public static class RegisterAgentServerHandler
             ip.AddressFamily != AddressFamily.InterNetwork || !IsLan(ip) ||
             command.Port is < 1 or > 65535 || command.Password is null || command.Password.Length is < 16 or > 128 ||
             !command.Password.All(char.IsAsciiLetterOrDigit)) return "Invalid";
-        return registry.Renew(t.Id, t.Version, user.Id, command.InstanceId, new(ip.ToString(), command.Port, command.Password))
+        var observed = command.ObservedGameIds ?? [];
+        if (observed.Length > 64 || observed.Any(id => !IsGameId(id)) ||
+            observed.Distinct(StringComparer.Ordinal).Count() != observed.Length) return "Invalid";
+        return registry.Renew(t.Id, t.Version, user.Id, command.InstanceId,
+            new(ip.ToString(), command.Port, command.Password), observed)
             ? "Registered" : "Conflict";
     }
+
+    private static bool IsGameId(string? id) =>
+        id is { Length: 17 } && ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var value) &&
+        value > 76561197960265728UL && value <= 76561197960265728UL + uint.MaxValue &&
+        id == value.ToString(CultureInfo.InvariantCulture);
 
     private static bool IsLan(IPAddress ip)
     {

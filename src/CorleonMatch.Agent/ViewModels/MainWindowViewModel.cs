@@ -18,6 +18,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly CorleonMatch.GameServers.Contracts.IGameClient _gameClient = new CorleonMatch.GameServers.CounterStrikeSource.CounterStrikeSourceClient();
     private Guid _serverInstance; private Guid _registeredTournament;
     private Guid _serverVersion;
+    private Guid? _serverOperationTournament;
+    private long _registrationUntil;
     private string? _serverAddress;
     private bool _registrationBusy;
     private bool _joinBusy;
@@ -73,6 +75,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         NavigationLocked = Settings.RequiresInstallation || !Settings.StorageReady || Settings.IsSearching || Settings.IsSaving;
         HomeCommand.NotifyCanExecuteChanged(); Tournament.PrepareServerCommand.NotifyCanExecuteChanged();
+        Tournament.LaunchJoinCommand.NotifyCanExecuteChanged();
     }
 
     public async Task InitializeAsync()
@@ -326,7 +329,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         CurrentUser is not null && Tournament.Detail is { } detail &&
         (_server.IsOwned
             ? _server.TournamentId == detail.Tournament.Id && _serverUserId == CurrentUser.Id
-            : Tournament.CanOperate && !NavigationLocked && detail.Tournament.Status == "Upcoming");
+            : Tournament.CanOperate && !NavigationLocked && !detail.ServerRegistered && detail.Tournament.Status == "Upcoming");
 
     private async void ToggleServer()
     {
@@ -343,9 +346,12 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 await _server.StopAsync(); await RemoveRegistrationAsync();
                 _serverUserId = null;
                 SetServerState("Offline");
+                await RefreshDetailAsync(selected.Tournament.Id, false);
                 return;
             }
 
+            _serverOperationTournament = selected.Tournament.Id;
+            _registrationUntil = 0;
             SetServerState("Starting");
             using var startup = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             _serverStartup = startup;
@@ -353,9 +359,9 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             if (_disposed || _signingOut || _shuttingDown || CurrentUser?.Id != user.Id ||
                 Tournament.Detail?.Tournament.Id != selected.Tournament.Id ||
                 fresh.Tournament.Id != selected.Tournament.Id || !fresh.Tournament.CanManage ||
-                fresh.Tournament.Status != "Upcoming" || !Settings.CanLeave())
+                fresh.Tournament.Status != "Upcoming" || fresh.ServerRegistered || !Settings.CanLeave())
                 throw new InvalidOperationException("Server startup authorization or configuration is no longer valid.");
-            Tournament.Load(fresh, DateTimeOffset.UtcNow, false);
+            Tournament.Load(fresh, DateTimeOffset.UtcNow, false, user.Id);
             _serverAddress = LanAddress.Resolve();
             _registeredTournament = fresh.Tournament.Id; _serverInstance = Guid.NewGuid();
             _serverVersion = fresh.Tournament.Version;
@@ -365,6 +371,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             {
                 await _authentication.RegisterServerAsync(fresh.Tournament.Id, _serverVersion, _serverInstance,
                     _serverAddress, _server.GetLocalConnection(), startup.Token);
+                _registrationUntil = Environment.TickCount64 + 90_000;
             }
             catch
             {
@@ -372,6 +379,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 throw;
             }
             SetServerState("Ready");
+            await RefreshDetailAsync(fresh.Tournament.Id, false);
         }
         catch (OperationCanceledException) when (_shuttingDown || _signingOut || _disposed)
         {
@@ -399,8 +407,19 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _registrationBusy = true;
         try
         {
+            IReadOnlyList<string> observed = [];
+            try
+            {
+                observed = await _server.ObserveActiveGameIdsAsync(_lifetime.Token);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or System.Net.Sockets.SocketException or OperationCanceledException or InvalidOperationException)
+            {
+                _log.Warning("Server player observation unavailable; connection confirmation cleared.");
+            }
+            if (_disposed || _shuttingDown || !_server.IsReady || _serverUserId != CurrentUser?.Id) return;
             await _authentication.RegisterServerAsync(_registeredTournament, _serverVersion, _serverInstance,
-                _serverAddress, _server.GetLocalConnection(), _lifetime.Token);
+                _serverAddress, _server.GetLocalConnection(), _lifetime.Token, observed);
+            _registrationUntil = Environment.TickCount64 + 90_000;
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidOperationException)
         {
@@ -412,6 +431,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private async Task RemoveRegistrationAsync()
     {
         while (_registrationBusy) await Task.Delay(50);
+        _registrationUntil = 0;
         if (_registeredTournament == Guid.Empty || _serverInstance == Guid.Empty) return;
         try
         {
@@ -467,7 +487,16 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         var color = state == "Ready" ? "#76E4B3" : state == "Failed" ? "#FF9696" :
             state is "Starting" or "Stopping" ? "#F7CB70" : "#A1AAB6";
         Status.SetServerState(state, detail, color);
-        Tournament.UpdateServer(state, _server.IsOwned && _server.TournamentId == Tournament.Detail?.Tournament.Id);
+        UpdateTournamentServer();
+    }
+
+    private void UpdateTournamentServer()
+    {
+        var selectedId = Tournament.Detail?.Tournament.Id;
+        var relevant = selectedId is not null && _serverOperationTournament == selectedId;
+        Tournament.UpdateServer(relevant ? _serverState : null,
+            _server.IsOwned && _server.TournamentId == selectedId,
+            relevant && _server.IsReady && Environment.TickCount64 < _registrationUntil);
     }
 
     private void ObserveServer()
@@ -479,7 +508,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             _serverUserId = null;
             SetServerState("Failed");
         }
-        else Tournament.UpdateServer(_serverState, _server.IsOwned && _server.TournamentId == Tournament.Detail?.Tournament.Id);
+        else UpdateTournamentServer();
         Tournament.LaunchJoinCommand.NotifyCanExecuteChanged();
     }
 
@@ -546,7 +575,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             if (_disposed || _signingOut || CurrentUser?.Id != user.Id || revision != _navigationRevision) return;
             if (detail.Tournament.Id != id) throw new InvalidOperationException("Unexpected tournament response.");
             var fetchedAt = DateTimeOffset.UtcNow;
-            Tournament.Load(detail, fetchedAt, false);
+            Tournament.Load(detail, fetchedAt, false, user.Id);
+            UpdateTournamentServer();
             if (open) CurrentPage = Tournament;
             if (root is not null)
             {
@@ -580,7 +610,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                     var cached = TournamentSnapshotStore.Load(root, user.Id, _authentication.Origin, id);
                     if (cached is not null)
                     {
-                        Tournament.Load(cached.Detail, cached.FetchedAt, true);
+                        Tournament.Load(cached.Detail, cached.FetchedAt, true, user.Id);
                         CurrentPage = Tournament;
                     }
                     else Status.ListStatus = "Unavailable";

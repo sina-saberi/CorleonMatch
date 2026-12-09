@@ -2,7 +2,22 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
+        <DataTemplate x:Key="RosterPlayerTemplate">
+            <Border x:Name="PlayerRow" Height="24" CornerRadius="3" Padding="4,0" Background="Transparent">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path x:Name="PlayerIcon" Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="PlayerName" Text="{Binding DisplayName}" FlowDirection="LeftToRight" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsCurrentUser}" Value="True">
+                    <Setter TargetName="PlayerRow" Property="Background" Value="#30271F"/>
+                    <Setter TargetName="PlayerIcon" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="PlayerName" Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="PlayerName" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
         <Style x:Key="Panel" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
@@ -54,12 +69,17 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <TextBlock Text="{DynamicResource Loc25}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
                         <TextBlock Text="{Binding Map}" FlowDirection="LeftToRight" FontSize="11" FontWeight="SemiBold" Margin="0,0,12,0"/>
                         <TextBlock Text="{DynamicResource Loc26}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                        <Border Background="#30271F" CornerRadius="8" Padding="7,1"><TextBlock Text="{Binding Phase, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
-                    </StackPanel>
+                        <Border Background="#30271F" CornerRadius="8" Padding="7,1" Margin="0,0,12,0"><TextBlock Text="{Binding Phase, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc66}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,5,0"/>
+                            <Ellipse Width="7" Height="7" Fill="{Binding ServerStateColor}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <TextBlock Text="{Binding ServerState, Converter={StaticResource AgentTranslationConverter}}" Foreground="{Binding ServerStateColor}" FontSize="11" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Grid>
             <Grid Grid.Row="2">
@@ -68,20 +88,23 @@
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Style="{StaticResource Panel}" Background="#211D1C" BorderBrush="#523B29" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#523B29" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#F58220" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Alpha" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="AlphaScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Alpha}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/><TextBlock Text="{Binding}" FlowDirection="LeftToRight" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Grid></Border>
-                        <Border Grid.Column="2" Style="{StaticResource Panel}" Background="#19232F" BorderBrush="#314760" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#314760" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#8CBFFF" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Bravo" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="BravoScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Bravo}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUser}" Width="13" Height="13" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0"/><TextBlock Text="{Binding}" FlowDirection="LeftToRight" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Grid></Border>
+                        <Border Grid.Column="0" Style="{StaticResource Panel}" Background="#211D1C" BorderBrush="#523B29" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#523B29" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#F58220" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Alpha" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="AlphaScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Alpha}" VerticalAlignment="Top" ItemTemplate="{StaticResource RosterPlayerTemplate}"/></ScrollViewer></Grid></Border>
+                        <Border Grid.Column="2" Style="{StaticResource Panel}" Background="#19232F" BorderBrush="#314760" Padding="8"><Grid><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border BorderBrush="#314760" BorderThickness="0,0,0,1" Padding="0,0,0,5" Margin="0,0,0,5"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUsers}" Stroke="#8CBFFF" Width="19" Height="19" Margin="0,0,6,0"/><TextBlock Text="Bravo" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border><ScrollViewer x:Name="BravoScroll" Grid.Row="1" Style="{StaticResource SlimScrollViewer}" ScrollChanged="Roster_ScrollChanged"><ItemsControl ItemsSource="{Binding Bravo}" VerticalAlignment="Top" ItemTemplate="{StaticResource RosterPlayerTemplate}"/></ScrollViewer></Grid></Border>
                     </Grid>
                     <Grid Grid.Row="1">
                         <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Text="{DynamicResource Loc27}" FontSize="13" FontWeight="SemiBold"/>
                         <StackPanel Grid.Row="1">
-                        <DockPanel Margin="0,0,0,4" Visibility="{Binding ShowOperatorControls, Converter={StaticResource BoolVisibility}}">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding ServerState, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
-                            <Button Command="{Binding PrepareServerCommand}" Style="{StaticResource SecondaryButton}" Height="30" Margin="0,0,6,0">
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Command="{Binding PrepareServerCommand}" Style="{StaticResource SecondaryButton}" Height="34">
                                 <TextBlock Text="{Binding ServerAction, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" FontWeight="SemiBold"/>
                             </Button>
-                        </DockPanel>
-                        <Grid Visibility="{Binding ShowOperatorControls, Converter={StaticResource BoolVisibility}}">
+                            <Button Grid.Column="2" Command="{Binding LaunchJoinCommand}" Style="{StaticResource PrimaryButton}" Height="34">
+                                <TextBlock Text="{DynamicResource Loc114}" Foreground="#101217" FontWeight="SemiBold" FontSize="11"/>
+                            </Button>
+                        </Grid>
+                        <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="4"/><RowDefinition Height="34"/></Grid.RowDefinitions>
                             <Button Grid.Row="0" Grid.Column="0" Command="{Binding StartWarmupCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc29}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
@@ -89,16 +112,7 @@
                             <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPause}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc31}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
                             <Button Grid.Row="2" Grid.Column="2" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc32}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
                         </Grid>
-                        <StackPanel Visibility="{Binding ShowJoinControls, Converter={StaticResource BoolVisibility}}" Margin="0,4,0,0">
-                            <DockPanel Margin="0,0,0,4">
-                                <TextBlock Text="{DynamicResource Loc113}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                                <TextBlock Text="{Binding AssignedTeam}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                            </DockPanel>
-                            <Button Command="{Binding LaunchJoinCommand}" Style="{StaticResource PrimaryButton}" Height="34">
-                                <TextBlock Text="{DynamicResource Loc114}" Foreground="#101217" FontWeight="SemiBold" FontSize="11"/>
-                            </Button>
-                        </StackPanel>
-                        <TextBlock Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolVisibility}}" Text="{DynamicResource Loc115}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,6,0,6"/>
+
                         </StackPanel>
                     </Grid>
                 </Grid>

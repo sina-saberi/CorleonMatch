@@ -19,6 +19,6 @@ public static class GetAgentServerConnectionHandler
         if (t is null || t.IsArchived || t.Status is not (TournamentStatus.Upcoming or TournamentStatus.Ongoing)) return null;
         var summary = AgentTournamentProjection.Summary(t, user);
         if (summary.AssignedTeam is not ("Alpha" or "Bravo")) return null;
-        return registry.Get(t.Id, t.Version);
+        return registry.Get(t.Id, t.Version)?.Connection;
     }
 }

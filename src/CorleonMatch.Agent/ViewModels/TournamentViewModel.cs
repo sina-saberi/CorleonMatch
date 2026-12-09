@@ -5,6 +5,8 @@ namespace CorleonMatch.Agent.ViewModels;
 
 public sealed record PhasePreview(string Name, string Detail, string Color, string Background);
 
+public sealed record RosterPlayerPreview(string DisplayName, bool IsCurrentUser);
+
 public sealed class TournamentViewModel : ViewModelBase
 {
     private GameIdentity? _gameIdentity;
@@ -17,18 +19,18 @@ public sealed class TournamentViewModel : ViewModelBase
     private string _notice = "";
     private IReadOnlyList<PhasePreview> _phases = [];
     private IReadOnlyList<PhasePreview> _sequence = [];
-    private IReadOnlyList<string> _alpha = [], _bravo = [];
+    private IReadOnlyList<RosterPlayerPreview> _alpha = [], _bravo = [];
     private int _visiblePhaseCount = 1;
     public AgentTournamentDetail? Detail { get; private set; }
     public bool IsStale { get; private set; }
-    public bool ShowOperatorControls => Detail?.Tournament.CanManage == true;
-    public bool ShowJoinControls => Detail?.Tournament.AssignedTeam is "Alpha" or "Bravo";
-    public bool ShowReadOnly => !ShowOperatorControls && !ShowJoinControls;
+    public bool HasOperatorPermission => Detail?.Tournament.CanManage == true;
+    public bool HasAssignedTeam => Detail?.Tournament.AssignedTeam is "Alpha" or "Bravo";
+    public bool IsReadOnly => !HasOperatorPermission && !HasAssignedTeam;
     public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "—";
-    public string AccessStatus => IsStale ? "Stale" : ShowReadOnly ? "Read only" : "";
-    public bool CanOperate => !IsStale && ShowOperatorControls;
+    public string AccessStatus => IsStale ? "Stale" : IsReadOnly ? "Read only" : "";
+    public bool CanOperate => !IsStale && HasOperatorPermission;
     public bool CanJoin => !IsStale && Detail?.Tournament.CanJoin == true &&
-        ShowJoinControls && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint);
+        HasAssignedTeam && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint);
     public RelayCommand LaunchJoinCommand { get; }
 
     public TournamentViewModel(Action goBack, Action toggleServer, Func<bool> canToggleServer, Action launchJoin, Func<bool> canLaunchJoin)
@@ -50,19 +52,42 @@ public sealed class TournamentViewModel : ViewModelBase
     public string SyncState { get => _syncState; private set => SetProperty(ref _syncState, value); }
     public string Notice { get => _notice; private set => SetProperty(ref _notice, value); }
     public IReadOnlyList<PhasePreview> Phases { get => _phases; private set => SetProperty(ref _phases, value); }
-    public IReadOnlyList<string> Alpha { get => _alpha; private set => SetProperty(ref _alpha, value); }
-    public IReadOnlyList<string> Bravo { get => _bravo; private set => SetProperty(ref _bravo, value); }
+    public IReadOnlyList<RosterPlayerPreview> Alpha { get => _alpha; private set => SetProperty(ref _alpha, value); }
+    public IReadOnlyList<RosterPlayerPreview> Bravo { get => _bravo; private set => SetProperty(ref _bravo, value); }
     public RelayCommand BackCommand { get; }
     public RelayCommand PrepareServerCommand { get; }
     private string _serverState = "Offline";
     private string _serverAction = "Prepare server";
     public string ServerState { get => _serverState; private set => SetProperty(ref _serverState, value); }
     public string ServerAction { get => _serverAction; private set => SetProperty(ref _serverAction, value); }
-    public void UpdateServer(string state, bool owned)
+    private string? _localServerState;
+    private bool _localRegistrationFresh;
+    public string ServerStateColor => ServerState switch
     {
-        ServerState = state;
+        "Online" => "#76E4B3",
+        "Failed" => "#FF9696",
+        _ => "#F7CB70"
+    };
+
+    public void UpdateServer(string? localState, bool owned, bool registrationFresh)
+    {
+        _localServerState = localState;
+        _localRegistrationFresh = registrationFresh;
         ServerAction = owned ? "Stop server" : "Prepare server";
+        UpdateServerIndicator();
         PrepareServerCommand.NotifyCanExecuteChanged();
+        LaunchJoinCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateServerIndicator()
+    {
+        ServerState = Detail is null ? "Offline"
+            : _localServerState is "Starting" or "Stopping" ? _localServerState
+            : IsStale ? "Unavailable"
+            : _localServerState == "Ready" ? (_localRegistrationFresh ? "Online" : "Unavailable")
+            : Detail.ServerRegistered ? "Online"
+            : _localServerState == "Failed" ? "Failed" : "Offline";
+        OnPropertyChanged(nameof(ServerStateColor));
     }
     public RelayCommand StartWarmupCommand { get; }
     public RelayCommand StartMatchCommand { get; }
@@ -70,15 +95,15 @@ public sealed class TournamentViewModel : ViewModelBase
     public RelayCommand ResumeCommand { get; }
     public RelayCommand SyncCommand { get; }
 
-    public void Load(AgentTournamentDetail detail, DateTimeOffset fetchedAt, bool stale)
+    public void Load(AgentTournamentDetail detail, DateTimeOffset fetchedAt, bool stale, string currentUserId)
     {
         Detail = detail;
         Status = detail.Tournament.Name;
         // Tournament status is not a live game phase. Do not infer a map or half.
         Map = detail.Tournament.Status == "Upcoming" ? detail.Maps.OrderBy(m => m.Order).FirstOrDefault()?.Name ?? "—" : "—";
         Phase = detail.Tournament.Status;
-        Alpha = detail.Roster.Where(p => p.Team == "Alpha").Select(p => p.DisplayName).ToArray();
-        Bravo = detail.Roster.Where(p => p.Team == "Bravo").Select(p => p.DisplayName).ToArray();
+        Alpha = detail.Roster.Where(p => p.Team == "Alpha").Select(p => new RosterPlayerPreview(p.DisplayName, p.UserId == currentUserId)).ToArray();
+        Bravo = detail.Roster.Where(p => p.Team == "Bravo").Select(p => new RosterPlayerPreview(p.DisplayName, p.UserId == currentUserId)).ToArray();
         var sequence = new List<PhasePreview>();
         foreach (var map in detail.Maps.OrderBy(m => m.Order))
         {
@@ -97,6 +122,7 @@ public sealed class TournamentViewModel : ViewModelBase
     public void SetStale(bool stale)
     {
         IsStale = stale;
+        UpdateServerIndicator();
         SyncState = stale ? "Stale" : "In sync";
         Notice = stale ? "Cached tournament configuration" : "";
         NotifyCapabilities();
@@ -105,7 +131,10 @@ public sealed class TournamentViewModel : ViewModelBase
     public void Clear()
     {
         Detail = null;
+        _localServerState = null;
+        _localRegistrationFresh = false;
         IsStale = true;
+        UpdateServerIndicator();
         Status = "No tournament selected";
         Map = Phase = "—";
         LastSync = "Not synced";
@@ -119,7 +148,7 @@ public sealed class TournamentViewModel : ViewModelBase
 
     private void NotifyCapabilities()
     {
-        foreach (var property in new[] { nameof(ShowOperatorControls), nameof(ShowJoinControls), nameof(ShowReadOnly),
+        foreach (var property in new[] { nameof(HasOperatorPermission), nameof(HasAssignedTeam), nameof(IsReadOnly),
             nameof(AssignedTeam), nameof(AccessStatus), nameof(CanOperate), nameof(CanJoin) })
             OnPropertyChanged(property);
         PrepareServerCommand.NotifyCanExecuteChanged(); StartWarmupCommand.NotifyCanExecuteChanged();

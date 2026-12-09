@@ -30,15 +30,21 @@ public static class GetAgentTournamentHandler
                          join team in t.Teams on m.TeamId equals team.Id
                          select new { p.UserId, Team = team.Side.ToString() }).ToArray();
         var ids = confirmed.Select(p => p.UserId).ToArray();
-        var links = summary.CanManage && ids.Length > 0
+        var live = registry.Get(t.Id, t.Version);
+        var links = (summary.CanManage || live is not null) && ids.Length > 0
             ? await accounts.ListAsync(a => a.Provider == ConnectedAccountProvider.LanGame && ids.Contains(a.UserId),
                 a => new { a.UserId, a.ExternalId }, q => q.OrderBy(a => a.Id), 0, ids.Length, cancellationToken)
             : [];
         var names = await playerNames.GetAsync(ids, cancellationToken);
-        var roster = confirmed.Select(p => new AgentRosterMember(p.UserId, p.Team,
-            links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId,
-            names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId)).ToArray();
-        var connection = summary.AssignedTeam is "Alpha" or "Bravo" ? registry.Get(t.Id, t.Version) : null;
+        var roster = confirmed.Select(p =>
+        {
+            var gameId = links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId;
+            var observed = gameId is not null && links.Count(a => a.ExternalId == gameId) == 1 &&
+                live?.ObservedGameIds.Contains(gameId, StringComparer.Ordinal) == true;
+            return new AgentRosterMember(p.UserId, p.Team, summary.CanManage ? gameId : null,
+                names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, observed);
+        }).ToArray();
+        var connection = summary.AssignedTeam is "Alpha" or "Bravo" ? live?.Connection : null;
         if (connection is not null) summary = summary with { CanJoin = true };
         var c = t.Configuration;
         var w = t.Warmup;
@@ -46,6 +52,6 @@ public static class GetAgentTournamentHandler
             new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv),
             new(w.Enabled, w.BeforeEveryMap, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
             t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled)).ToArray(),
-            t.WarmupWeapons, t.RestrictedWeapons, roster, connection is null ? null : $"{connection.Address}:{connection.Port}");
+            t.WarmupWeapons, t.RestrictedWeapons, roster, connection is null ? null : $"{connection.Address}:{connection.Port}", live is not null);
     }
 }
