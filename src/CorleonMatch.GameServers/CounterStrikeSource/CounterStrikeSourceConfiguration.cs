@@ -13,20 +13,16 @@ public sealed class CounterStrikeSourceConfiguration
 
     private CounterStrikeSourceConfiguration Set(string name, string value)
     {
-        if (value.Any(c => char.IsControl(c) || c is '"' or ';' or '\\'))
-            throw new ArgumentException("Invalid console value.", nameof(value));
+        if (value.Any(c => char.IsControl(c) || c is '"' or ';' or '\\')) throw new ArgumentException("Invalid console value.", nameof(value));
         _commands[name] = value;
         return this;
     }
-
     private CounterStrikeSourceConfiguration Number(string name, double value)
     {
         if (!double.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value));
         return Set(name, value.ToString("0.######", CultureInfo.InvariantCulture));
     }
-
     private CounterStrikeSourceConfiguration Toggle(string name, bool enabled) => Number(name, enabled ? 1 : 0);
-
     public CounterStrikeSourceConfiguration HostName(string value) => Set("hostname", value);
     public CounterStrikeSourceConfiguration SvLan(int value) => value is 0 or 1 ? Number("sv_lan", value) : throw new ArgumentOutOfRangeException(nameof(value));
     public CounterStrikeSourceConfiguration Password(string value) { Set("sv_password", value); _password = value; return this; }
@@ -42,8 +38,7 @@ public sealed class CounterStrikeSourceConfiguration
     }
     public CounterStrikeSourceConfiguration Map(string value)
     {
-        if (string.IsNullOrEmpty(value) || value.Length > 128 || !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
-            throw new ArgumentException("Invalid map name.", nameof(value));
+        if (string.IsNullOrEmpty(value) || value.Length > 128 || !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-')) throw new ArgumentException("Invalid map name.", nameof(value));
         _map = value; return this;
     }
     public CounterStrikeSourceConfiguration MaxRounds(int value) => Number("mp_maxrounds", value);
@@ -66,16 +61,15 @@ public sealed class CounterStrikeSourceConfiguration
     public CounterStrikeSourceConfiguration Logging(bool enabled) => Set("log", enabled ? "on" : "off");
     public CounterStrikeSourceConfiguration LogDetail(int value) => Number("mp_logdetail", value);
     public CounterStrikeSourceConfiguration LogFlush(bool enabled) => Toggle("sv_logflush", enabled);
-
     public CounterStrikeSourceOptions Build()
     {
         if (_map is null) throw new InvalidOperationException("A map is required.");
         var commands = new Dictionary<string, string>(_commands, StringComparer.Ordinal)
         {
-            ["rcon_password"] = _rcon, ["sv_password"] = _password
+            ["rcon_password"] = _rcon,
+            ["sv_password"] = _password
         };
-        return new CounterStrikeSourceOptions(_map, _players, _rcon, _password,
-            commands.Select(pair => pair.Key == "log" ? $"log {pair.Value}" : $"{pair.Key} \"{pair.Value}\"").ToArray());
+        return new CounterStrikeSourceOptions(_map, _players, _rcon, _password, [.. commands.Select(pair => pair.Key == "log" ? $"log {pair.Value}" : $"{pair.Key} \"{pair.Value}\"")]);
     }
 }
 

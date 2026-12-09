@@ -126,14 +126,35 @@ public sealed class AuthenticationClient : IDisposable
         ?? throw new InvalidOperationException("Missing tournament details.");
 
     public async Task RegisterServerAsync(Guid id, Guid version, Guid instanceId, string address,
-        CorleonMatch.GameServers.Contracts.GameConnection connection, CancellationToken token, IReadOnlyList<string>? observedGameIds = null)
+        CorleonMatch.GameServers.Contracts.GameConnection connection, CancellationToken token, IReadOnlyList<string>? observedGameIds = null, IReadOnlyDictionary<string, int>? observedSides = null)
     {
         var csrf = await GetCsrfAsync(token);
         using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}/server"));
         request.Headers.Add("X-CSRF-TOKEN", csrf);
-        request.Content = JsonContent.Create(new { version, instanceId, address, connection.Port, connection.Password, observedGameIds });
+        request.Content = JsonContent.Create(new { version, instanceId, address, connection.Port, connection.Password, observedGameIds, observedSides });
         using var response = await _http.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
+    }
+
+    internal async Task<GameDependencyManifest> GetGameDependenciesAsync(CancellationToken token) =>
+        await _http.GetFromJsonAsync<GameDependencyManifest>(new Uri(Endpoint(), "/api/agent/game-dependencies/counter-strike-source"), token)
+        ?? throw new InvalidOperationException("Missing dependency manifest.");
+
+    internal async Task<byte[]> DownloadGameDependencyAsync(GameDependency plugin, CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(5));
+        token = timeout.Token;
+        using var response = await _http.GetAsync(new Uri(Endpoint(), plugin.DownloadUrl), HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is long length && length != plugin.Size)
+            throw new InvalidOperationException("Unexpected plugin size.");
+        await using var stream = await response.Content.ReadAsStreamAsync(token);
+        var bytes = new byte[checked((int)plugin.Size)];
+        await stream.ReadExactlyAsync(bytes, token);
+        if (await stream.ReadAsync(new byte[1], token) != 0)
+            throw new InvalidOperationException("Plugin exceeds expected size.");
+        return bytes;
     }
 
     public async Task RemoveServerAsync(Guid id, Guid instanceId, CancellationToken token)

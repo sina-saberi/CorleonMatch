@@ -49,8 +49,7 @@ public static class IdentitySetup
             user = new ApplicationUser { UserName = name, DisplayName = config["Administrator:DisplayName"] ?? name, Email = config["Administrator:Email"] };
             Ensure(await users.CreateAsync(user, password));
         }
-        if (!await users.IsInRoleAsync(user, SystemRoles.Administrator))
-            Ensure(await users.AddToRoleAsync(user, SystemRoles.Administrator));
+        if (!await users.IsInRoleAsync(user, SystemRoles.Administrator)) Ensure(await users.AddToRoleAsync(user, SystemRoles.Administrator));
     }
 
     private static async Task EnsureSystemRoleAsync(ApplicationDbContext db, RoleManager<ApplicationRole> roles,
@@ -77,7 +76,6 @@ public static class IdentitySetup
 
     private static void Ensure(IdentityResult result)
     {
-        if (!result.Succeeded)
-            throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
+        if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 }

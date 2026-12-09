@@ -41,11 +41,16 @@ public static class GetAgentTournamentHandler
             var gameId = links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId;
             var observed = gameId is not null && links.Count(a => a.ExternalId == gameId) == 1 &&
                 live?.ObservedGameIds.Contains(gameId, StringComparer.Ordinal) == true;
+            int? actual = observed && gameId is not null && live?.ObservedSides is { } sides &&
+                sides.TryGetValue(gameId, out var side) ? side : null;
+            // Initial side convention only; ongoing matches require a verified half from A11.
+            int? expected = t.Status == TournamentStatus.Upcoming
+                ? p.Team switch { "Alpha" => 3, "Bravo" => 2, _ => (int?)null } : null;
             return new AgentRosterMember(p.UserId, p.Team, summary.CanManage ? gameId : null,
-                names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, observed);
+                names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, observed, actual, expected);
         }).ToArray();
         var connection = summary.AssignedTeam is "Alpha" or "Bravo" ? live?.Connection : null;
-        if (connection is not null) summary = summary with { CanJoin = true };
+        summary = summary with { CanJoin = connection is not null };
         var c = t.Configuration;
         var w = t.Warmup;
         return new(summary, t.Capacity,

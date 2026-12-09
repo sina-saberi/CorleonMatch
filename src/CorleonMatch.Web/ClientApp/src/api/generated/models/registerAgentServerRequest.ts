@@ -4,6 +4,7 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { RegisterAgentServerRequestObservedSides } from './registerAgentServerRequestObservedSides';
 
 export interface RegisterAgentServerRequest {
   version?: string;
@@ -14,4 +15,6 @@ export interface RegisterAgentServerRequest {
   password?: string;
   /** @nullable */
   observedGameIds?: string[] | null;
+  /** @nullable */
+  observedSides?: RegisterAgentServerRequestObservedSides;
 }

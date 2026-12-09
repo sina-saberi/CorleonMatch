@@ -366,6 +366,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             _registeredTournament = fresh.Tournament.Id; _serverInstance = Guid.NewGuid();
             _serverVersion = fresh.Tournament.Version;
             _serverUserId = user.Id;
+            await new GameDependencyInstaller(_authentication, _log).SynchronizeAsync(Settings.GamePath, startup.Token);
+            startup.Token.ThrowIfCancellationRequested();
+            if (_disposed || _signingOut || _shuttingDown || CurrentUser?.Id != user.Id)
+                throw new InvalidOperationException("Server startup authorization changed.");
             await _server.StartAsync(fresh, Settings.GamePath, startup.Token);
             try
             {
@@ -408,17 +412,25 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         try
         {
             IReadOnlyList<string> observed = [];
+            IReadOnlyDictionary<string, int>? sides = null;
             try
             {
-                observed = await _server.ObserveActiveGameIdsAsync(_lifetime.Token);
+                var roster = await _server.ObserveRosterAsync(_lifetime.Token);
+                sides = roster.ToDictionary(p => p.GameId, p => p.Team, StringComparer.Ordinal);
+                observed = sides.Keys.ToArray();
             }
             catch (Exception ex) when (ex is System.IO.IOException or System.Net.Sockets.SocketException or OperationCanceledException or InvalidOperationException)
             {
-                _log.Warning("Server player observation unavailable; connection confirmation cleared.");
+                _lifetime.Token.ThrowIfCancellationRequested();
+                try { observed = await _server.ObserveActiveGameIdsAsync(_lifetime.Token); }
+                catch (Exception fallback) when (fallback is System.IO.IOException or System.Net.Sockets.SocketException or OperationCanceledException or InvalidOperationException)
+                {
+                    _log.Warning("Server player observation unavailable; connection confirmation cleared.");
+                }
             }
             if (_disposed || _shuttingDown || !_server.IsReady || _serverUserId != CurrentUser?.Id) return;
             await _authentication.RegisterServerAsync(_registeredTournament, _serverVersion, _serverInstance,
-                _serverAddress, _server.GetLocalConnection(), _lifetime.Token, observed);
+                _serverAddress, _server.GetLocalConnection(), _lifetime.Token, observed, sides);
             _registrationUntil = Environment.TickCount64 + 90_000;
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidOperationException)

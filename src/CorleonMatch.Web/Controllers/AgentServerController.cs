@@ -31,7 +31,8 @@ public sealed class AgentServerController(IMessageBus bus) : ControllerBase
                 request.Address,
                 request.Port,
                 request.Password,
-                request.ObservedGameIds
+                request.ObservedGameIds,
+                request.ObservedSides
             ),
             token
         );

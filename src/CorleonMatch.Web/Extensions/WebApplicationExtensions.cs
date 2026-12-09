@@ -17,6 +17,15 @@ public static class WebApplicationExtensions
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseDefaultFiles();
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/game-dependencies"))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+            await next(context);
+        });
         app.UseStaticFiles();
         app.UseAuthentication();
         app.UseAuthorization();

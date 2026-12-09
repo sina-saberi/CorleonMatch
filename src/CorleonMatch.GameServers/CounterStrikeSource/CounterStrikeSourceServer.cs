@@ -101,6 +101,8 @@ public sealed class CounterStrikeSourceServer(ServerLog log) : IGameServer<Count
                     var status = await SourceRconClient.ExecuteAsync(_port, password, "status", timeout.Token);
                     if (status.Contains(map, StringComparison.OrdinalIgnoreCase) && status.Contains("map", StringComparison.OrdinalIgnoreCase))
                     {
+                        var roster = await SourceRconClient.ExecuteAsync(_port, password, "corleon_roster", timeout.Token);
+                        CounterStrikeSourceRoster.Parse(roster);
                         _ready = true;
                         log(ServerLogLevel.Success, $"Dedicated server ready: {map}, port {_port}.");
                         return;
@@ -145,6 +147,18 @@ public sealed class CounterStrikeSourceServer(ServerLog log) : IGameServer<Count
         {
             if (!IsReady || _password is null) throw new InvalidOperationException("Server not ready.");
             return await SourceRconClient.ExecuteAsync(_port, _password, "status", token);
+        }
+        finally { _gate.Release(); }
+    }
+
+    public async Task<IReadOnlyList<ObservedPlayerSide>> ObserveRosterAsync(CancellationToken token)
+    {
+        await _gate.WaitAsync(token);
+        try
+        {
+            if (!IsReady || _password is null) throw new InvalidOperationException("Server not ready.");
+            var response = await SourceRconClient.ExecuteAsync(_port, _password, "corleon_roster", token);
+            return CounterStrikeSourceRoster.Parse(response);
         }
         finally { _gate.Release(); }
     }

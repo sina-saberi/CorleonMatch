@@ -12,4 +12,14 @@ export interface AgentRosterMember {
   gameId: string | null;
   displayName: string;
   connectionObserved?: boolean;
+  /**
+     * @nullable
+     * @pattern ^-?(?:0|[1-9]\d*)$
+     */
+  observedSide?: number | string | null;
+  /**
+     * @nullable
+     * @pattern ^-?(?:0|[1-9]\d*)$
+     */
+  expectedSide?: number | string | null;
 }

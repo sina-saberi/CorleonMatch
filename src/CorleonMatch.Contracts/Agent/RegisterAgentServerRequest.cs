@@ -8,4 +8,5 @@ public sealed class RegisterAgentServerRequest
     public int Port { get; init; }
     public string Password { get; init; } = "";
     public string[]? ObservedGameIds { get; init; }
+    public Dictionary<string, int>? ObservedSides { get; init; }
 }

@@ -29,8 +29,12 @@ public static class RegisterAgentServerHandler
         var observed = command.ObservedGameIds ?? [];
         if (observed.Length > 64 || observed.Any(id => !IsGameId(id)) ||
             observed.Distinct(StringComparer.Ordinal).Count() != observed.Length) return "Invalid";
+        var sides = command.ObservedSides;
+        if (sides is not null && (sides.Count != observed.Length ||
+            sides.Any(p => !IsGameId(p.Key) || p.Value is < 0 or > 3 || !observed.Contains(p.Key, StringComparer.Ordinal))))
+            return "Invalid";
         return registry.Renew(t.Id, t.Version, user.Id, command.InstanceId,
-            new(ip.ToString(), command.Port, command.Password), observed)
+            new(ip.ToString(), command.Port, command.Password), observed, sides)
             ? "Registered" : "Conflict";
     }
 
