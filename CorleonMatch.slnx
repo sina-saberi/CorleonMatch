@@ -5,6 +5,7 @@
     <Project Path="src/CorleonMatch.Application/CorleonMatch.Application.csproj" />
     <Project Path="src/CorleonMatch.Contracts/CorleonMatch.Contracts.csproj" />
     <Project Path="src/CorleonMatch.Domain/CorleonMatch.Domain.csproj" />
+    <Project Path="src/CorleonMatch.GameServers/CorleonMatch.GameServers.csproj" />
     <Project Path="src/CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj" />
     <Project Path="src/CorleonMatch.Web/CorleonMatch.Web.csproj" />
   </Folder>

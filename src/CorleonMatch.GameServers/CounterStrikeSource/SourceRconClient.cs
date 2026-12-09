@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace CorleonMatch.Agent.Services;
+namespace CorleonMatch.GameServers.CounterStrikeSource;
 
 // Source RCON over TCP; each operation has its own authenticated local connection.
 internal static class SourceRconClient

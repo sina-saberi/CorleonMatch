@@ -32,6 +32,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Agent", "src\CorleonMatch.Agent\CorleonMatch.Agent.csproj", "{B8C05B21-7A64-4134-AACA-6EE428976880}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.GameServers", "src\CorleonMatch.GameServers\CorleonMatch.GameServers.csproj", "{7AC92294-8776-4B60-B865-B7129DE80BE4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -126,6 +128,18 @@ Global
 		{B8C05B21-7A64-4134-AACA-6EE428976880}.Release|x64.Build.0 = Release|Any CPU
 		{B8C05B21-7A64-4134-AACA-6EE428976880}.Release|x86.ActiveCfg = Release|Any CPU
 		{B8C05B21-7A64-4134-AACA-6EE428976880}.Release|x86.Build.0 = Release|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Debug|x64.Build.0 = Debug|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Debug|x86.Build.0 = Debug|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Release|x64.ActiveCfg = Release|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Release|x64.Build.0 = Release|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Release|x86.ActiveCfg = Release|Any CPU
+		{7AC92294-8776-4B60-B865-B7129DE80BE4}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -138,6 +152,7 @@ Global
 		{6C99242C-0EA2-4C58-B30D-73E3A7EB39F6} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{C6FB1A14-1606-4D7F-9C19-148E286F8030} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B8C05B21-7A64-4134-AACA-6EE428976880} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{7AC92294-8776-4B60-B865-B7129DE80BE4} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {2CDB688D-D323-45AB-BAF0-6928BE116312}
