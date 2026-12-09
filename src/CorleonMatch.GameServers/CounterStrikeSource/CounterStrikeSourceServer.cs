@@ -21,6 +21,9 @@ public sealed class CounterStrikeSourceServer(ServerLog log) : IGameServer<Count
     public bool IsOwned => _process is { HasExited: false };
     public bool IsReady => IsOwned && _ready;
     public int Port => _port;
+    public GameConnection GetLocalConnection() => IsReady && _joinPassword is not null
+        ? new GameConnection("127.0.0.1", Port, _joinPassword)
+        : throw new InvalidOperationException("Server not ready.");
 
     public async Task StartAsync(string gamePath, CounterStrikeSourceOptions configuration, bool canManage, CancellationToken token)
     {

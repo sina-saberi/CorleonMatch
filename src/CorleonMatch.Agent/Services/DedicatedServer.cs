@@ -6,7 +6,7 @@ namespace CorleonMatch.Agent.Services;
 // Tournament-aware adapter. Game executable, configuration and RCON are library concerns.
 internal sealed class DedicatedServer(AgentLog log) : IDisposable
 {
-    private readonly IGameServer<CounterStrikeSourceOptions> _server = new CounterStrikeSourceServer((level, message) =>
+    private readonly CounterStrikeSourceServer _server = new CounterStrikeSourceServer((level, message) =>
     {
         switch (level)
         {
@@ -63,6 +63,8 @@ internal sealed class DedicatedServer(AgentLog log) : IDisposable
         }
         finally { _gate.Release(); }
     }
+
+    public GameConnection GetLocalConnection() => _server.GetLocalConnection();
 
     public Task<string> StatusAsync(CancellationToken token) => _server.StatusAsync(token);
 
