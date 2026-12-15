@@ -32,7 +32,7 @@ const previousSpec = existsSync(spec) ? readFileSync(spec, 'utf8') : undefined
 const previousGenerated = snapshot(generated)
 try {
   const output = join(temporary, 'openapi.json')
-  run('dotnet', ['run', '--project', resolve(client, '..', 'CorleonMatch.Web.csproj'), '--no-launch-profile', '--', '--export-openapi', output])
+  run('dotnet', ['run', '--project', resolve(client, '..', 'CorleonMatch.Web.csproj'), '--no-launch-profile', '--configuration', process.env.CORLEONMATCH_CONTRACT_CONFIGURATION ?? 'Debug', '--', '--export-openapi', output])
   const latest = JSON.stringify(JSON.parse(readFileSync(output, 'utf8')), null, 2) + '\n'
   writeFileSync(spec, latest)
   run(process.execPath, [join(client, 'node_modules/orval/dist/bin/orval.mjs'), '--config', 'orval.config.ts'])

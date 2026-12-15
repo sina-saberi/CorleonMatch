@@ -39,6 +39,7 @@ var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName
     .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
 
 builder.AddViteApp("frontend", "../CorleonMatch.Web/ClientApp")
+    .WithEndpoint("http", endpoint => endpoint.Port = 5173)
     .WithReference(web)
     .WithEnvironment("API_BASE_URL", web.GetEndpoint("http"))
     .WaitFor(web);
