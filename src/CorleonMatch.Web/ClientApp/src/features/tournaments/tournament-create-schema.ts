@@ -3,7 +3,7 @@ import moment from 'moment'
 import { mapCatalog, weaponCatalog } from './tournament-catalog'
 import type { AppLanguage } from '@/localization/i18n'
 import { generateTournamentName } from './tournament-name-generator'
-import { tournamentPreviews } from './tournament-preview-data'
+
 
 const integer = (min: number, max: number) => z.number({ error: 'number' }).int('number').min(min, 'range').max(max, 'range')
 export const tournamentCreateSchema = z.object({
@@ -44,7 +44,7 @@ export function tournamentDefaults(language: AppLanguage): TournamentCreateValue
   const date = now.clone().day(3).hour(18).minute(0).second(0)
   if (!date.isAfter(now)) date.add(7, 'days')
   return {
-    name: generateTournamentName(language, tournamentPreviews.map(item => item.name)), description: '', date: date.format('YYYY-MM-DD'), time: '18:00',
+    name: generateTournamentName(language, []), description: '', date: date.format('YYYY-MM-DD'), time: '18:00',
     maps: ['de_dust2', 'de_inferno', 'de_mirage'], rounds: 16, switchAfter: 8, capacity: 10,
     roundTime: 180, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800,
     friendlyFire: true,

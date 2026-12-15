@@ -13,15 +13,17 @@ public sealed class TournamentChildrenConfiguration :
     {
         entity.ToTable("TournamentParticipants");
         entity.HasKey(x => x.Id);
+        entity.Property(x => x.Id).ValueGeneratedNever();
         entity.HasAlternateKey(x => new { x.TournamentId, x.Id });
         entity.HasIndex(x => new { x.TournamentId, x.UserId }).IsUnique();
-        entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne<CorleonMatch.Domain.Players.Player>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 
     public void Configure(EntityTypeBuilder<TournamentMap> entity)
     {
         entity.ToTable("TournamentMaps");
         entity.HasKey(x => x.Id);
+        entity.Property(x => x.Id).ValueGeneratedNever();
         entity.Property(x => x.MapName).HasMaxLength(128).IsRequired();
         entity.HasIndex(x => new { x.TournamentId, x.Order }).IsUnique();
         // Map names are validated by the aggregate; a unique index would prevent swapping map slots in a single save.

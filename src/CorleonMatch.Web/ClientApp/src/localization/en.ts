@@ -1,4 +1,4 @@
-export const en = {
+export const en = { operations: { addParticipant: "Add participant", removeParticipant: "Remove {{name}}", host: "Tournament host", roster: "Participant teams", bot: "BOT", alpha: "Alpha", bravo: "Bravo", empty: "No eligible tournaments", maps: "Maps", upcoming: "Upcoming", ongoing: "Ongoing", noMatch: "No server-confirmed match information is available.", adminOnly: "Player management requires administrator access." },
   "adminSettings": {
     "title": "Administration settings",
     "description": "Manage access, integrations and administrative activity.",
@@ -548,9 +548,21 @@ export const en = {
     "invalid": "Enter a name and a unique username.",
     "save": "Save changes"
   },
+  "tournamentParticipation": {
+    "ready": "Mark as ready",
+    "notReady": "Cancel readiness",
+    "full": "Tournament full",
+    "failed": "Participation could not be updated. Please try again."
+  },
   "tournamentTeams": {
     "swapPlayer": "Swap or drag {{name}}",
     "autoBalance": "Auto-balance",
+    "addBots": "Add bots",
+    "botInstructions": "Select bots to register and mark ready. Available slots: {{count}}.",
+    "loadingBots": "Loading bots...",
+    "noBots": "No available bots.",
+    "botError": "Could not register bots. Check available slots or refresh the tournament.",
+    "confirmBots": "Add selected bots",
     "instructions": "Drag a player onto another player to swap their positions, or select two players. Auto-balance uses sample monthly ratings.",
     "readOnly": "Team assignments are read-only. Administrators can change teams before the tournament starts.",
     "ratingTotal": "Combined rating"

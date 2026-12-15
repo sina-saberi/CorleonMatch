@@ -1,0 +1,49 @@
+@host = http://localhost:5072
+# Authenticate using Authentication.http first, with the same cookie session.
+# Set hostUserId to a human ID returned by /api/auth/me; choose a future UTC schedule.
+@hostUserId = replace-with-authenticated-user-id
+
+### Catalog: authenticated user 200, anonymous 401
+GET {{host}}/api/tournaments/players
+
+### Fresh authenticated CSRF token (200)
+# @name tournamentCsrf
+GET {{host}}/api/auth/csrf
+
+### Create mixed/all-bot roster (201); no CSRF 400; bot host/duplicate roster 400
+# @name createdTournament
+POST {{host}}/api/tournaments
+Content-Type: application/json
+X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
+
+{
+  "hostUserId": "{{hostUserId}}",
+  "name": "LAN acceptance", "description": "Owner acceptance tournament",
+  "scheduledDate": "2099-01-01", "scheduledTime": "15:00:00",
+  "maps": ["de_dust2", "de_inferno"], "capacity": 10,
+  "rounds": 16, "switchAfter": 8, "roundTime": 180,
+  "buyTime": 30, "freezeTime": 5, "bombTime": 35, "startMoney": 800,
+  "friendlyFire": true, "warmupEnabled": true, "beforeEveryMap": true,
+  "warmupFriendlyFire": false, "warmupMaps": ["de_dust2", "de_inferno"],
+  "warmupWeapons": ["glock", "usp"], "restrictedWeapons": ["g3sg1"],
+  "alpha": ["corleon-bot-01", "corleon-bot-02", "corleon-bot-03", "corleon-bot-04", "corleon-bot-05"],
+  "bravo": ["corleon-bot-06", "corleon-bot-07", "corleon-bot-08", "corleon-bot-09", "corleon-bot-10"]
+}
+
+### Agent eligibility/visibility (200); selected detail must contain ten IsBot=true roster entries
+GET {{host}}/api/agent/tournaments
+
+# Owner follow-up: read created ID from response, GET /api/agent/tournaments/{id}.
+# PUT /api/tournaments/{id} accepts { id, expectedVersion, configuration: <same create body> }.
+# Verify old expectedVersion yields 409, duplicate/unknown players 400, non-admin 403.
+# Replace one bot with a catalog human ID to verify mixed roster and normal capacity enforcement.
+# These requests have not been executed against a live database in this implementation pass.
+
+### Persisted catalog, including historical/archived records visible to current user (200)
+GET {{host}}/api/tournaments
+
+# Actions: POST /api/tournaments/{id}/actions with fresh CSRF and
+# { "id": "<id>", "expectedVersion": "<detail.tournament.version>", "action": "cancel" }
+# Admin 200; anonymous 401; non-admin 403; missing CSRF 400; stale version/invalid phase 409.
+# Accepted actions: archive, restore, cancel, abort. No official-match start/completion action.
+# Refresh detail and catalog after each action. These requests remain pending live API acceptance.

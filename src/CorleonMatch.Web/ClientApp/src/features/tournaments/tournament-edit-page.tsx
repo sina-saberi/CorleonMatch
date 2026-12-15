@@ -1,15 +1,12 @@
-import { Navigate, useParams } from 'react-router-dom'
-import { useSession } from '@/features/auth/auth-queries'
-import { TournamentForm } from './tournament-form'
-import { useTournamentPreviewStore } from './tournament-preview-store'
-
+import { useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useGetAgentTournament } from '@/api/generated/agent-tournament/agent-tournament'
+import { TournamentEditor } from './tournament-editor'
 export function TournamentEditPage({ readOnly = false }: { readOnly?: boolean }) {
-  const { id } = useParams()
-  const { user } = useSession()
-  const tournament = useTournamentPreviewStore(state => state.tournaments.find(item => item.id === id))
-  const configuration = useTournamentPreviewStore(state => id ? state.configurations[id] : undefined)
-  const update = useTournamentPreviewStore(state => state.updateConfiguration)
-  if (!tournament || !configuration) return <Navigate to="/tournaments" replace />
-  const editable = !readOnly && !tournament.archived && user?.roles.includes('Administrator') && tournament.status === 'upcoming'
-  return <TournamentForm key={tournament.id} initialValues={configuration} mode={editable ? 'edit' : 'readonly'} back={'/tournaments/' + tournament.id} onSave={values => { if (editable) update(tournament.id, values) }} />
+  const { id = '' } = useParams()
+  const { t } = useTranslation()
+  const query = useGetAgentTournament(id)
+  if (query.isPending) return <p role="status">{t('common.loading')}</p>
+  if (query.isError) return <p role="alert">{t('common.connectionError')}</p>
+  return <TournamentEditor key={query.data.tournament.version} detail={query.data} readOnly={readOnly || query.data.tournament.status !== 'Upcoming'} />
 }

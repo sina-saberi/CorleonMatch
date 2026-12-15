@@ -5,7 +5,23 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './agentGameIdentity';
+export * from './agentMap';
+export * from './agentMatchSettings';
+export * from './agentRosterMember';
+export * from './agentTournamentDetail';
+export * from './agentTournamentSummary';
+export * from './agentWarmupSettings';
+export * from './applyTournamentActionCommand';
 export * from './authenticatedUser';
+export * from './changeMyParticipationCommand';
+export * from './createTournamentCommand';
 export * from './csrfTokenResponse';
+export * from './linkGameIdentityRequest';
 export * from './loginCommand';
+export * from './playerCatalogItem';
 export * from './problemDetails';
+export * from './registerTournamentBotsCommand';
+export * from './tournamentCatalogItem';
+export * from './tournamentParticipantView';
+export * from './updateTournamentCommand';

@@ -33,6 +33,7 @@ public sealed class TournamentViewModel : ViewModelBase
 
     public TournamentViewModel(Action goBack)
     {
+        AgentLocalization.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AgentLocalization.Language)) UpdateRoster(); };
         BackCommand = new RelayCommand(goBack);
         // No local fake transitions. The operational coordinator will supply these actions.
         StartWarmupCommand = new RelayCommand(() => { }, () => false);
@@ -66,8 +67,7 @@ public sealed class TournamentViewModel : ViewModelBase
         // Tournament status is not a live game phase. Do not infer a map or half.
         Map = detail.Tournament.Status == "Upcoming" ? detail.Maps.OrderBy(m => m.Order).FirstOrDefault()?.Name ?? "—" : "—";
         Phase = detail.Tournament.Status;
-        Alpha = detail.Roster.Where(p => p.Team == "Alpha").Select(p => p.DisplayName).ToArray();
-        Bravo = detail.Roster.Where(p => p.Team == "Bravo").Select(p => p.DisplayName).ToArray();
+        UpdateRoster();
         var sequence = new List<PhasePreview>();
         foreach (var map in detail.Maps.OrderBy(m => m.Order))
         {
@@ -104,6 +104,13 @@ public sealed class TournamentViewModel : ViewModelBase
         _sequence = [];
         UpdateVisiblePhases();
         NotifyCapabilities();
+    }
+
+    private void UpdateRoster()
+    {
+        string Label(AgentRosterMember player) => player.DisplayName + (player.IsBot ? $" [{AgentLocalization.Instance.Translate("BOT")}]" : "");
+        Alpha = Detail?.Roster.Where(p => p.Team == "Alpha").Select(Label).ToArray() ?? [];
+        Bravo = Detail?.Roster.Where(p => p.Team == "Bravo").Select(Label).ToArray() ?? [];
     }
 
     private void NotifyCapabilities()

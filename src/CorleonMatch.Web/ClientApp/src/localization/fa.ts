@@ -2,7 +2,7 @@ import type { en } from './en'
 
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
-export const fa = {
+export const fa = { operations: { addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
   "adminSettings": {
     "title": "تنظیمات مدیریت",
     "description": "مدیریت دسترسی‌ها، یکپارچه‌سازی و فعالیت‌های مدیریتی.",
@@ -552,9 +552,21 @@ export const fa = {
     "invalid": "نام و نام کاربری یکتا وارد کنید.",
     "save": "ذخیره تغییرات"
   },
+  "tournamentParticipation": {
+    "ready": "اعلام آمادگی",
+    "notReady": "لغو آمادگی",
+    "full": "ظرفیت تکمیل است",
+    "failed": "به‌روزرسانی وضعیت حضور انجام نشد. دوباره تلاش کنید."
+  },
   "tournamentTeams": {
     "swapPlayer": "جابه‌جایی {{name}}",
     "autoBalance": "تعادل خودکار",
+    "addBots": "افزودن ربات",
+    "botInstructions": "ربات‌ها را برای ثبت‌نام و اعلام آمادگی انتخاب کنید. ظرفیت باقی‌مانده: {{count}}.",
+    "loadingBots": "در حال دریافت ربات‌ها...",
+    "noBots": "ربات در دسترس نیست.",
+    "botError": "ثبت‌نام ربات‌ها انجام نشد. ظرفیت را بررسی یا تورنمنت را به‌روزرسانی کنید.",
+    "confirmBots": "افزودن ربات‌های منتخب",
     "instructions": "برای جابه‌جایی بازیکنان، یک بازیکن را روی دیگری بکشید یا دو بازیکن را انتخاب کنید. تعادل خودکار از امتیازهای نمونه ماهانه استفاده می‌کند.",
     "readOnly": "ترکیب تیم‌ها فقط قابل مشاهده است. مدیران می‌توانند پیش از شروع تورنمنت تیم‌ها را تغییر دهند.",
     "ratingTotal": "مجموع امتیاز"

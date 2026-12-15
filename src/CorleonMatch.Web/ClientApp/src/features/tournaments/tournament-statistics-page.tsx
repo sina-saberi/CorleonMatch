@@ -32,7 +32,7 @@ export function TournamentStatisticsPage() {
   const [sort, setSort] = useState<Column>('rating')
   const [ascending, setAscending] = useState(false)
   const [metric, setMetric] = useState<Metric>('kills')
-  const count = Math.min(tournament.completedMatches, 3)
+  const count = tournament.matchEvidenceAvailable === false ? 0 : Math.min(tournament.completedMatches, 3)
   if (!count) return <Card className="items-center gap-3 border p-8 text-center ring-0"><ChartNoAxesColumn className="size-9 text-primary" /><CardTitle>{t('tournamentDetails.statistics')}</CardTitle><p className="text-sm text-muted-foreground">{t('tournamentStats.empty')}</p></Card>
   const rows = samples.map(p => { const kills = sum(p.kills.slice(0,count)); const deaths = sum(p.deaths.slice(0,count)); return {...p, kills, deaths, kd: kills / Math.max(1,deaths)} })
   const sorted = [...rows].sort((a,b) => (a[sort]-b[sort])*(ascending ? 1 : -1))

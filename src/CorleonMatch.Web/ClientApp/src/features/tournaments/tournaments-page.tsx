@@ -10,7 +10,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import type { TournamentStatus } from './tournament-preview-data'
-import { useTournamentPreviewStore } from './tournament-preview-store'
+import { useGetTournamentCatalog } from '@/api/generated/tournament-administration/tournament-administration'
+import { catalogPresentation } from './tournament-data'
 import { TournamentCard } from './tournament-card'
 
 type Filter = 'all' | 'archived' | TournamentStatus
@@ -28,7 +29,8 @@ export function TournamentsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const tournamentPreviews = useTournamentPreviewStore(state => state.tournaments)
+  const query = useGetTournamentCatalog()
+  const tournamentPreviews = useMemo(() => query.data?.map(catalogPresentation) ?? [], [query.data])
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [moreOpen, setMoreOpen] = useState(false)
@@ -72,6 +74,8 @@ export function TournamentsPage() {
           </PopoverContent>
         </Popover>
       </div>
+      {query.isPending && <p role="status">{t('common.loading')}</p>}
+      {query.isError && <p role="alert">{t('common.connectionError')}</p>}
       {filtered.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{filtered.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}</div> : (
         <Card className="items-center gap-3 border p-8 text-center ring-0">
           <Trophy className="size-8 text-muted-foreground" />

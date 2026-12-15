@@ -18,9 +18,9 @@ public static class GetAgentTournamentHandler
         var user = await authentication.CurrentUserAsync();
         if (user is null) return null;
         var admin = AgentTournamentProjection.IsAdministrator(user);
-        var t = (await tournaments.ListAsync(t => t.Id == query.Id && !t.IsArchived &&
-            (t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) &&
-            (admin || t.HostUserId == user.Id || t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
+        var t = (await tournaments.ListAsync(t => t.Id == query.Id &&
+            (admin || t.HostUserId == user.Id || (t.Status == TournamentStatus.Upcoming && !t.IsArchived) ||
+             t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
             t => t, q => q.OrderBy(t => t.Id), 0, 1, cancellationToken)).SingleOrDefault();
         if (t is null) return null;
         var summary = AgentTournamentProjection.Summary(t, user);
@@ -34,16 +34,23 @@ public static class GetAgentTournamentHandler
             ? await accounts.ListAsync(a => a.Provider == ConnectedAccountProvider.LanGame && ids.Contains(a.UserId),
                 a => new { a.UserId, a.ExternalId }, q => q.OrderBy(a => a.Id), 0, ids.Length, cancellationToken)
             : [];
-        var names = await playerNames.GetAsync(ids, cancellationToken);
+        var active = t.Participants.Where(p => p.Status != ParticipantStatus.Withdrawn).ToArray();
+        var names = await playerNames.GetAsync(active.Select(p => p.UserId).ToArray(), cancellationToken);
+        var participants = active.Select(p =>
+        {
+            var name = names.SingleOrDefault(n => n.UserId == p.UserId);
+            return new TournamentParticipantView(p.UserId, name?.DisplayName ?? p.UserId, name?.IsBot ?? false, p.Status.ToString());
+        }).ToArray();
+        var myStatus = active.SingleOrDefault(p => p.UserId == user.Id)?.Status.ToString() ?? "NotRegistered";
         var roster = confirmed.Select(p => new AgentRosterMember(p.UserId, p.Team,
             links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId,
-            names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId)).ToArray();
+            names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, names.SingleOrDefault(n => n.UserId == p.UserId)?.IsBot ?? false)).ToArray();
         var c = t.Configuration;
         var w = t.Warmup;
         return new(summary, t.Capacity,
             new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv),
             new(w.Enabled, w.BeforeEveryMap, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
             t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled)).ToArray(),
-            t.WarmupWeapons, t.RestrictedWeapons, roster, null);
+            t.WarmupWeapons, t.RestrictedWeapons, roster, null, t.Description, t.HostUserId, t.IsArchived, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants);
     }
 }

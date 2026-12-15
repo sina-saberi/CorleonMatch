@@ -38,7 +38,7 @@ export function TournamentCard({ tournament }: { tournament: TournamentPreview }
         <div className="flex flex-col gap-1.5">
           <div className="flex justify-between gap-2 text-xs text-muted-foreground">
             <span>{t(upcoming ? 'tournaments.registration' : 'tournaments.matchProgress')}</span>
-            <span className="tabular-nums">{upcoming ? formatNumber(progress / 100, language, { style: 'percent' }) : number(completedMatches) + ' / ' + number(maps.length)}</span>
+            <span className="tabular-nums">{upcoming ? formatNumber(progress / 100, language, { style: 'percent' }) : tournament.matchEvidenceAvailable === false ? '—' : number(completedMatches) + ' / ' + number(maps.length)}</span>
           </div>
           <Progress value={progress} dir="ltr" className="rtl:-scale-x-100" aria-label={t(upcoming ? 'tournaments.registration' : 'tournaments.matchProgress')} />
         </div>

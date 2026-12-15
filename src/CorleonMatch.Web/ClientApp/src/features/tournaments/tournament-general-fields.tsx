@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Shuffle, CalendarDays } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Controller, useFormContext } from 'react-hook-form'
@@ -14,7 +15,7 @@ import type { TournamentCreateValues } from './tournament-create-schema'
 import { generateTournamentName } from './tournament-name-generator'
 import { tournamentPreviews } from './tournament-preview-data'
 
-export function TournamentGeneralFields() {
+export function TournamentGeneralFields({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
   const { register, control, setValue, getValues, formState: { errors } } = useFormContext<TournamentCreateValues>()
   const error = (name: 'name' | 'description' | 'date' | 'time') => errors[name]?.message ? t(('validation.' + errors[name]?.message) as 'validation.required') : undefined
@@ -39,6 +40,7 @@ export function TournamentGeneralFields() {
         <Controller name="date" control={control} render={({ field, fieldState }) => <FormField id="date" label={t('createTournament.date')} error={error('date')}><LocalizedDatePicker id="date" value={field.value} onChange={field.onChange} onBlur={field.onBlur} invalid={fieldState.invalid} min={moment().format('YYYY-MM-DD')} describedBy={fieldState.invalid ? 'date-error' : undefined} /></FormField>} />
         <Controller name="time" control={control} render={({ field, fieldState }) => <FormField id="time" label={t('createTournament.time')} error={error('time')}><LocalizedTimePicker id="time" value={field.value} onChange={field.onChange} onBlur={field.onBlur} invalid={fieldState.invalid} describedBy={fieldState.invalid ? 'time-error' : undefined} /></FormField>} />
       </div>
+      {children}
     </CardContent>
   </Card>
 }

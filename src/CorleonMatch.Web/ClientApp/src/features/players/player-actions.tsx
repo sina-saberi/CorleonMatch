@@ -8,20 +8,20 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { usePlayerPreviewStore, temporaryPassword, type PlayerAccount } from './player-preview-store'
 
-export function PlayerActions({ player, administrator, self }: { player: PlayerAccount; administrator: boolean; self: boolean }) {
+export function PlayerActions({ player, administrator, self, readOnly = false }: { player: PlayerAccount; administrator: boolean; self: boolean; readOnly?: boolean }) {
   const { t } = useTranslation()
   const [open,setOpen] = useState(false)
   const [action,setAction] = useState<'reset'|'delete'|null>(null)
   const [password,setPassword] = useState('')
   const remove = usePlayerPreviewStore(s=>s.remove)
-  const allowed = administrator && !player.removed
+  const allowed = administrator && !player.removed && !readOnly
   const reason = t('players.adminRequired')
   const close = () => { setAction(null); setPassword('') }
   return <>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={t('players.actionsFor',{name:player.name})}><Ellipsis /></Button></PopoverTrigger>
       <PopoverContent align="end" className="dark w-56 p-1.5">
-        <Button asChild variant="ghost" className="w-full justify-start"><Link to={'/players/'+player.id} onClick={()=>setOpen(false)}><UserRound />{t('players.details')}</Link></Button>
+        <Button disabled={readOnly} asChild={!readOnly} variant="ghost" className="w-full justify-start">{readOnly ? <><UserRound />{t('players.details')}</> : <Link to={'/players/'+player.id} onClick={()=>setOpen(false)}><UserRound />{t('players.details')}</Link>}</Button>
         {allowed ? <Button asChild variant="ghost" className="w-full justify-start"><Link to={'/players/'+player.id+'/settings?section=administration'} onClick={()=>setOpen(false)}><Pencil />{t('players.edit')}</Link></Button> : <div title={reason}><Button disabled variant="ghost" className="w-full justify-start"><Pencil />{t('players.edit')}</Button></div>}
         <div title={!allowed ? reason : undefined}><Button disabled={!allowed} variant="ghost" className="w-full justify-start" onClick={()=>{setOpen(false);setAction('reset')}}><KeyRound />{t('players.reset')}</Button></div>
         <div className="my-1 border-t"/>

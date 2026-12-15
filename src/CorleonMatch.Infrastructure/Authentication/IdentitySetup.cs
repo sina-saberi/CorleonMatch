@@ -39,6 +39,7 @@ public static class IdentitySetup
         await EnsureSystemRoleAsync(db, roles, SystemRoles.Administrator, Permissions.All);
         await EnsureSystemRoleAsync(db, roles, SystemRoles.Player, Permissions.PlayerDefaults);
 
+        await SynchronizeHumanPlayersAsync(db);
         var name = config["Administrator:UserName"];
         var password = config["Administrator:Password"];
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(password)) return;
@@ -50,6 +51,14 @@ public static class IdentitySetup
         }
         if (!await users.IsInRoleAsync(user, SystemRoles.Administrator))
             Ensure(await users.AddToRoleAsync(user, SystemRoles.Administrator));
+        await SynchronizeHumanPlayersAsync(db);
+    }
+
+    private static async Task SynchronizeHumanPlayersAsync(ApplicationDbContext db)
+    {
+        var missing = await db.Users.Where(u => !db.Set<CorleonMatch.Domain.Players.Player>().Any(p => p.Id == u.Id)).ToListAsync();
+        db.AddRange(missing.Select(u => CorleonMatch.Domain.Players.Player.Human(u.Id, u.DisplayName == "" ? u.UserName ?? u.Id : u.DisplayName)));
+        await db.SaveChangesAsync();
     }
 
     private static async Task EnsureSystemRoleAsync(ApplicationDbContext db, RoleManager<ApplicationRole> roles,

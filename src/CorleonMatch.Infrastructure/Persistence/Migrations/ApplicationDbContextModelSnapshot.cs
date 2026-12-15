@@ -133,6 +133,88 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("RolePermissions");
                 });
 
+            modelBuilder.Entity("CorleonMatch.Domain.Players.Player", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("IsBot")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Players", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "corleon-bot-01",
+                            DisplayName = "Vito",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-02",
+                            DisplayName = "Michael",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-03",
+                            DisplayName = "Sonny",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-04",
+                            DisplayName = "Fredo",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-05",
+                            DisplayName = "Tom",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-06",
+                            DisplayName = "Barzini",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-07",
+                            DisplayName = "Tattaglia",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-08",
+                            DisplayName = "Sollozzo",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-09",
+                            DisplayName = "Clemenza",
+                            IsBot = true
+                        },
+                        new
+                        {
+                            Id = "corleon-bot-10",
+                            DisplayName = "Tessio",
+                            IsBot = true
+                        });
+                });
+
             modelBuilder.Entity("CorleonMatch.Domain.Telegram.Entities.TelegramConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -712,7 +794,7 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("CorleonMatch.Infrastructure.Authentication.ApplicationUser", null)
+                    b.HasOne("CorleonMatch.Domain.Players.Player", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)

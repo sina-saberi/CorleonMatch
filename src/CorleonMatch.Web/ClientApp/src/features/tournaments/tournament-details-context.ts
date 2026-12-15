@@ -1,3 +1,4 @@
+import type { AgentTournamentDetail } from '@/api/generated/models'
 import { useOutletContext } from 'react-router-dom'
 import type { TournamentPreview } from './tournament-preview-data'
 import type { TournamentCreateValues } from './tournament-create-schema'
@@ -8,6 +9,7 @@ export type TournamentDetailsContext = {
   upcoming: boolean
   completed: boolean
   players: string[]
+  detail: AgentTournamentDetail
   readyCount: number
 }
 

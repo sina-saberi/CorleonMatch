@@ -1,3 +1,4 @@
+import { PlayerActions } from './player-actions'
 import { useState } from 'react'
 import { UsersRound, Plus, Search, ArrowDownUp, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -9,9 +10,10 @@ import { Input } from '@/components/ui/input'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { usePlayerPreviewStore, type PlayerAccount } from './player-preview-store'
-import { PlayerActions } from './player-actions'
-import { isOwnPlayer } from './player-profile-context'
+import type { PlayerAccount } from './player-preview-store'
+import { useGetTournamentPlayerCatalog } from '@/api/generated/tournament-administration/tournament-administration'
+
+
 
 const columns = ['name','matches','kd','winRate','rating'] as const
 type Column = typeof columns[number]
@@ -23,9 +25,10 @@ export function PlayersPage() {
   const {t,i18n}=useTranslation()
   const {user}=useSession()
   const administrator=!!user?.roles.includes('Administrator')
-  const players=usePlayerPreviewStore(s=>s.players)
+  const query=useGetTournamentPlayerCatalog()
+  const players: (PlayerAccount & {isBot:boolean})[]=(query.data ?? []).map(p=>({id:p.id,name:p.displayName,isBot:p.isBot,username:"",email:"",role:"Player",rating:0,matches:0,kills:0,deaths:0,wins:0,removed:false}))
   const [search,setSearch]=useState('')
-  const [sort,setSort]=useState<Column>('rating')
+  const [sort,setSort]=useState<Column>('name')
   const [asc,setAsc]=useState(false)
   const [page,setPage]=useState(0)
   const language=resolveLanguage(i18n.resolvedLanguage)
@@ -41,7 +44,9 @@ export function PlayersPage() {
     <Card className="min-w-0 border ring-0"><CardContent className="flex flex-col gap-3">
       <div className="relative max-w-sm"><Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input type="search" className="ps-9" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}} placeholder={t('players.search')} aria-label={t('players.search')}/></div>
       <div className="overflow-x-auto [scrollbar-width:thin]"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b text-muted-foreground">{columns.map(key=><th key={key} scope="col" aria-sort={sort===key?(asc?'ascending':'descending'):'none'} className={key==='name'?'text-start':'text-center'}><Button variant="ghost" size="sm" onClick={()=>{setAsc(sort===key?!asc:key==='name');setSort(key);setPage(0)}}>{t(`players.${key}`)}<ArrowDownUp className="size-3"/></Button></th>)}<th scope="col" className="text-end pe-2">{t('players.actions')}</th></tr></thead>
-      <tbody>{filtered.slice(current*pageSize,(current+1)*pageSize).map(p=><tr key={p.id} className="border-b last:border-0"><td className="p-2"><PlayerIdentity name={p.name} playerId={p.id} avatar={p.avatar}/></td><td className="text-center tabular-nums">{n(p.matches)}</td><td className="text-center tabular-nums">{n(kd(p),2)}</td><td className="text-center tabular-nums">{formatNumber(winRate(p),language,{style:'percent'})}</td><td className="text-center font-medium tabular-nums text-primary">{n(p.rating)}</td><td className="text-end pe-2"><PlayerActions player={p} administrator={administrator} self={isOwnPlayer(p,user)}/></td></tr>)}</tbody></table></div>
+      <tbody>{filtered.slice(current*pageSize,(current+1)*pageSize).map(p=><tr key={p.id} className="border-b last:border-0"><td className="p-2"><PlayerIdentity name={p.name} avatar={p.avatar} trailing={p.isBot?<span className="rounded border bg-muted/40 px-1.5 py-0.5 text-xs">{t('operations.bot')}</span>:undefined}/></td><td className="text-center tabular-nums">—</td><td className="text-center tabular-nums">—</td><td className="text-center tabular-nums">—</td><td className="text-center font-medium tabular-nums text-primary">—</td><td className="text-end pe-2"><PlayerActions player={p} administrator={administrator} self={false} readOnly /></td></tr>)}</tbody></table></div>
+      {query.isPending&&<p role="status">{t('common.loading')}</p>}
+      {query.isError&&<p role="alert">{t('common.connectionError')}</p>}
       {!filtered.length&&<p className="py-8 text-center text-sm text-muted-foreground">{t('players.empty')}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><span className="text-xs text-muted-foreground">{t('players.count',{countText:n(filtered.length)})}</span><div className="flex items-center gap-2"><Button variant="outline" size="icon-sm" disabled={current===0} aria-label={t('players.previous')} onClick={()=>setPage(current-1)}><ChevronLeft className="rtl:rotate-180"/></Button><span className="text-xs tabular-nums">{n(current+1)} / {n(pages)}</span><Button variant="outline" size="icon-sm" disabled={current+1>=pages} aria-label={t('players.next')} onClick={()=>setPage(current+1)}><ChevronRight className="rtl:rotate-180"/></Button></div></div>
     </CardContent></Card>

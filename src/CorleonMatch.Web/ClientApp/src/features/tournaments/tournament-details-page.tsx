@@ -7,35 +7,41 @@ import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { useSession } from '@/features/auth/auth-queries'
-import { useTournamentPreviewStore } from './tournament-preview-store'
+import { useGetAgentTournament } from '@/api/generated/agent-tournament/agent-tournament'
+import { detailPresentation, detailConfiguration } from './tournament-data'
 
 import { TournamentActions } from './tournament-actions'
+import { TournamentParticipationButton } from './tournament-participation-button'
 
 const tabs = [{ id: 'overview', icon: Trophy }, { id: 'teams', icon: UsersRound }, { id: 'matches', icon: Swords }, { id: 'statistics', icon: ChartNoAxesColumn }, { id: 'configuration', icon: Settings2 }] as const
-import { previewPlayers } from '@/features/players/player-preview-data'
+
 
 export function TournamentDetailsPage() {
   const { id } = useParams()
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const tournament = useTournamentPreviewStore(state => state.tournaments.find(item => item.id === id))
-  const config = useTournamentPreviewStore(state => id ? state.configurations[id] : undefined)
+  const query = useGetAgentTournament(id ?? "")
+  const detail = query.data
+  const tournament = detail ? detailPresentation(detail) : undefined
+  const config = detail ? detailConfiguration(detail) : undefined
   const number = (value: number) => formatNumber(value, language)
   const back = <Button asChild variant="ghost" className="w-fit"><Link to="/tournaments"><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link></Button>
-  if (!tournament || !config) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t('tournaments.notFound')}</Card></div>
+  if (query.isPending) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0" role="status">{t('common.loading')}</Card></div>
+  if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t('tournaments.notFound')}</Card></div>
   const upcoming = tournament.status === 'upcoming'
   const completed = tournament.status === 'completed'
   const administrator = !!user?.roles.includes('Administrator')
-  const players = previewPlayers.slice(0, tournament.players).map(player => player.name)
-  const readyCount = upcoming ? Math.max(0, players.length - 2) : players.length
+  const players = detail.roster.map(player => player.displayName)
+  const readyCount = Number(detail.readyCount)
   return <div className="flex min-w-0 flex-col gap-4">
     {back}
     <section className="relative isolate flex min-h-44 flex-col justify-end gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:min-h-52 sm:p-6">
       <img src={tournament.image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/75 to-background/20" />
-      <div className="mb-auto flex justify-end">
-        <TournamentActions tournament={tournament} administrator={administrator} />
+      <div className="mb-auto flex flex-wrap items-center justify-end gap-2">
+        {user && <TournamentParticipationButton detail={detail} />}
+        <TournamentActions tournament={tournament} administrator={administrator} version={detail.tournament.version} />
       </div>
       <span className="w-fit rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{t(`tournaments.${tournament.status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</span>
       <h1 dir="auto" className="text-start text-2xl font-bold sm:text-3xl">{tournament.name}</h1>
@@ -46,11 +52,11 @@ export function TournamentDetailsPage() {
       </div>
     </section>
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : number(tournament.completedMatches) + '/' + number(config.maps.length) }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
+      {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : '—' + '/' + number(config.maps.length) }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
     </div>
     <div className="grid grid-cols-5 gap-1 rounded-xl border bg-card p-1" role="group" aria-label={t('tournamentDetails.sections')}>
       {tabs.map(({ id: key, icon: Icon }) => <Button key={key} asChild variant="ghost" className="h-auto min-h-11 min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] sm:flex-row sm:gap-2 sm:text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:pointer-events-none aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground dark:aria-[current=page]:hover:bg-primary aria-[current=page]:active:translate-y-0 aria-[current=page]:cursor-default"><NavLink to={key} end><Icon className="size-4 shrink-0" /><span className="truncate">{t(`tournamentDetails.${key}`)}</span></NavLink></Button>)}
     </div>
-    <Outlet context={{ tournament, config, upcoming, completed, players, readyCount }} />
+    <Outlet context={{ tournament, config, upcoming, completed, players, readyCount, detail }} />
   </div>
 }

@@ -11,6 +11,7 @@ export type TournamentPreview = {
   capacity: number
   maps: string[]
   image: string
+  matchEvidenceAvailable?: boolean
   completedMatches: number
   winner?: string
   archived?: boolean

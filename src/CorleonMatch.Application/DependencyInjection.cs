@@ -2,6 +2,7 @@ using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Agent.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Entities;
+using CorleonMatch.Domain.Players;
 using CorleonMatch.Domain.Tournaments.Entities;
 using Microsoft.Extensions.Hosting;
 using Wolverine;
@@ -17,6 +18,7 @@ public static class DependencyInjection
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAuthenticationService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAgentPlayerNames>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Tournament>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Player>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<ConnectedAccount>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();
     });

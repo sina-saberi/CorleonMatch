@@ -119,6 +119,13 @@ public sealed class Tournament
         return names;
     }
 
+    public void AssignHost(string actorId, bool isAdministrator, string hostUserId)
+    {
+        DemandManagement(actorId, isAdministrator); DemandUpcoming();
+        ArgumentException.ThrowIfNullOrWhiteSpace(hostUserId);
+        HostUserId = hostUserId; Touch(DateTime.UtcNow);
+    }
+
     public void Join(string userId)
     {
         DemandUpcoming();
@@ -140,6 +147,20 @@ public sealed class Tournament
         if (participant.Status == status) return;
         participant.SetStatus(status);
         if (!ready) _teamMembers.RemoveAll(m => m.ParticipantId == participant.Id);
+        Touch(DateTime.UtcNow);
+    }
+
+    // Self-confirmation assigns only the calling participant to an available team.
+    public void ConfirmParticipation(string userId)
+    {
+        SetReady(userId, true);
+        var participant = ActiveParticipants().Single(p => p.UserId == userId);
+        if (_teamMembers.Any(m => m.ParticipantId == participant.Id)) return;
+        var team = _teams.OrderBy(t => _teamMembers.Count(m => m.TeamId == t.Id))
+            .ThenBy(t => t.Side).First();
+        if (_teamMembers.Count(m => m.TeamId == team.Id) >= Capacity / 2)
+            throw new InvalidOperationException("No team slot available.");
+        _teamMembers.Add(new TournamentTeamMember(Id, team.Id, participant.Id));
         Touch(DateTime.UtcNow);
     }
 

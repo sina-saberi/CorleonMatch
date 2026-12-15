@@ -1,0 +1,46 @@
+using CorleonMatch.Application.Tournaments;
+using CorleonMatch.Domain.Identity.Constants;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+
+namespace CorleonMatch.Web.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/tournaments/{id:guid}/participants")]
+public sealed class TournamentParticipantsController(IMessageBus bus) : ControllerBase
+{
+    [HttpPost("me", Name = "ChangeMyParticipation")]
+    [ProducesResponseType<Guid>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<ActionResult<Guid>> ChangeMine(Guid id, ChangeMyParticipationCommand request, CancellationToken token)
+    {
+        if (id != request.Id) return BadRequest();
+        try { return Ok(await bus.InvokeAsync<Guid>(request, token)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid participation action."); }
+        catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or participation is unavailable."); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Tournament changed."); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [Authorize(Roles = SystemRoles.Administrator)]
+    [HttpPost("bots", Name = "RegisterTournamentBots")]
+    [ProducesResponseType<Guid>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<ActionResult<Guid>> RegisterBots(Guid id, RegisterTournamentBotsCommand request, CancellationToken token)
+    {
+        if (id != request.Id) return BadRequest();
+        try { return Ok(await bus.InvokeAsync<Guid>(request, token)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid bot selection."); }
+        catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or has no available slots."); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Tournament changed."); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+}
