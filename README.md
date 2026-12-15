@@ -7,7 +7,8 @@
 
 Set CorleonMatch.AppHost as the startup project in Visual Studio and press F5.
 Aspire runs ASP.NET Core and Vite as native processes, with PostgreSQL and MinIO
-as containers. Open the frontend endpoint in the Aspire dashboard. Vite proxies
+as containers. The frontend uses the fixed address http://localhost:5173 when launched through Aspire.
+Keep port 5173 free before starting AppHost. Vite proxies
 API calls to Web and provides hot reload. Production Docker builds are not part
 of the development startup path.
 
