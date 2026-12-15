@@ -14,6 +14,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly string PreferencePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "language.txt");
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
+        ["BOT"] = ("LocBot", "بات"),
         ["CorleonMatch Agent"] = ("Loc0", "عامل کورلئون‌مچ"),
         ["Match operations utility"] = ("Loc1", "مدیریت عملیات مسابقه"),
         ["Username"] = ("Loc2", "نام کاربری"),
@@ -128,6 +129,9 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Launch & Join"] = ("Loc114", "اجرای بازی و اتصال"),
         ["Read only"] = ("Loc115", "فقط نمایش"),
         ["Restoring session..."] = ("Loc106", "در حال بازیابی نشست..."),
+        ["Connection check failed"] = ("Loc116", "بررسی اتصال ناموفق بود"),
+        ["Check the server connection and try again. Your saved session has not been cleared."] = ("Loc117", "اتصال سرور را بررسی و دوباره تلاش کنید. نشست ذخیره‌شده پاک نشده است."),
+        ["Retry"] = ("Loc118", "تلاش مجدد"),
         ["Game ID:"] = ("Loc95", "شناسه بازی:"),
         ["The server did not return a security token."] = ("Loc89", "سرور توکن امنیتی ارسال نکرد."),
     };

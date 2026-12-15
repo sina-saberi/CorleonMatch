@@ -31,7 +31,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
         Tournament = new TournamentViewModel(ShowStatus);
-        _currentPage = Login;
+        Startup = new StartupViewModel(RestoreSessionAsync);
+        _currentPage = Startup;
         HomeCommand = new RelayCommand(ShowStatus, () => !NavigationLocked);
         Settings.PropertyChanged += (_, e) =>
         {
@@ -62,12 +63,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     public async Task InitializeAsync()
     {
-        Login.SetRestoring(true);
-        try
-        {
-            await Task.WhenAll(Settings.DetectAsync(), RestoreSessionAsync());
-        }
-        finally { Login.SetRestoring(false); }
+        await Task.WhenAll(Settings.DetectAsync(), RestoreSessionAsync());
         if (_enteredInterface && ReferenceEquals(CurrentPage, Settings) && Settings.CanLeave())
             ShowStatus();
         _initialSync = true;
@@ -76,19 +72,25 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     private async Task RestoreSessionAsync()
     {
+        if (_disposed || _sessionBusy) return;
+        _sessionBusy = true;
+        Startup.IsFailed = false;
         try
         {
-            var user = await _authentication.RestoreSessionAsync();
-            if (_disposed || user is null) return;
+            var user = await _authentication.RestoreSessionAsync(_lifetime.Token);
+            if (_disposed) return;
+            if (user is null) { CurrentPage = Login; return; }
             _log.Success("Saved session restored.");
             OnSignedIn(user);
         }
-        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Net.CookieException or ArgumentException)
         {
             if (_disposed) return;
-            _log.Warning("Saved session could not be verified with the backend.");
-            Login.ShowSessionMessage("Cannot complete sign-in. Check the server connection.");
+            _log.Warning("Saved session could not be verified; retaining local session.");
+            Startup.IsFailed = true;
         }
+        finally { _sessionBusy = false; }
+        if (_initialSync && _enteredInterface) await CheckSessionAsync();
     }
 
     private bool _navigationLocked;
@@ -105,6 +107,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     public LogsViewModel Logs { get; }
     public SettingsViewModel Settings { get; }
     public LoginViewModel Login { get; }
+    public StartupViewModel Startup { get; }
     public StatusViewModel Status { get; }
     public TournamentViewModel Tournament { get; }
     public ViewModelBase CurrentPage

@@ -68,16 +68,7 @@ public sealed class AuthenticationClient : IDisposable
 
     public async Task<AgentUser?> RestoreSessionAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            if (!SessionStore.Restore(Endpoint(), _cookies)) return null;
-        }
-        catch (Exception ex) when (IsPersistenceError(ex))
-        {
-            PersistenceWarning?.Invoke("Saved session could not be restored.");
-            ClearSession();
-            return null;
-        }
+        if (!SessionStore.Restore(Endpoint(), _cookies)) return null;
         var user = await GetCurrentUserAsync(cancellationToken);
         if (user is null) ClearSession();
         return user;
