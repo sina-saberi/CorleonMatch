@@ -42,12 +42,13 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
           <Settings2 className="size-4 shrink-0" />
         </Button>
       </DialogTrigger>
-      <DialogContent dir={language === 'fa' ? 'rtl' : 'ltr'} className="dark flex max-h-[85dvh] flex-col gap-3 overflow-hidden sm:max-w-3xl" showCloseButton={false}>
+      <DialogContent dir={language === 'fa' ? 'rtl' : 'ltr'} className="dark grid max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden sm:max-w-3xl" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{t('warmup.title')}</DialogTitle>
           <DialogDescription>{t('warmup.deathmatch')}</DialogDescription>
         </DialogHeader>
-        <fieldset disabled={readOnly} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-1">
+        <div className="min-h-0 min-w-0 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-1">
+          <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4">
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant={draft.enabled ? 'default' : 'outline'} aria-pressed={draft.enabled} onClick={() => setDraft(old => ({ ...old, enabled: true }))}>{t('warmup.on')}</Button>
             <Button type="button" variant={!draft.enabled ? 'default' : 'outline'} aria-pressed={!draft.enabled} onClick={() => setDraft(old => ({ ...old, enabled: false }))}>{t('warmup.off')}</Button>
@@ -74,7 +75,8 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
             <div className="border-t pt-3"><TournamentWarmupWeaponPicker value={draft.allowedWeapons} onChange={allowedWeapons => setDraft(old => ({ ...old, allowedWeapons }))} />{invalidWeapons && <FieldError>{t('validation.warmupWeapons')}</FieldError>}</div>
           </>}
           <div className="flex gap-2 rounded-lg border p-3 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />{t('warmup.manualStart')}</div>
-        </fieldset>
+          </fieldset>
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('createTournament.cancel')}</Button>
           <Button type="button" disabled={readOnly || (draft.enabled && (invalidMaps || invalidWeapons))} onClick={() => { field.onChange(draft); field.onBlur(); void trigger('warmup'); setOpen(false) }}>{t('warmup.applyConfig')}</Button>
