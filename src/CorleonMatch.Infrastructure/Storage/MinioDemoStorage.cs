@@ -10,6 +10,19 @@ public sealed class MinioDemoStorage(IConfiguration config) : IDemoStorage
 {
     private const string Bucket = "corleonmatch-demos";
 
+    public async Task<bool> VerifyAsync(string key, long bytes, string sha256, CancellationToken token)
+    {
+        var endpoint = config["Minio:Endpoint"] ?? throw new InvalidOperationException("Object storage is not configured.");
+        using var client = new AmazonS3Client(config["Minio:AccessKey"], config["Minio:SecretKey"],
+            new AmazonS3Config { ServiceURL = endpoint, ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
+        try
+        {
+            var metadata = await client.GetObjectMetadataAsync(Bucket, key, token);
+            return metadata.Headers.ContentLength == bytes && metadata.Metadata["x-amz-meta-sha256"] == sha256;
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound) { return false; }
+    }
+
     public async Task<bool> StoreAsync(string key, Stream content, long bytes, string sha256, CancellationToken token)
     {
         var endpoint = config["Minio:Endpoint"] ?? throw new InvalidOperationException("Object storage is not configured.");

@@ -16,9 +16,10 @@ export function TournamentBotsDialog({ detail, disabled }: { detail: AgentTourna
   const cache = useQueryClient()
   const id = detail.tournament.id
   const catalog = useGetTournamentPlayerCatalog({ query: { enabled: open } })
-  const available = Math.max(0, Number(detail.capacity) - Number(detail.participantCount))
-  const existing = new Set(detail.roster.map(player => player.userId))
-  const bots = catalog.data?.filter(player => player.isBot && !existing.has(player.id)) ?? []
+  const existing = detail.participants.filter(player => player.isBot).map(player => player.userId)
+  const available = Math.max(0, Number(detail.capacity) - Number(detail.participantCount) + existing.length)
+  const bots = catalog.data?.filter(player => player.isBot) ?? []
+  const changed = selected.length !== existing.length || selected.some(id => !existing.includes(id))
   const mutation = useMutation({
     mutationFn: () => registerTournamentBots(id, { id, expectedVersion: detail.tournament.version, botIds: selected }),
     onSuccess: async () => {
@@ -34,22 +35,24 @@ export function TournamentBotsDialog({ detail, disabled }: { detail: AgentTourna
   function changeOpen(next: boolean) {
     if (mutation.isPending) return
     setOpen(next)
-    setSelected([])
+    setSelected(next ? existing : [])
     mutation.reset()
   }
   return <>
-    <Button size="sm" variant="outline" disabled={disabled || available === 0} onClick={() => changeOpen(true)}><Bot />{t('tournamentTeams.addBots')}</Button>
+    <Button size="sm" variant="outline" disabled={disabled} onClick={() => changeOpen(true)}><Bot />{t('tournamentTeams.addBots')}</Button>
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="dark">
         <DialogHeader><DialogTitle>{t('tournamentTeams.addBots')}</DialogTitle><DialogDescription>{t('tournamentTeams.botInstructions', { count: available })}</DialogDescription></DialogHeader>
-        <div className="max-h-72 overflow-y-auto flex flex-col gap-2">
-          {catalog.isPending ? <p className="text-sm text-muted-foreground">{t('tournamentTeams.loadingBots')}</p> : catalog.isError ? <p role="alert" className="text-sm text-destructive">{t('common.connectionError')}</p> : bots.length === 0 ? <p className="text-sm text-muted-foreground">{t('tournamentTeams.noBots')}</p> : bots.map(bot => <label key={bot.id} className="flex items-center gap-3 rounded-lg border p-3 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" checked={selected.includes(bot.id)} disabled={mutation.isPending || (!selected.includes(bot.id) && selected.length >= available)} onChange={event => { const checked = event.target.checked; setSelected(old => checked ? [...old, bot.id] : old.filter(value => value !== bot.id)) }} />
+        <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-2 p-1">
+          {catalog.isPending ? <p className="text-sm text-muted-foreground">{t('tournamentTeams.loadingBots')}</p> : catalog.isError ? <p role="alert" className="text-sm text-destructive">{t('common.connectionError')}</p> : bots.length === 0 ? <p className="text-sm text-muted-foreground">{t('tournamentTeams.noBots')}</p> : bots.map(bot => <label key={bot.id} className="flex shrink-0 items-center gap-3 rounded-lg border p-3 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={selected.includes(bot.id)} disabled={mutation.isPending} onChange={event => { const checked = event.target.checked; setSelected(old => checked ? [...old, bot.id] : old.filter(value => value !== bot.id)) }} />
             <span className="flex-1">{bot.displayName}</span><span className="text-xs text-muted-foreground">{t('operations.bot')}</span>
           </label>)}
         </div>
+        <p className="text-sm text-muted-foreground tabular-nums">{t('tournamentTeams.botSelectionCount', { selected: selected.length, count: available })}</p>
+        {selected.length > available && <p role="alert" className="text-sm text-destructive">{t('tournamentTeams.botCapacityError')}</p>}
         {mutation.isError && <p role="alert" className="text-sm text-destructive">{t('tournamentTeams.botError')}</p>}
-        <DialogFooter><Button variant="outline" disabled={mutation.isPending} onClick={() => changeOpen(false)}>{t('common.close')}</Button><Button disabled={mutation.isPending || catalog.isError || selected.length === 0 || selected.length > available} onClick={() => mutation.mutate()}>{t('tournamentTeams.confirmBots')}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" disabled={mutation.isPending} onClick={() => changeOpen(false)}>{t('common.close')}</Button><Button disabled={mutation.isPending || catalog.isPending || catalog.isError || !changed || selected.length > available} onClick={() => mutation.mutate()}>{t('tournamentTeams.confirmBots')}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </>

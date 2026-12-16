@@ -18,10 +18,20 @@ public static class RegisterTournamentBotsHandler
         if (tournament.Version != request.ExpectedVersion || tournament.IsArchived || tournament.Status != TournamentStatus.Upcoming)
             throw new InvalidOperationException("Tournament changed or is not editable.");
         var ids = request.BotIds;
-        if (ids is null || ids.Length == 0 || ids.Length > tournament.Capacity ||
+        if (ids is null || ids.Length > tournament.Capacity ||
             ids.Any(string.IsNullOrWhiteSpace) || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length ||
             await players.CountAsync(p => p.IsBot && ids.Contains(p.Id), token) != ids.Length)
             throw new ArgumentException("Only distinct seeded bots may be selected.");
+
+        // The selection is the desired complete bot roster, including an empty selection.
+        var activeIds = tournament.Participants.Where(p => p.Status != ParticipantStatus.Withdrawn)
+            .Select(p => p.UserId).ToArray();
+        var currentBots = await players.ListAsync(p => p.IsBot && activeIds.Contains(p.Id),
+            p => p.Id, q => q.OrderBy(p => p.Id), 0, Math.Max(1, activeIds.Length), token);
+        if (activeIds.Length - currentBots.Count + ids.Length > tournament.Capacity)
+            throw new InvalidOperationException("Not enough slots for the selected bots.");
+        foreach (var botId in currentBots.Where(id => !ids.Contains(id)))
+            tournament.Withdraw(botId);
 
         var assignments = (from member in tournament.TeamMembers
                            join participant in tournament.Participants on member.ParticipantId equals participant.Id

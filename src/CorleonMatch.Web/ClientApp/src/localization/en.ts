@@ -557,12 +557,14 @@ export const en = { operations: { phaseStarting: "Starting", phasePrepared: "Pre
   "tournamentTeams": {
     "swapPlayer": "Swap or drag {{name}}",
     "autoBalance": "Auto-balance",
-    "addBots": "Add bots",
-    "botInstructions": "Select bots to register and mark ready. Available slots: {{count}}.",
+    "addBots": "Manage bots",
+    "botInstructions": "Select or deselect bots to manage the tournament roster. Maximum bots: {{count}}.",
+    "botSelectionCount": "{{selected}} / {{count}} bots selected",
+    "botCapacityError": "Too many bots selected. Deselect bots or increase tournament capacity." ,
     "loadingBots": "Loading bots...",
     "noBots": "No available bots.",
-    "botError": "Could not register bots. Check available slots or refresh the tournament.",
-    "confirmBots": "Add selected bots",
+    "botError": "Could not update bots. Check capacity or refresh the tournament.",
+    "confirmBots": "Save bots",
     "instructions": "Drag a player onto another player to swap their positions, or select two players. Auto-balance uses sample monthly ratings.",
     "readOnly": "Team assignments are read-only. Administrators can change teams before the tournament starts.",
     "ratingTotal": "Combined rating"

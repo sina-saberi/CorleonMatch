@@ -10,4 +10,5 @@ public sealed class MatchPlayer
     public required string UserId { get; init; }
     public required string DisplayName { get; init; }
     public string? SteamId64 { get; init; }
+    public bool IsBot { get; init; }
 }

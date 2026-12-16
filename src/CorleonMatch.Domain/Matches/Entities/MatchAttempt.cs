@@ -15,4 +15,11 @@ public sealed class MatchAttempt
     public DateOnly? EndedDate { get; private set; }
     public TimeOnly? EndedTime { get; private set; }
     public string? TerminationReason { get; private set; }
+
+    public void ConfirmCompleted()
+    {
+        if (Status is MatchAttemptStatus.Aborted or MatchAttemptStatus.Interrupted)
+            throw new InvalidOperationException("An interrupted attempt cannot be confirmed complete.");
+        Status = MatchAttemptStatus.Finished;
+    }
 }

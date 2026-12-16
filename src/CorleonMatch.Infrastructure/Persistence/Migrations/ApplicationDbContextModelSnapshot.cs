@@ -394,6 +394,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("IsBot")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("MapMatchId")
                         .HasColumnType("uuid");
 

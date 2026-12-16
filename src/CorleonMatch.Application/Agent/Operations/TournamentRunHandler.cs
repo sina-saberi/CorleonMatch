@@ -11,7 +11,7 @@ namespace CorleonMatch.Application.Agent.Operations;
 public static class TournamentRunHandler
 {
     public static TournamentRunState State(TournamentRun r) => new(r.Id,r.TournamentId,r.Phase,r.MapIndex,r.Sequence,r.Alpha,r.Bravo,r.Endpoint,r.ActiveSlot!=null,r.ResultsJson);
-    public static async Task<TournamentRunState> Handle(ClaimTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IUnitOfWork work,CancellationToken token)
+    public static async Task<TournamentRunState> Handle(ClaimTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IUnitOfWork work,MatchRosterSnapshot snapshot,CancellationToken token)
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
@@ -23,6 +23,7 @@ public static class TournamentRunHandler
         if(await runs.CountAsync(r=>r.ActiveSlot==1,token)>0) throw new InvalidOperationException("Another tournament is active. Complete or explicitly stop its owned server first.");
         if(t.Version!=c.ExpectedVersion) throw new InvalidOperationException("Tournament configuration changed; refresh it.");
         t.Start(user.Id,admin);
+        await snapshot.FreezeAsync(t,token);
         var run=TournamentRun.Claim(c.RunId,t.Id,user.Id); runs.Add(run);
         await work.SaveChangesAsync(token); return State(run);
     }

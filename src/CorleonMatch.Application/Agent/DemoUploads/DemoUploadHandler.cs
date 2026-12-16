@@ -13,6 +13,7 @@ public sealed record DemoUploadReceipt(Guid TournamentId, Guid RunId, int MapInd
 public interface IDemoStorage
 {
     Task<bool> StoreAsync(string key, Stream content, long bytes, string sha256, CancellationToken token);
+    Task<bool> VerifyAsync(string key, long bytes, string sha256, CancellationToken token);
 }
 
 public static class DemoUploadHandler
@@ -20,7 +21,7 @@ public static class DemoUploadHandler
     public const long MaxBytes = 512L * 1024 * 1024;
 
     public static async Task<DemoUploadReceipt> Handle(UploadDemoCommand command, IAuthenticationService auth,
-        IRepository<TournamentRun> runs, IRepository<Tournament> tournaments, IDemoStorage storage, CancellationToken token)
+        IRepository<TournamentRun> runs, IRepository<Tournament> tournaments, IDemoStorage storage, CaptureRegistration registration, CancellationToken token)
     {
         var user = await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var run = await runs.FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
@@ -50,6 +51,8 @@ public static class DemoUploadHandler
         var prefix = $"tournaments/{run.TournamentId:N}/runs/{run.Id:N}/maps/{command.MapIndex}";
         var key = command.ArtifactName is null ? $"{prefix}/{hash}.dem" : $"{prefix}/evidence/{hash}/{command.ArtifactName}";
         var alreadyStored = await storage.StoreAsync(key, command.Content, command.Bytes, hash, token);
+        if (command.ArtifactName == "manifest.json")
+            await registration.RegisterAsync(tournament, run, command.MapIndex, prefix, key, hash, command.Bytes, command.Content, token);
         return new(run.TournamentId, run.Id, command.MapIndex, hash, command.Bytes, key, alreadyStored);
     }
 }

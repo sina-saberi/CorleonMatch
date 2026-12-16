@@ -14,6 +14,8 @@ public static class IdentitySetup
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddPersistence(config);
+        services.AddScoped<CorleonMatch.Application.Agent.DemoUploads.CaptureRegistration>();
+        services.AddScoped<CorleonMatch.Application.Agent.Operations.MatchRosterSnapshot>();
         services.AddSingleton<CorleonMatch.Infrastructure.Telemetry.NativeExtractorRunner>();
         services.AddSingleton<CorleonMatch.Application.Agent.DemoUploads.IDemoStorage, CorleonMatch.Infrastructure.Storage.MinioDemoStorage>();
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
