@@ -9,6 +9,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 {
     private readonly AuthenticationClient _authentication = new();
     private readonly AgentRealtimeConnection _realtime;
+    private readonly DemoUploadQueue _uploads;
     private ViewModelBase _currentPage;
     private readonly AgentLog _log;
     private AgentUser? _currentUser;
@@ -44,7 +45,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 _ = RefreshFromNotificationAsync();
         };
         _realtime.IdentityChanged += () => _ = SyncGameIdentityAsync();
+        _uploads = new(_authentication, () => Settings.StoragePath, () => _signingOut ? "" : CurrentUser?.Id ?? "", log);
         _realtime.SessionHeartbeat += Settings.RefreshIdentity;
+        _realtime.SessionHeartbeat += () => _ = _uploads.DrainAsync(_lifetime.Token);
+        Operations.DemoPreserved += () => _ = _uploads.DrainAsync(_lifetime.Token);
         Tournament = new TournamentViewModel(ShowStatus,Operations);
         Settings.OperationalLock=()=>Operations.HasActive;
         Operations.Changed+=()=>Status.UpdateOperational(Operations.Evidence,Operations.HasActive);
@@ -180,6 +184,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             throw new System.Net.Http.HttpRequestException("The tournament snapshot could not be synchronized.");
         await SyncGameIdentityAsync();
         await Operations.SynchronizeAsync();
+        _ = _uploads.DrainAsync(_lifetime.Token);
         return true;
     }
 

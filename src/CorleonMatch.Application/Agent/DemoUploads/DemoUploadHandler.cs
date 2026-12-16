@@ -1,0 +1,55 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Policies;
+
+namespace CorleonMatch.Application.Agent.DemoUploads;
+
+public sealed record UploadDemoCommand(Guid RunId, int MapIndex, string Sha256, long Bytes, Stream Content, string? ArtifactName = null);
+public sealed record DemoUploadReceipt(Guid TournamentId, Guid RunId, int MapIndex, string Sha256, long Bytes, string ObjectKey, bool AlreadyStored);
+public interface IDemoStorage
+{
+    Task<bool> StoreAsync(string key, Stream content, long bytes, string sha256, CancellationToken token);
+}
+
+public static class DemoUploadHandler
+{
+    public const long MaxBytes = 512L * 1024 * 1024;
+
+    public static async Task<DemoUploadReceipt> Handle(UploadDemoCommand command, IAuthenticationService auth,
+        IRepository<TournamentRun> runs, IRepository<Tournament> tournaments, IDemoStorage storage, CancellationToken token)
+    {
+        var user = await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        var run = await runs.FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
+        var tournament = await tournaments.FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
+        if (run.OwnerUserId != user.Id || !TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
+            throw new UnauthorizedAccessException();
+
+        if (command.MapIndex < 0 || command.MapIndex >= tournament.Maps.Count || command.Bytes <= 0 ||
+            command.Bytes > MaxBytes || command.Sha256.Length != 64 || !command.Sha256.All(Uri.IsHexDigit))
+            throw new ArgumentException("Invalid demo metadata.");
+
+        if (command.ArtifactName is { } name &&
+            !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A(?:manifest\.json|console\.log|l[0-9]{7}\.log)\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            throw new ArgumentException("Unsupported evidence artifact name.");
+        if (command.ArtifactName == "manifest.json" && command.Bytes > 2 * 1024 * 1024)
+            throw new ArgumentException("Manifest exceeds the size limit.");
+        using var results = JsonDocument.Parse(run.ResultsJson);
+        if (!results.RootElement.EnumerateArray().Any(map => map.GetProperty("MapIndex").GetInt32() == command.MapIndex))
+            throw new InvalidOperationException("The map has not been confirmed complete.");
+
+        if (!command.Content.CanSeek || command.Content.Length != command.Bytes)
+            throw new ArgumentException("Demo length does not match.");
+        var hash = Convert.ToHexString(await SHA256.HashDataAsync(command.Content, token)).ToLowerInvariant();
+        if (!string.Equals(hash, command.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Demo SHA-256 does not match.");
+        command.Content.Position = 0;
+        var prefix = $"tournaments/{run.TournamentId:N}/runs/{run.Id:N}/maps/{command.MapIndex}";
+        var key = command.ArtifactName is null ? $"{prefix}/{hash}.dem" : $"{prefix}/evidence/{hash}/{command.ArtifactName}";
+        var alreadyStored = await storage.StoreAsync(key, command.Content, command.Bytes, hash, token);
+        return new(run.TournamentId, run.Id, command.MapIndex, hash, command.Bytes, key, alreadyStored);
+    }
+}

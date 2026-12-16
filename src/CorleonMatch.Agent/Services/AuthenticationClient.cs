@@ -111,6 +111,31 @@ public sealed class AuthenticationClient : IDisposable
         response.EnsureSuccessStatusCode();return await response.Content.ReadFromJsonAsync<TournamentRunState>(token);
     }
 
+    public async Task<string> UploadDemoAsync(Guid runId, int mapIndex, string sha256, long bytes, System.IO.Stream stream, CancellationToken token, string? artifactName = null)
+    {
+        var csrf = await GetCsrfAsync(token);
+        using var client = new HttpClient(new HttpClientHandler { CookieContainer = _cookies, AllowAutoRedirect = false })
+        { Timeout = TimeSpan.FromMinutes(15) };
+        var suffix = artifactName is null ? "demo" : "evidence/" + Uri.EscapeDataString(artifactName);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Endpoint(), $"/api/agent/runs/{runId:D}/maps/{mapIndex}/{suffix}"));
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(sha256), "sha256");
+        var content = new StreamContent(stream);
+        content.Headers.ContentLength = bytes;
+        form.Add(content, "file", artifactName ?? "match.dem");
+        request.Content = form;
+        using var response = await client.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadAsStringAsync(token);
+        using var json = System.Text.Json.JsonDocument.Parse(result);
+        var root = json.RootElement;
+        if (root.GetProperty("runId").GetGuid() != runId || root.GetProperty("mapIndex").GetInt32() != mapIndex ||
+            root.GetProperty("bytes").GetInt64() != bytes || !string.Equals(root.GetProperty("sha256").GetString(), sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Demo upload receipt does not match.");
+        return result;
+    }
+
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
     {
         try

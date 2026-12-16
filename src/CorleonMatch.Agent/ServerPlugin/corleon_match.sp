@@ -125,12 +125,24 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     if((winner==3)==firstHalf)alpha++;else bravo++;
     seq++; LogToGame("CORLEON_ROUND run=%s map=%d seq=%d alpha=%d bravo=%d",run,mapIndex,seq,alpha,bravo);
     if(alpha+bravo==switchAfter) switchPending=true;
-    if(alpha+bravo>=rounds) { if(recording) { ServerCommand("tv_stoprecord"); ServerExecute();recording=false; } ChangePhase("MapComplete"); }
+    if(alpha+bravo>=rounds) {
+        ChangePhase("Finalizing");
+        ConVar delay=FindConVar("tv_delay");
+        float drain=2.0;
+        if(delay!=null && delay.FloatValue>0.0) drain+=delay.FloatValue;
+        CreateTimer(drain,FinalizeRecording,_,TIMER_FLAG_NO_MAPCHANGE);
+    }
+}
+public Action FinalizeRecording(Handle timer) {
+    if(!loaded||!StrEqual(phase,"Finalizing"))return Plugin_Stop;
+    if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
+    ChangePhase("MapComplete");
+    return Plugin_Stop;
 }
 public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     // The engine must finish its native Game Commencing transition even during warmup.
     if(reason==CSRoundEnd_GameStart) { gameCommenced=true;return Plugin_Continue; }
-    if(StrEqual(phase,"Warmup")||StrEqual(phase,"MapComplete"))return Plugin_Handled;
+    if(StrEqual(phase,"Warmup")||StrEqual(phase,"Finalizing")||StrEqual(phase,"MapComplete"))return Plugin_Handled;
     return Plugin_Continue;
 }
 void Admit(int client) {

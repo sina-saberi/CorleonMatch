@@ -44,6 +44,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         (_server is null || _server.HasExited);
     public bool Busy { get; private set; }
     public event Action? Changed;
+    public event Action? DemoPreserved;
     private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,bool RunBotsUnattended=false);
     public TournamentOperationalCoordinator(AuthenticationClient api,AgentRealtimeConnection realtime,Func<string> game,Func<string> storage,Func<string> user,AgentLog log)
     {
@@ -464,7 +465,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             if(_saved.PendingMapIndex!=null) { await ReconcileMapAsync();return; }
             var observed=await ReadStateAsync();if(observed.Phase=="Paused"&&!observed.Paused)return;Evidence=observed;
-            if(Evidence.Phase is "Idle" or "Restarting")return;
+            if(Evidence.Phase is "Idle" or "Restarting" or "Finalizing")return;
             await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
             if (_checkBackendState && _realtime.CanInvoke)
             {
@@ -527,7 +528,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         }
         var rosterEvidence=_server!=null&&!_server.HasExited?await _server.CommandAsync("cm_roster",_lifetime.Token):"Unavailable after interruption";
         await File.WriteAllTextAsync(Path.Combine(folder,"manifest.json"),JsonSerializer.Serialize(new{SchemaVersion=1,_saved.RunId,_saved.Detail,Outcome=outcome,State=Evidence,CaptureIntegrity="Unverified",RosterEvidence=rosterEvidence,Artifacts=artifacts},Json),_lifetime.Token);
-        _log.Success("Match evidence preserved locally. Structural demo verification and upload remain pending.");
+        _log.Success("Match evidence preserved locally. Structural demo verification remains pending.");
+        if (outcome == "MapComplete") DemoPreserved?.Invoke();
     }
     public async Task<bool> StopAsync()
     {

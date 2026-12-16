@@ -16,6 +16,7 @@ public static class DependencyInjection
         options.Discovery.IncludeAssembly(typeof(DependencyInjection).Assembly);
         // Identity and EF Core use scoped framework factories that cannot be inlined.
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAuthenticationService>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.DemoUploads.IDemoStorage>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAgentPlayerNames>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Tournament>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<TournamentRun>>();

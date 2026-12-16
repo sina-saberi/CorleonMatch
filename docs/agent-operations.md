@@ -34,7 +34,7 @@ If server startup times out and **Recover Server** is available, the Agent can f
 
 ## Evidence and acceptance
 
-Raw demos/native logs remain in the game folder. Hashed snapshots/manifests remain under configured `data/artifacts`; operational recovery state is encrypted with Windows user-scoped DPAPI. UI log clearing does not remove evidence. Structural capture integrity remains Unverified pending the ingestion extractor; no automatic upload/deletion or fabricated advanced statistics is implemented.
+Raw demos/native logs remain in the game folder. Hashed snapshots/manifests remain under configured `data/artifacts`; operational recovery state is encrypted with Windows user-scoped DPAPI. UI log clearing does not remove evidence. Completed-map demo, native log, console log and manifest snapshots are queued for authenticated hash-verified MinIO upload. Existing demo keys are preserved; evidence keys include the content hash and filename. Logs may contain preceding maps and must be reconciled using run/map boundary markers. Structural capture integrity remains Unverified pending ingestion; no automatic deletion or advanced statistics is implemented. At the final official round, the plugin drains SourceTV for its configured delay plus two seconds before stopping recording and reporting MapComplete. Runtime validation of this change is required.
 
 Bounded native smoke passed server readiness, nine assigned bots in the twelve-slot configuration, warmup/official recording, engine pause/resume, actual round scores, halftime, map completion and graceful stop. Recovery/reattachment and graceful stop were also exercised. No human client was launched.
 
