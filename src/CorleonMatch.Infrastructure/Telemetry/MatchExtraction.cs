@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text.Json;
 using Amazon.S3;
 using CorleonMatch.Application.Agent.DemoUploads;
@@ -13,7 +15,7 @@ namespace CorleonMatch.Infrastructure.Telemetry;
 public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner runner, IDemoStorage storage) : IMatchExtraction
 {
     private const string Bucket = "corleonmatch-demos";
-    private const long MaxLogBytes = 16L * 1024 * 1024;
+    private const long MaxAnalysisResultBytes = 64L * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     // Explicit opt-in for trusted development captures only. This is not a sandbox.
@@ -23,6 +25,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         {
             if (config["Telemetry:EnableTrustedDevelopmentExtraction"] != "true") return false;
             var path = config["Telemetry:ExtractorPath"] ?? "";
+            var pin = config["Telemetry:ExtractorSha256"];
+            if (pin is not { Length: 64 } || !pin.All(Uri.IsHexDigit)) return false;
             var runtime = config["Telemetry:ExtractorRuntime"] ?? "direct";
             if (runtime.Equals("wsl", StringComparison.OrdinalIgnoreCase))
             {
@@ -42,7 +46,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         if (!Enabled) throw new InvalidOperationException("Native extraction is disabled.");
         if (demo.Bytes is <= 0 or > DemoUploadHandler.MaxBytes || players.Count is < 2 or > 32)
             throw new InvalidDataException("Invalid demo or frozen roster.");
-        var directory = Directory.CreateTempSubdirectory("corleon-analysis-");
+        var directory = CreatePrivateWorkspace();
         try
         {
             using var client = new AmazonS3Client(config["Minio:AccessKey"], config["Minio:SecretKey"],
@@ -51,10 +55,12 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var demoPath = Path.Combine(directory.FullName, "match.dem");
             await DownloadAsync(client, demo, demoPath, DemoUploadHandler.MaxBytes, token);
             var manifestPath = Path.Combine(directory.FullName, "manifest.json");
-            await DownloadAsync(client, manifest, manifestPath, 2 * 1024 * 1024, token);
+            await DownloadAsync(client, manifest, manifestPath, DemoUploadHandler.MaxManifestBytes, token);
 
             using var manifestDocument = JsonDocument.Parse(await File.ReadAllBytesAsync(manifestPath, token));
             var manifestRoot = manifestDocument.RootElement;
+            if (manifestRoot.GetProperty("schemaVersion").GetInt32() != revision.SchemaVersion)
+                throw new InvalidDataException("Manifest schema version does not match the analysis revision.");
             var runId = manifestRoot.GetProperty("runId").GetGuid();
             var state = manifestRoot.GetProperty("state");
             var mapIndex = state.GetProperty("mapIndex").GetInt32();
@@ -71,11 +77,12 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var logBytes = 0L;
             foreach (var artifact in logs.OrderBy(x => x.Ordinal))
             {
-                if (artifact.Bytes is <= 0 or > MaxLogBytes || (logBytes += artifact.Bytes) > 32L * 1024 * 1024)
+                if (artifact.Bytes is <= 0 or > DemoUploadHandler.MaxLogBytes ||
+                    (logBytes += artifact.Bytes) > DemoUploadHandler.MaxTotalLogBytes)
                     throw new InvalidDataException("Server logs exceed the validation budget.");
                 var logName = artifact.Role == MatchArtifactRole.ConsoleLog ? "console.log" : $"game-{artifact.Ordinal}.log";
                 var logPath = Path.Combine(directory.FullName, logName);
-                await DownloadAsync(client, artifact, logPath, MaxLogBytes, token);
+                await DownloadAsync(client, artifact, logPath, DemoUploadHandler.MaxLogBytes, token);
                 if (artifact.Role == MatchArtifactRole.NativeLog)
                 {
                     var logText = await File.ReadAllTextAsync(logPath, token);
@@ -192,9 +199,16 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                     }
                     eligible = reconciled;
                     var serverRound = officialIndex < authoritative.Length ? authoritative[officialIndex] : null;
-                    provenance = new { source = "SourceTV+SourceMod", candidate.StartTick, demoWinner = candidate.Winner,
-                        serverSequence = serverRound?.Sequence, scoreAlpha = serverRound?.Alpha, scoreBravo = serverRound?.Bravo,
-                        reconciled = eligible };
+                    provenance = new
+                    {
+                        source = "SourceTV+SourceMod",
+                        candidate.StartTick,
+                        demoWinner = candidate.Winner,
+                        serverSequence = serverRound?.Sequence,
+                        scoreAlpha = serverRound?.Alpha,
+                        scoreBravo = serverRound?.Bravo,
+                        reconciled = eligible
+                    };
                     officialIndex++;
                 }
                 else provenance = new { source = "SourceTV", candidate.StartTick, status = candidate.Status, reconciled = false };
@@ -210,42 +224,71 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 combatLog, combatLogsComplete, reconciled, combatStatsReconciled, teamByPlayer);
             var diagnostics = JsonSerializer.Serialize(new
             {
-                runId, mapIndex, captureIntegrity = integrity, native = nativeDiagnostics,
-                decodedEvents = decoder.DecodedCount, decodingErrors = decoder.ErrorCount,
-                invalidServerEvidenceLines = server.InvalidLines, unmatchedRoundEnds = roundDecoder.UnmatchedEnds,
-                mappedPlayers = server.Players.Count, admissionIdentityCoverage = initialSessions.Count(x => x.AdmissionEvidence),
-                rosterComplete = identityConsistent, teamMappingValid = teamMapValid, serverLogsComplete, combatLogsComplete,
-                unparsedAttacks = combatLog.UnparsedAttacks, invalidCombatRoundMarkers = combatLog.InvalidRoundMarkers,
+                runId,
+                mapIndex,
+                captureIntegrity = integrity,
+                native = nativeDiagnostics,
+                decodedEvents = decoder.DecodedCount,
+                decodingErrors = decoder.ErrorCount,
+                invalidServerEvidenceLines = server.InvalidLines,
+                unmatchedRoundEnds = roundDecoder.UnmatchedEnds,
+                mappedPlayers = server.Players.Count,
+                admissionIdentityCoverage = initialSessions.Count(x => x.AdmissionEvidence),
+                rosterComplete = identityConsistent,
+                teamMappingValid = teamMapValid,
+                serverLogsComplete,
+                combatLogsComplete,
+                unparsedAttacks = combatLog.UnparsedAttacks,
+                invalidCombatRoundMarkers = combatLog.InvalidRoundMarkers,
                 serverCombatKills = combatLog.Rounds.Values.Sum(x => x.Kills.Count),
-                authoritativeRounds = authoritative.Length, reconstructedRounds = candidates.Length,
-                roundsReconciled = reconciled, killEventsReconciled, combatStatsReconciled,
+                authoritativeRounds = authoritative.Length,
+                reconstructedRounds = candidates.Length,
+                roundsReconciled = reconciled,
+                killEventsReconciled,
+                combatStatsReconciled,
                 demoKills = roundDecoder.Rounds.SelectMany(x => x.CombatEvents).Count(x => x.Name == "player_death"),
                 finalScore = new { finalAlpha, finalBravo },
-                stats = new { players = extractedPlayers.Count, demoKills = extractedPlayers.Sum(x => x.Kills ?? 0),
-                    deaths = extractedPlayers.Sum(x => x.Deaths ?? 0), enemyDamage = extractedPlayers.Sum(x => x.EffectiveEnemyDamage ?? 0),
-                    assists = extractedPlayers.Sum(x => x.Assists ?? 0) },
-                coverage = new { assists = combatLogsComplete ? $"Server damage ledger at {combatLog.AssistThreshold} HP threshold" : "Unavailable: complete server combat logs required",
+                stats = new
+                {
+                    players = extractedPlayers.Count,
+                    demoKills = extractedPlayers.Sum(x => x.Kills ?? 0),
+                    deaths = extractedPlayers.Sum(x => x.Deaths ?? 0),
+                    enemyDamage = extractedPlayers.Sum(x => x.EffectiveEnemyDamage ?? 0),
+                    assists = extractedPlayers.Sum(x => x.Assists ?? 0)
+                },
+                coverage = new
+                {
+                    assists = combatLogsComplete ? $"Server damage ledger at {combatLog.AssistThreshold} HP threshold" : "Unavailable: complete server combat logs required",
                     damage = combatLogsComplete ? "Server log health-delta reconstruction" : "Unavailable: complete server combat logs required",
-                    shots = "No stable shot identifier in captured event schema", publication = "Draft" }
+                    shots = "No stable shot identifier in captured event schema",
+                    publication = "Draft"
+                }
             }, Json);
 
             var outputPath = Path.Combine(directory.FullName, "analysis.json");
             var output = JsonSerializer.SerializeToUtf8Bytes(new
             {
-                schemaVersion = 1, revisionId = revision.Id, diagnostics,
-                rounds = extractedRounds, playerResults = extractedPlayers
+                schemaVersion = 1,
+                revisionId = revision.Id,
+                diagnostics,
+                rounds = extractedRounds,
+                playerResults = extractedPlayers
             }, Json);
+            if ((long)output.Length is <= 0 or > MaxAnalysisResultBytes)
+                throw new InvalidDataException("Analysis result exceeds the publication size limit.");
             await File.WriteAllBytesAsync(outputPath, output, token);
             await using var result = File.OpenRead(outputPath);
             var sha = Convert.ToHexString(await SHA256.HashDataAsync(result, token)).ToLowerInvariant();
             result.Position = 0;
             var key = $"analysis/{revision.Id:N}/{sha}.json";
-            if (!await storage.StoreAsync(key, result, result.Length, sha, token) ||
-                !await storage.VerifyAsync(key, result.Length, sha, token))
+            // StoreAsync returns false for a newly created object and true for an identical existing object.
+            // Both are successful writes; verification is the authoritative publication check.
+            await storage.StoreAsync(key, result, result.Length, sha, token);
+            if (!await storage.VerifyAsync(key, result.Length, sha, token))
                 throw new IOException("Analysis result could not be verified in object storage.");
             return new ExtractionResult(key, diagnostics, extractedRounds, extractedPlayers);
         }
-        finally { directory.Delete(recursive: true); }
+        finally { await DeleteWorkspaceAsync(directory); }
     }
 
     private static bool ReconcileRounds(IReadOnlyList<SourceRound> demoRounds,
@@ -361,8 +404,12 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var enemyDamage = sessionIds.Sum(id => damageByUserId.GetValueOrDefault(id));
             var coverage = JsonSerializer.Serialize(new
             {
-                identityResolved = known, roundsReconciled, combatStatsReconciled, combatLogsComplete,
-                teamKillsExcluded = teamKills, assistThreshold = combatLog.AssistThreshold,
+                identityResolved = known,
+                roundsReconciled,
+                combatStatsReconciled,
+                combatLogsComplete,
+                teamKillsExcluded = teamKills,
+                assistThreshold = combatLog.AssistThreshold,
                 assists = validLogStats ? "Server log damage ledger; all qualifying contributors" : "Unavailable: complete server combat log required",
                 damage = validLogStats && !unknownDamage ? "Effective enemy HP damage from server log health deltas" : "Unavailable: one or more damage observations were incomplete",
                 shots = "Unavailable: no stable shot identifier"
@@ -373,6 +420,64 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 validLogStats ? assists : null, validCombat ? headshots[player.Id] : null,
                 validLogStats && !unknownDamage ? enemyDamage : null, null, null, coverage);
         }).ToArray();
+    }
+
+    private static DirectoryInfo CreatePrivateWorkspace()
+    {
+        var directory = Directory.CreateTempSubdirectory("corleon-analysis-");
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var user = WindowsIdentity.GetCurrent().User
+                    ?? throw new InvalidOperationException("Unable to resolve the analysis workspace owner.");
+                var security = new DirectorySecurity();
+                security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+                security.SetOwner(user);
+                security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                    PropagationFlags.None, AccessControlType.Allow));
+                security.AddAccessRule(new FileSystemAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                    PropagationFlags.None, AccessControlType.Allow));
+                directory.SetAccessControl(security);
+            }
+            else
+            {
+                File.SetUnixFileMode(directory.FullName,
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            return directory;
+        }
+        catch
+        {
+            directory.Delete(recursive: true);
+            throw;
+        }
+    }
+
+    private static async Task DeleteWorkspaceAsync(DirectoryInfo directory)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                if (directory.Exists) directory.Delete(recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 9)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100));
+            }
+            catch (UnauthorizedAccessException) when (attempt < 9)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100));
+            }
+        }
+
+        if (directory.Exists) directory.Delete(recursive: true);
     }
 
     private static async Task DownloadAsync(IAmazonS3 client, MatchArtifact artifact, string path,

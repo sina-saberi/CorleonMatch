@@ -23,7 +23,13 @@ public sealed class CaptureRegistration(
     public async Task RegisterAsync(Tournament tournament, TournamentRun run, int mapIndex,
         string prefix, string manifestKey, string manifestHash, long manifestBytes, Stream content, CancellationToken token)
     {
+        if (!content.CanSeek || content.Length != manifestBytes || manifestBytes is <= 0 or > DemoUploadHandler.MaxManifestBytes ||
+            manifestHash is null || manifestHash.Length != 64 || !manifestHash.All(Uri.IsHexDigit))
+            throw new ArgumentException("Invalid manifest object metadata.");
         content.Position = 0;
+        if (!await storage.VerifyAsync(manifestKey, manifestBytes, manifestHash.ToLowerInvariant(), token))
+            throw new InvalidOperationException("Uploaded manifest object is not available in storage.");
+
         Manifest manifest;
         try
         {
@@ -32,7 +38,10 @@ public sealed class CaptureRegistration(
         }
         catch (JsonException) { throw new ArgumentException("Invalid evidence manifest JSON."); }
 
-        var map = tournament.Maps.OrderBy(x => x.Order).ElementAt(mapIndex);
+        var orderedMaps = tournament.Maps.OrderBy(x => x.Order).ToArray();
+        if (mapIndex < 0 || mapIndex >= orderedMaps.Length)
+            throw new ArgumentException("Invalid tournament map index.");
+        var map = orderedMaps[mapIndex];
         var score = JsonSerializer.Deserialize<Score[]>(run.ResultsJson)?.SingleOrDefault(x => x.MapIndex == mapIndex);
         if (manifest.SchemaVersion != 1 || manifest.RunId != run.Id || manifest.Outcome != "MapComplete" ||
             manifest.State is null || manifest.State.RunId != run.Id || manifest.State.MapIndex != mapIndex ||
@@ -46,10 +55,15 @@ public sealed class CaptureRegistration(
             manifest.Artifacts.Any(x => x is null || string.IsNullOrEmpty(x.File) || x.Bytes <= 0 ||
                 x.Bytes > DemoUploadHandler.MaxBytes || x.Sha256 is null || x.Sha256.Length != 64 ||
                 !x.Sha256.All(Uri.IsHexDigit) ||
-                (x.File != demoName && !Regex.IsMatch(x.File, @"\A(?:console\.log|l[0-9]{7}\.log)\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))) ||
-            manifest.Artifacts.Select(x => x.File).Distinct(StringComparer.Ordinal).Count() != manifest.Artifacts.Length ||
+                (x.File != demoName && !Regex.IsMatch(x.File, @"\A(?:console\.log|l[0-9]{7}\.log)\z", RegexOptions.CultureInvariant))) ||
+            manifest.Artifacts.Select(x => x.File).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Artifacts.Length ||
             manifest.Artifacts.Count(x => x.File == demoName) != 1)
             throw new ArgumentException("Invalid manifest artifact list.");
+
+        var logs = manifest.Artifacts.Where(x => x.File != demoName).ToArray();
+        if (logs.Any(x => x.Bytes > DemoUploadHandler.MaxLogBytes) ||
+            logs.Sum(x => x.Bytes) > DemoUploadHandler.MaxTotalLogBytes)
+            throw new ArgumentException("Manifest log artifacts exceed the capture size budget.");
 
         var evidence = new List<(MatchArtifactRole Role, int Ordinal, string Key, long Bytes, string Hash)>();
         var logOrdinal = 0;
@@ -69,8 +83,13 @@ public sealed class CaptureRegistration(
             x => x, q => q.OrderBy(x => x.Id), 0, 1, token)).SingleOrDefault();
         if (match is null)
         {
-            match = new MapMatch { TournamentId = tournament.Id, TournamentMapId = map.Id,
-                MapName = map.MapName, SettingsJson = JsonSerializer.Serialize(tournament.Configuration, Json) };
+            match = new MapMatch
+            {
+                TournamentId = tournament.Id,
+                TournamentMapId = map.Id,
+                MapName = map.MapName,
+                SettingsJson = JsonSerializer.Serialize(tournament.Configuration, Json)
+            };
             maps.Add(match);
         }
         var attempt = (await attempts.ListAsync(x => x.MapMatchId == match.Id && x.TournamentRunId == run.Id,
@@ -79,8 +98,13 @@ public sealed class CaptureRegistration(
         {
             var last = (await attempts.ListAsync(x => x.MapMatchId == match.Id, x => x.AttemptNumber,
                 q => q.OrderByDescending(x => x.AttemptNumber), 0, 1, token)).SingleOrDefault();
-            attempt = new MatchAttempt { MapMatchId = match.Id, TournamentId = tournament.Id,
-                TournamentRunId = run.Id, AttemptNumber = checked(last + 1) };
+            attempt = new MatchAttempt
+            {
+                MapMatchId = match.Id,
+                TournamentId = tournament.Id,
+                TournamentRunId = run.Id,
+                AttemptNumber = checked(last + 1)
+            };
             attempt.ConfirmCompleted();
             attempts.Add(attempt);
         }
@@ -88,21 +112,52 @@ public sealed class CaptureRegistration(
             return;
 
         var now = DateTime.UtcNow;
-        var capture = new MatchCapture { MapMatchId = match.Id, MatchAttemptId = attempt.Id,
-            ManifestSha256 = manifestHash, CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) };
+        var capture = new MatchCapture
+        {
+            MapMatchId = match.Id,
+            MatchAttemptId = attempt.Id,
+            ManifestSha256 = manifestHash,
+            CreatedDate = DateOnly.FromDateTime(now),
+            CreatedTime = TimeOnly.FromDateTime(now)
+        };
         var hasConsoleLog = evidence.Any(x => x.Role == MatchArtifactRole.ConsoleLog);
         var hasGameLog = evidence.Any(x => x.Role == MatchArtifactRole.NativeLog);
         capture.MarkValidated(hasConsoleLog && hasGameLog ? CaptureIntegrity.Complete : CaptureIntegrity.Partial,
-            JsonSerializer.Serialize(new { runId = run.Id, mapIndex, alpha = score.Alpha, bravo = score.Bravo,
-                manifestSha256 = manifestHash, artifactCount = evidence.Count, hasConsoleLog, hasGameLog }, Json));
+            JsonSerializer.Serialize(new
+            {
+                runId = run.Id,
+                mapIndex,
+                alpha = score.Alpha,
+                bravo = score.Bravo,
+                manifestSha256 = manifestHash,
+                artifactCount = evidence.Count,
+                hasConsoleLog,
+                hasGameLog
+            }, Json));
         captures.Add(capture);
         foreach (var item in evidence)
-            artifacts.Add(new MatchArtifact { MatchCaptureId = capture.Id, Role = item.Role, Ordinal = item.Ordinal,
-                ObjectKey = item.Key, Bytes = item.Bytes, Sha256 = item.Hash, ContentType = item.Role == MatchArtifactRole.Manifest
-                    ? "application/json" : "application/octet-stream" });
-        revisions.Add(new MatchAnalysisRevision { MapMatchId = match.Id, MatchCaptureId = capture.Id,
-            InputFingerprint = manifestHash, ExtractorVersion = "1.0.0", SchemaVersion = 1, PolicyVersion = "1",
-            CreatedDate = capture.CreatedDate, CreatedTime = capture.CreatedTime });
+            artifacts.Add(new MatchArtifact
+            {
+                MatchCaptureId = capture.Id,
+                Role = item.Role,
+                Ordinal = item.Ordinal,
+                ObjectKey = item.Key,
+                Bytes = item.Bytes,
+                Sha256 = item.Hash,
+                ContentType = item.Role == MatchArtifactRole.Manifest
+                    ? "application/json" : "application/octet-stream"
+            });
+        revisions.Add(new MatchAnalysisRevision
+        {
+            MapMatchId = match.Id,
+            MatchCaptureId = capture.Id,
+            InputFingerprint = manifestHash,
+            ExtractorVersion = "1.0.0",
+            SchemaVersion = 1,
+            PolicyVersion = "1",
+            CreatedDate = capture.CreatedDate,
+            CreatedTime = capture.CreatedTime
+        });
         // Existing historical runs lack a frozen roster. Never manufacture one from current accounts.
         await work.SaveChangesAsync(token);
     }

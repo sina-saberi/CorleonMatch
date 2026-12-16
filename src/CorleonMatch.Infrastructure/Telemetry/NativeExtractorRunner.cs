@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 
 namespace CorleonMatch.Infrastructure.Telemetry;
@@ -6,16 +7,21 @@ namespace CorleonMatch.Infrastructure.Telemetry;
 public sealed class NativeExtractorRunner(IConfiguration configuration)
 {
     private readonly SemaphoreSlim _slot = new(1, 1);
-    private const long OutputLimit = 512L * 1024 * 1024;
+    private const long OutputLimit = 64L * 1024 * 1024;
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
 
     // Caller owns the private job directory and must validate the output before use.
-    // Resource guards are not an OS security sandbox.
+    // Resource guards are not an OS security sandbox. Direct mode's memory check is best-effort;
+    // WSL mode applies hard per-process limits with prlimit and uses a Linux process group for cleanup.
     public async Task<int> ExtractAsync(string jobDirectory, CancellationToken cancellationToken)
     {
         var runtime = configuration["Telemetry:ExtractorRuntime"] ?? "direct";
         var executable = configuration["Telemetry:ExtractorPath"]
             ?? throw new InvalidOperationException("Native extractor is not configured.");
+        var expectedHash = configuration["Telemetry:ExtractorSha256"];
+        if (!IsSha256(expectedHash))
+            throw new InvalidOperationException("A valid native extractor SHA-256 pin is required.");
+
         var useWsl = runtime.Equals("wsl", StringComparison.OrdinalIgnoreCase);
         if (useWsl)
         {
@@ -32,7 +38,8 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
         var directory = Path.GetFullPath(jobDirectory);
         var input = Path.Combine(directory, "match.dem");
         var output = Path.Combine(directory, "native.json");
-        if (!File.Exists(input) || File.Exists(output))
+        var pidFile = Path.Combine(directory, "extractor.pid");
+        if (!File.Exists(input) || File.Exists(output) || File.Exists(pidFile))
             throw new InvalidOperationException("Extraction workspace is invalid.");
 
         await _slot.WaitAsync(cancellationToken);
@@ -46,6 +53,12 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             if (!File.Exists(launcher))
                 throw new InvalidOperationException("Native extractor launcher is unavailable.");
 
+            var distribution = configuration["Telemetry:WslDistribution"] ?? "Ubuntu";
+            if (useWsl)
+                await VerifyWslExtractorAsync(launcher, distribution, executable, expectedHash!, timeout.Token);
+            else
+                await VerifyDirectExtractorAsync(executable, expectedHash!, timeout.Token);
+
             var info = new ProcessStartInfo(launcher)
             {
                 WorkingDirectory = directory,
@@ -58,16 +71,19 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             {
                 var linuxDirectory = ToWslPath(directory);
                 info.ArgumentList.Add("--distribution");
-                info.ArgumentList.Add(configuration["Telemetry:WslDistribution"] ?? "Ubuntu");
+                info.ArgumentList.Add(distribution);
                 info.ArgumentList.Add("--cd");
                 info.ArgumentList.Add(linuxDirectory);
                 info.ArgumentList.Add("--exec");
-                info.ArgumentList.Add("/usr/bin/prlimit");
-                info.ArgumentList.Add("--as=805306368");
-                info.ArgumentList.Add("--cpu=120");
-                info.ArgumentList.Add("--fsize=536870912");
-                info.ArgumentList.Add("--nproc=1");
+                // setsid creates the extractor's process group. The shell records its PID, applies
+                // hard limits to itself, then execs the extractor without changing PID or process group.
+                info.ArgumentList.Add("/usr/bin/setsid");
+                info.ArgumentList.Add("--wait");
+                info.ArgumentList.Add("/bin/sh");
+                info.ArgumentList.Add("-c");
+                info.ArgumentList.Add("echo $$ > \"$1\"; shift; /usr/bin/prlimit --pid $$ --as=805306368 --cpu=120 --fsize=67108864 --nproc=1; exec \"$@\"");
                 info.ArgumentList.Add("--");
+                info.ArgumentList.Add(ToWslPath(pidFile));
                 info.ArgumentList.Add(executable);
                 info.ArgumentList.Add(ToWslPath(input));
                 info.ArgumentList.Add("--output");
@@ -92,13 +108,20 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             using var process = Process.Start(info) ?? throw new IOException("Unable to start native extractor.");
             var stdout = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, timeout.Token);
             var stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null, timeout.Token);
+            Exception? cleanupFailure = null;
             try
             {
                 while (!process.HasExited)
                 {
                     timeout.Token.ThrowIfCancellationRequested();
                     process.Refresh();
-                    if (process.WorkingSet64 > 768L * 1024 * 1024 ||
+                    if (process.HasExited) break;
+
+                    long workingSet;
+                    try { workingSet = process.WorkingSet64; }
+                    catch (InvalidOperationException) when (process.HasExited) { break; }
+
+                    if (workingSet > 768L * 1024 * 1024 ||
                         (File.Exists(output) && new FileInfo(output).Length > OutputLimit))
                         throw new IOException("Native extraction resource limit exceeded.");
                     await Task.Delay(100, timeout.Token);
@@ -111,6 +134,12 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             }
             finally
             {
+                if (useWsl && File.Exists(pidFile) && (timeout.IsCancellationRequested || !process.HasExited))
+                {
+                    try { await KillWslProcessGroupAsync(launcher, distribution, pidFile); }
+                    catch (Exception exception) { cleanupFailure = exception; }
+                }
+
                 if (!process.HasExited)
                 {
                     try { process.Kill(entireProcessTree: true); }
@@ -119,9 +148,95 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 }
                 try { await Task.WhenAll(stdout, stderr); }
                 catch (OperationCanceledException) when (timeout.IsCancellationRequested) { }
+
+                if (cleanupFailure is not null)
+                    throw new IOException("Unable to terminate the WSL extractor process group.", cleanupFailure);
             }
         }
         finally { _slot.Release(); }
+    }
+
+    private static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
+
+    private static async Task VerifyDirectExtractorAsync(string executable, string expectedHash, CancellationToken token)
+    {
+        await using var stream = new FileStream(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var actualHash = Convert.ToHexString(await SHA256.HashDataAsync(stream, token)).ToLowerInvariant();
+        if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Native extractor SHA-256 does not match the configured pin.");
+    }
+
+    private static async Task VerifyWslExtractorAsync(
+        string launcher, string distribution, string executable, string expectedHash, CancellationToken token)
+    {
+        var info = new ProcessStartInfo(launcher)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        info.ArgumentList.Add("--distribution");
+        info.ArgumentList.Add(distribution);
+        info.ArgumentList.Add("--exec");
+        info.ArgumentList.Add("sha256sum");
+        info.ArgumentList.Add(executable);
+        info.Environment.Clear();
+        var systemRoot = Environment.GetEnvironmentVariable("SystemRoot");
+        if (systemRoot is not null) info.Environment["SystemRoot"] = systemRoot;
+
+        using var process = Process.Start(info) ?? throw new IOException("Unable to verify WSL extractor.");
+        var stdout = process.StandardOutput.ReadToEndAsync(token);
+        var stderr = process.StandardError.ReadToEndAsync(token);
+        try
+        {
+            await process.WaitForExitAsync(token);
+            var output = await stdout;
+            _ = await stderr;
+            var actualHash = output.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            if (process.ExitCode != 0 || !string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("WSL native extractor SHA-256 does not match the configured pin.");
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                try { process.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) when (process.HasExited) { }
+                await process.WaitForExitAsync(CancellationToken.None);
+            }
+            try { await Task.WhenAll(stdout, stderr); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        }
+    }
+
+    private static async Task KillWslProcessGroupAsync(string launcher, string distribution, string pidFile)
+    {
+        var text = await File.ReadAllTextAsync(pidFile);
+        if (!int.TryParse(text.Trim(), out var processId) || processId <= 1)
+            throw new InvalidDataException("WSL extractor process ID file is invalid.");
+
+        var info = new ProcessStartInfo(launcher)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        info.ArgumentList.Add("--distribution");
+        info.ArgumentList.Add(distribution);
+        info.ArgumentList.Add("--exec");
+        info.ArgumentList.Add("/bin/kill");
+        info.ArgumentList.Add("-KILL");
+        info.ArgumentList.Add("--");
+        info.ArgumentList.Add($"-{processId}");
+        info.Environment.Clear();
+        var systemRoot = Environment.GetEnvironmentVariable("SystemRoot");
+        if (systemRoot is not null) info.Environment["SystemRoot"] = systemRoot;
+
+        using var killer = Process.Start(info) ?? throw new IOException("Unable to start WSL process-group cleanup.");
+        await killer.WaitForExitAsync(CancellationToken.None);
+        // Exit code 1 is acceptable when the group already exited between the PID check and kill.
     }
 
     private static string ToWslPath(string windowsPath)

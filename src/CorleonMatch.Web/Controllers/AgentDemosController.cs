@@ -22,8 +22,8 @@ public sealed class AgentDemosController(IMessageBus bus, TournamentNotification
         IFormFile file, CancellationToken token) => StoreAsync(runId, mapIndex, sha256, file, null, token);
 
     [HttpPost("evidence/{artifactName}", Name = "UploadAgentEvidence")]
-    [RequestSizeLimit(DemoUploadHandler.MaxBytes + 65536)]
-    [RequestFormLimits(MultipartBodyLengthLimit = DemoUploadHandler.MaxBytes)]
+    [RequestSizeLimit(DemoUploadHandler.MaxLogBytes + 65536)]
+    [RequestFormLimits(MultipartBodyLengthLimit = DemoUploadHandler.MaxLogBytes)]
     [ProducesResponseType<DemoUploadReceipt>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
     [ProducesResponseType(401)]
