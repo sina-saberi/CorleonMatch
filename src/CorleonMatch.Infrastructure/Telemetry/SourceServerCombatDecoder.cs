@@ -1,0 +1,193 @@
+using System.Text.RegularExpressions;
+
+namespace CorleonMatch.Infrastructure.Telemetry;
+
+public sealed class SourceServerCombatDecoder
+{
+    private static readonly Regex Phase = new(
+        """CORLEON\s+run=(?<run>\S+)\s+map=(?<map>\d+)\s+seq=\d+\s+phase=(?<phase>\S+)""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex AttackLine = new(
+        """\x22(?<attacker>[^\x22<]+)<(?<aid>\d+)><[^>]*><(?<at>[^>]*)>\x22\s+attacked\s+\x22(?<victim>[^\x22<]+)<(?<vid>\d+)><[^>]*><(?<vt>[^>]*)>\x22\s+with\s+\x22(?<weapon>[^\x22]+)\x22\s+\(damage\s+\x22(?<damage>\d+)\x22\)\s+\(damage_armor\s+\x22(?<armorDamage>\d+)\x22\)\s+\(health\s+\x22(?<health>\d+)\x22\)\s+\(armor\s+\x22(?<armor>\d+)\x22\)""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex KillLine = new(
+        """\x22(?<attacker>[^\x22<]+)<(?<aid>\d+)><[^>]*><(?<at>[^>]*)>\x22\s+killed\s+\x22(?<victim>[^\x22<]+)<(?<vid>\d+)><[^>]*><(?<vt>[^>]*)>\x22\s+with\s+\x22(?<weapon>[^\x22]+)\x22""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex SessionChange = new(
+        """\x22[^\x22<]+<(?<id>\d+)><[^>]*><[^>]*>\x22\s+(?:connected|disconnected|joined team)""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex RoundMarker = new(
+        """CORLEON_ROUND\s+run=(?<run>\S+)\s+map=(?<map>\d+)\s+seq=(?<seq>\d+)\s+alpha=\d+\s+bravo=\d+""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    public sealed record Attack(int AttackerUserId, int VictimUserId, string AttackerTeam,
+        string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage);
+    public sealed record Kill(int AttackerUserId, int VictimUserId, string AttackerTeam, string VictimTeam, string Weapon);
+    public abstract record CombatLogEvent;
+    public sealed record DamageEvent(Attack Value) : CombatLogEvent;
+    public sealed record KillEvent(Kill Value) : CombatLogEvent;
+    public sealed record SessionEvent(int UserId) : CombatLogEvent;
+    public sealed record Round(int Sequence, IReadOnlyList<CombatLogEvent> Events)
+    {
+        public IReadOnlyList<Attack> Attacks => Events.OfType<DamageEvent>().Select(x => x.Value).ToArray();
+        public IReadOnlyList<Kill> Kills => Events.OfType<KillEvent>().Select(x => x.Value).ToArray();
+    }
+
+    private sealed class OpenRound
+    {
+        public bool Live { get; set; }
+        public bool Ended { get; set; }
+        public Dictionary<int, int> Health { get; } = [];
+        public List<CombatLogEvent> Events { get; } = [];
+    }
+
+    private OpenRound? _current;
+    private bool _live;
+    public Dictionary<int, Round> Rounds { get; } = [];
+    public int UnparsedAttacks { get; private set; }
+    public int InvalidRoundMarkers { get; private set; }
+    public int AssistThreshold { get; init; } = 40;
+
+    public void Read(string text, Guid runId, int mapIndex)
+    {
+        foreach (var line in text.Split('\n'))
+        {
+            var phase = Phase.Match(line);
+            if (phase.Success)
+            {
+                if (!Guid.TryParse(phase.Groups["run"].Value, out var phaseRun) || phaseRun != runId ||
+                    !int.TryParse(phase.Groups["map"].Value, out var phaseMap) || phaseMap != mapIndex) continue;
+                _live = phase.Groups["phase"].Value == "Live";
+                if (_current is not null && _live) _current.Live = true;
+                if (!_live && _current is not null && _current.Ended) _current = null;
+                continue;
+            }
+
+            if (line.Contains("World triggered \"Round_Start\"", StringComparison.Ordinal))
+            {
+                _current = new OpenRound { Live = _live };
+                continue;
+            }
+            if (line.Contains("World triggered \"Round_End\"", StringComparison.Ordinal))
+            {
+                if (_current is not null) _current.Ended = true;
+                continue;
+            }
+
+            var marker = RoundMarker.Match(line);
+            if (marker.Success)
+            {
+                if (!Guid.TryParse(marker.Groups["run"].Value, out var markerRun) || markerRun != runId ||
+                    !int.TryParse(marker.Groups["map"].Value, out var markerMap) || markerMap != mapIndex) continue;
+                if (!int.TryParse(marker.Groups["seq"].Value, out var sequence) || _current is not { Live: true, Ended: true })
+                { InvalidRoundMarkers++; _current = null; continue; }
+                var round = new Round(sequence, _current.Events.ToArray());
+                if (Rounds.TryGetValue(sequence, out var existing))
+                {
+                    if (existing.Events.Count != round.Events.Count) InvalidRoundMarkers++;
+                }
+                else Rounds.Add(sequence, round);
+                _current = null;
+                continue;
+            }
+
+            if (_current is null || !_current.Live || _current.Ended) continue;
+            var session = SessionChange.Match(line);
+            if (session.Success && int.TryParse(session.Groups["id"].Value, out var changed))
+            {
+                _current.Events.Add(new SessionEvent(changed));
+                _current.Health.Remove(changed);
+                continue;
+            }
+
+            if (line.Contains(" attacked ", StringComparison.Ordinal))
+            {
+                var match = AttackLine.Match(line);
+                if (!match.Success) { UnparsedAttacks++; continue; }
+                var attacker = int.Parse(match.Groups["aid"].Value);
+                var victim = int.Parse(match.Groups["vid"].Value);
+                var raw = int.Parse(match.Groups["damage"].Value);
+                var health = int.Parse(match.Groups["health"].Value);
+                var armor = int.Parse(match.Groups["armor"].Value);
+                var before = _current.Health.TryGetValue(victim, out var previous) ? previous : 100;
+                int? effective = health == Math.Max(0, before - raw) ? before - health : null;
+                _current.Events.Add(new DamageEvent(new Attack(attacker, victim,
+                    match.Groups["at"].Value, match.Groups["vt"].Value, match.Groups["weapon"].Value,
+                    raw, health, armor, effective)));
+                _current.Health[victim] = health;
+                continue;
+            }
+
+            var kill = KillLine.Match(line);
+            if (kill.Success)
+                _current.Events.Add(new KillEvent(new Kill(int.Parse(kill.Groups["aid"].Value),
+                    int.Parse(kill.Groups["vid"].Value), kill.Groups["at"].Value,
+                    kill.Groups["vt"].Value, kill.Groups["weapon"].Value)));
+        }
+    }
+
+    public IReadOnlyDictionary<int, int> CalculateAssists()
+    {
+        var counts = new Dictionary<int, int>();
+        foreach (var round in Rounds.Values)
+        {
+            var ledger = new Dictionary<int, Dictionary<int, int>>();
+            var invalid = new HashSet<int>();
+            var dead = new HashSet<int>();
+            foreach (var item in round.Events)
+            {
+                if (item is SessionEvent session)
+                {
+                    invalid.Add(session.UserId);
+                    ledger.Remove(session.UserId);
+                    foreach (var contributions in ledger.Values) contributions.Remove(session.UserId);
+                    continue;
+                }
+                if (item is DamageEvent damage)
+                {
+                    var attack = damage.Value;
+                    if (!IsEnemy(attack.AttackerUserId, attack.VictimUserId, attack.AttackerTeam, attack.VictimTeam)) continue;
+                    if (attack.EffectiveDamage is null || invalid.Contains(attack.AttackerUserId) || dead.Contains(attack.VictimUserId))
+                    { invalid.Add(attack.VictimUserId); continue; }
+                    if (!ledger.TryGetValue(attack.VictimUserId, out var contributions))
+                        ledger[attack.VictimUserId] = contributions = [];
+                    contributions[attack.AttackerUserId] = contributions.GetValueOrDefault(attack.AttackerUserId) + attack.EffectiveDamage.Value;
+                    continue;
+                }
+                if (item is KillEvent kill)
+                {
+                    var value = kill.Value;
+                    if (IsEnemy(value.AttackerUserId, value.VictimUserId, value.AttackerTeam, value.VictimTeam) &&
+                        !invalid.Contains(value.VictimUserId) && !invalid.Contains(value.AttackerUserId) &&
+                        !dead.Contains(value.VictimUserId) && ledger.TryGetValue(value.VictimUserId, out var contributions))
+                    {
+                        foreach (var contribution in contributions)
+                            if (contribution.Key != value.AttackerUserId && !invalid.Contains(contribution.Key) &&
+                                contribution.Value >= AssistThreshold)
+                                counts[contribution.Key] = counts.GetValueOrDefault(contribution.Key) + 1;
+                    }
+                    ledger.Remove(value.VictimUserId);
+                    dead.Add(value.VictimUserId);
+                }
+            }
+        }
+        return counts;
+    }
+
+    public (IReadOnlyDictionary<int, int> Damage, IReadOnlySet<int> UnknownPlayers) CalculateEnemyDamage()
+    {
+        var damage = new Dictionary<int, int>();
+        var unknown = new HashSet<int>();
+        foreach (var attack in Rounds.Values.SelectMany(x => x.Attacks))
+        {
+            if (!IsEnemy(attack.AttackerUserId, attack.VictimUserId, attack.AttackerTeam, attack.VictimTeam)) continue;
+            if (attack.EffectiveDamage is null) unknown.Add(attack.AttackerUserId);
+            else damage[attack.AttackerUserId] = damage.GetValueOrDefault(attack.AttackerUserId) + attack.EffectiveDamage.Value;
+        }
+        return (damage, unknown);
+    }
+
+    private static bool IsEnemy(int attacker, int victim, string attackerTeam, string victimTeam) =>
+        attacker != victim && attackerTeam is "CT" or "TERRORIST" &&
+        victimTeam is "CT" or "TERRORIST" && attackerTeam != victimTeam;
+}

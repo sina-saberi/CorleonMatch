@@ -39,7 +39,7 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
                     foreach (var entry in manifest.Artifacts.Append(manifestEntry))
                     {
                         var isDemo = entry.File == $"corleon_{manifest.RunId}_{manifest.State.MapIndex}.dem";
-                        if ((!isDemo && !System.Text.RegularExpressions.Regex.IsMatch(entry.File, @"\A(?:manifest\.json|console\.log|l[0-9]{7}\.log)\z")) ||
+                        if ((!isDemo && !System.Text.RegularExpressions.Regex.IsMatch(entry.File, @"\A(?:manifest\.json|console\.log|l[0-9]{7}\.log)\z", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) ||
                             entry.Sha256.Length != 64 || !entry.Sha256.All(Uri.IsHexDigit)) continue;
                         var folder = Path.GetDirectoryName(path)!;
                         var file = Path.Combine(folder, entry.File);

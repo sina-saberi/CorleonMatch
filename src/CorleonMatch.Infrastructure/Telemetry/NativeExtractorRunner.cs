@@ -10,13 +10,25 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
 
     // Caller owns the private job directory and must validate the output before use.
-    // This runner is a resource guard, not an OS security sandbox.
+    // Resource guards are not an OS security sandbox.
     public async Task<int> ExtractAsync(string jobDirectory, CancellationToken cancellationToken)
     {
+        var runtime = configuration["Telemetry:ExtractorRuntime"] ?? "direct";
         var executable = configuration["Telemetry:ExtractorPath"]
             ?? throw new InvalidOperationException("Native extractor is not configured.");
-        if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
-            throw new InvalidOperationException("Native extractor path is invalid.");
+        var useWsl = runtime.Equals("wsl", StringComparison.OrdinalIgnoreCase);
+        if (useWsl)
+        {
+            if (!OperatingSystem.IsWindows() || !executable.StartsWith("/", StringComparison.Ordinal))
+                throw new InvalidOperationException("WSL extraction requires a Linux absolute executable path on Windows.");
+        }
+        else if (runtime.Equals("direct", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
+                throw new InvalidOperationException("Native extractor path is invalid.");
+        }
+        else throw new InvalidOperationException("Unsupported native extractor runtime.");
+
         var directory = Path.GetFullPath(jobDirectory);
         var input = Path.Combine(directory, "match.dem");
         var output = Path.Combine(directory, "native.json");
@@ -28,7 +40,13 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(Timeout);
-            var info = new ProcessStartInfo(executable)
+            var launcher = useWsl
+                ? configuration["Telemetry:WslExecutable"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wsl.exe")
+                : executable;
+            if (!File.Exists(launcher))
+                throw new InvalidOperationException("Native extractor launcher is unavailable.");
+
+            var info = new ProcessStartInfo(launcher)
             {
                 WorkingDirectory = directory,
                 UseShellExecute = false,
@@ -36,9 +54,32 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
-            info.ArgumentList.Add(input);
-            info.ArgumentList.Add("--output");
-            info.ArgumentList.Add(output);
+            if (useWsl)
+            {
+                var linuxDirectory = ToWslPath(directory);
+                info.ArgumentList.Add("--distribution");
+                info.ArgumentList.Add(configuration["Telemetry:WslDistribution"] ?? "Ubuntu");
+                info.ArgumentList.Add("--cd");
+                info.ArgumentList.Add(linuxDirectory);
+                info.ArgumentList.Add("--exec");
+                info.ArgumentList.Add("/usr/bin/prlimit");
+                info.ArgumentList.Add("--as=805306368");
+                info.ArgumentList.Add("--cpu=120");
+                info.ArgumentList.Add("--fsize=536870912");
+                info.ArgumentList.Add("--nproc=1");
+                info.ArgumentList.Add("--");
+                info.ArgumentList.Add(executable);
+                info.ArgumentList.Add(ToWslPath(input));
+                info.ArgumentList.Add("--output");
+                info.ArgumentList.Add(ToWslPath(output));
+            }
+            else
+            {
+                info.ArgumentList.Add(input);
+                info.ArgumentList.Add("--output");
+                info.ArgumentList.Add(output);
+            }
+
             info.Environment.Clear();
             if (OperatingSystem.IsWindows())
             {
@@ -76,11 +117,18 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                     catch (InvalidOperationException) when (process.HasExited) { }
                     await process.WaitForExitAsync(CancellationToken.None);
                 }
-                // Observe both drain tasks even on cancellation or resource limit.
                 try { await Task.WhenAll(stdout, stderr); }
                 catch (OperationCanceledException) when (timeout.IsCancellationRequested) { }
             }
         }
         finally { _slot.Release(); }
+    }
+
+    private static string ToWslPath(string windowsPath)
+    {
+        var full = Path.GetFullPath(windowsPath);
+        if (full.Length < 3 || !char.IsAsciiLetter(full[0]) || full[1] != ':' || full[2] is not ('\\' or '/'))
+            throw new InvalidOperationException("WSL extraction only supports local drive paths.");
+        return $"/mnt/{char.ToLowerInvariant(full[0])}{full[2..].Replace('\\', '/')}";
     }
 }

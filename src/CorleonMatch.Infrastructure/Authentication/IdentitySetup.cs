@@ -17,6 +17,8 @@ public static class IdentitySetup
         services.AddScoped<CorleonMatch.Application.Agent.DemoUploads.CaptureRegistration>();
         services.AddScoped<CorleonMatch.Application.Agent.Operations.MatchRosterSnapshot>();
         services.AddSingleton<CorleonMatch.Infrastructure.Telemetry.NativeExtractorRunner>();
+        services.AddSingleton<CorleonMatch.Application.Matches.Processing.IMatchExtraction, CorleonMatch.Infrastructure.Telemetry.MatchExtraction>();
+        services.AddHostedService<CorleonMatch.Infrastructure.Telemetry.MatchAnalysisDispatcher>();
         services.AddSingleton<CorleonMatch.Application.Agent.DemoUploads.IDemoStorage, CorleonMatch.Infrastructure.Storage.MinioDemoStorage>();
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {

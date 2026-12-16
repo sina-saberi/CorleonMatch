@@ -46,7 +46,7 @@ public sealed class CaptureRegistration(
             manifest.Artifacts.Any(x => x is null || string.IsNullOrEmpty(x.File) || x.Bytes <= 0 ||
                 x.Bytes > DemoUploadHandler.MaxBytes || x.Sha256 is null || x.Sha256.Length != 64 ||
                 !x.Sha256.All(Uri.IsHexDigit) ||
-                (x.File != demoName && !Regex.IsMatch(x.File, @"\A(?:console\.log|l[0-9]{7}\.log)\z", RegexOptions.CultureInvariant))) ||
+                (x.File != demoName && !Regex.IsMatch(x.File, @"\A(?:console\.log|l[0-9]{7}\.log)\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase))) ||
             manifest.Artifacts.Select(x => x.File).Distinct(StringComparer.Ordinal).Count() != manifest.Artifacts.Length ||
             manifest.Artifacts.Count(x => x.File == demoName) != 1)
             throw new ArgumentException("Invalid manifest artifact list.");
@@ -60,7 +60,7 @@ public sealed class CaptureRegistration(
             var key = isDemo ? $"{prefix}/{hash}.dem" : $"{prefix}/evidence/{hash}/{entry.File}";
             if (!await storage.VerifyAsync(key, entry.Bytes, hash, token))
                 throw new InvalidOperationException("Manifest references evidence that has not been uploaded.");
-            var role = isDemo ? MatchArtifactRole.Demo : entry.File == "console.log" ? MatchArtifactRole.ConsoleLog : MatchArtifactRole.NativeLog;
+            var role = isDemo ? MatchArtifactRole.Demo : entry.File.Equals("console.log", StringComparison.OrdinalIgnoreCase) ? MatchArtifactRole.ConsoleLog : MatchArtifactRole.NativeLog;
             evidence.Add((role, role == MatchArtifactRole.NativeLog ? logOrdinal++ : 0, key, entry.Bytes, hash));
         }
         evidence.Add((MatchArtifactRole.Manifest, 0, manifestKey, manifestBytes, manifestHash));
@@ -90,6 +90,11 @@ public sealed class CaptureRegistration(
         var now = DateTime.UtcNow;
         var capture = new MatchCapture { MapMatchId = match.Id, MatchAttemptId = attempt.Id,
             ManifestSha256 = manifestHash, CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) };
+        var hasConsoleLog = evidence.Any(x => x.Role == MatchArtifactRole.ConsoleLog);
+        var hasGameLog = evidence.Any(x => x.Role == MatchArtifactRole.NativeLog);
+        capture.MarkValidated(hasConsoleLog && hasGameLog ? CaptureIntegrity.Complete : CaptureIntegrity.Partial,
+            JsonSerializer.Serialize(new { runId = run.Id, mapIndex, alpha = score.Alpha, bravo = score.Bravo,
+                manifestSha256 = manifestHash, artifactCount = evidence.Count, hasConsoleLog, hasGameLog }, Json));
         captures.Add(capture);
         foreach (var item in evidence)
             artifacts.Add(new MatchArtifact { MatchCaptureId = capture.Id, Role = item.Role, Ordinal = item.Ordinal,
