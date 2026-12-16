@@ -8,6 +8,8 @@
 !src/CorleonMatch.Application/**
 !src/CorleonMatch.Contracts/
 !src/CorleonMatch.Contracts/**
+!src/CorleonMatch.Realtime.Contracts/
+!src/CorleonMatch.Realtime.Contracts/**
 !src/CorleonMatch.Infrastructure/
 !src/CorleonMatch.Infrastructure/**
 !src/CorleonMatch.Web/

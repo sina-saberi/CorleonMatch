@@ -1,0 +1,40 @@
+using CorleonMatch.Realtime.Contracts.Protocol;
+using CorleonMatch.Web.Realtime.Hubs;
+using Microsoft.AspNetCore.SignalR;
+
+namespace CorleonMatch.Web.Realtime.Services;
+
+public sealed class TournamentNotifications(
+    IHubContext<TournamentsHub, ITournamentEvents> tournaments,
+    IHubContext<AgentHub, ITournamentEvents> agents,
+    ILogger<TournamentNotifications> logger)
+{
+    public async Task ChangedAsync(Guid tournamentId, bool operational = false, bool catalog = true)
+    {
+        // Events are invalidations. Clients retrieve payloads through the existing authorization checks.
+        var change = new TournamentChange(tournamentId, operational);
+        var group = TournamentSubscriptionHub.Group(tournamentId);
+        try
+        {
+            var detail = Task.WhenAll(tournaments.Clients.Group(group).TournamentChanged(change),
+                agents.Clients.Group(group).TournamentChanged(change));
+            await (catalog ? Task.WhenAll(detail, tournaments.Clients.All.CatalogChanged(), agents.Clients.All.CatalogChanged()) : detail);
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(error, "A committed tournament invalidation could not be delivered.");
+        }
+    }
+
+    public async Task IdentityChangedAsync(string userId)
+    {
+        try
+        {
+            await Task.WhenAll(agents.Clients.User(userId).IdentityChanged(), agents.Clients.All.CatalogChanged());
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(error, "A committed game identity invalidation could not be delivered.");
+        }
+    }
+}

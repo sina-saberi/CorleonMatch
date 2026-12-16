@@ -11,7 +11,19 @@ Use the existing ready tournament and existing controls:
 5. After a map completes, the Agent preserves evidence and advances to the next configured map. Warmup runs where configured; official play on the next map requires Start Match. The global active slot remains held across maps.
 6. To terminate, use existing tray **Exit** and confirm safe stop. Recording is stopped, evidence preserved and only the owned server is shut down. Another tournament stays blocked until the backend acknowledges termination/completion. Offline acknowledgements remain on disk for recovery.
 
+For an all-bot roster, **Start Match** runs the configured maps unattended. The Agent launches the dedicated server and waits for every roster slot. It runs configured warmups and leaves a ten-second warmup interval after the bots are admitted before starting official play. SourceTV records each official map. **Start Warmup** is available for operators who want to inspect warmup before starting unattended play.
+
 The host must keep its validated installation and data paths stable during an active run. Restore the original operator account after session loss. Recovery checks PID, UTC start date/time, executable, run and map; it never blindly repeats official start. Ambiguous ownership requires explicit reconciliation and cannot release the platform lock automatically.
+
+If server startup times out and **Recover Server** is available, the Agent can finish configuring the original process after confirming that it is owned and remains on the original map in the plugin's idle phase. A server crash after official play still requires an operator to review the saved evidence.
+
+## Realtime synchronization
+
+- The Agent connects to `/hubs/agent` with its existing authenticated session cookie. The hub supports tournament and identity queries, identity linking, claiming a run, reporting confirmed game state, subscribing to one tournament, and an authenticated heartbeat.
+- The browser connects to `/hubs/tournaments`. Catalog events carry no tournament data, and detail subscriptions require existing read permission. Events invalidate the matching React Query entries. The browser continues to submit its changes through the existing REST routes.
+- Initial session establishment, snapshots, reconciliation and file transfers use HTTP. Both hubs enforce authenticated sessions and same-origin browser requests. The Agent reconnects, restores its subscription, and reloads a snapshot before showing Connected.
+- The claim uses a stable run ID. The Agent records an observation and its sequence before sending it, and can resend the same observation after a lost acknowledgement. The backend rejects out-of-order observations. RCON remains local. A connection loss preserves the global execution slot and lets the current game continue. Progression past a completed map waits for the backend to acknowledge its result.
+- To synchronize the browser's event names and payload with the C# contract, run `npm run realtime:generate` from ClientApp. `npm run realtime:check` verifies the generated file.
 
 ## Server/build requirements
 

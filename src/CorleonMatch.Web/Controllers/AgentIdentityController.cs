@@ -1,4 +1,6 @@
-using CorleonMatch.Application.Agent.Commands;
+using CorleonMatch.Web.Realtime.Services;
+using CorleonMatch.Realtime.Contracts.Models;
+using CorleonMatch.Realtime.Contracts.Commands;
 using CorleonMatch.Application.Agent.Models;
 using CorleonMatch.Application.Agent.Queries;
 using CorleonMatch.Contracts.Agent;
@@ -13,7 +15,7 @@ namespace CorleonMatch.Web.Controllers;
 [Authorize]
 [Route("api/agent/identity")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AgentIdentityController(IMessageBus bus) : ControllerBase
+public sealed class AgentIdentityController(IMessageBus bus, TournamentNotifications notifications) : ControllerBase
 {
     [HttpGet(Name = "GetAgentGameIdentity")]
     [ProducesResponseType<AgentGameIdentity>(200)]
@@ -42,6 +44,12 @@ public sealed class AgentIdentityController(IMessageBus bus) : ControllerBase
         {
             return Problem(statusCode: 409, title: "Game identity linkage conflict.");
         }
+        if (result.Outcome == "Linked")
+        {
+            var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (userId is not null) await notifications.IdentityChangedAsync(userId);
+        }
+
         return result.Outcome switch
         {
             "Linked" => Ok(new AgentGameIdentity(result.GameId)),

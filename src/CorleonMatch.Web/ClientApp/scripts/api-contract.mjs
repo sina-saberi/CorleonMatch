@@ -18,7 +18,7 @@ function snapshot(directory, root = directory) {
     if (entry.isDirectory()) {
       for (const [key, value] of snapshot(path, root)) result.set(key, value)
     } else {
-      result.set(path.slice(root.length + 1), normalize(readFileSync(path, 'utf8')))
+      result.set(path.slice(root.length + 1), readFileSync(path, 'utf8'))
     }
   }
   return result
@@ -39,7 +39,8 @@ try {
   if (check) {
     const current = snapshot(generated)
     const sameSpec = previousSpec !== undefined && JSON.stringify(JSON.parse(previousSpec)) === JSON.stringify(JSON.parse(latest))
-    const sameGenerated = current.size === previousGenerated.size && [...current].every(([key, value]) => previousGenerated.get(key) === value)
+    const sameGenerated = current.size === previousGenerated.size && [...current].every(([key, value]) =>
+      previousGenerated.has(key) && normalize(previousGenerated.get(key)) === normalize(value))
     if (!sameSpec || !sameGenerated) {
       console.error('API contract drift detected. Run npm run api:generate and review the changes.')
       process.exitCode = 1

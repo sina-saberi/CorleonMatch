@@ -1,1 +1,2 @@
-<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../CorleonMatch.Domain/CorleonMatch.Domain.csproj"/><PackageReference Include="WolverineFx"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../CorleonMatch.Domain/CorleonMatch.Domain.csproj"/><PackageReference Include="WolverineFx"/></ItemGroup>  <ItemGroup><ProjectReference Include="../CorleonMatch.Realtime.Contracts/CorleonMatch.Realtime.Contracts.csproj" /></ItemGroup>
+</Project>

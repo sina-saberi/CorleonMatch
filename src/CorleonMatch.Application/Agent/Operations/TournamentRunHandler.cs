@@ -1,3 +1,5 @@
+using CorleonMatch.Realtime.Contracts.Models;
+using CorleonMatch.Realtime.Contracts.Commands;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Tournaments.Entities;
@@ -38,7 +40,8 @@ public static class TournamentRunHandler
         var r=await runs.FindAsync([c.RunId],token) ?? throw new KeyNotFoundException();
         var t=await tournaments.FindAsync([r.TournamentId],token) ?? throw new KeyNotFoundException();
         if(r.OwnerUserId!=user.Id || !TournamentAccess.CanManage(user.Id,t.HostUserId,user.Roles.Contains(SystemRoles.Administrator))) throw new UnauthorizedAccessException();
-        if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha && c.Bravo==r.Bravo) return State(r);
+        if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha &&
+            c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint) return State(r);
         if(r.ActiveSlot==null) throw new InvalidOperationException("Run has ended.");
         if(c.MapIndex<0||c.MapIndex>=t.Maps.Count || c.Alpha+c.Bravo>t.Configuration.Rounds) throw new ArgumentException("Invalid map score.");
         if(c.Phase=="Warmup"&&(!t.Warmup.Enabled||!t.Maps.OrderBy(m=>m.Order).ElementAt(c.MapIndex).WarmupEnabled||(c.MapIndex>0&&!t.Warmup.BeforeEveryMap))) throw new ArgumentException("Warmup is not configured for this map.");
@@ -47,7 +50,7 @@ public static class TournamentRunHandler
         if(!string.IsNullOrEmpty(c.Endpoint) && (!Uri.TryCreate("tcp://"+c.Endpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||endpoint.AbsolutePath!="/"||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!System.Net.IPAddress.TryParse(endpoint.Host.Trim('[',']'),out _)||!string.IsNullOrEmpty(endpoint.UserInfo))) throw new ArgumentException("Invalid endpoint.");
         var results=JsonSerializer.Deserialize<List<MapScore>>(r.ResultsJson)!;
         if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo)); }
-        r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint,JsonSerializer.Serialize(results));
+        r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint ?? "",JsonSerializer.Serialize(results));
         if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) t.Abort(user.Id,user.Roles.Contains(SystemRoles.Administrator));
         if(c.Phase=="Completed") t.Complete(user.Id,user.Roles.Contains(SystemRoles.Administrator));
         await work.SaveChangesAsync(token); return State(r);

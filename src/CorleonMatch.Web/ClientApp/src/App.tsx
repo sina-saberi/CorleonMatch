@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, Link, useLocation } from 'react-router-dom'
+import { useTournamentRealtime } from '@/realtime/use-tournament-realtime'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
@@ -38,6 +39,7 @@ import { Button } from '@/components/ui/button'
 function AppRoutes() {
   const { t } = useTranslation()
   const { user, loading, error, refresh } = useSession()
+  useTournamentRealtime(user?.id, useLocation().pathname)
   if (loading) return <main className="flex min-h-svh items-center justify-center" role="status">{t('common.loading')}</main>
   if (error) return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-4">

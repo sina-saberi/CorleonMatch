@@ -21,7 +21,7 @@ export function TournamentDetailsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const query = useGetAgentTournament(id ?? "",{query:{refetchInterval:3000}})
+  const query = useGetAgentTournament(id ?? '', { query: { enabled: !!id } })
   const detail = query.data
   const tournament = detail ? detailPresentation(detail) : undefined
   const config = detail ? detailConfiguration(detail) : undefined

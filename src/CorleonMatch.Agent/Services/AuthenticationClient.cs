@@ -1,3 +1,4 @@
+using CorleonMatch.Realtime.Contracts.Models;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -23,6 +24,7 @@ public sealed class AuthenticationClient : IDisposable
     }) { Timeout = TimeSpan.FromSeconds(15) };
 
     public string Origin => Endpoint().GetLeftPart(UriPartial.Authority);
+    internal CookieContainer SessionCookies => _cookies;
 
     private Uri Endpoint()
     {
@@ -94,28 +96,6 @@ public sealed class AuthenticationClient : IDisposable
         return user;
     }
 
-    public async Task<AgentGameIdentity> GetGameIdentityAsync(CancellationToken cancellationToken = default) =>
-        await _http.GetFromJsonAsync<AgentGameIdentity>(new Uri(Endpoint(), "/api/agent/identity"), cancellationToken)
-        ?? throw new InvalidOperationException("Missing game identity response.");
-
-    public async Task<string?> LinkGameIdentityAsync(string gameId, string? expectedGameId, CancellationToken cancellationToken = default)
-    {
-        var csrf = await GetCsrfAsync(cancellationToken);
-        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(Endpoint(), "/api/agent/identity"));
-        request.Headers.Add("X-CSRF-TOKEN", csrf);
-        request.Content = JsonContent.Create(new { gameId, expectedGameId });
-        using var response = await _http.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.Conflict)
-        {
-            var problem = await response.Content.ReadFromJsonAsync<GameIdentityProblem>(cancellationToken);
-            return problem?.Title ?? "LAN game identity conflict. The association was not changed.";
-        }
-        response.EnsureSuccessStatusCode();
-        return null;
-    }
-
-    private sealed record GameIdentityProblem(string? Title);
-
     public async Task<IReadOnlyList<AgentTournamentSummary>> GetTournamentsAsync(CancellationToken cancellationToken = default) =>
         await _http.GetFromJsonAsync<AgentTournamentSummary[]>(new Uri(Endpoint(), "/api/agent/tournaments"), cancellationToken)
         ?? throw new InvalidOperationException("Missing tournament list.");
@@ -124,23 +104,6 @@ public sealed class AuthenticationClient : IDisposable
         await _http.GetFromJsonAsync<AgentTournamentDetail>(new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}"), cancellationToken)
         ?? throw new InvalidOperationException("Missing tournament details.");
 
-    public Task<TournamentRunState> ClaimRunAsync(Guid tournamentId,Guid runId,Guid version,CancellationToken token=default) =>
-        SendRunAsync(HttpMethod.Post,new{tournamentId,runId,expectedVersion=version},token);
-    public Task<TournamentRunState> ObserveRunAsync(Guid runId,ServerEvidence evidence,int sequence,string endpoint,CancellationToken token=default) =>
-        SendRunAsync(HttpMethod.Put,new{runId,phase=evidence.Phase,mapIndex=evidence.MapIndex,sequence,alpha=evidence.Alpha,bravo=evidence.Bravo,endpoint},token);
-    private async Task<TournamentRunState> SendRunAsync(HttpMethod method,object value,CancellationToken token)
-    {
-        var csrf=await GetCsrfAsync(token);
-        using var request=new HttpRequestMessage(method,new Uri(Endpoint(),"/api/agent/runs"));
-        request.Headers.Add("X-CSRF-TOKEN",csrf);request.Content=JsonContent.Create(value);
-        using var response=await _http.SendAsync(request,token);
-        if(!response.IsSuccessStatusCode) {
-            var body=await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(token);
-            var title=body.TryGetProperty("title",out var field)?field.GetString():"Tournament operation rejected.";
-            throw new HttpRequestException(title,null,response.StatusCode);
-        }
-        return await response.Content.ReadFromJsonAsync<TournamentRunState>(token) ?? throw new InvalidOperationException("Missing run response.");
-    }
     public async Task<TournamentRunState?> GetRunAsync(Guid tournamentId,CancellationToken token=default)
     {
         using var response=await _http.GetAsync(new Uri(Endpoint(),$"/api/agent/runs/{tournamentId}"),token);

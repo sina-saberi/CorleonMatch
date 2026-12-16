@@ -1,4 +1,5 @@
 using CorleonMatch.Infrastructure.Authentication;
+using CorleonMatch.Web.Realtime;
 
 namespace CorleonMatch.Web.Extensions;
 
@@ -18,6 +19,7 @@ public static class WebApplicationExtensions
         app.UseStatusCodePages();
         app.UseDefaultFiles();
         app.UseStaticFiles();
+        app.UseRealtimeOriginCheck();
         app.UseAuthentication();
         app.UseAuthorization();
         return app;

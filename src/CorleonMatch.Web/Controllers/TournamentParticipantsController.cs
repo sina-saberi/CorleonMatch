@@ -1,3 +1,4 @@
+using CorleonMatch.Web.Realtime.Services;
 using CorleonMatch.Application.Tournaments;
 using CorleonMatch.Domain.Identity.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ namespace CorleonMatch.Web.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/tournaments/{id:guid}/participants")]
-public sealed class TournamentParticipantsController(IMessageBus bus) : ControllerBase
+public sealed class TournamentParticipantsController(IMessageBus bus, TournamentNotifications notifications) : ControllerBase
 {
     [HttpPost("me", Name = "ChangeMyParticipation")]
     [ProducesResponseType<Guid>(200)]
@@ -19,7 +20,7 @@ public sealed class TournamentParticipantsController(IMessageBus bus) : Controll
     public async Task<ActionResult<Guid>> ChangeMine(Guid id, ChangeMyParticipationCommand request, CancellationToken token)
     {
         if (id != request.Id) return BadRequest();
-        try { return Ok(await bus.InvokeAsync<Guid>(request, token)); }
+        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid participation action."); }
         catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or participation is unavailable."); }
@@ -36,7 +37,7 @@ public sealed class TournamentParticipantsController(IMessageBus bus) : Controll
     public async Task<ActionResult<Guid>> RegisterBots(Guid id, RegisterTournamentBotsCommand request, CancellationToken token)
     {
         if (id != request.Id) return BadRequest();
-        try { return Ok(await bus.InvokeAsync<Guid>(request, token)); }
+        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid bot selection."); }
         catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or has no available slots."); }

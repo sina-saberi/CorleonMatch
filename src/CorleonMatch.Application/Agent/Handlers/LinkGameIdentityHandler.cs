@@ -1,5 +1,5 @@
 using System.Globalization;
-using CorleonMatch.Application.Agent.Commands;
+using CorleonMatch.Realtime.Contracts.Commands;
 using CorleonMatch.Application.Agent.Models;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;

@@ -1,3 +1,4 @@
+using CorleonMatch.Web.Realtime.Services;
 using CorleonMatch.Application.Tournaments;
 using CorleonMatch.Domain.Identity.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ namespace CorleonMatch.Web.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/tournaments")]
-public sealed class TournamentAdministrationController(IMessageBus bus) : ControllerBase
+public sealed class TournamentAdministrationController(IMessageBus bus, TournamentNotifications notifications) : ControllerBase
 {
     [HttpGet(Name = "GetTournamentCatalog")]
     [ProducesResponseType<IReadOnlyList<TournamentCatalogItem>>(200)]
@@ -25,6 +26,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus) : Contro
         try
         {
             var id = await bus.InvokeAsync<Guid>(request, token);
+            await notifications.ChangedAsync(id);
             return Created($"/api/agent/tournaments/{id}", id);
         }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid tournament configuration or roster."); }
@@ -40,7 +42,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus) : Contro
     public async Task<ActionResult<Guid>> Update(Guid id, UpdateTournamentCommand request, CancellationToken token)
     {
         if (id != request.Id) return BadRequest();
-        try { return Ok(await bus.InvokeAsync<Guid>(request, token)); }
+        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid configuration."); }
         catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or is not editable."); }
@@ -63,7 +65,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus) : Contro
     public async Task<ActionResult<Guid>> Action(Guid id, ApplyTournamentActionCommand request, CancellationToken token)
     {
         if (id != request.Id) return BadRequest();
-        try { return Ok(await bus.InvokeAsync<Guid>(request, token)); }
+        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid action."); }
         catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or action is unavailable."); }

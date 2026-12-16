@@ -7,4 +7,5 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all"/>
 	    <PackageReference Include="Microsoft.AspNetCore.OpenApi"/><PackageReference Include="Microsoft.OpenApi"/><PackageReference Include="Scalar.AspNetCore"/>
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../CorleonMatch.Realtime.Contracts/CorleonMatch.Realtime.Contracts.csproj" /></ItemGroup>
 </Project>

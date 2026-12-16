@@ -1,3 +1,6 @@
+using CorleonMatch.Web.Realtime.Services;
+using CorleonMatch.Realtime.Contracts.Models;
+using CorleonMatch.Realtime.Contracts.Commands;
 using CorleonMatch.Application.Agent.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +11,7 @@ namespace CorleonMatch.Web.Controllers;
 [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
 [ProducesResponseType(401),ProducesResponseType(403),ProducesResponseType(404)]
 [ProducesResponseType<ProblemDetails>(400)]
-public sealed class AgentRunsController(IMessageBus bus):ControllerBase
+public sealed class AgentRunsController(IMessageBus bus, TournamentNotifications notifications):ControllerBase
 {
     [HttpPost(Name="ClaimTournamentRun"), ProducesResponseType<TournamentRunState>(200), ProducesResponseType<ProblemDetails>(409)]
     public Task<ActionResult<TournamentRunState>> Claim(ClaimTournamentRunCommand c,CancellationToken token)=>Invoke(c,token);
@@ -18,7 +21,7 @@ public sealed class AgentRunsController(IMessageBus bus):ControllerBase
     public Task<ActionResult<TournamentRunState>> Get(Guid tournamentId,CancellationToken token)=>Invoke(new GetTournamentRunQuery(tournamentId),token);
     private async Task<ActionResult<TournamentRunState>> Invoke(object command,CancellationToken token)
     {
-        try { var result=await bus.InvokeAsync<TournamentRunState?>(command,token); return result==null?NoContent():Ok(result); }
+        try { var result=await bus.InvokeAsync<TournamentRunState?>(command,token); if (result is not null && command is not GetTournamentRunQuery) await notifications.ChangedAsync(result.TournamentId, operational: true, catalog: command is ClaimTournamentRunCommand || result.Phase is "Stopped" or "Completed"); return result==null?NoContent():Ok(result); }
         catch(UnauthorizedAccessException) { return Forbid(); }
         catch(KeyNotFoundException) { return NotFound(); }
         catch(ArgumentException e) { return Problem(statusCode:400,title:e.Message); }

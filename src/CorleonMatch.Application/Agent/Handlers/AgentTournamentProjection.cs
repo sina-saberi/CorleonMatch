@@ -1,3 +1,4 @@
+using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Application.Agent.Models;
 using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Domain.Identity.Constants;

@@ -1,11 +1,14 @@
 using CorleonMatch.Agent.Commands;
+using CorleonMatch.Agent.Realtime.Connections;
 using CorleonMatch.Agent.Services;
+using CorleonMatch.Realtime.Contracts.Commands;
 
 namespace CorleonMatch.Agent.ViewModels;
 
 public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 {
     private readonly AuthenticationClient _authentication = new();
+    private readonly AgentRealtimeConnection _realtime;
     private ViewModelBase _currentPage;
     private readonly AgentLog _log;
     private AgentUser? _currentUser;
@@ -15,22 +18,33 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _signingOut;
     private bool _disposed;
     private string? _identityDecision;
-    private bool _initialSync;
     private DateTimeOffset? _lastTournamentSync;
     private bool _detailBusy;
     private int _navigationRevision;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly System.Windows.Threading.DispatcherTimer _sessionTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private bool _refreshPending;
+    private bool _refreshing;
 
     public MainWindowViewModel(AgentLog log)
     {
         _log = log;
+        _realtime = new(_authentication, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        _realtime.SynchronizeAsync = SynchronizeSessionAsync;
+        _realtime.StateChanged += OnConnectionStateChanged;
         _authentication.PersistenceWarning += log.Warning;
         Login = new LoginViewModel(_authentication, OnSignedIn, log);
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
-        Operations = new TournamentOperationalCoordinator(_authentication,()=>Settings.GamePath,()=>Settings.StoragePath,()=>CurrentUser?.Id ?? "",log);
+        Operations = new TournamentOperationalCoordinator(_authentication,_realtime,()=>Settings.GamePath,()=>Settings.StoragePath,()=>CurrentUser?.Id ?? "",log);
+        _realtime.CatalogChanged += () => _ = RefreshFromNotificationAsync();
+        _realtime.TournamentChanged += change =>
+        {
+            if (!change.Operational || change.TournamentId != Operations.TournamentId)
+                _ = RefreshFromNotificationAsync();
+        };
+        _realtime.IdentityChanged += () => _ = SyncGameIdentityAsync();
+        _realtime.SessionHeartbeat += Settings.RefreshIdentity;
         Tournament = new TournamentViewModel(ShowStatus,Operations);
         Settings.OperationalLock=()=>Operations.HasActive;
         Operations.Changed+=()=>Status.UpdateOperational(Operations.Evidence,Operations.HasActive);
@@ -43,6 +57,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             {
                 Status.GameIdentity = Settings.GameIdentity;
                 Tournament.GameIdentity = Settings.GameIdentity;
+                if (_realtime.CanInvoke) _ = SyncGameIdentityAsync();
             }
             if (e.PropertyName is nameof(SettingsViewModel.RequiresInstallation) or nameof(SettingsViewModel.StorageReady) or nameof(SettingsViewModel.IsSearching) or nameof(SettingsViewModel.IsSaving))
             {
@@ -54,7 +69,6 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         {
             if (_enteredInterface) Status.SetActivities(log.Entries);
         };
-        _sessionTimer.Tick += async (_, _) => await CheckSessionAsync();
         _log.Info("Agent initialized.");
     }
 
@@ -70,8 +84,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         if (_enteredInterface && ReferenceEquals(CurrentPage, Settings) && Settings.CanLeave())
             ShowStatus();
         if(CurrentUser!=null && Settings.StorageReady) { try { await Operations.RecoverAsync(); } catch(Exception e) when(e is System.IO.IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException) { _log.Error("Operational recovery requires attention: "+e.Message); } }
-        _initialSync = true;
-        await CheckSessionAsync();
+        if (_enteredInterface) _realtime.Start();
     }
 
     private async Task RestoreSessionAsync()
@@ -94,7 +107,6 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             Startup.IsFailed = true;
         }
         finally { _sessionBusy = false; }
-        if (_initialSync && _enteredInterface) await CheckSessionAsync();
     }
 
     private bool _navigationLocked;
@@ -139,44 +151,53 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         CurrentUser = user;
         Status.SetActivities(_log.Entries);
         _log.Success("Backend sign-in completed.");
-        Status.ConnectionStatus = $"Connected as {user.Name}";
-        _sessionTimer.Start();
+        _realtime.Start();
         ShowStatus();
         if(Settings.StorageReady) { try { await Operations.RecoverAsync(); } catch(Exception e) when(e is System.IO.IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException) { _log.Error("Operational recovery requires attention: "+e.Message); } }
-        if (_initialSync) _ = CheckSessionAsync();
     }
 
-    private async Task CheckSessionAsync()
+    private void OnConnectionStateChanged(AgentConnectionState state)
     {
-        if (_disposed || !_enteredInterface || _sessionBusy || _signingOut) return;
-        _sessionBusy = true;
+        if (_disposed || !_enteredInterface || _signingOut) return;
+        Status.ConnectionStatus = state == AgentConnectionState.Connected ? $"Connected as {CurrentUser!.Name}" : state.ToString();
+        if (state is AgentConnectionState.Offline or AgentConnectionState.Reconnecting) MarkTournamentSyncStale();
+    }
+
+    private async Task<bool> SynchronizeSessionAsync()
+    {
+        if (_disposed || !_enteredInterface || _signingOut) return false;
+        var user = await _authentication.GetCurrentUserAsync(_lifetime.Token);
+        if (_disposed || _signingOut) return false;
+        if (user is null || user.Id != CurrentUser?.Id)
+        {
+            _authentication.ClearSession();
+            EndSession("Session expired. Please sign in again.");
+            return false;
+        }
+        CurrentUser = user;
+        if (!_realtime.CanInvoke) return true;
+        if (!await RefreshTournamentsAsync(snapshot: true))
+            throw new System.Net.Http.HttpRequestException("The tournament snapshot could not be synchronized.");
+        await SyncGameIdentityAsync();
+        await Operations.SynchronizeAsync();
+        return true;
+    }
+
+    private async Task RefreshFromNotificationAsync()
+    {
+        _refreshPending = true;
+        if (_refreshing) return;
+        _refreshing = true;
         try
         {
-            var user = await _authentication.GetCurrentUserAsync();
-            if (_disposed || _signingOut) return;
-            if (user is null)
+            while (_refreshPending && _realtime.CanInvoke && !_disposed && !_signingOut)
             {
-                _authentication.ClearSession();
-                EndSession("Session expired. Please sign in again.");
-                _log.Warning("Backend session expired.");
-            }
-            else
-            {
-                CurrentUser = user;
-                Status.ConnectionStatus = $"Connected as {user.Name}";
+                _refreshPending = false;
                 await RefreshTournamentsAsync();
-                await SyncGameIdentityAsync();
+                await Operations.SynchronizeAsync();
             }
         }
-        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
-        {
-            if (_disposed || _signingOut) return;
-            if (Status.ConnectionStatus != "Backend connection unavailable.")
-                _log.Warning("Backend session could not be checked; retaining local session.");
-            Status.ConnectionStatus = "Backend connection unavailable.";
-            MarkTournamentSyncStale();
-        }
-        finally { _sessionBusy = false; }
+        finally { _refreshing = false; }
     }
 
     private async Task SyncGameIdentityAsync()
@@ -185,7 +206,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             Settings.GameIdentity is not { } identity) return;
         try
         {
-            var linked = await _authentication.GetGameIdentityAsync(_lifetime.Token);
+            var linked = await _realtime.GetIdentityAsync(_lifetime.Token);
             if (_disposed || _signingOut || Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
             if (linked.GameId == identity.SteamId64) return;
             var decision = $"{CurrentUser.Id}|{linked.GameId}|{identity.SteamId64}";
@@ -201,14 +222,13 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                     System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
             }
             if (_disposed || _signingOut) return;
-            var conflict = await _authentication.LinkGameIdentityAsync(identity.SteamId64, linked.GameId, _lifetime.Token);
             _identityDecision = decision;
-            if (conflict is not null)
-            {
-                _log.Warning(conflict);
-                return;
-            }
+            await _realtime.LinkIdentityAsync(new LinkGameIdentityCommand(identity.SteamId64, linked.GameId), _lifetime.Token);
             _log.Success("LAN game identity linked.");
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            _log.Warning(ex.Message);
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
@@ -223,13 +243,14 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         if (Tournament.Detail is not null) Tournament.SetStale(true);
     }
 
-    private async Task RefreshTournamentsAsync()
+    private async Task<bool> RefreshTournamentsAsync(bool snapshot = false)
     {
-        if (_disposed || _signingOut || CurrentUser is null) return;
+        if (_disposed || _signingOut || CurrentUser is null) return false;
         try
         {
-            var summaries = await _authentication.GetTournamentsAsync(_lifetime.Token);
-            if (_disposed || _signingOut) return;
+            var summaries = snapshot ? await _authentication.GetTournamentsAsync(_lifetime.Token)
+                : await _realtime.GetTournamentsAsync(_lifetime.Token);
+            if (_disposed || _signingOut) return false;
             var first = _lastTournamentSync is null;
             Status.SetTournaments(summaries);
             _lastTournamentSync = DateTimeOffset.UtcNow;
@@ -237,7 +258,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             Status.UpdateMetrics(Settings.StorageReady ? Settings.StoragePath : null, true, _lastTournamentSync);
             if (first) _log.Success("Tournament list synchronized.");
             if (Tournament.Detail is { } detail && !_detailBusy && ReferenceEquals(CurrentPage, Tournament))
-                await RefreshDetailAsync(detail.Tournament.Id, false);
+                await RefreshDetailAsync(detail.Tournament.Id, false, snapshot);
+            return true;
         }
         catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
         {
@@ -245,12 +267,14 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             Tournament.Clear();
             _lastTournamentSync = null;
             MarkTournamentSyncStale();
+            return false;
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            if (_disposed || _signingOut) return;
+            if (_disposed || _signingOut) return false;
             if (Status.ListStatus != "Stale" && Status.ListStatus != "Unavailable") _log.Warning("Tournament synchronization unavailable.");
             MarkTournamentSyncStale();
+            return false;
         }
     }
 
@@ -268,7 +292,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         if (_disposed || !_enteredInterface || _signingOut) return;
         if(Operations.HasActive&&Operations.OwnsCheckpoint) { _log.Warning("Stop the active tournament through tray Exit before signing out.");return; }
         _signingOut = true;
-        _sessionTimer.Stop();
+        await _realtime.StopAsync();
         while ((_sessionBusy || _detailBusy) && !_disposed) await Task.Delay(50);
         if (_disposed) return;
         _sessionBusy = true;
@@ -293,7 +317,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void EndSession(string message)
     {
-        _sessionTimer.Stop();
+        _realtime.Stop();
         CurrentUser = null;
         _identityDecision = null;
         _lastTournamentSync = null;
@@ -337,7 +361,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         await RefreshDetailAsync(selected.Id, true);
     }
 
-    private async Task RefreshDetailAsync(Guid id, bool open)
+    private async Task RefreshDetailAsync(Guid id, bool open, bool snapshot = false)
     {
         if (_disposed || _signingOut || CurrentUser is not { } user || _detailBusy) return;
         _detailBusy = true;
@@ -346,7 +370,9 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Status.IsLoading = open;
         try
         {
-            var detail = await _authentication.GetTournamentAsync(id, _lifetime.Token);
+            if (open && _realtime.CanInvoke) await _realtime.SubscribeAsync(id, _lifetime.Token);
+            var detail = open || snapshot ? await _authentication.GetTournamentAsync(id, _lifetime.Token)
+                : await _realtime.GetTournamentAsync(id, _lifetime.Token);
             if (_disposed || _signingOut || CurrentUser?.Id != user.Id || revision != _navigationRevision) return;
             if (detail.Tournament.Id != id) throw new InvalidOperationException("Unexpected tournament response.");
             var fetchedAt = DateTimeOffset.UtcNow;
@@ -396,5 +422,5 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { _detailBusy = false; Status.IsLoading = false; }
     }
 
-    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _lifetime.Cancel(); Operations.Dispose(); _authentication.Dispose(); _lifetime.Dispose(); }
+    public void Dispose() { _disposed = true; _realtime.Stop(); _lifetime.Cancel(); Operations.Dispose(); _authentication.Dispose(); _lifetime.Dispose(); }
 }

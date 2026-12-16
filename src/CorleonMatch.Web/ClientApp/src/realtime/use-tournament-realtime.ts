@@ -1,0 +1,84 @@
+import { useEffect, useRef } from 'react'
+import { HttpError, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
+import { useQueryClient } from '@tanstack/react-query'
+import { getGetCurrentUserQueryKey } from '@/api/generated/authentication/authentication'
+import { getGetAgentTournamentQueryKey, getGetAgentTournamentsQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
+import { getGetTournamentCatalogQueryKey } from '@/api/generated/tournament-administration/tournament-administration'
+import { realtime, type TournamentChange } from './realtime-contract.generated'
+
+export function useTournamentRealtime(userKey: string | undefined, pathname: string) {
+  const queryClient = useQueryClient()
+  const selected = pathname.match(/^\/tournaments\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i)?.[1] ?? null
+  const requested = useRef<string | null>(null)
+  const resubscribe = useRef<() => void>(() => undefined)
+
+  useEffect(() => {
+    if (!userKey) return
+    const connection = new HubConnectionBuilder().withUrl(realtime.TournamentsHubPath).withAutomaticReconnect().build()
+    let disposed = false
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let heartbeat: ReturnType<typeof setInterval> | undefined
+    let subscription = Promise.resolve()
+
+    const catalog = () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() }),
+    ])
+    const detail = ({ tournamentId }: TournamentChange) =>
+      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(tournamentId) })
+    const subscribe = () => {
+      subscription = subscription.catch(() => undefined).then(async () => {
+        if (disposed || connection.state !== HubConnectionState.Connected) return
+        const id = requested.current
+        await connection.invoke<boolean>(realtime.Subscribe, id)
+        if (!disposed && id) await detail({ tournamentId: id, operational: false })
+      })
+      return subscription
+    }
+    const synchronize = async () => {
+      await subscribe()
+      if (!disposed) await catalog()
+    }
+    const retryStart = () => {
+      if (disposed) return
+      clearTimeout(retry)
+      retry = setTimeout(() => void start(), 3000)
+    }
+    const start = async () => {
+      if (disposed || connection.state !== HubConnectionState.Disconnected) return
+      try {
+        await connection.start()
+        await synchronize()
+      } catch (error) {
+        if (disposed) return
+        if (error instanceof HttpError && error.statusCode === 401) {
+          await queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() })
+          return
+        }
+        if (connection.state === HubConnectionState.Disconnected) retryStart()
+      }
+    }
+    connection.on(realtime.CatalogChanged, () => { if (!disposed) void catalog() })
+    connection.on(realtime.TournamentChanged, (change: TournamentChange) => { if (!disposed) void detail(change) })
+    connection.onreconnected(() => { void synchronize().catch(() => undefined) })
+    connection.onclose(retryStart)
+    resubscribe.current = () => { void subscribe().catch(() => undefined) }
+    heartbeat = setInterval(() => {
+      if (connection.state === HubConnectionState.Connected)
+        void connection.invoke(realtime.Heartbeat).catch(() => undefined)
+    }, 30_000)
+    void start()
+    return () => {
+      disposed = true
+      clearTimeout(retry)
+      clearInterval(heartbeat)
+      resubscribe.current = () => undefined
+      void connection.stop()
+    }
+  }, [queryClient, userKey])
+
+  useEffect(() => {
+    requested.current = selected
+    resubscribe.current()
+  }, [selected])
+}

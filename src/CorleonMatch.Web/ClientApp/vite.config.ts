@@ -13,6 +13,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': { target: apiTarget, changeOrigin: true },
+      '/hubs': { target: apiTarget, ws: true },
       '/openapi': { target: apiTarget, changeOrigin: true },
     },
   },

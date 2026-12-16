@@ -1,3 +1,4 @@
+using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Agent.Commands;
 using CorleonMatch.Agent.Services;
 

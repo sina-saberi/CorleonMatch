@@ -11,12 +11,14 @@ COPY Directory.Build.props Directory.Packages.props ./
 COPY src/CorleonMatch.Domain/CorleonMatch.Domain.csproj src/CorleonMatch.Domain/
 COPY src/CorleonMatch.Application/CorleonMatch.Application.csproj src/CorleonMatch.Application/
 COPY src/CorleonMatch.Contracts/CorleonMatch.Contracts.csproj src/CorleonMatch.Contracts/
+COPY src/CorleonMatch.Realtime.Contracts/CorleonMatch.Realtime.Contracts.csproj src/CorleonMatch.Realtime.Contracts/
 COPY src/CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj src/CorleonMatch.Infrastructure/
 COPY src/CorleonMatch.Web/CorleonMatch.Web.csproj src/CorleonMatch.Web/
 RUN dotnet restore src/CorleonMatch.Web/CorleonMatch.Web.csproj
 COPY src/CorleonMatch.Domain/ src/CorleonMatch.Domain/
 COPY src/CorleonMatch.Application/ src/CorleonMatch.Application/
 COPY src/CorleonMatch.Contracts/ src/CorleonMatch.Contracts/
+COPY src/CorleonMatch.Realtime.Contracts/ src/CorleonMatch.Realtime.Contracts/
 COPY src/CorleonMatch.Infrastructure/ src/CorleonMatch.Infrastructure/
 COPY src/CorleonMatch.Web/ src/CorleonMatch.Web/
 COPY --from=frontend /client/dist/ src/CorleonMatch.Web/wwwroot/
