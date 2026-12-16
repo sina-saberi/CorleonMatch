@@ -133,6 +133,400 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("RolePermissions");
                 });
 
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MapMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MapName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("MapSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentMapId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId", "TournamentMapId")
+                        .IsUnique();
+
+                    b.ToTable("MapMatches", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("CreatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CreatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("DiagnosticsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExtractorVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly?>("FinishedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("FinishedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("InputFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("MapMatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MatchCaptureId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ResultObjectKey")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("StartedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("StartedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("MapMatchId", "MatchCaptureId");
+
+                    b.HasIndex("MatchCaptureId", "InputFingerprint", "ExtractorVersion", "SchemaVersion", "PolicyVersion")
+                        .IsUnique();
+
+                    b.ToTable("MatchAnalysisRevisions", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchArtifact", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("MatchCaptureId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MatchCaptureId", "Role", "Ordinal")
+                        .IsUnique();
+
+                    b.ToTable("MatchArtifacts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MatchArtifacts_Bytes", "\"Bytes\" > 0");
+
+                            t.HasCheckConstraint("CK_MatchArtifacts_Ordinal", "\"Ordinal\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("EndedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("EndedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("MapMatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("StartedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("StartedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TerminationReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentRunId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MapMatchId", "AttemptNumber")
+                        .IsUnique();
+
+                    b.HasIndex("TournamentId", "MapMatchId");
+
+                    b.HasIndex("TournamentId", "TournamentRunId");
+
+                    b.HasIndex("MapMatchId", "TournamentRunId", "AttemptNumber");
+
+                    b.ToTable("MatchAttempts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MatchAttempts_Number", "\"AttemptNumber\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchCapture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BoundaryProvenanceJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("CreatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CreatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("Integrity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ManifestSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("MapMatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MatchAttemptId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MapMatchId", "MatchAttemptId");
+
+                    b.HasIndex("MatchAttemptId", "ManifestSha256")
+                        .IsUnique();
+
+                    b.ToTable("MatchCaptures", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchPlayer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("MapMatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SteamId64")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentTeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("MapMatchId", "TournamentParticipantId")
+                        .IsUnique();
+
+                    b.HasIndex("TournamentId", "MapMatchId");
+
+                    b.HasIndex("TournamentId", "TournamentParticipantId");
+
+                    b.HasIndex("TournamentId", "TournamentTeamId");
+
+                    b.ToTable("MatchPlayers", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchPlayerResult", b =>
+                {
+                    b.Property<Guid>("AnalysisRevisionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MatchPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Assists")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CoverageJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Deaths")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EffectiveEnemyDamage")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EligibleRounds")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EligibleShots")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EnemyHitShots")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Headshots")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Kills")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("MapMatchId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("AnalysisRevisionId", "MatchPlayerId");
+
+                    b.HasIndex("MapMatchId", "AnalysisRevisionId");
+
+                    b.HasIndex("MapMatchId", "MatchPlayerId");
+
+                    b.ToTable("MatchPlayerResults", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchRound", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AnalysisRevisionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("CounterTerroristTeam")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Eligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("EndTick")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProvenanceJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Segment")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("StartTick")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Winner")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalysisRevisionId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("MatchRounds", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MatchRounds_Sequence", "\"Sequence\" > 0 AND \"Segment\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("CorleonMatch.Domain.Players.Player", b =>
                 {
                     b.Property<string>("Id")
@@ -472,8 +866,6 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.HasIndex("ActiveSlot")
                         .IsUnique();
 
-                    b.HasIndex("TournamentId");
-
                     b.ToTable("TournamentRun");
                 });
 
@@ -756,6 +1148,112 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MapMatch", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.TournamentMap", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId", "TournamentMapId")
+                        .HasPrincipalKey("TournamentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchCapture", null)
+                        .WithMany()
+                        .HasForeignKey("MapMatchId", "MatchCaptureId")
+                        .HasPrincipalKey("MapMatchId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchArtifact", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchCapture", null)
+                        .WithMany()
+                        .HasForeignKey("MatchCaptureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchAttempt", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MapMatch", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId", "MapMatchId")
+                        .HasPrincipalKey("TournamentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.TournamentRun", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId", "TournamentRunId")
+                        .HasPrincipalKey("TournamentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchCapture", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("MapMatchId", "MatchAttemptId")
+                        .HasPrincipalKey("MapMatchId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchPlayer", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MapMatch", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId", "MapMatchId")
+                        .HasPrincipalKey("TournamentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.TournamentParticipant", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId", "TournamentParticipantId")
+                        .HasPrincipalKey("TournamentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.TournamentTeam", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId", "TournamentTeamId")
+                        .HasPrincipalKey("TournamentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchPlayerResult", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision", null)
+                        .WithMany()
+                        .HasForeignKey("MapMatchId", "AnalysisRevisionId")
+                        .HasPrincipalKey("MapMatchId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchPlayer", null)
+                        .WithMany()
+                        .HasForeignKey("MapMatchId", "MatchPlayerId")
+                        .HasPrincipalKey("MapMatchId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.MatchRound", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision", null)
+                        .WithMany()
+                        .HasForeignKey("AnalysisRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
