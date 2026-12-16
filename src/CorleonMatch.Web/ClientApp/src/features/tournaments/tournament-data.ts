@@ -11,12 +11,17 @@ export function catalogPresentation(item: TournamentCatalogItem): TournamentPrev
   return { id:item.id, name:item.name, status:status(item.status), archived:item.archived,
     date:`${item.scheduledDate}T${item.scheduledTime}Z`, players:Number(item.playerCount), capacity:Number(item.capacity), maps:item.maps,
     image:mapCatalog.find(m=>m.id===item.maps[0])?.image ?? assets.tournamentBackground,
-    completedMatches:0, matchEvidenceAvailable:false }
+    completedMatches:0, mapProgressAvailable:false, matchEvidenceAvailable:false }
 }
 export function detailPresentation(detail: AgentTournamentDetail): TournamentPreview {
-  return catalogPresentation({id:detail.tournament.id,name:detail.tournament.name,status:detail.tournament.status,
+  const presentation=catalogPresentation({id:detail.tournament.id,name:detail.tournament.name,status:detail.tournament.status,
     archived:detail.isArchived,scheduledDate:detail.tournament.scheduledDate,scheduledTime:detail.tournament.scheduledTime,
     capacity:detail.capacity,playerCount:detail.participantCount,maps:detail.maps.map(m=>m.name)})
+  if(detail.run) {
+    try { const results:unknown=JSON.parse(detail.run.resultsJson);if(Array.isArray(results))presentation.completedMatches=results.filter((r:unknown)=>typeof r==='object'&&r!==null&&'MapIndex' in r&&typeof r.MapIndex==='number').length } catch { /* Missing result evidence remains unknown. */ }
+    presentation.mapProgressAvailable=true
+  }
+  return presentation
 }
 export function detailConfiguration(detail: AgentTournamentDetail): TournamentCreateValues {
   const local=moment.utc(`${detail.tournament.scheduledDate}T${detail.tournament.scheduledTime}`).local(),s=detail.configuration
@@ -31,4 +36,10 @@ export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alp
     scheduledDate:detail.tournament.scheduledDate,scheduledTime:detail.tournament.scheduledTime,
     maps:detail.maps.map(m=>m.name),capacity:detail.capacity,...c,warmupEnabled:w.enabled,beforeEveryMap:w.beforeEveryMap,
     warmupFriendlyFire:w.friendlyFire,warmupMaps:detail.maps.filter(m=>m.warmupEnabled).map(m=>m.name),warmupWeapons:detail.warmupWeapons,restrictedWeapons:detail.restrictedWeapons,alpha,bravo}
+}
+
+export function operationPhaseKey(phase:string) {
+  switch(phase) {
+    case 'Starting':return 'operations.phaseStarting';case 'Prepared':return 'operations.phasePrepared';case 'Warmup':return 'operations.phaseWarmup';case 'Live':return 'operations.phaseLive';case 'Paused':return 'operations.phasePaused';case 'MapComplete':return 'operations.phaseMapComplete';case 'Interrupted':return 'operations.phaseInterrupted';case 'Stopped':return 'operations.phaseStopped';case 'Completed':return 'operations.phaseCompleted';default:return 'operations.phaseStarting';
+  }
 }

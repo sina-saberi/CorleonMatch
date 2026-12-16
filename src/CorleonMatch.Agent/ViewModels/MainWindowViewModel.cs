@@ -30,7 +30,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
-        Tournament = new TournamentViewModel(ShowStatus);
+        Operations = new TournamentOperationalCoordinator(_authentication,()=>Settings.GamePath,()=>Settings.StoragePath,()=>CurrentUser?.Id ?? "",log);
+        Tournament = new TournamentViewModel(ShowStatus,Operations);
+        Settings.OperationalLock=()=>Operations.HasActive;
+        Operations.Changed+=()=>Status.UpdateOperational(Operations.Evidence,Operations.HasActive);
         Startup = new StartupViewModel(RestoreSessionAsync);
         _currentPage = Startup;
         HomeCommand = new RelayCommand(ShowStatus, () => !NavigationLocked);
@@ -66,6 +69,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         await Task.WhenAll(Settings.DetectAsync(), RestoreSessionAsync());
         if (_enteredInterface && ReferenceEquals(CurrentPage, Settings) && Settings.CanLeave())
             ShowStatus();
+        if(CurrentUser!=null && Settings.StorageReady) { try { await Operations.RecoverAsync(); } catch(Exception e) when(e is System.IO.IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException) { _log.Error("Operational recovery requires attention: "+e.Message); } }
         _initialSync = true;
         await CheckSessionAsync();
     }
@@ -109,6 +113,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     public LoginViewModel Login { get; }
     public StartupViewModel Startup { get; }
     public StatusViewModel Status { get; }
+    public TournamentOperationalCoordinator Operations { get; }
     public TournamentViewModel Tournament { get; }
     public ViewModelBase CurrentPage
     {
@@ -128,7 +133,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         ShowNavigation = IsStatusPage || IsLogsPage || IsSettingsPage;
     }
 
-    private void OnSignedIn(AgentUser user)
+    private async void OnSignedIn(AgentUser user)
     {
         if (_disposed) return;
         CurrentUser = user;
@@ -137,6 +142,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Status.ConnectionStatus = $"Connected as {user.Name}";
         _sessionTimer.Start();
         ShowStatus();
+        if(Settings.StorageReady) { try { await Operations.RecoverAsync(); } catch(Exception e) when(e is System.IO.IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException) { _log.Error("Operational recovery requires attention: "+e.Message); } }
         if (_initialSync) _ = CheckSessionAsync();
     }
 
@@ -260,6 +266,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private async void ShowLogin()
     {
         if (_disposed || !_enteredInterface || _signingOut) return;
+        if(Operations.HasActive&&Operations.OwnsCheckpoint) { _log.Warning("Stop the active tournament through tray Exit before signing out.");return; }
         _signingOut = true;
         _sessionTimer.Stop();
         while ((_sessionBusy || _detailBusy) && !_disposed) await Task.Delay(50);
@@ -302,7 +309,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     // Actual owned-server state will be supplied by the server coordinator.
-    public bool HasActiveTournament => false;
+    public bool HasActiveTournament => Operations.HasActive;
 
     public (string Status, bool CanOpenLogs, bool CanOpenSettings) GetTrayState()
     {
@@ -389,5 +396,5 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { _detailBusy = false; Status.IsLoading = false; }
     }
 
-    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _lifetime.Cancel(); _authentication.Dispose(); _lifetime.Dispose(); }
+    public void Dispose() { _disposed = true; _sessionTimer.Stop(); _lifetime.Cancel(); Operations.Dispose(); _authentication.Dispose(); _lifetime.Dispose(); }
 }

@@ -353,6 +353,10 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("HostUserId");
 
+                    b.HasIndex("Status")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 2");
+
                     b.HasIndex("Status", "ScheduledDate", "ScheduledTime");
 
                     b.ToTable("Tournaments", (string)null);
@@ -361,7 +365,6 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.TournamentMap", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("MapName")
@@ -389,7 +392,6 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.TournamentParticipant", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("Status")
@@ -410,6 +412,69 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("TournamentParticipants", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.TournamentRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ActiveSlot")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Alpha")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Bravo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("MapIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ResultsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("UpdatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("UpdatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActiveSlot")
+                        .IsUnique();
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("TournamentRun");
                 });
 
             modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.TournamentTeam", b =>
@@ -797,6 +862,15 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.HasOne("CorleonMatch.Domain.Players.Player", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.TournamentRun", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.Tournament", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

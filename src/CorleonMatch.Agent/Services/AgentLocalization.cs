@@ -15,6 +15,21 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
         ["BOT"] = ("LocBot", "بات"),
+        ["Prepared"] = ("LocOperation0", "آماده"),
+        ["Starting"] = ("LocOperation1", "در حال راه‌اندازی"),
+        ["Restarting"] = ("LocOperation2", "آغاز بازی رسمی"),
+        ["Live"] = ("LocOperation4", "بازی رسمی"),
+        ["Paused"] = ("LocOperation5", "متوقف"),
+        ["MapComplete"] = ("LocOperation6", "پایان نقشه"),
+        ["Interrupted"] = ("LocOperation7", "قطع‌شده"),
+        ["Stopped"] = ("LocOperation8", "پایان‌یافته"),
+        ["Off"] = ("LocOperation10", "خاموش"),
+        ["Alpha"] = ("LocOperation11", "آلفا"),
+        ["Bravo"] = ("LocOperation12", "براوو"),
+        ["Official map capture"] = ("LocOperation13", "ضبط نقشه رسمی"),
+        ["No active recording"] = ("LocOperation14", "ضبط فعال نیست"),
+        ["Exit Agent"] = ("LocOperation15", "خروج از عامل"),
+        ["Stop the active tournament, preserve its recordings, and exit CorleonMatch Agent?"] = ("LocOperation16", "مسابقه فعال متوقف شود، ضبط‌ها حفظ شوند و از عامل خارج شوید؟"),
         ["CorleonMatch Agent"] = ("Loc0", "عامل کورلئون‌مچ"),
         ["Match operations utility"] = ("Loc1", "مدیریت عملیات مسابقه"),
         ["Username"] = ("Loc2", "نام کاربری"),
@@ -169,6 +184,12 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    public string FormatCount(int value)
+    {
+        var text=value.ToString(CultureInfo.InvariantCulture);
+        return _language=="Persian"?string.Concat(text.Select(c=>c>='0'&&c<='9'?(char)('۰'+c-'0'):c)):text;
     }
 
     public string Translate(string value)

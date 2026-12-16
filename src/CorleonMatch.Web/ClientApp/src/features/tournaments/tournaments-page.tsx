@@ -29,7 +29,7 @@ export function TournamentsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const query = useGetTournamentCatalog()
+  const query = useGetTournamentCatalog({query:{refetchInterval:5000}})
   const tournamentPreviews = useMemo(() => query.data?.map(catalogPresentation) ?? [], [query.data])
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')

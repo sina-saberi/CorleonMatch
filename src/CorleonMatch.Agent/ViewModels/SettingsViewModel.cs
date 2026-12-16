@@ -185,8 +185,10 @@ public sealed class SettingsViewModel : ViewModelBase
         return result;
     }
 
+    public Func<bool>? OperationalLock { get; set; }
     private async Task SaveAsync()
     {
+        if(OperationalLock?.Invoke()==true) { _log.Warning("Stop the active tournament before changing installation or storage settings.");return; }
         if (IsSaving || IsSearching) return;
         Validate();
         if (!ValidInstallation) return;

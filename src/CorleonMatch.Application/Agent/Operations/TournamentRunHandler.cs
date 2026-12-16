@@ -1,0 +1,56 @@
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
+using CorleonMatch.Domain.Tournaments.Policies;
+using CorleonMatch.Domain.Identity.Constants;
+using System.Text.Json;
+namespace CorleonMatch.Application.Agent.Operations;
+public static class TournamentRunHandler
+{
+    public static TournamentRunState State(TournamentRun r) => new(r.Id,r.TournamentId,r.Phase,r.MapIndex,r.Sequence,r.Alpha,r.Bravo,r.Endpoint,r.ActiveSlot!=null,r.ResultsJson);
+    public static async Task<TournamentRunState> Handle(ClaimTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IUnitOfWork work,CancellationToken token)
+    {
+        var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
+        var admin=user.Roles.Contains(SystemRoles.Administrator);
+        if (!TournamentAccess.CanManage(user.Id,t.HostUserId,admin)) throw new UnauthorizedAccessException();
+        if(c.RunId==Guid.Empty) throw new ArgumentException("Run identifier is required.");
+        var previous=await runs.FindAsync([c.RunId],token);
+        if(previous!=null) { if(previous.TournamentId!=t.Id || previous.OwnerUserId!=user.Id) throw new UnauthorizedAccessException(); return State(previous); }
+        if(await runs.CountAsync(r=>r.ActiveSlot==1,token)>0) throw new InvalidOperationException("Another tournament is active. Complete or explicitly stop its owned server first.");
+        if(t.Version!=c.ExpectedVersion) throw new InvalidOperationException("Tournament configuration changed; refresh it.");
+        t.Start(user.Id,admin);
+        var run=TournamentRun.Claim(c.RunId,t.Id,user.Id); runs.Add(run);
+        await work.SaveChangesAsync(token); return State(run);
+    }
+    public static async Task<TournamentRunState?> Handle(GetTournamentRunQuery c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,CancellationToken token)
+    {
+        var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
+        if(!user.Roles.Contains(SystemRoles.Administrator)&&t.HostUserId!=user.Id&&!t.Participants.Any(p=>p.UserId==user.Id&&p.Status!=ParticipantStatus.Withdrawn)) throw new UnauthorizedAccessException();
+        var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,token)).FirstOrDefault();
+        return run==null?null:State(run);
+    }
+    public static async Task<TournamentRunState> Handle(ObserveTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IUnitOfWork work,CancellationToken token)
+    {
+        var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        var r=await runs.FindAsync([c.RunId],token) ?? throw new KeyNotFoundException();
+        var t=await tournaments.FindAsync([r.TournamentId],token) ?? throw new KeyNotFoundException();
+        if(r.OwnerUserId!=user.Id || !TournamentAccess.CanManage(user.Id,t.HostUserId,user.Roles.Contains(SystemRoles.Administrator))) throw new UnauthorizedAccessException();
+        if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha && c.Bravo==r.Bravo) return State(r);
+        if(r.ActiveSlot==null) throw new InvalidOperationException("Run has ended.");
+        if(c.MapIndex<0||c.MapIndex>=t.Maps.Count || c.Alpha+c.Bravo>t.Configuration.Rounds) throw new ArgumentException("Invalid map score.");
+        if(c.Phase=="Warmup"&&(!t.Warmup.Enabled||!t.Maps.OrderBy(m=>m.Order).ElementAt(c.MapIndex).WarmupEnabled||(c.MapIndex>0&&!t.Warmup.BeforeEveryMap))) throw new ArgumentException("Warmup is not configured for this map.");
+        if(c.Phase=="MapComplete" && c.Alpha+c.Bravo!=t.Configuration.Rounds) throw new ArgumentException("Incomplete map result.");
+        if(c.Phase=="Completed" && (r.Phase!="MapComplete" || r.MapIndex!=t.Maps.Count-1 || c.Alpha!=r.Alpha || c.Bravo!=r.Bravo)) throw new InvalidOperationException("All maps must finish before completion.");
+        if(!string.IsNullOrEmpty(c.Endpoint) && (!Uri.TryCreate("tcp://"+c.Endpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||endpoint.AbsolutePath!="/"||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!System.Net.IPAddress.TryParse(endpoint.Host.Trim('[',']'),out _)||!string.IsNullOrEmpty(endpoint.UserInfo))) throw new ArgumentException("Invalid endpoint.");
+        var results=JsonSerializer.Deserialize<List<MapScore>>(r.ResultsJson)!;
+        if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo)); }
+        r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint,JsonSerializer.Serialize(results));
+        if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) t.Abort(user.Id,user.Roles.Contains(SystemRoles.Administrator));
+        if(c.Phase=="Completed") t.Complete(user.Id,user.Roles.Contains(SystemRoles.Administrator));
+        await work.SaveChangesAsync(token); return State(r);
+    }
+    private sealed record MapScore(int MapIndex,int Alpha,int Bravo);
+}

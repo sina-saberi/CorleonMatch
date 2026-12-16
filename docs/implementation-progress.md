@@ -1,51 +1,41 @@
-# Implementation checkpoint
+# Operational implementation checkpoint
 
-## Current slice
+Baseline: 33fdc1a. Existing web/WPF layouts preserved; no XAML or stylesheet edits.
 
-Connected implementation: administrator opens Players (persisted human/bot catalog), creates tournament with existing configuration form + host/team selectors, POST persists settings/maps/confirmed roster/team assignments, list/detail read backend data, edit PUT persists settings/host/roster with expected-version check. Existing Agent synchronization reads the same tournament; roster now includes IsBot and localized bot labels. No preview-store writes on these routes. This journey is compiled, not verified against a live database/UI.
+## Connected functionality
 
-## Decisions and modified areas
-
-- Player is now a Domain entity independent of Identity; existing human player IDs remain identical to account IDs, while ten stable bot IDs have no login accounts. IsBot has no public mutation API or domain mutator. Only migration seeding creates bots; human factory always produces IsBot=false.
-- PostgreSQL migration IndependentPlayers creates Players, backfills humans BEFORE rebinding participant FK, seeds ten bots, then adds restricted participant FK. Startup adds missing human profiles in development/production; never changes seeded bot records. Migration generated but NOT applied. Do not execute Down against bot-containing data.
-- Administration handlers enforce Administrator role independently of HTTP. Host must resolve to a human profile. Duplicate/unknown roster IDs and team/capacity violations rejected. PUT checks aggregate Version and EF concurrency; configuration/roster changes share one SaveChanges boundary.
-- Backend CQRS/controller, Domain player/host assignment, EF configuration/migration/seeding, Agent read models/labels, Orval-generated client, existing web list/detail/editor/player routes, English/Persian strings. Existing user startup/session/package changes preserved. No commits/pushes.
+- Scheduling is informational in Domain, frontend validation and date picker. Agent already prioritizes Ongoing and includes past Upcoming tournaments.
+- Existing Start Warmup/Start Match/Pause/Resume call the coordinator, authenticated backend capabilities, DedicatedServerSession and SourceRcon. Launch & Join uses the actual endpoint and -hijack for an existing same-installation client; launch is not claimed as admission proof.
+- POST/PUT/GET /api/agent/runs: scoped claim, owner-authorized monotonic observations, idempotent repeats, persisted phases/results/endpoint. Claim and Tournament.Start share SaveChanges. Unique nullable TournamentRun.ActiveSlot plus unique Tournaments.Status WHERE Status=2 enforce global exclusivity. Pause, crash, disconnection and restart retain the lock; only stopped-server acknowledgement/completion releases it. Browser abort is reconciled by the owning Agent.
+- SourceMod plugin: warmup respawn, money/random allowed weapons and bans; identity admission; assigned bots mapped to actual server user IDs; competitive cvars; native round scores; Alpha/Bravo halftime restoration; official-only per-map SourceTV. Existing web/Agent consumers show real state/score/progress; no fixture analytics published.
+- Last-map completion and existing tray Exit stop recording, preserve hashed artifacts/manifests, gracefully stop the owned server, then report completion/abort. Tray Exit is the explicit termination path. Sign-out/settings changes cannot abandon a run.
+- DPAPI checkpoint and PID/start-date/time/executable checks support reattachment without match-start replay. Durable map-change intent reconciles actual map before configuration. Stopped acknowledgements retry after backend loss. Ambiguous ownership stays blocked; production code has no forced server-kill path.
+- Bounded rolling diagnostics, redacted native console tail and real server/SourceTV health use existing UI consumers. Raw originals remain in game storage; copied captures remain in configured data/artifacts.
 
 ## Verification
 
-- Full solution build: passed, zero warnings/errors (latest includes Agent bot labels).
-- Frontend TypeScript/production build: passed; Vite reports large bundle warning.
-- Frontend lint: passed without warnings after submit-handler correction.
-- Offline Orval generation and explicit api:check: passed; no contract drift. Expected development wwwroot warning during export.
-- EF has-pending-model-changes: no pending model changes. Database migration/queries have NOT been exercised against PostgreSQL. No SQLite portability claim.
-- git diff --check: passed, line-ending notices only.
-- Named API smoke requests added: src/CorleonMatch.AppHost/Tournaments.http. They have NOT been executed. Prior RCON loopback smoke remains the only protocol runtime check.
+- Release solution build: passed, zero warnings/errors. SourcePawn 1.12.0.7264 compilation and self-contained win-x64 publishing passed.
+- Frontend build/typecheck/lint and offline Orval generation/check passed. Existing bundle-size/export wwwroot warnings remain.
+- Wolverine runtime smoke: three operation messages and five existing tournament messages generated and reached expected authorization gates using real registrations, without DB queries. Existing Identity package advisory appeared during temporary harness restore; versions unchanged.
+- Bounded native CS:S build 11003710 smoke, two bots/no human client: RCON readiness; mapped bots on correct teams; warmup recording off; competitive cvars; official demo; actual engine pause flag/resume; two genuine round-end outcomes induced by slay; halftime Alpha CT->T / Bravo T->CT; MapComplete 1:1; recording closure (302522 bytes, finalized header 22.89 s / 1526 ticks / 368 frames); graceful shutdown. PID/start-time recovery and graceful shutdown also passed.
+- Found/fixed adapter binding, Windows native-console input incompatibility, startup-auth readiness race, command-only pause acknowledgement and Wolverine handler-name discovery. Failed startup-smoke processes were interrupted only after validating their recorded PID/start time/executable; evidence retained. All owned smoke servers stopped.
+- Additional native smoke passed maxplayers=12, interface guards and nine mapped bots (Alpha 5 CT / Bravo 4 T), warmup recording off and graceful stop.
+- Read-only PostgreSQL smoke loaded the existing 10 participants, 10 assignments and 3 maps through repository FindAsync with AutoInclude. In-memory domain checks passed past scheduling and pause/interruption lock retention versus explicit stop release.
+- EF model consistency passed; generated SQL contains both unique constraints. Migrations NOT applied in this pass. Concurrent PostgreSQL requests/authenticated HTTP workflow not runtime-tested. Existing debug session untouched.
+- Static screen class-sequence comparison passed; no browser, screenshots, Computer Use or interactive client test. Diff reviewed before commit.
 
-## Remaining/disconnected
+## Activation and remaining work
 
-- Operational MVP remains incomplete. A08–A16 server coordinator, global server ownership/authorization, Launch & Join, exact bot orchestration/match identity mapping, warmup plugin, official state machine, scores/halftime, admission, capture/ingestion/synchronization and recovery remain disconnected/unimplemented. Existing internal SourceRcon/DedicatedServerSession are still not UI-wired. Never claim these as playable.
-- A17 clean-PC distribution acceptance and A18 LAN acceptance pending; A19 deferred.
-- Web catalog now uses authenticated GET /api/tournaments (latest 100 authorized records, all lifecycle statuses/archive flags, real map/participant counts). Agent shortlist remains four. Detail permits authorized historical/archived records and returns actual participant/ready counts. Server-confirmed scores remain unavailable and display unknown/approved empty state.
-- Player creation/account/detail/report/dashboard routes outside the replaced list still contain previews. No human CRUD/ranking/achievement backend exists; seeded bots are not yet integrated with statistics. Do not claim ranking exclusion or statistics support as accepted.
-- Mandatory UI correction completed in source: approved tournament grid/search/filter popover, detail hero/summary/tabs/Outlet, player table/search/sort/pagination/action popovers, configuration card arrangement and responsive/RTL classes restored. Real data stays in query adapters. No Agent XAML redesign; pre-existing user startup/retry screen preserved.
-- Domain/API warmup configuration still only exposes existing three editable flags; duration/respawn/weapon enforcement needs server-side implementation, not invented engine cvars.
+Restart/rebuild Aspire/Web and Agent to load the new API/migrations. Multiple legacy Ongoing rows require explicit reconciliation.
 
-## Exact next action
+Owner acceptance: existing ready one-human/nine-bot tournament -> Start Warmup -> wait for bots -> Launch & Join -> Start Match -> Pause/Resume -> finish or tray Exit/confirm stop -> start another tournament. Also check existing-client join, reconnect, two-map transition/separate demos, backend interruption, Agent/server restart, pending acknowledgements and concurrent-start rejection. Full end-to-end LAN acceptance is not claimed.
 
-Run targeted PostgreSQL API smoke for this slice using existing development configuration without resetting data: migration preservation, idempotent ten-bot seed, admin/non-admin/CSRF checks, create mixed/all-bot roster, duplicate rejection, edit/stale version, and Agent host visibility. Then implement backend-authorized durable server operation claim/report contract and wire a tournament operational coordinator into existing Agent controls using actual readiness evidence; integrate assigned bot reconciliation through verified CS:S commands/server plugin. Continue from docs/agent-operational-roadmap.md and relevant telemetry design sections. Do not stop at adding another unused primitive.
+Capture structural integrity remains Unverified in manifests. Full extractor/stop-marker validation, artifact upload/MinIO ingestion, normalized analytics/rankings, highlights and Telegram remain pending A15/A19. Originals are retained; no verified advanced results are published.
 
-## UI correction and continued implementation
+SourceMod with cstrike/sdktools/sdkhooks is required. Engine pause uses Windows IServer SDK calls guarded by read-only interface checks, verified on installed x64 build 11003710. Review gamedata after incompatible engine updates. Interface source: https://github.com/alliedmodders/hl2sdk/blob/css/public/iserver.h . Compiled .smx is ignored, not committed. Publishing uses a current compiled asset or -SourceModCompiler; source runs can compile bundled trusted source using the installation compiler into local runtime cache.
 
-- Source-only restoration compared against Git HEAD; original literal className sets retained for tournament list/detail/card/form/teams and player table. This is a static check, not visual acceptance. New host selector is inside existing General card; participant selection uses existing team-card conventions after existing form sections. Bot badges use existing identity rows. No screenshots/browser/computer use.
-- Restored original tournament action dialogs now submit generated Orval ApplyTournamentAction API calls (admin-only, handler authorization, expected version + EF concurrency), refresh affected catalog/detail/Agent queries, and retain dialog on errors. Domain restricts lifecycle transitions. This implements real cancel/abort/archive/restore, not match execution.
-- Original team drag/click swaps and equal-size auto-assignment persist through existing versioned configuration API using player IDs, including bots. No fixture skill ratings used; unknown rating/score cells remain unknown. Team membership additions/removals are in the configuration editor. Existing player account actions remain unavailable for persisted rows until human CRUD is implemented; no fake password/deletion behavior enabled.
-- Player name/bot catalog is readable to authenticated users; create/update/actions remain Administrator-only in HTTP and handlers. Public bot mutation remains absent. Optional non-link PlayerIdentity presentation preserves styling where no real profile consumer exists.
-- Final checks: Release solution build passed zero warnings/errors; frontend build/typecheck and lint passed; explicit api:check passed. Vite large-bundle and export wwwroot warnings remain. Active Debug Web/Visual Studio session locked assemblies; it was left running. Contract script supports CORLEONMATCH_CONTRACT_CONFIGURATION=Release for isolated builds. No migration/live API/gameplay acceptance performed in this pass.
-- Next: verify current slice against PostgreSQL/current owner-controlled runtime; then implement durable backend host-operation claim/report + Agent coordinator and bot reconciliation. A08–A16 operational workflow is still pending. Preserve approved UI structures while connecting consumers; do not replace pages again.
+Ports: game/RCON 27015, SourceTV 27016 preferred; the next free pair up to 27053/27054 is selected if occupied. CORLEONMATCH_SERVER_ADDRESS selects the LAN IP on a multihomed PC; otherwise prefer an active IPv4 interface with a gateway. No firewall changes/elevation.
 
-## Targeted startup fixes
+Next: owner acceptance above, then durable artifact ingestion/structural validation. A08-A14/A16 consumers are connected; A18 manual acceptance and A15/A19 ingestion/analytics remain open.
 
-- GetPlayerCatalogQuery codegen failure: added IRepository<Player> to the existing explicit Wolverine scoped-service allowlist, alongside the other EF-backed repositories. ServiceLocationPolicy remains strict; no global relaxation or application service lookup introduced.
-- Aspire frontend public HTTP endpoint fixed at localhost:5173 via WithEndpoint; API reference/proxy and Vite strictPort unchanged. AppHost restart needed to apply. No layout/style changes in this fix.
-- Release solution build passed zero warnings/errors. Temporary terminal-only harness used real infrastructure registration/runtime compilation with anonymous auth: generated/invoked GetPlayerCatalogQuery, GetTournamentCatalogQuery, CreateTournamentCommand, UpdateTournamentCommand and ApplyTournamentActionCommand; all reached their expected authorization gate without InvalidServiceLocationException. No database access/migration, HTTP listener or game launch in harness. Harness restore reported an existing Identity 10.0.8 NU1902 advisory; no package versions changed.
-- Existing debug session left running. Aspire restart/port observation and authenticated DB queries remain unverified in this targeted fix.
+Publication: codex/playable-tournament preserves this tested checkout. Remote master has eight independent overlapping server-library/UI commits; they are preserved, not silently merged or overwritten. Review integration separately before merging these competing runtime paths into master.

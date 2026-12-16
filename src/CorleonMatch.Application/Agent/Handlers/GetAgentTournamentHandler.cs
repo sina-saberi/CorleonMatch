@@ -13,7 +13,7 @@ namespace CorleonMatch.Application.Agent.Handlers;
 public static class GetAgentTournamentHandler
 {
     public static async Task<AgentTournamentDetail?> Handle(GetAgentTournamentQuery query, IAuthenticationService authentication,
-        IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, IAgentPlayerNames playerNames, CancellationToken cancellationToken)
+        IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, IRepository<TournamentRun> runs, IAgentPlayerNames playerNames, CancellationToken cancellationToken)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null) return null;
@@ -45,12 +45,13 @@ public static class GetAgentTournamentHandler
         var roster = confirmed.Select(p => new AgentRosterMember(p.UserId, p.Team,
             links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId,
             names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, names.SingleOrDefault(n => n.UserId == p.UserId)?.IsBot ?? false)).ToArray();
+        var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,cancellationToken)).FirstOrDefault();
         var c = t.Configuration;
         var w = t.Warmup;
         return new(summary, t.Capacity,
             new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv),
             new(w.Enabled, w.BeforeEveryMap, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
             t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled)).ToArray(),
-            t.WarmupWeapons, t.RestrictedWeapons, roster, null, t.Description, t.HostUserId, t.IsArchived, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants);
+            t.WarmupWeapons, t.RestrictedWeapons, roster, run?.Endpoint, t.Description, t.HostUserId, t.IsArchived, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants, run==null?null:CorleonMatch.Application.Agent.Operations.TournamentRunHandler.State(run));
     }
 }

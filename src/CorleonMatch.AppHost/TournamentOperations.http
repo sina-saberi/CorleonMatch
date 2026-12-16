@@ -1,0 +1,50 @@
+@host = http://localhost:5072
+# Authenticate using Authentication.http, keeping the same cookie session.
+# Fill from an existing ready/assigned tournament detail; use a fresh, persisted run UUID.
+@tournamentId = 00000000-0000-0000-0000-000000000000
+@runId = 00000000-0000-0000-0000-000000000000
+@expectedVersion = 00000000-0000-0000-0000-000000000000
+
+### Fresh CSRF (200)
+# @name operationCsrf
+GET {{host}}/api/auth/csrf
+
+### Selected tournament (200 authorized; 401 anonymous; 404 inaccessible)
+GET {{host}}/api/agent/tournaments/{{tournamentId}}
+
+### Claim (200 host/admin; 401 anonymous; 403 other user; 409 stale/another active run)
+# Repeat identical runId to verify idempotency; use another ready tournament to verify exclusivity.
+POST {{host}}/api/agent/runs
+Content-Type: application/json
+X-CSRF-TOKEN: {{operationCsrf.response.body.$.token}}
+
+{
+  "tournamentId": "{{tournamentId}}",
+  "runId": "{{runId}}",
+  "expectedVersion": "{{expectedVersion}}"
+}
+
+### Read operational state (200 authorized; 204 no run; 403 outsider)
+GET {{host}}/api/agent/runs/{{tournamentId}}
+
+### Observe actual plugin evidence (200 owner; 403 non-owner; 409 stale/conflicting sequence)
+# Fill from real cm_status evidence only. Do not send synthetic states to an actual tournament.
+# A repeated identical observation is idempotent. Missing CSRF must return 400.
+PUT {{host}}/api/agent/runs
+Content-Type: application/json
+X-CSRF-TOKEN: {{operationCsrf.response.body.$.token}}
+
+{
+  "runId": "{{runId}}",
+  "phase": "Prepared",
+  "mapIndex": 0,
+  "sequence": 1,
+  "alpha": 0,
+  "bravo": 0,
+  "endpoint": "192.168.1.10:27015"
+}
+
+# Owner acceptance: Paused/Interrupted retain exclusivity; Agent restart retains it.
+# Only after owned-server exit may the Agent report Stopped, or Completed after final MapComplete.
+# Check that a new tournament can start only after that acknowledgement.
+# Requests are provided for Visual Studio acceptance; no live PostgreSQL workflow was run in this pass.

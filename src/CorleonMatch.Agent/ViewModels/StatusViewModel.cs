@@ -59,6 +59,18 @@ public sealed class StatusViewModel : ViewModelBase
         SetProperty(ref _activities, entries.TakeLast(5).Select(e =>
             new ActivityPreview(e.Time, "M 3,12 H 7 L 10,5 L 14,19 L 17,12 H 21", e.Message)).ToArray(), nameof(Activities));
 
+    private ServerEvidence? _operationEvidence;
+    private bool _operationActive;
+    public void UpdateOperational(ServerEvidence? evidence,bool active)
+    {
+        _operationEvidence=evidence;_operationActive=active;
+        if(evidence==null||_metrics.Count<2)return;
+        var metrics=_metrics.ToArray();
+        metrics[0]=metrics[0] with{Value=active?evidence.Phase:"Stopped",Detail=evidence.Map,Color=evidence.Phase=="Interrupted"?"#FF9696":active?"#76E4B3":"#A1AAB6"};
+        metrics[1]=metrics[1] with{Value=evidence.Recording?"Recording":"Off",Detail=evidence.Recording?"Official map capture":"No active recording",Color=evidence.Recording?"#76E4B3":"#A1AAB6"};
+        SetProperty(ref _metrics,metrics,nameof(Metrics));
+    }
+
     public void UpdateMetrics(string? storagePath, bool synchronized, DateTimeOffset? lastSync)
     {
         string free = "—", percent = "—";
@@ -79,6 +91,7 @@ public sealed class StatusViewModel : ViewModelBase
             new("M 20,7 A 9,9 0 0 0 4,8 M 20,2 V 7 H 15 M 4,17 A 9,9 0 0 0 20,16 M 4,22 V 17 H 9", "Sync", synchronized ? "In sync" : lastSync is null ? "Not synced" : "Stale", lastSync?.ToLocalTime().ToString("HH:mm:ss") ?? "—", synchronized ? "#76E4B3" : "#F7CB70"),
             new("M 3,5 C 3,1 21,1 21,5 C 21,9 3,9 3,5 Z M 3,5 V 19 C 3,23 21,23 21,19 V 5 M 3,12 C 3,16 21,16 21,12", "Storage", free, percent, "#F1F3F5")
         }, nameof(Metrics));
+        UpdateOperational(_operationEvidence,_operationActive);
     }
 
     public RelayCommand OpenTournamentCommand { get; }

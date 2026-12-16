@@ -21,7 +21,7 @@ export function TournamentDetailsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const query = useGetAgentTournament(id ?? "")
+  const query = useGetAgentTournament(id ?? "",{query:{refetchInterval:3000}})
   const detail = query.data
   const tournament = detail ? detailPresentation(detail) : undefined
   const config = detail ? detailConfiguration(detail) : undefined
@@ -52,7 +52,7 @@ export function TournamentDetailsPage() {
       </div>
     </section>
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : '—' + '/' + number(config.maps.length) }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
+      {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : detail.run ? number(tournament.completedMatches) + '/' + number(config.maps.length) : '—' }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
     </div>
     <div className="grid grid-cols-5 gap-1 rounded-xl border bg-card p-1" role="group" aria-label={t('tournamentDetails.sections')}>
       {tabs.map(({ id: key, icon: Icon }) => <Button key={key} asChild variant="ghost" className="h-auto min-h-11 min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] sm:flex-row sm:gap-2 sm:text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:pointer-events-none aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground dark:aria-[current=page]:hover:bg-primary aria-[current=page]:active:translate-y-0 aria-[current=page]:cursor-default"><NavLink to={key} end><Icon className="size-4 shrink-0" /><span className="truncate">{t(`tournamentDetails.${key}`)}</span></NavLink></Button>)}

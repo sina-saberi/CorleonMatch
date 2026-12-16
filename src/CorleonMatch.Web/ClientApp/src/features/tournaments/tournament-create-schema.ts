@@ -30,7 +30,6 @@ export const tournamentCreateSchema = z.object({
   }),
   restrictedWeapons: z.array(z.string()).refine(values => new Set(values).size === values.length && values.every(id => weaponCatalog.some(weapon => weapon.id === id)), 'weapons'),
 }).superRefine((data, ctx) => {
-  if (moment(data.date + ' ' + data.time, 'YYYY-MM-DD HH:mm', true).valueOf() <= Date.now()) ctx.addIssue({ code: 'custom', path: ['date'], message: 'future' })
   if (data.switchAfter >= data.rounds) ctx.addIssue({ code: 'custom', path: ['switchAfter'], message: 'half' })
   if (data.warmup.enabled && (data.warmup.maps.length === 0 || data.warmup.maps.length > data.maps.length)) ctx.addIssue({ code: 'custom', path: ['warmup', 'maps'], message: 'warmupMaps' })
   if (data.warmup.enabled && data.warmup.allowedWeapons.length === 0) ctx.addIssue({ code: 'custom', path: ['warmup', 'allowedWeapons'], message: 'warmupWeapons' })

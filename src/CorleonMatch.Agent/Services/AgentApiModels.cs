@@ -12,4 +12,4 @@ public sealed record AgentWarmupSettings(bool Enabled, bool BeforeEveryMap, bool
 public sealed record AgentTournamentDetail(AgentTournamentSummary Tournament, int Capacity,
     AgentMatchSettings Configuration, AgentWarmupSettings Warmup, IReadOnlyList<AgentMap> Maps,
     IReadOnlyList<string> WarmupWeapons, IReadOnlyList<string> RestrictedWeapons,
-    IReadOnlyList<AgentRosterMember> Roster, string? ServerEndpoint);
+    IReadOnlyList<AgentRosterMember> Roster, string? ServerEndpoint, TournamentRunState? Run = null);

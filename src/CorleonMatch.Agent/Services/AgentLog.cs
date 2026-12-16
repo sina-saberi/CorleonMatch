@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Windows.Threading;
 
 namespace CorleonMatch.Agent.Services;
@@ -14,6 +15,8 @@ public sealed record AgentLogEntry(DateTimeOffset Timestamp, string Level, strin
 public sealed class AgentLog
 {
     private const int Capacity = 1000;
+    private static readonly object DiagnosticLock=new();
+    private static readonly string DiagnosticFolder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CorleonMatch","Logs");
     private readonly Dispatcher _dispatcher;
     private readonly ObservableCollection<AgentLogEntry> _entries = new();
 
@@ -32,6 +35,18 @@ public sealed class AgentLog
 
     private void Write(string level, string message, string color)
     {
+        if(message.Length>4096)message=message[..4096];
+        try {
+            lock(DiagnosticLock) {
+                Directory.CreateDirectory(DiagnosticFolder);
+                var path=Path.Combine(DiagnosticFolder,"agent.log");
+                if(File.Exists(path)&&new FileInfo(path).Length>2*1024*1024) {
+                    for(int i=3;i>=1;i--) { var source=Path.Combine(DiagnosticFolder,$"agent.{i}.log");if(File.Exists(source))File.Move(source,Path.Combine(DiagnosticFolder,$"agent.{i+1}.log"),true); }
+                    File.Move(path,Path.Combine(DiagnosticFolder,"agent.1.log"),true);
+                }
+                File.AppendAllText(path,$"{DateTimeOffset.UtcNow:O} {level} {message.Replace("\r"," ").Replace("\n"," ")}\n");
+            }
+        } catch(Exception e) when(e is IOException or UnauthorizedAccessException) { /* Diagnostic storage must not interrupt game control. */ }
         var entry = new AgentLogEntry(DateTimeOffset.UtcNow, level, message, color);
         Dispatch(() =>
         {

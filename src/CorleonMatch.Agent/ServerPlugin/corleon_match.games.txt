@@ -1,0 +1,34 @@
+"Games"
+{
+ "cstrike"
+ {
+  "Offsets"
+  {
+   "Corleon_SetPaused"
+   {
+    "windows" "31"
+    "windows64" "31"
+   }
+   "Corleon_IsPaused"
+   {
+    "windows" "25"
+    "windows64" "25"
+   }
+   "Corleon_TickInterval"
+   {
+    "windows" "13"
+    "windows64" "13"
+   }
+   "Corleon_MaxClients"
+   {
+    "windows" "5"
+    "windows64" "5"
+   }
+   "Corleon_IsDedicated"
+   {
+    "windows" "24"
+    "windows64" "24"
+   }
+  }
+ }
+}

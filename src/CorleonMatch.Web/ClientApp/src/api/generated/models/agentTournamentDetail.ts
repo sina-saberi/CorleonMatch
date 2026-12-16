@@ -10,6 +10,7 @@ import type { AgentRosterMember } from './agentRosterMember';
 import type { AgentTournamentSummary } from './agentTournamentSummary';
 import type { AgentWarmupSettings } from './agentWarmupSettings';
 import type { TournamentParticipantView } from './tournamentParticipantView';
+import type { TournamentRunState } from './tournamentRunState';
 
 export interface AgentTournamentDetail {
   tournament: AgentTournamentSummary;
@@ -32,4 +33,5 @@ export interface AgentTournamentDetail {
   readyCount: number | string;
   myParticipationStatus: string;
   participants: TournamentParticipantView[];
+  run?: null | TournamentRunState;
 }

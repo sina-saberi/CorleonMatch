@@ -83,7 +83,6 @@ public sealed class Tournament
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(warmup);
         if (name.Trim().Length > 100 || description.Length > 1000) throw new ArgumentException("Invalid name or description length.");
-        if (date.ToDateTime(time, DateTimeKind.Utc) <= now) throw new ArgumentException("Schedule must be in the future.");
         if (capacity is < 2 or > 32 || capacity % 2 != 0 || ActiveParticipants().Count() > capacity)
             throw new ArgumentOutOfRangeException(nameof(capacity));
         var mapNames = ValidateMaps(maps);

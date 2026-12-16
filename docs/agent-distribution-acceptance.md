@@ -17,7 +17,7 @@ Permit only required LAN game/SourceTV ports through the host firewall and keep 
 - Second clean Windows PC: installer, icon/shortcut, settings and pending artifact preservation after update.
 - Login, restart/session restoration, backend outage/retry, invalid session, logout; verify no passwords or cookies in diagnostic output.
 - Invalid installation/storage, missing local game identity, identity conflict; confirmed roster and host permissions.
-- DedicatedServerSession is an internal primitive, not wired to controls: exercise only with an authorized coordinator after lifecycle integration. Confirm selected map/RCON readiness, duplicate start refusal, crash marker retention and graceful stop. Reconcile ownership manually before clearing any stale lock; never kill an unrelated process.
+- Existing controls now invoke the operational coordinator, owned server and SourceMod plugin. See [operations](agent-operations.md). Verify owner permissions, duplicate refusal and graceful stop.
 - Remaining operational acceptance: two clients, warmup settings, roster admission/reconnect, halftime, pause/resume, two maps, distinct official recordings, backend interruption, Agent/server restart, tray exit, artifact upload retry and duplicate prevention.
 
-No live game, LAN tournament, installer-on-second-PC, recording or ingestion acceptance has been performed. The platform is not yet a playable operational MVP.
+Bounded native server smoke verified bots, warmup, recording, pause/resume, round scores, halftime, map completion and graceful stop. Human-client LAN acceptance, clean-PC installation and ingestion acceptance remain pending. See [operations](agent-operations.md).

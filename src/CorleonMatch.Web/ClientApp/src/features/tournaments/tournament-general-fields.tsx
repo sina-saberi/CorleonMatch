@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/molecules/form-field'
 import { LocalizedDatePicker } from '@/components/molecules/localized-date-picker'
 import { LocalizedTimePicker } from '@/components/molecules/localized-time-picker'
-import moment from 'moment'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
 import { generateTournamentName } from './tournament-name-generator'
@@ -37,7 +36,7 @@ export function TournamentGeneralFields({ children }: { children?: ReactNode }) 
         <Textarea id="description" rows={3} dir="auto" aria-invalid={!!errors.description} aria-describedby={errors.description ? 'description-error' : undefined} {...register('description')} />
       </FormField>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Controller name="date" control={control} render={({ field, fieldState }) => <FormField id="date" label={t('createTournament.date')} error={error('date')}><LocalizedDatePicker id="date" value={field.value} onChange={field.onChange} onBlur={field.onBlur} invalid={fieldState.invalid} min={moment().format('YYYY-MM-DD')} describedBy={fieldState.invalid ? 'date-error' : undefined} /></FormField>} />
+        <Controller name="date" control={control} render={({ field, fieldState }) => <FormField id="date" label={t('createTournament.date')} error={error('date')}><LocalizedDatePicker id="date" value={field.value} onChange={field.onChange} onBlur={field.onBlur} invalid={fieldState.invalid} describedBy={fieldState.invalid ? 'date-error' : undefined} /></FormField>} />
         <Controller name="time" control={control} render={({ field, fieldState }) => <FormField id="time" label={t('createTournament.time')} error={error('time')}><LocalizedTimePicker id="time" value={field.value} onChange={field.onChange} onBlur={field.onBlur} invalid={fieldState.invalid} describedBy={fieldState.invalid ? 'time-error' : undefined} /></FormField>} />
       </div>
       {children}

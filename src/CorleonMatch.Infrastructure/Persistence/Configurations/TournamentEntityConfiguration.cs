@@ -15,6 +15,8 @@ public sealed class TournamentEntityConfiguration : IEntityTypeConfiguration<Tou
         entity.Property(x => x.Description).HasMaxLength(1000).IsRequired();
         entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.HostUserId).OnDelete(DeleteBehavior.Restrict);
         entity.HasIndex(x => new { x.Status, x.ScheduledDate, x.ScheduledTime });
+        // Ongoing is 2. This also protects legacy active tournaments that predate operational run records.
+        entity.HasIndex(x=>x.Status).IsUnique().HasFilter("\"Status\" = 2");
         entity.Property(x => x.Version).IsConcurrencyToken();
         entity.OwnsOne(x => x.Configuration, c => c.Ignore(x => x.RecordSourceTv));
         entity.Navigation(x => x.Configuration).IsRequired();

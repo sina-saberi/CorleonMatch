@@ -2,7 +2,7 @@ import type { en } from './en'
 
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
-export const fa = { operations: { addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
+export const fa = { operations: { phaseStarting: "در حال راه‌اندازی", phasePrepared: "آماده", phaseWarmup: "گرم کردن", phaseLive: "بازی رسمی", phasePaused: "متوقف", phaseMapComplete: "پایان نقشه", phaseInterrupted: "قطع‌شده", phaseStopped: "پایان‌یافته", phaseCompleted: "تکمیل‌شده", addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
   "adminSettings": {
     "title": "تنظیمات مدیریت",
     "description": "مدیریت دسترسی‌ها، یکپارچه‌سازی و فعالیت‌های مدیریتی.",

@@ -13,4 +13,4 @@ public sealed record AgentTournamentDetail(AgentTournamentSummary Tournament, in
     AgentMatchSettings Configuration, AgentWarmupSettings Warmup, IReadOnlyList<AgentMap> Maps,
     IReadOnlyList<string> WarmupWeapons, IReadOnlyList<string> RestrictedWeapons,
     IReadOnlyList<AgentRosterMember> Roster, string? ServerEndpoint, string Description, string HostUserId, bool IsArchived, int ParticipantCount, int ReadyCount,
-    string MyParticipationStatus, IReadOnlyList<TournamentParticipantView> Participants);
+    string MyParticipationStatus, IReadOnlyList<TournamentParticipantView> Participants, CorleonMatch.Application.Agent.Operations.TournamentRunState? Run = null);

@@ -18,6 +18,7 @@ public static class DependencyInjection
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAuthenticationService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAgentPlayerNames>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Tournament>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<TournamentRun>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Player>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<ConnectedAccount>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();

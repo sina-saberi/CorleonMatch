@@ -19,7 +19,9 @@ public sealed class DedicatedServerSession : IDisposable
     private readonly int _port;
     private bool _disposed;
     public int ProcessId => _process.Id;
+    public int Port => _port;
     public bool HasExited => _process.HasExited;
+    public Task<string> CommandAsync(string command, CancellationToken token=default) => SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
 
     private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port)
     {
@@ -27,10 +29,10 @@ public sealed class DedicatedServerSession : IDisposable
     }
 
     public static async Task<DedicatedServerSession> StartAsync(string installation, string storage,
-        Guid tournamentId, string map, int port, AgentLog log, CancellationToken token = default)
+        Guid tournamentId, string map, int port, AgentLog log, CancellationToken token = default, int maxPlayers = 32)
     {
         if (!GameInstallation.IsValid(installation)) throw new InvalidOperationException("Invalid server installation.");
-        if (!Regex.IsMatch(map, "^[a-zA-Z0-9_]{1,64}$") || port is < 1024 or > 65533)
+        if (!Regex.IsMatch(map, "^[a-zA-Z0-9_-]{1,128}$") || port is < 1024 or > 65533 || maxPlayers is < 2 or > 64)
             throw new ArgumentException("Invalid server map or port.");
         var root = GameInstallation.Normalize(installation)!;
         if (!File.Exists(Path.Combine(root, "cstrike", "maps", map + ".bsp")))
@@ -47,7 +49,7 @@ public sealed class DedicatedServerSession : IDisposable
             foreach (var name in new[] { "srcds", "srcds_win64" })
                 foreach (var existing in Process.GetProcessesByName(name))
                     using (existing)
-                        throw new InvalidOperationException("A dedicated server already exists; reconcile it before starting another.");
+                        if(!existing.HasExited) throw new InvalidOperationException("A dedicated server already exists; reconcile it before starting another.");
             var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             // Create a private file before writing the RCON secret; never place it in arguments or logs.
             if (File.Exists(configuration)) throw new InvalidOperationException("Existing tournament configuration requires reconciliation.");
@@ -57,28 +59,25 @@ public sealed class DedicatedServerSession : IDisposable
             security.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!,
                 FileSystemRights.FullControl, AccessControlType.Allow));
             new FileInfo(configuration).SetAccessControl(security);
+            Directory.CreateDirectory(Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N")));
             await File.WriteAllTextAsync(configuration,
-                $"rcon_password \"{password}\"\nsv_lan 1\nlog on\ntv_enable 1\n", token);
+                $"rcon_password \"{password}\"\nsv_lan 1\ncon_logfile logs/corleon_{tournamentId:N}/console.log\nsv_logsdir logs/corleon_{tournamentId:N}\nlog on\nmp_logdetail 3\nsv_logflush 1\ntv_enable 1\ntv_transmitall 1\n", token);
             var exe = File.Exists(Path.Combine(root, "srcds_win64.exe")) &&
-                File.Exists(Path.Combine(root, "cstrike", "bin", "x64", "server.dll"))
+                File.Exists(Path.Combine(root, "cstrike", "bin", "x64", "server.dll")) && File.Exists(Path.Combine(root,"bin","x64","engine.dll"))
                 ? "srcds_win64.exe" : "srcds.exe";
             var start = new ProcessStartInfo(Path.Combine(root, exe))
             {
-                WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardOutput = true, RedirectStandardError = true
+                WorkingDirectory = root, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden
             };
-            foreach (var argument in new[] { "-console", "-game", "cstrike", "-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                "+servercfgfile", Path.GetFileName(configuration), "+map", map }) start.ArgumentList.Add(argument);
+            foreach (var argument in new[] { "-console", "-ip", "0.0.0.0", "-game", "cstrike", "-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "+servercfgfile", Path.GetFileName(configuration), "+maxplayers", maxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture), "+tv_enable", "1", "+tv_port", (port+1).ToString(System.Globalization.CultureInfo.InvariantCulture), "+map", map }) start.ArgumentList.Add(argument);
             process = new Process { StartInfo = start, EnableRaisingEvents = true };
-            // Raw server output can contain player-injected text and secrets. Diagnostics record lifecycle only.
-            process.OutputDataReceived += (_, _) => { };
-            process.ErrorDataReceived += (_, _) => { };
             process.Exited += (_, _) => log.Warning("Owned dedicated server exited; reconcile capture before restarting.");
             // Persist start intent before spawning: a crash in this window must also block replay.
             await JsonSerializer.SerializeAsync(lease, new { TournamentId = tournamentId, Map = map, Phase = "StartIntent", Port = port }, cancellationToken: token);
             lease.Flush(true);
             if (!process.Start()) throw new IOException("Server process did not start.");
-            process.BeginOutputReadLine(); process.BeginErrorReadLine();
+            _ = TailConsoleAsync(process,Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N"),"console.log"),password,log);
             var instant = process.StartTime.ToUniversalTime();
             lease.Position = 0;
             await JsonSerializer.SerializeAsync(lease, new
@@ -96,13 +95,16 @@ public sealed class DedicatedServerSession : IDisposable
             {
                 if (process.HasExited) throw new IOException("Dedicated server exited before readiness.");
                 timeout.Token.ThrowIfCancellationRequested();
+                if(!File.Exists(Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N"),"console.log"))) { await Task.Delay(250,timeout.Token);continue; }
                 try
                 {
                     var status = await SourceRcon.ExecuteAsync(IPAddress.Loopback.ToString(), port, password, "status", timeout.Token);
-                    if (Regex.IsMatch(status, @"(?m)^\s*map\s*:\s*" + Regex.Escape(map) + @"(?:\s|$)"))
+                    if (Regex.IsMatch(status, @"(?m)^\s*map\s*:\s*" + Regex.Escape(map) + @"(?:\s|$)",RegexOptions.IgnoreCase))
                     { log.Success("Dedicated server map confirmed through RCON."); return session; }
                 }
                 catch (System.Net.Sockets.SocketException) { }
+                catch (IOException) { }
+                catch (InvalidOperationException e) when(e.Message=="RCON authentication rejected.") { }
                 catch (OperationCanceledException) when (!timeout.IsCancellationRequested) { }
                 await Task.Delay(500, timeout.Token);
             }
@@ -115,13 +117,64 @@ public sealed class DedicatedServerSession : IDisposable
         }
     }
 
+    private static async Task TailConsoleAsync(Process process,string path,string password,AgentLog log,bool fromEnd=false)
+    {
+        try {
+            while(!process.HasExited&&!File.Exists(path))await Task.Delay(250);
+            if(!File.Exists(path))return;
+            using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
+            if(fromEnd)stream.Seek(0,SeekOrigin.End);
+            using var reader=new StreamReader(stream);
+            while(!process.HasExited) {
+                var line=await reader.ReadLineAsync();
+                if(line==null) { await Task.Delay(250);continue; }
+                if(Regex.IsMatch(line,"(?i)(rcon_password|password|token|secret)"))line="[credential-bearing server output redacted]";
+                var sanitized=line.Replace(password,"[redacted]");log.Info("[server] "+sanitized[..Math.Min(sanitized.Length,1024)]);
+            }
+        } catch(Exception e) when(e is IOException or InvalidOperationException or UnauthorizedAccessException) { log.Warning("Server console tail ended; native logs remain on disk."); }
+    }
+
+    public static DedicatedServerSession? Recover(string installation,AgentLog? log=null)
+    {
+        var root=GameInstallation.Normalize(installation) ?? throw new InvalidOperationException("Invalid recovery installation.");
+        var path=Path.Combine(root,".corleon-server.lock");
+        if(!File.Exists(path) || new FileInfo(path).Length==0) return null;
+        var lease=new FileStream(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
+        try {
+            using var json=JsonDocument.Parse(lease);
+            var data=json.RootElement;
+            if(!data.TryGetProperty("ProcessId",out var id)) throw new InvalidOperationException("Ambiguous server start; explicit reconciliation required.");
+            Process process;
+            try { process=Process.GetProcessById(id.GetInt32()); }
+            catch(ArgumentException) { lease.Dispose(); return null; }
+            if(process.HasExited) { process.Dispose();lease.Dispose();return null; }
+            var instant=process.StartTime.ToUniversalTime();
+            if(DateOnly.FromDateTime(instant)!=data.GetProperty("ProcessStartDate").Deserialize<DateOnly>() || TimeOnly.FromDateTime(instant)!=data.GetProperty("ProcessStartTime").Deserialize<TimeOnly>()) throw new InvalidOperationException("Server process identity changed.");
+            var exe=Path.GetFullPath(process.MainModule!.FileName);
+            if(!new[]{Path.Combine(root,"srcds.exe"),Path.Combine(root,"srcds_win64.exe")}.Contains(exe,StringComparer.OrdinalIgnoreCase)) throw new InvalidOperationException("Server executable identity changed.");
+            var cfg=Path.Combine(root,"cstrike","cfg",$"corleon_{data.GetProperty("TournamentId").GetGuid():N}.cfg");
+            var password=Regex.Match(File.ReadAllText(cfg),"rcon_password \"([A-F0-9]+)\"").Groups[1].Value;
+            if(password.Length!=64) throw new InvalidDataException("Invalid recovery credentials.");
+            if(log!=null)_=TailConsoleAsync(process,Path.Combine(root,"cstrike","logs","corleon_"+data.GetProperty("TournamentId").GetGuid().ToString("N"),"console.log"),password,log,true);
+            return new(process,lease,password,cfg,data.GetProperty("Port").GetInt32());
+        } catch { lease.Dispose();throw; }
+    }
+    public static void ClearStoppedMarker(string installation, Guid tournamentId)
+    {
+        foreach(var name in new[]{"srcds","srcds_win64"}) foreach(var p in Process.GetProcessesByName(name)) using(p) if(!p.HasExited) throw new InvalidOperationException("A server is still running; reconcile ownership first.");
+        var root=GameInstallation.Normalize(installation)!;
+        using(var lease=new FileStream(Path.Combine(root,".corleon-server.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) { lease.SetLength(0);lease.Flush(true); }
+        File.Delete(Path.Combine(root,"cstrike","cfg",$"corleon_{tournamentId:N}.cfg"));
+    }
+
     public async Task StopAsync(CancellationToken token = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_process.HasExited)
         {
             try { await SourceRcon.ExecuteAsync("127.0.0.1", _port, _password, "quit", token); }
-            catch (EndOfStreamException) { } // quit normally closes RCON before responding.
+            catch (IOException) { }
+            catch (System.Net.Sockets.SocketException) { } // quit normally closes RCON before responding.
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             await _process.WaitForExitAsync(timeout.Token);
