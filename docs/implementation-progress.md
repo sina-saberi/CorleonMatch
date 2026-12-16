@@ -1,5 +1,7 @@
 # Operational implementation checkpoint
 
+> **Continuation pointer:** The current, checkable project status and next tasks are maintained in [project-roadmap.md](project-roadmap.md). This file records the earlier operational implementation checkpoint and its evidence; use the roadmap for current execution status.
+
 Baseline: 33fdc1a. Existing web/WPF layouts preserved; no XAML or stylesheet edits.
 
 ## Connected functionality

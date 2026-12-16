@@ -2,6 +2,8 @@
 
 ## Project documentation
 
+- [Current project roadmap and session handoff](docs/project-roadmap.md)
+- [Operational implementation checkpoint](docs/implementation-progress.md)
 - [CS:S match telemetry research and decisions](docs/match-telemetry-research.md)
 ## Local development
 

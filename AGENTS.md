@@ -25,8 +25,9 @@ to understand, develop, run and deploy on a modest machine.
 - Local orchestration: Aspire AppHost, PostgreSQL and MinIO.
 - Production: a single Web application serving the SPA and API from the same
   origin, with configurable database and object storage. Node is build-time only.
-- Future Windows game agent: separate WPF application. Do not include its source,
-  binaries or dependencies in the Web deployment or implement it prematurely.
+- The Windows game Agent is a separate application. Keep its source, binaries
+  and runtime dependencies outside the Web deployment. Keep shared contracts
+  in the approved shared-contracts project; do not couple Web to Agent internals.
 - Keep package versions centralized in Directory.Packages.props. Commit frontend
   package-lock.json when authorized to commit; use npm consistently.
 - Do not replace Wolverine with MediatR or add another mediator.
@@ -519,27 +520,18 @@ Approved color codes (sRGB):
 - Report changed files, validation results, warnings, blockers and assumptions.
   State explicitly what remains unverified.
 
-## 12. Current foundation and next steps
+## 12. Project roadmap and task tracking
 
-The current foundation includes Identity cookie authentication and CSRF,
-Wolverine handlers, a generic repository and unit of work, PostgreSQL
-migrations, configurable provider selection, Aspire with PostgreSQL and
-MinIO, native Web/Vite development, and an initial React/shadcn login and
-root dashboard. TanStack Query owns server state and Orval generates API
-contracts and hooks. Offline OpenAPI export, explicit generation/check
-commands, development Scalar documentation and production Docker/Compose
-configuration are implemented.
-
-Remaining verification and deferred work:
-- Complete full end-to-end authentication verification, including browser
-  session restoration and logout.
-- Verify the complete OpenAPI generation/check workflow and Scalar in the
-  browser; do not infer runtime success from a successful build.
-- Verify production container build and runtime when needed.
-- SQLite migrations and cross-provider verification are deferred pending
-  explicit approval. Do not extend database portability speculatively.
-
-These are status notes, not permission to implement unrelated work. Do not
-implement tournament, matchmaking, demo processing or WPF Agent features
-until their scope is requested. Preserve the minimal UI and let the owner
-direct visual design and feature scope.
+- `docs/project-roadmap.md` is the single source of truth for project progress,
+  remaining work, priorities, acceptance criteria, deferred scope and session
+  handoff. Read it when resuming work or when the owner asks what comes next.
+- Keep this `AGENTS.md` focused on durable engineering rules, architecture,
+  conventions and safety constraints. Do not duplicate task lists, milestone
+  status, outstanding work or session-specific progress here.
+- When completing roadmap work, update the corresponding checkbox and record
+  concise verification evidence in `docs/project-roadmap.md`. Mark tasks done
+  only after their acceptance criteria have been verified.
+- If implementation reveals a new task, blocker, changed decision or deferred
+  scope, record it in the roadmap rather than adding a progress section here.
+- Follow the roadmap's explicit scope decisions. In particular, automatic
+  video highlights remain deferred unless the owner approves a scope change.
