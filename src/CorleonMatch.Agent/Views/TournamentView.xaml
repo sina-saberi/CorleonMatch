@@ -83,6 +83,9 @@
                             <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPause}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc31}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
                             <Button Grid.Row="2" Grid.Column="2" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc32}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
                         </Grid>
+                        <Button Command="{Binding RecoverServerCommand}" Visibility="{Binding ShowRecoverServer, Converter={StaticResource BoolVisibility}}"
+                                Style="{StaticResource SecondaryButton}" Height="34" Margin="0,4,0,0"
+                                Content="{DynamicResource LocOperation17}"/>
                         <StackPanel Visibility="{Binding ShowJoinControls, Converter={StaticResource BoolVisibility}}" Margin="0,4,0,0">
                             <DockPanel Margin="0,0,0,4">
                                 <TextBlock Text="{DynamicResource Loc113}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>

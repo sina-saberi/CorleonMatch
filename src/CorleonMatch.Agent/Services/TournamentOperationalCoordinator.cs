@@ -31,18 +31,29 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     public Guid? TournamentId=>_saved?.Detail.Tournament.Id;
     public bool HasActive=>_saved!=null||_recovering;
     public bool OwnsCheckpoint=>_saved!=null&&_saved.Owner==_user()&&_saved.Origin==_api.Origin;
+    public bool CanRecoverServer => OwnsCheckpoint && !_saved!.Stopped &&
+        Evidence is { Phase: "Interrupted", Alpha: 0, Bravo: 0 } evidence &&
+        _saved.PendingMapIndex is null && _saved.OfficialStartMapIndex != evidence.MapIndex &&
+        (_server is null || _server.HasExited);
     public bool Busy { get; private set; }
     public event Action? Changed;
-    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false);
+    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null);
     public TournamentOperationalCoordinator(AuthenticationClient api,Func<string> game,Func<string> storage,Func<string> user,AgentLog log)
     {
         _api=api;_game=game;_storage=storage;_user=user;_log=log;
         _timer.Tick+=async(_,_)=>await PollAsync();_timer.Start();
     }
     private string CheckpointPath=>_checkpointPath ??=Path.Combine(_storage(),"operations","current.dat");
+    private string EvidencePath(Guid runId) =>
+        Path.Combine(Path.GetDirectoryName(CheckpointPath)!, $"{runId:N}.evidence.jsonl");
     private void Save()
     {
-        if(_saved!=null)_saved=_saved with{LastEvidence=Evidence};
+        if (_saved is not null)
+            _saved = _saved with
+            {
+                LastEvidence = Evidence,
+                LastServerEvidence = Evidence is { Phase: not "Interrupted" } ? Evidence : _saved.LastServerEvidence
+            };
         Directory.CreateDirectory(Path.GetDirectoryName(CheckpointPath)!);
         var bytes=ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(_saved,Json),null,DataProtectionScope.CurrentUser);
         var temp=CheckpointPath+".tmp";
@@ -61,7 +72,10 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         _saved=JsonSerializer.Deserialize<OperationCheckpoint>(ProtectedData.Unprotect(await File.ReadAllBytesAsync(CheckpointPath),null,DataProtectionScope.CurrentUser),Json)
             ?? throw new IOException("Invalid operational checkpoint.");
         if(_saved.Owner!=_user()||_saved.Origin!=_api.Origin) { throw new InvalidOperationException("This operational checkpoint belongs to another account or backend. Sign in with its operator account."); }
-        if(!_saved.Stopped) _server=DedicatedServerSession.Recover(_saved.Installation,_log);
+        if (!_saved.Stopped)
+            _server = DedicatedServerSession.Recover(_saved.Installation, _log);
+        if (_saved.LastServerEvidence is null && _saved.LastEvidence is { Phase: not "Interrupted" } lastServerEvidence)
+            _saved = _saved with { LastServerEvidence = lastServerEvidence };
         Evidence=(_saved.LastEvidence ?? new(_saved.RunId,"Interrupted",0,0,0,0,"",false)) with{Phase=_saved.Stopped?_saved.EndPhase:"Interrupted",Recording=false};
         _log.Warning("Recovered active operation. Reconciling server evidence; match-start commands will not be replayed.");Changed?.Invoke();
         await PollAsync();
@@ -78,8 +92,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if(_saved!=null&&!OwnsCheckpoint)throw new InvalidOperationException("Sign in with the active tournament operator account before controlling this server.");
             var detail=selected;
             try { detail=await _api.GetTournamentAsync(selected.Tournament.Id,_lifetime.Token); }
-            catch(System.Net.Http.HttpRequestException e) when(e.StatusCode==null&&_saved?.Detail.Tournament.Id==selected.Tournament.Id) { detail=_saved.Detail;_log.Warning("Using the authorized active snapshot while backend is unavailable."); }
-            catch(OperationCanceledException) when(!_lifetime.IsCancellationRequested && _saved?.Detail.Tournament.Id==selected.Tournament.Id) { detail=_saved.Detail;_log.Warning("Backend timed out; using the authorized active snapshot."); }
+            catch(System.Net.Http.HttpRequestException e) when(action!="recover"&&e.StatusCode==null&&_saved?.Detail.Tournament.Id==selected.Tournament.Id) { detail=_saved.Detail;_log.Warning("Using the authorized active snapshot while backend is unavailable."); }
+            catch(OperationCanceledException) when(action!="recover"&&!_lifetime.IsCancellationRequested && _saved?.Detail.Tournament.Id==selected.Tournament.Id) { detail=_saved.Detail;_log.Warning("Backend timed out; using the authorized active snapshot."); }
             if(!detail.Tournament.CanManage)throw new InvalidOperationException("Operator permission is required.");
             if(_saved==null) {
                 if(action is not ("warmup" or "start"))throw new InvalidOperationException("No owned server is running.");
@@ -95,13 +109,31 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 await ConfigureMapAsync(0,0);
             }
             if(_saved.Detail.Tournament.Id!=selected.Tournament.Id)throw new InvalidOperationException("Another local tournament is active.");
+            if (action == "recover")
+            {
+                await RestartInterruptedServerAsync(detail);
+                return;
+            }
             if(_server==null)throw new InvalidOperationException("Owned server is interrupted. Use tray Exit to reconcile and terminate this tournament.");
             var before=await ReadStateAsync();
             if(action=="warmup"&&(!detail.Warmup.Enabled||!detail.Maps.OrderBy(m=>m.Order).ElementAt(before.MapIndex).WarmupEnabled||(before.MapIndex>0&&!detail.Warmup.BeforeEveryMap)))throw new InvalidOperationException("Warmup is disabled for this tournament; use Start Match.");
             var expected=action switch { "warmup"=>"Warmup","start"=>"Live","pause"=>"Paused","resume"=>"Live",_=>throw new ArgumentException("Unknown operation.") };
             if(before.Phase==expected) { Evidence=before;return; }
+            if (action == "start")
+            {
+                _saved = _saved with { OfficialStartMapIndex = before.MapIndex };
+                Save();
+            }
             var reply=await _server.CommandAsync("cm_"+action,_lifetime.Token);
-            if(reply.Contains("CM_ERROR",StringComparison.Ordinal))throw new InvalidOperationException(reply.Trim());
+            if(reply.Contains("CM_ERROR",StringComparison.Ordinal))
+            {
+                if (action == "start")
+                {
+                    _saved = _saved with { OfficialStartMapIndex = null };
+                    Save();
+                }
+                throw new InvalidOperationException(reply.Trim());
+            }
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);timeout.CancelAfter(TimeSpan.FromSeconds(15));
             while(true) { var state=await ReadStateAsync();if(state.Phase==expected && (expected!="Paused" || state.Paused) && (expected!="Live" || !state.Paused)) { Evidence=state;break; } await Task.Delay(250,timeout.Token); }
             _log.Success($"Server confirmed {Evidence.Phase}.");
@@ -109,18 +141,87 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         }
         catch(Exception e) when(IsOperationalError(e)) {
             _log.Error("Tournament operation: "+e.Message);
-            if(_saved!=null && _server==null && !File.Exists(Path.Combine(_saved.Installation,".corleon-server.lock"))) {
+            if(action!="recover"&&_saved!=null && _server==null && !File.Exists(Path.Combine(_saved.Installation,".corleon-server.lock"))) {
                 try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token);if(run?.Id!=_saved.RunId)Finish(); }
                 catch(System.Net.Http.HttpRequestException) { _log.Warning("Claim reconciliation pending; retry recovery before starting another operation."); }
             }
         }
         finally { Busy=false;_gate.Release();Changed?.Invoke(); }
     }
-    private void ValidateInstallation(AgentTournamentDetail detail)
+    private async Task RestartInterruptedServerAsync(AgentTournamentDetail detail)
     {
-        if(!GameInstallation.IsValid(_game())||!LocalStorage.Check(_storage(),_game()).IsValid)throw new InvalidOperationException("Validate installation and storage first.");
-        if(!File.Exists(Path.Combine(_game(),"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(_game(),"cstrike","addons","sourcemod","plugins")))throw new InvalidOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
-        foreach(var map in detail.Maps)if(!Regex.IsMatch(map.Name,"^[A-Za-z0-9_-]{1,128}$")||!File.Exists(Path.Combine(_game(),"cstrike","maps",map.Name+".bsp")))throw new InvalidOperationException("Missing tournament map: "+map.Name);
+        var saved = _saved!;
+        var evidence = Evidence!;
+        var run = detail.Run;
+        if (!CanRecoverServer || detail.Tournament.Status != "Ongoing" ||
+            run is not { Active: true, Phase: "Interrupted", Alpha: 0, Bravo: 0 } ||
+            run.Id != saved.RunId || run.MapIndex != evidence.MapIndex)
+            throw new InvalidOperationException("Only a server interrupted before the current map officially started can be restarted.");
+
+        var demo = Path.Combine(saved.Installation, "cstrike", $"corleon_{saved.RunId}_{run.MapIndex}.dem");
+        var history = EvidencePath(saved.RunId);
+        var previous = saved.LastServerEvidence;
+        if (File.Exists(history))
+        {
+            await foreach (var line in File.ReadLinesAsync(history, _lifetime.Token))
+            {
+                var entry = JsonSerializer.Deserialize<ServerEvidence>(line, Json);
+                if (entry?.RunId == saved.RunId && entry.MapIndex == run.MapIndex)
+                {
+                    if (entry.Phase is not ("Prepared" or "Warmup") || entry.Recording)
+                        throw new InvalidOperationException("The interrupted map has official play evidence and requires operator review.");
+                    if (previous is null || entry.Sequence > previous.Sequence)
+                        previous = entry;
+                }
+            }
+        }
+        if (File.Exists(demo))
+            throw new InvalidOperationException("The interrupted map has an official recording and requires operator review.");
+        if (previous?.MapIndex != run.MapIndex || previous.Phase is not ("Prepared" or "Warmup") || previous.Recording)
+            throw new InvalidOperationException("No verified pre-match state is available for the interrupted map.");
+
+        var gameIds = detail.Roster.Where(player => !player.IsBot)
+            .ToDictionary(player => player.UserId, player => player.GameId);
+        var roster = saved.Detail.Roster.Select(player => player.IsBot ? player :
+            player with { GameId = gameIds.GetValueOrDefault(player.UserId) }).ToArray();
+        var restored = saved.Detail with { Roster = roster };
+        ValidateInstallation(restored, saved.Installation);
+        var map = restored.Maps.OrderBy(item => item.Order).ElementAt(run.MapIndex);
+        await PreserveArtifactsAsync("Interrupted");
+        _server?.Dispose();
+        _server = null;
+        DedicatedServerSession.ClearStoppedMarker(saved.Installation, saved.Detail.Tournament.Id);
+        _saved = saved with { Detail = restored, LaunchAttempted = true, ReportSequence = Math.Max(saved.ReportSequence, run.Sequence) };
+        Save();
+        await InstallPluginAsync();
+        _server = await DedicatedServerSession.StartAsync(saved.Installation, _storage(), detail.Tournament.Id,
+            map.Name, AvailablePortPair(), _log, _lifetime.Token, restored.Capacity + 2);
+        try
+        {
+            await ConfigureMapAsync(run.MapIndex, evidence.Sequence, report: false);
+        }
+        catch (Exception error) when (IsOperationalError(error))
+        {
+            // Return to the interrupted checkpoint if configuration fails before the replacement is usable.
+            await _server.StopAsync(_lifetime.Token);
+            _server.Dispose();
+            _server = null;
+            Evidence = evidence;
+            Save();
+            throw;
+        }
+        await ReportAsync();
+        _log.Success(previous?.Phase == "Warmup"
+            ? "Tournament server recovered. Start warmup when players reconnect."
+            : "Tournament server recovered. Players can reconnect to the same tournament.");
+    }
+
+    private void ValidateInstallation(AgentTournamentDetail detail, string? installation = null)
+    {
+        installation ??= _game();
+        if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(_storage(),installation).IsValid)throw new InvalidOperationException("Validate installation and storage first.");
+        if(!File.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","plugins")))throw new InvalidOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
+        foreach(var map in detail.Maps)if(!Regex.IsMatch(map.Name,"^[A-Za-z0-9_-]{1,128}$")||!File.Exists(Path.Combine(installation,"cstrike","maps",map.Name+".bsp")))throw new InvalidOperationException("Missing tournament map: "+map.Name);
         if(detail.Roster.Any(p=>!p.IsBot&&string.IsNullOrEmpty(p.GameId)))throw new InvalidOperationException("Every human participant must link a game identity before server startup.");
     }
     private async Task InstallPluginAsync()
@@ -152,7 +253,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(source,target,true);
         File.Copy(Path.Combine(AppContext.BaseDirectory,"ServerPlugin","corleon_match.games.txt"),Path.Combine(_saved.Installation,"cstrike","addons","sourcemod","gamedata","corleon_match.games.txt"),true);
     }
-    private async Task ConfigureMapAsync(int index,int sequence)
+    private async Task ConfigureMapAsync(int index,int sequence,bool report=true)
     {
         var detail=_saved!.Detail;var c=detail.Configuration;var w=detail.Warmup;
         static string Quote(string s)=>"\""+s.Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r","").Replace("\n","")+"\"";
@@ -173,7 +274,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var reply=await _server!.CommandAsync("cm_load "+key,_lifetime.Token);
         if(reply.Contains("CM_ERROR",StringComparison.Ordinal)||reply.Contains("Unknown command",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Server plugin configuration failed: "+reply.Trim());
         var state=await ReadStateAsync();if(state.Phase!="Prepared"||state.MapIndex!=index)throw new InvalidOperationException("Corleon server plugin did not confirm configuration; inspect SourceMod errors.");
-        Evidence=state;await ReportAsync();
+        Evidence=state;
+        if (report) await ReportAsync();
     }
     private async Task<ServerEvidence> ReadStateAsync()
     {
@@ -224,7 +326,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if(_saved.PendingMapIndex!=null) { await ReconcileMapAsync();return; }
             var observed=await ReadStateAsync();if(observed.Phase=="Paused"&&!observed.Paused)return;Evidence=observed;
             if(Evidence.Phase is "Idle" or "Restarting")return;
-            await File.AppendAllTextAsync(Path.Combine(Path.GetDirectoryName(CheckpointPath)!,_saved.RunId.ToString("N")+".evidence.jsonl"),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
+            await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
             _ = await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token);
             var detail=await _api.GetTournamentAsync(_saved.Detail.Tournament.Id,_lifetime.Token);
             if(detail.Tournament.Status=="Aborted") { await StopCoreAsync("Stopped");return; }

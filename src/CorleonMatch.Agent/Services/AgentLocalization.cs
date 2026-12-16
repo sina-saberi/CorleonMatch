@@ -30,6 +30,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["No active recording"] = ("LocOperation14", "ضبط فعال نیست"),
         ["Exit Agent"] = ("LocOperation15", "خروج از عامل"),
         ["Stop the active tournament, preserve its recordings, and exit CorleonMatch Agent?"] = ("LocOperation16", "مسابقه فعال متوقف شود، ضبط‌ها حفظ شوند و از عامل خارج شوید؟"),
+        ["Recover Server"] = ("LocOperation17", "بازیابی سرور"),
         ["CorleonMatch Agent"] = ("Loc0", "عامل کورلئون‌مچ"),
         ["Match operations utility"] = ("Loc1", "مدیریت عملیات مسابقه"),
         ["Username"] = ("Loc2", "نام کاربری"),

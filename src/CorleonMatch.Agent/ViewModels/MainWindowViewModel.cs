@@ -201,14 +201,14 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                     System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
             }
             if (_disposed || _signingOut) return;
-            await _authentication.LinkGameIdentityAsync(identity.SteamId64, linked.GameId, _lifetime.Token);
+            var conflict = await _authentication.LinkGameIdentityAsync(identity.SteamId64, linked.GameId, _lifetime.Token);
             _identityDecision = decision;
+            if (conflict is not null)
+            {
+                _log.Warning(conflict);
+                return;
+            }
             _log.Success("LAN game identity linked.");
-        }
-        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            _log.Warning("LAN game identity conflict. The association was not changed.");
-            _identityDecision = $"{CurrentUser?.Id}|conflict|{identity.SteamId64}";
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {

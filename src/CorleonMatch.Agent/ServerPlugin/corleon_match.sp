@@ -7,8 +7,9 @@
 public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.0.0" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
-char run[40], phase[24]="Idle", rosterId[32][128], identity[32][32], names[32][80], allowed[512], banned[512];
-int teams[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
+char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
+bool waitForHuman;
+int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 public void OnPluginStart() {
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
@@ -40,7 +41,7 @@ void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=nul
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
 void ChangePhase(const char[] value) { strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { gameCommenced=false;loaded=false; recording=false; pending=-1; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++)slots[i]=-1; }
+public void OnMapStart() { gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++)slots[i]=-1; }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
     if(FloatAbs(view_as<float>(SDKCall(tickInterval))-GetTickInterval())>0.00001 || SDKCall(maxClients)!=MaxClients || !SDKCall(isDedicated)) { PrintToServer("CM_ERROR Unsupported engine pause interface; update Corleon gamedata for this CS:S build");return Plugin_Handled; }
@@ -54,7 +55,15 @@ public Action Load(int args) {
     cfg.GetString("allowed",allowed,sizeof(allowed)); cfg.GetString("banned",banned,sizeof(banned));
     count=0; cfg.JumpToKey("roster");
     if(cfg.GotoFirstSubKey()) { do { if(count>=32) break;
-        cfg.GetString("id",rosterId[count],128); cfg.GetString("gameId",identity[count],32); cfg.GetString("name",names[count],80);
+        char gameId[32];
+        int steamId[2];
+        cfg.GetString("id",rosterId[count],128);
+        cfg.GetString("gameId",gameId,sizeof(gameId));
+        cfg.GetString("name",names[count],80);
+        // The roster stores SteamID64 for a public individual account. SourcePawn returns the low word first.
+        steamAccounts[count] = 0;
+        if (strlen(gameId) == 17 && StringToInt64(gameId, steamId) == 17 && steamId[1] == 0x01100001)
+            steamAccounts[count] = steamId[0];
         teams[count]=cfg.GetNum("team"); bots[count]=cfg.GetNum("bot")!=0; count++;
     } while(cfg.GotoNextKey()); }
     cfg.Rewind(); loaded=true; recording=false;switchPending=false; pending=-1;
@@ -127,8 +136,10 @@ public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
 void Admit(int client) {
     if(!loaded||IsClientSourceTV(client))return;
     if(!IsFakeClient(client)) {
-        char id[32]; if(!GetClientAuthId(client,AuthId_SteamID64,id,sizeof(id)))return;
-        slots[client]=-1;for(int s=0;s<count;s++)if(!bots[s]&&StrEqual(identity[s],id)) { slots[client]=s;break; }
+        // The account native checks Steam validation and works on builds that cannot render SteamID64.
+        int account = GetSteamAccountID(client, true);
+        if (account == 0) return;
+        slots[client]=-1;for(int s=0;s<count;s++)if(!bots[s] && steamAccounts[s] == account) { slots[client]=s;break; }
     }
     if(slots[client]>=0)for(int other=1;other<=MaxClients;other++)if(other!=client&&IsClientInGame(other)&&slots[other]==slots[client]) { slots[client]=-1;break; }
     if(slots[client]<0) { ChangeClientTeam(client,1); return; }
@@ -139,6 +150,7 @@ void Admit(int client) {
 }
 public void OnClientPutInServer(int client) {
     slots[client]=-1; SDKHook(client,SDKHook_WeaponCanUse,CanUse);
+    if (!IsFakeClient(client)) waitForHuman = false;
     if(IsFakeClient(client)&&!IsClientSourceTV(client)&&loaded) {
         if(pending<0) { KickClient(client,"Unassigned tournament bot");return; }
         slots[client]=pending; pending=-1;
@@ -146,7 +158,17 @@ public void OnClientPutInServer(int client) {
     Admit(client);
 }
 public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame(client))Admit(client); }
-public void OnClientDisconnect(int client) { slots[client]=-1; }
+public void OnClientDisconnect(int client) {
+    slots[client] = -1;
+    if (!loaded || IsFakeClient(client)) return;
+    for (int other = 1; other <= MaxClients; other++)
+        if (other != client && IsClientConnected(other) && !IsFakeClient(other)) return;
+
+    // CS:S removes bots when the last human leaves. Clear the quota before it tries to replace them.
+    waitForHuman = true;
+    pending = -1;
+    IntCvar("bot_quota", 0);
+}
 public Action ClientPause(int client,const char[] command,int argc) { return loaded&&client>0?Plugin_Handled:Plugin_Continue; }
 public Action Join(int client,const char[] command,int argc) { if(loaded&&client>0) { Admit(client);return Plugin_Handled; } return Plugin_Continue; }
 public void Death(Event event,const char[] name,bool dontBroadcast) { if(StrEqual(phase,"Warmup"))CreateTimer(gameCommenced?0.2:4.0,Respawn,event.GetInt("userid")); }
@@ -162,7 +184,7 @@ bool Listed(const char[] csv,const char[] weapon) { char list[550],entry[64];For
 public Action CS_OnBuyCommand(int client,const char[] weapon) { if(!loaded)return Plugin_Continue;if(Listed(banned,weapon)|| (StrEqual(phase,"Warmup")&&!Listed(allowed,weapon)))return Plugin_Handled;return Plugin_Continue; }
 public Action CanUse(int client,int weapon) { if(!loaded)return Plugin_Continue;char name[64];GetEntityClassname(weapon,name,sizeof(name));ReplaceString(name,sizeof(name),"weapon_","");if(Listed(banned,name)||(StrEqual(phase,"Warmup")&&!StrEqual(name,"knife")&&!Listed(allowed,name)))return Plugin_Handled;return Plugin_Continue; }
 public Action Tick(Handle timer) {
-    if(!loaded)return Plugin_Continue;
+    if(!loaded || waitForHuman)return Plugin_Continue;
     if(pending>=0) { if(++pendingTicks<10)return Plugin_Continue;pending=-1; }
     for(int s=0;s<count;s++)if(bots[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
         if(!present) { pending=s;pendingTicks=0;ServerCommand(Side(s)==3?"bot_add_ct":"bot_add_t");ServerExecute();break; } }

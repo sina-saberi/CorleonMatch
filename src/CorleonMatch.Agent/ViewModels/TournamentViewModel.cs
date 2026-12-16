@@ -24,6 +24,8 @@ public sealed class TournamentViewModel : ViewModelBase
     public bool ShowOperatorControls => Detail?.Tournament.CanManage == true;
     public bool ShowJoinControls => Detail?.Tournament.AssignedTeam is "Alpha" or "Bravo";
     public bool ShowReadOnly => !ShowOperatorControls && !ShowJoinControls;
+    public bool ShowRecoverServer => ShowOperatorControls && _operations.TournamentId == Detail?.Tournament.Id &&
+        _operations.CanRecoverServer;
     public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "—";
     public string AccessStatus => IsStale ? "Stale" : ShowReadOnly ? "Read only" : "";
     private string LivePhase=>_operations.TournamentId==Detail?.Tournament.Id ? _operations.Evidence?.Phase ?? "Starting" : Detail?.Run?.Phase ?? Detail?.Tournament.Status ?? "";
@@ -43,6 +45,8 @@ public sealed class TournamentViewModel : ViewModelBase
         StartMatchCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"start"),()=>CanOperate && LivePhase is "Upcoming" or "Prepared" or "Warmup");
         PauseCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"pause"),()=>CanOperate && LivePhase=="Live");
         ResumeCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"resume"),()=>CanOperate && LivePhase=="Paused");
+        RecoverServerCommand = new RelayCommand(async () => await operations.ExecuteAsync(Detail!, "recover"),
+            () => ShowRecoverServer && CanOperate);
         LaunchJoinCommand = new RelayCommand(async()=>await operations.LaunchJoinAsync(Detail!),()=>CanJoin);
     }
 
@@ -60,6 +64,7 @@ public sealed class TournamentViewModel : ViewModelBase
     public RelayCommand StartMatchCommand { get; }
     public RelayCommand PauseCommand { get; }
     public RelayCommand ResumeCommand { get; }
+    public RelayCommand RecoverServerCommand { get; }
 
     public void Load(AgentTournamentDetail detail, DateTimeOffset fetchedAt, bool stale)
     {
@@ -150,12 +155,13 @@ public sealed class TournamentViewModel : ViewModelBase
     private void NotifyCapabilities()
     {
         foreach (var property in new[] { nameof(ShowOperatorControls), nameof(ShowJoinControls), nameof(ShowReadOnly),
-            nameof(AssignedTeam), nameof(AccessStatus), nameof(CanOperate), nameof(CanJoin) })
+            nameof(AssignedTeam), nameof(AccessStatus), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer) })
             OnPropertyChanged(property);
         StartWarmupCommand.NotifyCanExecuteChanged();
         StartMatchCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
+        RecoverServerCommand.NotifyCanExecuteChanged();
         LaunchJoinCommand.NotifyCanExecuteChanged();
     }
 

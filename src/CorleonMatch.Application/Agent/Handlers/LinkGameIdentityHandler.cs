@@ -13,7 +13,8 @@ namespace CorleonMatch.Application.Agent.Handlers;
 public static class LinkGameIdentityHandler
 {
     public static async Task<AgentGameIdentityResult> Handle(LinkGameIdentityCommand command, IAuthenticationService authentication,
-        IRepository<ConnectedAccount> accounts, IRepository<Tournament> tournaments, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        IRepository<ConnectedAccount> accounts, IRepository<Tournament> tournaments, IRepository<TournamentRun> runs,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null) return new("Unauthorized", null);
@@ -28,7 +29,11 @@ public static class LinkGameIdentityHandler
         if (existing?.ExternalId != command.ExpectedGameId) return new("Changed", existing?.ExternalId);
         if (await accounts.CountAsync(a => a.Provider == ConnectedAccountProvider.LanGame && a.ExternalId == id && a.UserId != user.Id, cancellationToken) > 0)
             return new("Conflict", null);
-        if (await tournaments.CountAsync(t => t.Status == TournamentStatus.Ongoing &&
+        var interrupted = (await runs.ListAsync(
+            r => r.ActiveSlot == 1 && r.Phase == "Interrupted" && r.Endpoint == "" &&
+                r.MapIndex == 0 && r.Alpha == 0 && r.Bravo == 0,
+            r => r.TournamentId, q => q.OrderBy(r => r.Id), 0, 1, cancellationToken)).SingleOrDefault();
+        if (await tournaments.CountAsync(t => t.Status == TournamentStatus.Ongoing && t.Id != interrupted &&
             t.Participants.Any(p => p.UserId == user.Id && p.Status == ParticipantStatus.Ready), cancellationToken) > 0)
             return new("ActiveTournament", existing?.ExternalId);
         var now = DateTime.UtcNow;

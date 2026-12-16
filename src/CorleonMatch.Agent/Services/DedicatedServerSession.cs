@@ -163,7 +163,17 @@ public sealed class DedicatedServerSession : IDisposable
     {
         foreach(var name in new[]{"srcds","srcds_win64"}) foreach(var p in Process.GetProcessesByName(name)) using(p) if(!p.HasExited) throw new InvalidOperationException("A server is still running; reconcile ownership first.");
         var root=GameInstallation.Normalize(installation)!;
-        using(var lease=new FileStream(Path.Combine(root,".corleon-server.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) { lease.SetLength(0);lease.Flush(true); }
+        using (var lease = new FileStream(Path.Combine(root, ".corleon-server.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            if (lease.Length > 0)
+            {
+                using var marker = JsonDocument.Parse(lease);
+                if (marker.RootElement.GetProperty("TournamentId").GetGuid() != tournamentId)
+                    throw new InvalidOperationException("The server marker belongs to another tournament.");
+            }
+            lease.SetLength(0);
+            lease.Flush(true);
+        }
         File.Delete(Path.Combine(root,"cstrike","cfg",$"corleon_{tournamentId:N}.cfg"));
     }
 
