@@ -9,3 +9,6 @@ artifacts/
 .env.*
 !.env.production.example
 src/CorleonMatch.Agent/ServerPlugin/*.smx
+
+# Local verification build output
+/_verification/

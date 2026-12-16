@@ -1,3 +1,7 @@
+FROM gcc:13-bookworm AS native-extractor
+WORKDIR /native
+COPY src/CorleonMatch.NativeExtractor/ ./extractor/
+RUN git init demogobbler && git -C demogobbler remote add origin https://github.com/lipsanen/demogobbler.git && git -C demogobbler fetch --depth 1 origin 1774b5c1097e31c5baff9dd0d824f725acba75f5 && git -C demogobbler checkout --detach FETCH_HEAD && sh /native/extractor/build.sh /native/demogobbler /native/output && /native/output/corleon-extractor --version
 FROM mirror-docker.runflare.com/library/node:24-bookworm-slim AS frontend
 WORKDIR /client
 COPY src/CorleonMatch.Web/ClientApp/package.json src/CorleonMatch.Web/ClientApp/package-lock.json ./
@@ -27,6 +31,8 @@ RUN dotnet publish src/CorleonMatch.Web/CorleonMatch.Web.csproj -c Release --no-
 FROM mirror-docker.runflare.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=publish /app/publish/ ./
+COPY --from=native-extractor /native/output/corleon-extractor /app/native/corleon-extractor
+ENV Telemetry__ExtractorPath=/app/native/corleon-extractor
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
