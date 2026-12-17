@@ -1,4 +1,5 @@
 export const en = {
+  reprocessTournament: {"title":"Reprocess tournament","confirm":"Reprocess all recorded maps? Original captures and analysis history will be preserved.","queued":"Tournament reprocessing queued.","error":"Request failed. Check analysis status and try again."},
   "matchResults": {
     "warmup": "Start warmup",
     "start": "Start match",

@@ -5,22 +5,27 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
   ProblemDetails,
+  ReprocessTournament,
   TournamentResults
 } from '../models';
 
@@ -29,6 +34,26 @@ import { apiFetch } from '../../../lib/api';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -139,3 +164,71 @@ export function useGetTournamentResults<TData = Awaited<ReturnType<typeof getTou
 
 
 
+export const getReprocessTournamentUrl = (id: string,) => {
+
+
+
+
+  return `/api/tournaments/${id}/results/reprocess`
+}
+
+export const reprocessTournament = async (id: string,
+    reprocessTournamentBody: ReprocessTournament, options?: Parameters<typeof apiFetch>[1]): Promise<number | string> => {
+
+  return apiFetch<number | string>(getReprocessTournamentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reprocessTournamentBody)
+  }
+);}
+
+
+
+
+
+export const getReprocessTournamentMutationKey = () => ['reprocessTournament'] as const;
+
+export const getReprocessTournamentMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reprocessTournament>>, TError,ReprocessTournamentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reprocessTournament>>, TError,ReprocessTournamentMutationVariables, TContext> => {
+
+const mutationKey = getReprocessTournamentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reprocessTournament>>, ReprocessTournamentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reprocessTournament(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReprocessTournamentMutationResult = NonNullable<Awaited<ReturnType<typeof reprocessTournament>>>
+    export type ReprocessTournamentMutationBody = ReprocessTournament
+    export type ReprocessTournamentMutationError = ProblemDetails
+    export type ReprocessTournamentMutationVariables = {id: string;data: ReprocessTournament}
+
+    export const useReprocessTournament = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reprocessTournament>>, TError,ReprocessTournamentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reprocessTournament>>,
+        TError,
+        ReprocessTournamentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReprocessTournamentMutationOptions(options), queryClient);
+    }

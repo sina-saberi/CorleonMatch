@@ -37,6 +37,7 @@ export * from './playerCatalogItem';
 export * from './problemDetails';
 export * from './registerTournamentBotsCommand';
 export * from './remoteAgentStatus';
+export * from './reprocessTournament';
 export * from './retryMatchAnalysis';
 export * from './tournamentCatalogItem';
 export * from './tournamentMapResult';
