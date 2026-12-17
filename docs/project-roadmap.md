@@ -22,6 +22,16 @@ Scope: playable and recoverable CS:S tournaments, evidence ingestion, trustworth
 - Latest solution test suite: 21/21 passed in 33 seconds. Remaining unverified items: actual Agent queue/HTTP and live-capture lifecycle, production-grade extraction isolation, official statistics reconciliation.
 - Current test tournament target: bots only, two maps, four rounds per map (eight rounds total), ten roster slots.
 
+## Execution checkpoint — 2026-12-17 recovery and combat hardening
+
+- Restored intended branch `codex/playable-tournament` from `ai/nemotron-phase2`; both started at `5ebda06`. Experimental `.gitignore` and the two empty C# files were copied to `C:\Users\sinac\.codex\recovery\corleonmatch-20261217`. The separate LocalAI worktree was untouched. The `.gitignore` experiment remains uncommitted.
+- P2.4/P2.5 partial implementation: compare all demo/server deaths rather than enemy kills alone; reject duplicate victim deaths, unknown identities, missing team mappings, weapon/headshot mismatch and inconsistent friendly-team evidence. Parse native suicide lines. Repeated server round records must match their event contents. Missing team reconciliation no longer throws in player result construction. Missing death-event schema cannot certify zero kills. Added explicit metric provenance and policy version. Unsupported world-death formats fail closed; they are not inferred.
+- Added 12 decoder regression cases covering bots, humans, friendly kills, duplicate observations, missing teams, self/world/unknown deaths and headshot agreement. These do not replace real-demo/server combat acceptance or reconnect/halftime acceptance; P2.4/P2.5 remain unchecked.
+- P5.8 package remediation: central .NET packages upgraded from 10.0.8 to 10.0.16, Microsoft.OpenApi to required compatible 2.13.0. Full Release solution build: zero errors and zero warnings. Full solution NuGet audit (including transitive packages) reports no vulnerable packages. Advisory sources: https://github.com/advisories/GHSA-47j5-f64q-w7xc and https://github.com/advisories/GHSA-fq9x-gv3c-8fxr . Installed shared ASP.NET Core runtime remains 10.0.12; runtime/container patch verification remains pending, so P5.8 stays unchecked.
+- Verified demo exists and Ubuntu WSL extractor SHA-256 matches `bc53c3b66722c30bfe763dca4d97008c0437fa74a2a364a1e5cf43e2745ccbab`. The default WSL distribution is not Ubuntu; use an explicit distribution.
+- Latest acceptance: `scripts/acceptance/run-solution-tests.ps1`, 61 passed, zero failed/skipped, 32 seconds, isolated local PostgreSQL/MinIO plus pinned real demo/extractor. Logs: `artifacts/logs/acceptance-roadmap.log`, `build-roadmap.log`, `nuget-audit-after-solution.json`; progress: `codex-roadmap.log`.
+- Remaining: P2.4–P5.8 are not fully accepted. No live tournament or UI acceptance was performed in this checkpoint. Next: finish combat decoder coverage, especially log parsing, reconnect/halftime deaths, assist/damage ambiguity and actual evidence comparison, then operational/live acceptance. No production access or remote push performed.
+
 ## Working rules and scope
 
 - Keep the existing modular monolith. Do not create a telemetry microservice, extra database or broker.

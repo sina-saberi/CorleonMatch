@@ -13,6 +13,9 @@ public sealed class SourceServerCombatDecoder
     private static readonly Regex KillLine = new(
         """\x22(?<attacker>[^\x22<]+)<(?<aid>\d+)><[^>]*><(?<at>[^>]*)>\x22\s+killed\s+\x22(?<victim>[^\x22<]+)<(?<vid>\d+)><[^>]*><(?<vt>[^>]*)>\x22\s+with\s+\x22(?<weapon>[^\x22]+)\x22""",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex SuicideLine = new(
+        "\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><(?<team>[^>]*)>\\x22\\s+committed suicide with\\s+\\x22(?<weapon>[^\\x22]+)\\x22",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex SessionChange = new(
         """\x22[^\x22<]+<(?<id>\d+)><[^>]*><[^>]*>\x22\s+(?:connected|disconnected|joined team)""",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -22,7 +25,7 @@ public sealed class SourceServerCombatDecoder
 
     public sealed record Attack(int AttackerUserId, int VictimUserId, string AttackerTeam,
         string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage);
-    public sealed record Kill(int AttackerUserId, int VictimUserId, string AttackerTeam, string VictimTeam, string Weapon);
+    public sealed record Kill(int AttackerUserId, int VictimUserId, string AttackerTeam, string VictimTeam, string Weapon, bool Headshot = false);
     public abstract record CombatLogEvent;
     public sealed record DamageEvent(Attack Value) : CombatLogEvent;
     public sealed record KillEvent(Kill Value) : CombatLogEvent;
@@ -84,7 +87,7 @@ public sealed class SourceServerCombatDecoder
                 var round = new Round(sequence, _current.Events.ToArray());
                 if (Rounds.TryGetValue(sequence, out var existing))
                 {
-                    if (existing.Events.Count != round.Events.Count) InvalidRoundMarkers++;
+                    if (!existing.Events.SequenceEqual(round.Events)) InvalidRoundMarkers++;
                 }
                 else Rounds.Add(sequence, round);
                 _current = null;
@@ -118,11 +121,19 @@ public sealed class SourceServerCombatDecoder
                 continue;
             }
 
+            var suicide = SuicideLine.Match(line);
+            if (suicide.Success)
+            {
+                var id = int.Parse(suicide.Groups["id"].Value);
+                var team = suicide.Groups["team"].Value;
+                _current.Events.Add(new KillEvent(new Kill(id, id, team, team, suicide.Groups["weapon"].Value)));
+                continue;
+            }
             var kill = KillLine.Match(line);
             if (kill.Success)
                 _current.Events.Add(new KillEvent(new Kill(int.Parse(kill.Groups["aid"].Value),
                     int.Parse(kill.Groups["vid"].Value), kill.Groups["at"].Value,
-                    kill.Groups["vt"].Value, kill.Groups["weapon"].Value)));
+                    kill.Groups["vt"].Value, kill.Groups["weapon"].Value, line.Contains("(headshot)", StringComparison.Ordinal))));
         }
     }
 

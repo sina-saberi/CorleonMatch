@@ -199,6 +199,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             }
 
             var killEventsReconciled = reconciled && combatLogsComplete &&
+                decoder.AvailableEvents.Contains("player_death") &&
                 ReconcileKills(roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray(),
                     authoritative, combatLog, userIds, teamByPlayer);
             var combatStatsReconciled = reconciled && killEventsReconciled;
@@ -304,43 +305,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         SourceServerCombatDecoder combatLog, IReadOnlyDictionary<int, MatchPlayer> userIds,
         IReadOnlyDictionary<Guid, TeamSide> teamByPlayer)
     {
-        if (demoRounds.Count != authoritative.Count) return false;
-        static string Key(int attacker, int victim, string weapon) =>
-            $"{attacker}:{victim}:{weapon.Trim().ToLowerInvariant()}";
-
-        for (var i = 0; i < demoRounds.Count; i++)
-        {
-            if (!combatLog.Rounds.TryGetValue(authoritative[i].Sequence, out var serverRound)) return false;
-            var demoKills = new List<string>();
-            foreach (var gameEvent in demoRounds[i].CombatEvents.Where(x => x.Name == "player_death"))
-            {
-                if (!gameEvent.Fields.TryGetValue("attacker", out var attackerValue) || attackerValue is not int attackerId ||
-                    !gameEvent.Fields.TryGetValue("userid", out var victimValue) || victimValue is not int victimId ||
-                    attackerId <= 0 || attackerId == victimId) continue;
-                if (!userIds.TryGetValue(attackerId, out var attacker) ||
-                    !userIds.TryGetValue(victimId, out var victim) ||
-                    !gameEvent.Fields.TryGetValue("weapon", out var weaponValue) || weaponValue is not string weapon)
-                    return false;
-                if (teamByPlayer[attacker.Id] != teamByPlayer[victim.Id])
-                    demoKills.Add(Key(attackerId, victimId, weapon));
-            }
-
-            var serverKills = new List<string>();
-            foreach (var kill in serverRound.Kills)
-            {
-                if (kill.AttackerUserId <= 0 || kill.AttackerUserId == kill.VictimUserId ||
-                    kill.AttackerTeam is not ("CT" or "TERRORIST") ||
-                    kill.VictimTeam is not ("CT" or "TERRORIST") ||
-                    kill.AttackerTeam == kill.VictimTeam) continue;
-                if (!userIds.ContainsKey(kill.AttackerUserId) || !userIds.ContainsKey(kill.VictimUserId))
-                    return false;
-                serverKills.Add(Key(kill.AttackerUserId, kill.VictimUserId, kill.Weapon));
-            }
-            if (!demoKills.OrderBy(x => x, StringComparer.Ordinal)
-                    .SequenceEqual(serverKills.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal))
-                return false;
-        }
-        return true;
+        return SourceKillReconciliation.TryReconcile(demoRounds, authoritative, combatLog, userIds, teamByPlayer);
     }
 
     private static IReadOnlyList<ExtractedPlayerResult> BuildPlayerResults(
@@ -365,7 +330,9 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             if (attackerId <= 0 || attackerId == victimId ||
                 !userIds.TryGetValue(attackerId, out var attacker) ||
                 !userIds.TryGetValue(victimId, out victim)) continue;
-            if (teamByPlayer[attacker.Id] == teamByPlayer[victim.Id]) teamKills++;
+            if (!teamByPlayer.TryGetValue(attacker.Id, out var attackerTeam) ||
+                !teamByPlayer.TryGetValue(victim.Id, out var victimTeam)) continue;
+            if (attackerTeam == victimTeam) teamKills++;
             else
             {
                 kills[attacker.Id]++;
@@ -386,7 +353,11 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var enemyDamage = sessionIds.Sum(id => damageByUserId.GetValueOrDefault(id));
             var coverage = JsonSerializer.Serialize(new
             {
+                policyVersion = "combat-reconciliation-v2",
                 identityResolved = known,
+                kills = validCombat ? "Demo deaths matched to server deaths; enemy kills only" : "Unavailable: death evidence not reconciled",
+                deaths = validCombat ? "All reconciled deaths including friendly, suicide and world" : "Unavailable: death evidence not reconciled",
+                headshots = validCombat ? "Enemy kills with matching demo/server headshot flag; denominator is enemy kills" : "Unavailable: headshot evidence not reconciled",
                 roundsReconciled,
                 combatStatsReconciled,
                 combatLogsComplete,
