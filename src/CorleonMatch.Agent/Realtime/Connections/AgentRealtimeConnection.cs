@@ -26,6 +26,7 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
     public event Action? IdentityChanged;
     internal event Action? SessionHeartbeat;
     public Func<Task<bool>>? SynchronizeAsync { get; set; }
+    public Func<AgentOperation, Task<AgentOperationReceipt>>? ExecuteOperationAsync { get; set; }
     public bool CanInvoke => _connection?.State == HubConnectionState.Connected;
 
     public void Start()
@@ -60,6 +61,9 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
                             options => options.Cookies = authentication.SessionCookies)
                         .Build();
                     _connection = connection;
+                    using var operations = connection.On<AgentOperation, AgentOperationReceipt>("ExecuteOperation",
+                        operation => dispatcher.InvokeAsync(() => ExecuteOperationAsync is { } execute
+                            ? execute(operation) : Task.FromResult(new AgentOperationReceipt(false, "AgentNotReady"))).Task.Unwrap());
                     using var catalog = connection.On(RealtimeProtocol.CatalogChanged,
                         () => dispatcher.InvokeAsync(() => CatalogChanged?.Invoke()).Task);
                     using var detail = connection.On<TournamentChange>(RealtimeProtocol.TournamentChanged,

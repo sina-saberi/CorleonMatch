@@ -3,6 +3,12 @@ name: corleonmatch-production
 services:
   web:
     image: corleonmatch-web:local
+    mem_limit: 2g
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     build:
       context: .
       dockerfile: Dockerfile

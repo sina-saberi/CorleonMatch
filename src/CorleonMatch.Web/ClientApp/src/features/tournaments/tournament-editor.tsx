@@ -8,7 +8,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import moment from 'moment'
 import { useSession } from '@/features/auth/auth-queries'
 import { resolveLanguage } from '@/localization/i18n'
-import { createTournament, updateTournament, useGetTournamentPlayerCatalog } from '@/api/generated/tournament-administration/tournament-administration'
+import { createTournament, updateTournament, useGetTournamentPlayerCatalog, getGetTournamentCatalogQueryKey } from '@/api/generated/tournament-administration/tournament-administration'
+import { getGetDashboardQueryKey } from '@/api/generated/dashboard/dashboard'
 import { getGetAgentTournamentsQueryKey, getGetAgentTournamentQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
 import { TournamentForm } from './tournament-form'
 import { tournamentDefaults, type TournamentCreateValues } from './tournament-create-schema'
@@ -44,6 +45,8 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
         alpha: Object.keys(teams).filter(id => teams[id] === 'Alpha'), bravo: Object.keys(teams).filter(id => teams[id] === 'Bravo') }
       const id = detail ? await updateTournament(detail.tournament.id, { id: detail.tournament.id, expectedVersion: detail.tournament.version, configuration: request }) : await createTournament(request)
       await cache.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() })
+      await cache.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() })
+      await cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() })
       await cache.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(id) })
       navigate(`/tournaments/${id}`)
     } catch { setFailed(true); throw new Error('Tournament save failed') }

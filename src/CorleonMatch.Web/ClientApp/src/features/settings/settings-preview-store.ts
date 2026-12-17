@@ -18,7 +18,7 @@ type State={roles:Role[];telegram:TelegramConfig;logs:AuditEntry[];saveRole:(rol
 const event=(actor:string,action:AuditAction,resource:AuditResource,target:string,before:string,after:string):AuditEntry=>({id:crypto.randomUUID(),date:new Date().toISOString(),actor,action,resource,target,before,after})
 // Presentation-only state. No credentials, real authorization or external requests.
 export const useSettingsPreviewStore=create<State>((set,get)=>({
- roles:[{id:'Administrator',name:'Administrator',description:'',system:true,permissions:[...permissions]},{id:'Player',name:'Player',description:'',system:true,permissions:['viewTournaments','viewPlayers','viewReports']},{id:'Organizer',name:'Organizer',description:'',system:false,permissions:['viewTournaments','createTournaments','editTournaments','startTournaments','viewPlayers','viewReports']}],
+ roles:[{id:'Administrator',name:'Administrator',description:'',system:true,permissions:[...permissions]},{id:'Player',name:'Player',description:'',system:true,permissions:['viewTournaments','viewPlayers','viewReports']}],
  telegram:initialTelegram,
  logs:[],
  saveRole:(role,actor)=>{

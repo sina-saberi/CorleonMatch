@@ -23,6 +23,21 @@ public sealed class MatchAnalysisRevision
     public string? DiagnosticsJson { get; private set; }
     public string? ResultObjectKey { get; private set; }
 
+    public void ReserveReprocessing()
+    {
+        if (Status is AnalysisStatus.Pending or AnalysisStatus.Processing)
+            throw new InvalidOperationException("Analysis is still active.");
+        Version = Guid.NewGuid();
+    }
+
+    public void RecordReprocessing(Guid sourceRevisionId, string requestedBy, Guid requestId)
+    {
+        if (Status != AnalysisStatus.Pending || AttemptCount != 0)
+            throw new InvalidOperationException("Only a new revision may record its request.");
+        // Keep the request envelope through subsequent diagnostics updates.
+        DiagnosticsJson = System.Text.Json.JsonSerializer.Serialize(new { request = new { sourceRevisionId, requestedBy, requestId } });
+    }
+
     public void Begin(DateTime utcNow)
     {
         if (Status != AnalysisStatus.Pending)
@@ -42,7 +57,7 @@ public sealed class MatchAnalysisRevision
             StartedDate.Value.ToDateTime(StartedTime.Value) > utcNow.AddMinutes(-15))
             throw new InvalidOperationException("Analysis lease has not expired.");
         Status = AttemptCount >= 3 ? AnalysisStatus.Failed : AnalysisStatus.Pending;
-        DiagnosticsJson = "{\"reason\":\"Expired processing lease\"}";
+        SetDiagnostics("{\"reason\":\"Expired processing lease\"}");
         if (Status == AnalysisStatus.Failed)
         {
             FinishedDate = DateOnly.FromDateTime(utcNow);
@@ -56,7 +71,7 @@ public sealed class MatchAnalysisRevision
         DemandProcessing();
         ArgumentException.ThrowIfNullOrWhiteSpace(objectKey);
         ResultObjectKey = objectKey;
-        DiagnosticsJson = diagnostics;
+        SetDiagnostics(diagnostics);
         Status = AnalysisStatus.Succeeded;
         Complete(utcNow);
     }
@@ -64,9 +79,24 @@ public sealed class MatchAnalysisRevision
     public void Fail(DateTime utcNow, string diagnostics)
     {
         DemandProcessing();
-        DiagnosticsJson = diagnostics;
+        SetDiagnostics(diagnostics);
         Status = AnalysisStatus.Failed;
         Complete(utcNow);
+    }
+
+    private void SetDiagnostics(string diagnostics)
+    {
+        if (DiagnosticsJson is not null)
+        {
+            using var previous = System.Text.Json.JsonDocument.Parse(DiagnosticsJson);
+            if (previous.RootElement.TryGetProperty("request", out var request))
+            {
+                using var current = System.Text.Json.JsonDocument.Parse(diagnostics);
+                DiagnosticsJson = System.Text.Json.JsonSerializer.Serialize(new { request, analysis = current.RootElement });
+                return;
+            }
+        }
+        DiagnosticsJson = diagnostics;
     }
 
     private void DemandProcessing()

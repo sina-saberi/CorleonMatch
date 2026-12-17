@@ -40,6 +40,7 @@ public sealed class SourceServerCombatDecoder
     {
         public bool Live { get; set; }
         public bool Ended { get; set; }
+        public HashSet<int> UncertainHealth { get; } = [];
         public Dictionary<int, int> Health { get; } = [];
         public List<CombatLogEvent> Events { get; } = [];
     }
@@ -48,6 +49,9 @@ public sealed class SourceServerCombatDecoder
     private bool _live;
     public Dictionary<int, Round> Rounds { get; } = [];
     public int UnparsedAttacks { get; private set; }
+    public int UnparsedDeaths { get; private set; }
+    public bool AssistCoverageComplete => Rounds.Values.SelectMany(x => x.Events).All(x =>
+        x is not SessionEvent && (x is not DamageEvent d || d.Value.EffectiveDamage is not null));
     public int InvalidRoundMarkers { get; private set; }
     public int AssistThreshold { get; init; } = 40;
 
@@ -100,6 +104,7 @@ public sealed class SourceServerCombatDecoder
             {
                 _current.Events.Add(new SessionEvent(changed));
                 _current.Health.Remove(changed);
+                _current.UncertainHealth.Add(changed);
                 continue;
             }
 
@@ -113,7 +118,8 @@ public sealed class SourceServerCombatDecoder
                 var health = int.Parse(match.Groups["health"].Value);
                 var armor = int.Parse(match.Groups["armor"].Value);
                 var before = _current.Health.TryGetValue(victim, out var previous) ? previous : 100;
-                int? effective = health == Math.Max(0, before - raw) ? before - health : null;
+                int? effective = !_current.UncertainHealth.Contains(victim) && before > 0 &&
+                    health == Math.Max(0, before - raw) ? before - health : null;
                 _current.Events.Add(new DamageEvent(new Attack(attacker, victim,
                     match.Groups["at"].Value, match.Groups["vt"].Value, match.Groups["weapon"].Value,
                     raw, health, armor, effective)));
@@ -127,13 +133,19 @@ public sealed class SourceServerCombatDecoder
                 var id = int.Parse(suicide.Groups["id"].Value);
                 var team = suicide.Groups["team"].Value;
                 _current.Events.Add(new KillEvent(new Kill(id, id, team, team, suicide.Groups["weapon"].Value)));
+                _current.Health[id] = 0;
                 continue;
             }
             var kill = KillLine.Match(line);
             if (kill.Success)
+            {
                 _current.Events.Add(new KillEvent(new Kill(int.Parse(kill.Groups["aid"].Value),
                     int.Parse(kill.Groups["vid"].Value), kill.Groups["at"].Value,
                     kill.Groups["vt"].Value, kill.Groups["weapon"].Value, line.Contains("(headshot)", StringComparison.Ordinal))));
+                _current.Health[int.Parse(kill.Groups["vid"].Value)] = 0;
+            }
+            else if (line.Contains(" killed ", StringComparison.Ordinal) ||
+                     line.Contains("committed suicide", StringComparison.Ordinal)) UnparsedDeaths++;
         }
     }
 

@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): Rating totals and rating-based balancing have no backend rating source. Display totals remain unknown; automatic assignment only balances slot counts.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GripVertical, Shuffle, LockKeyhole } from 'lucide-react'

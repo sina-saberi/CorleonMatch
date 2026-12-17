@@ -55,7 +55,7 @@ public sealed class CaptureRegistration(
             manifest.Artifacts.Any(x => x is null || string.IsNullOrEmpty(x.File) || x.Bytes <= 0 ||
                 x.Bytes > DemoUploadHandler.MaxBytes || x.Sha256 is null || x.Sha256.Length != 64 ||
                 !x.Sha256.All(Uri.IsHexDigit) ||
-                (x.File != demoName && !Regex.IsMatch(x.File, @"\A(?:console\.log|l[0-9]{7}\.log)\z", RegexOptions.CultureInvariant))) ||
+                (x.File != demoName && !Regex.IsMatch(x.File, @"\A(?:console\.log|[lL][0-9]{7}\.log)\z", RegexOptions.CultureInvariant))) ||
             manifest.Artifacts.Select(x => x.File).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Artifacts.Length ||
             manifest.Artifacts.Count(x => x.File == demoName) != 1)
             throw new ArgumentException("Invalid manifest artifact list.");
@@ -154,7 +154,7 @@ public sealed class CaptureRegistration(
             InputFingerprint = manifestHash,
             ExtractorVersion = "1.0.0",
             SchemaVersion = 1,
-            PolicyVersion = "1",
+            PolicyVersion = "combat-reconciliation-v2",
             CreatedDate = capture.CreatedDate,
             CreatedTime = capture.CreatedTime
         });

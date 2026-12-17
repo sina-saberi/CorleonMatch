@@ -1,12 +1,12 @@
+// TODO(BACKEND_REPORT): player profile/career panels have no sample data; accepted career statistics and profile administration endpoints are not bound here. Live bot match statistics are shown in the tournament statistics tab.
 import { useTranslation } from 'react-i18next'
 import { Map } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { assets } from '@/constants/assets'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { usePlayerProfile } from './player-profile-context'
 
-const maps=[{name:'Dust2',image:assets.tournamentBackground},{name:'Inferno',image:undefined},{name:'Mirage',image:assets.tournamentMirage}]
+const maps:{name:string;image?:string}[]=[]
 export function PlayerMapsPage(){
  const {player}=usePlayerProfile()
  const {t,i18n}=useTranslation()

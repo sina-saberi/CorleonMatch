@@ -1,3 +1,4 @@
+// TODO(BACKEND_BINDING): settings, permissions, audit and Telegram controls on this page still use local preview state. They are outside the bot-match execution/reporting path and do not configure backend services.
 import { useState } from 'react'
 import { Plus, ShieldCheck, LockKeyhole, Trash2, Check, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

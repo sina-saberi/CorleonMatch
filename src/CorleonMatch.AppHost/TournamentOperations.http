@@ -48,3 +48,41 @@ X-CSRF-TOKEN: {{operationCsrf.response.body.$.token}}
 # Only after owned-server exit may the Agent report Stopped, or Completed after final MapComplete.
 # Check that a new tournament can start only after that acknowledgement.
 # Requests are provided for Visual Studio acceptance; no live PostgreSQL workflow was run in this pass.
+
+
+# Web-to-Agent controls and result inspection (owner acceptance pending)
+# Authenticate using Authentication.http with the same cookie session.
+# Sign in to exactly one rebuilt Agent with this operator account.
+# Owner-run requests: none has been executed in this implementation session.
+
+### Dashboard summary (200 authenticated; 401 anonymous)
+GET {{host}}/api/dashboard
+
+### Agent presence (200 host/admin; 403 other users; 404 unknown tournament)
+# Available only with exactly one connected Agent for the calling account.
+GET {{host}}/api/tournaments/{{tournamentId}}/operations
+
+### Current detail/version (200 visible tournament)
+GET {{host}}/api/agent/tournaments/{{tournamentId}}
+
+### Fresh CSRF (200)
+# @name remoteOperationCsrf
+GET {{host}}/api/auth/csrf
+
+### Start bots-only tournament (200 receipt; 400 invalid/missing CSRF; 409 stale/owned run)
+# Set expectedVersion from detail. Never automatically repeat an unconfirmed operation.
+# Other actions: warmup, pause, resume, stop, recover. Refresh version and state before each.
+# Succeeded means the Agent handled the command; read results to confirm actual match progression.
+POST {{host}}/api/tournaments/{{tournamentId}}/operations
+Content-Type: application/json
+X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
+
+{
+  "tournamentId": "{{tournamentId}}",
+  "expectedVersion": "{{expectedVersion}}",
+  "action": "start"
+}
+
+### Scores, analysis states, nullable human/bot metrics and coverage (200 visible; 403; 404)
+# Completed server scores remain visible if analysis is disabled or evidence is still uploading.
+GET {{host}}/api/tournaments/{{tournamentId}}/results

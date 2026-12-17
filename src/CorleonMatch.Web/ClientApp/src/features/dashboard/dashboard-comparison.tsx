@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): Cross-period team comparison has no accepted backend aggregate; this panel remains empty until real report data is bound.
 import { UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from 'recharts'
@@ -9,13 +10,7 @@ import { resolveLanguage } from '@/localization/i18n'
 export function DashboardComparison() {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const data = [
-    { skill: t('dashboard.aim'), self: 85, average: 65 },
-    { skill: t('dashboard.recoil'), self: 72, average: 60 },
-    { skill: t('dashboard.awareness'), self: 80, average: 62 },
-    { skill: t('dashboard.teamwork'), self: 90, average: 70 },
-    { skill: t('dashboard.survival'), self: 68, average: 56 },
-  ]
+  const data: { skill: string; self: number; average: number }[] = []
   const config = {
     self: { label: t('dashboard.you'), color: 'var(--primary)' },
     average: { label: t('dashboard.playerAverage'), color: 'var(--muted-foreground)' },
@@ -47,11 +42,11 @@ export function DashboardComparison() {
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border bg-background/30 p-2 text-center">
             <p className="text-xs text-muted-foreground">{t('dashboard.overallRating')}</p>
-            <p className="text-lg font-bold text-primary tabular-nums">{formatNumber(1.86, language, { minimumFractionDigits: 2 })}</p>
+            <p className="text-lg font-bold text-primary tabular-nums">—</p>
           </div>
           <div className="rounded-lg border bg-background/30 p-2 text-center">
             <p className="text-xs text-muted-foreground">{t('dashboard.monthlyRank')}</p>
-            <p className="text-lg font-bold text-primary tabular-nums">#{formatNumber(1, language)}</p>
+            <p className="text-lg font-bold text-primary tabular-nums">—</p>
           </div>
         </div>
       </CardContent>

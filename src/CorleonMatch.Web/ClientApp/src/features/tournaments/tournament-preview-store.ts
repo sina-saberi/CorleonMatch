@@ -37,7 +37,7 @@ type PreviewState = {
   autoBalance: (id: string) => void
 }
 
-// In-memory presentation fixtures only; no database or game-server mutations.
+// Empty local presentation state; no sample tournaments, database writes or game-server mutations.
 export const useTournamentPreviewStore = create<PreviewState>(set => ({
   tournaments: tournamentPreviews,
   teams: Object.fromEntries(tournamentPreviews.map(item => [item.id, initialTeams(previewPlayers.slice(0, item.players).map(player => player.name))])),

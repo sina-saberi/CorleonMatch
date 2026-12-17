@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): Historical performance series have no backend report; this panel remains empty until real report data is bound.
 import { ChartNoAxesColumn } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
@@ -7,18 +8,8 @@ import { formatNumber } from '@/lib/number-format'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
 
-const data = [
-  { date: '2026-11-07', matches: 4, winRate: 42 },
-  { date: '2026-11-10', matches: 6, winRate: 53 },
-  { date: '2026-11-13', matches: 5, winRate: 47 },
-  { date: '2026-11-16', matches: 8, winRate: 65 },
-  { date: '2026-11-19', matches: 6, winRate: 58 },
-  { date: '2026-11-22', matches: 7, winRate: 63 },
-  { date: '2026-11-25', matches: 9, winRate: 76 },
-  { date: '2026-11-28', matches: 7, winRate: 68 },
-  { date: '2026-12-01', matches: 10, winRate: 82 },
-  { date: '2026-12-06', matches: 8, winRate: 74 },
-]
+// TODO(BACKEND_REPORT): no historical series is bound.
+const data: { date: string; matches: number; winRate: number }[] = []
 
 export function DashboardPerformance() {
   const { t, i18n } = useTranslation()

@@ -4,7 +4,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var postgresUser = builder.AddParameter("postgres-user", "corleonmatch");
 var postgresPassword = builder.AddParameter("postgres-password", secret: true);
-var postgres = builder.AddPostgres("postgres", postgresUser, postgresPassword, port: 55432)
+// Let Aspire allocate the proxy port; fixed ephemeral-range ports can be reserved by Windows.
+var postgres = builder.AddPostgres("postgres", postgresUser, postgresPassword)
     .WithImageRegistry("docker.arvancloud.ir")
     .WithImage("library/postgres")
     .WithImageTag("17")
@@ -37,6 +38,15 @@ var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName
     .WithEnvironment("Administrator__Password", adminPassword)
     .WithEnvironment("Administrator__DisplayName", "sina corleon")
     .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
+
+// Telemetry settings belong to local AppHost configuration/user secrets, like the
+// other development resources. Forward only the supported extractor options.
+foreach (var setting in new[] { "EnableTrustedDevelopmentExtraction", "ExtractorRuntime", "ExtractorPath",
+    "ExtractorSha256", "WslDistribution", "WslExecutable" })
+{
+    if (builder.Configuration[$"Telemetry:{setting}"] is { Length: > 0 } value)
+        web.WithEnvironment($"Telemetry__{setting}", value);
+}
 
 builder.AddViteApp("frontend", "../CorleonMatch.Web/ClientApp")
     .WithEndpoint("http", endpoint => endpoint.Port = 5173)

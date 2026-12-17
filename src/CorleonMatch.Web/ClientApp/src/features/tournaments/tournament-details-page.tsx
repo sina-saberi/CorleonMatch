@@ -8,6 +8,7 @@ import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { useSession } from '@/features/auth/auth-queries'
 import { useGetAgentTournament } from '@/api/generated/agent-tournament/agent-tournament'
+import { useGetTournamentResults } from '@/api/generated/tournament-results/tournament-results'
 import { detailPresentation, detailConfiguration } from './tournament-data'
 
 import { TournamentActions } from './tournament-actions'
@@ -21,14 +22,26 @@ export function TournamentDetailsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const query = useGetAgentTournament(id ?? '', { query: { enabled: !!id } })
+  const query = useGetAgentTournament(id ?? '', { query: { enabled: !!id, refetchInterval: 5000 } })
+  const resultQuery = useGetTournamentResults(id ?? '', { query: { enabled: !!id && !!query.data, refetchInterval: 5000 } })
   const detail = query.data
   const tournament = detail ? detailPresentation(detail) : undefined
+  if (tournament && resultQuery.data) {
+    const maps = resultQuery.data.maps
+    tournament.completedMatches = maps.filter(map => map.completed).length
+    tournament.mapProgressAvailable = true
+    tournament.matchEvidenceAvailable = maps.some(map => map.analysisStatus === 'Succeeded')
+    if (maps.length > 0 && maps.every(map => map.completed && map.alphaScore != null && map.bravoScore != null)) {
+      const alpha = maps.filter(map => Number(map.alphaScore) > Number(map.bravoScore)).length
+      const bravo = maps.filter(map => Number(map.bravoScore) > Number(map.alphaScore)).length
+      tournament.winner = t(alpha === bravo ? 'matchResults.draw' : alpha > bravo ? 'operations.alpha' : 'operations.bravo')
+    }
+  }
   const config = detail ? detailConfiguration(detail) : undefined
   const number = (value: number) => formatNumber(value, language)
   const back = <Button asChild variant="ghost" className="w-fit"><Link to="/tournaments"><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link></Button>
   if (query.isPending) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0" role="status">{t('common.loading')}</Card></div>
-  if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t('tournaments.notFound')}</Card></div>
+  if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t(query.isError ? 'common.connectionError' : 'tournaments.notFound')}</Card></div>
   const upcoming = tournament.status === 'upcoming'
   const completed = tournament.status === 'completed'
   const administrator = !!user?.roles.includes('Administrator')
@@ -57,6 +70,6 @@ export function TournamentDetailsPage() {
     <div className="grid grid-cols-5 gap-1 rounded-xl border bg-card p-1" role="group" aria-label={t('tournamentDetails.sections')}>
       {tabs.map(({ id: key, icon: Icon }) => <Button key={key} asChild variant="ghost" className="h-auto min-h-11 min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] sm:flex-row sm:gap-2 sm:text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:pointer-events-none aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground dark:aria-[current=page]:hover:bg-primary aria-[current=page]:active:translate-y-0 aria-[current=page]:cursor-default"><NavLink to={key} end><Icon className="size-4 shrink-0" /><span className="truncate">{t(`tournamentDetails.${key}`)}</span></NavLink></Button>)}
     </div>
-    <Outlet context={{ tournament, config, upcoming, completed, players, readyCount, detail }} />
+    <Outlet context={{ tournament, config, upcoming, completed, players, readyCount, detail, results: resultQuery.data, resultsPending: resultQuery.isPending, resultsError: resultQuery.isError }} />
   </div>
 }

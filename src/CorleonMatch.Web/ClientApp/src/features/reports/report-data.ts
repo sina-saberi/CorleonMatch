@@ -1,27 +1,15 @@
 import moment from 'moment-jalaali'
 import type { PlayerAccount } from '@/features/players/player-preview-store'
 import type { TournamentPreview } from '@/features/tournaments/tournament-preview-data'
-import { previewPlayers } from '@/features/players/player-preview-data'
 
 export type ReportFilters = {period:'thisMonth'|'lastMonth'|'allTime'|'custom';from:string;to:string;tournament:string;map:string;side:string}
 export const defaultFilters:ReportFilters={period:'thisMonth',from:'',to:'',tournament:'all',map:'all',side:'all'}
 export type ReportMatch={id:string;date:string;tournament:string;map:string;players:{player:PlayerAccount;kills:number;deaths:number;wins:number;side:'t'|'ct';rating:number;change:number}[]}
 
-// Deterministic UI fixtures. Replace with demo-derived report queries.
-export function reportMatches(players:PlayerAccount[], tournaments:TournamentPreview[]):ReportMatch[]{
-  return tournaments.slice().sort((a,b)=>a.date.localeCompare(b.date)).flatMap((cup,ci)=>cup.maps.slice(0,cup.completedMatches).map((map,mi)=>({
-    id:cup.id+'-'+mi,date:cup.date,tournament:cup.id,map,
-    players:previewPlayers.slice(0,cup.players).flatMap((fixture,pi)=>{
-      const player=players.find(p=>p.id===fixture.id)
-      if(!player)return []
-      const win=(pi+mi+ci)%3!==1
-      const kills=Math.max(1,Math.round(player.kills/Math.max(1,player.matches))+((mi+pi*3+ci)%7)-3)
-      const deaths=Math.max(1,Math.round(player.deaths/Math.max(1,player.matches))+((mi+pi+ci)%5)-2)
-      const change=win?18+((pi+mi)%13):-10-((pi+mi)%8)
-      const rating=player.rating-(tournaments.length-1-ci)*35-(2-mi)*8
-      return (['t','ct'] as const).map((side,si)=>({player,side,kills:si?Math.floor(kills/2):Math.ceil(kills/2),deaths:si?Math.floor(deaths/2):Math.ceil(deaths/2),wins:Number(win),rating,change}))
-    })
-  })))
+// TODO(BACKEND_REPORT): return no data until an actual report endpoint is bound.
+// Never invent match/player/side results from account totals or map selections.
+export function reportMatches(_players:PlayerAccount[], _tournaments:TournamentPreview[]):ReportMatch[]{
+  return []
 }
 
 export function filterMatches(matches:ReportMatch[],filters:ReportFilters,persian:boolean){

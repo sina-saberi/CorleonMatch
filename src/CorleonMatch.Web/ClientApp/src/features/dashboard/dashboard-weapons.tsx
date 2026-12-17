@@ -1,22 +1,20 @@
+// TODO(BACKEND_REPORT): Weapon breakdown metrics have no persisted backend coverage; this panel remains empty until real report data is bound.
 import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { weaponAssets } from '@/constants/assets'
 import { Progress } from '@/components/ui/progress'
-import { formatNumber } from '@/lib/number-format'
-import { resolveLanguage } from '@/localization/i18n'
 
 const weapons = [
-  { name: 'AK-47', image: weaponAssets.ak47, share: 28 },
-  { name: 'M4A1', image: weaponAssets.m4a1, share: 22 },
-  { name: 'AWP', image: weaponAssets.awp, share: 14 },
-  { name: 'Desert Eagle', image: weaponAssets.deagle, share: 13 },
-  { name: 'USP', image: weaponAssets.usp, share: 8 },
+  { name: 'AK-47', image: weaponAssets.ak47, share: null },
+  { name: 'M4A1', image: weaponAssets.m4a1, share: null },
+  { name: 'AWP', image: weaponAssets.awp, share: null },
+  { name: 'Desert Eagle', image: weaponAssets.deagle, share: null },
+  { name: 'USP', image: weaponAssets.usp, share: null },
 ]
 
 export function DashboardWeapons() {
-  const { t, i18n } = useTranslation()
-  const language = resolveLanguage(i18n.resolvedLanguage)
+  const { t } = useTranslation()
   return (
     <Card size="sm" className="min-w-0 border ring-0">
       <CardHeader>
@@ -31,9 +29,9 @@ export function DashboardWeapons() {
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span dir="ltr" className="font-medium">{weapon.name}</span>
-                <span className="tabular-nums text-muted-foreground">{formatNumber(weapon.share / 100, language, { style: 'percent' })}</span>
+                <span className="tabular-nums text-muted-foreground">—</span>
               </div>
-              <Progress value={weapon.share} dir="ltr" aria-label={weapon.name} className="rtl:-scale-x-100" />
+              <Progress value={weapon.share ?? 0} dir="ltr" aria-label={weapon.name} className="rtl:-scale-x-100" />
             </div>
           </div>
         ))}

@@ -36,11 +36,19 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
                     if (manifest is null || manifest.Outcome != "MapComplete" || manifest.State.RunId != manifest.RunId) continue;
                     var manifestBytes = await File.ReadAllBytesAsync(path, token);
                     var manifestEntry = new Entry("manifest.json", manifestBytes.LongLength, Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant());
+                    if (manifest.Artifacts is null || manifest.Artifacts.Length is < 1 or > 256 ||
+                        manifest.Artifacts.Any(x => x is null || string.IsNullOrWhiteSpace(x.File) || string.IsNullOrWhiteSpace(x.Sha256) || x.Bytes <= 0) ||
+                        manifest.Artifacts.Select(x => x.File).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Artifacts.Length ||
+                        manifest.Artifacts.Any(x => x.File.Equals("manifest.json", StringComparison.OrdinalIgnoreCase)))
+                        throw new IOException("Manifest contains invalid or duplicate entries.");
+                    if (manifest.Artifacts.Count(x => x.File == $"corleon_{manifest.RunId}_{manifest.State.MapIndex}.dem") != 1)
+                        throw new IOException("Manifest must contain exactly one official demo.");
                     foreach (var entry in manifest.Artifacts.Append(manifestEntry))
                     {
                         var isDemo = entry.File == $"corleon_{manifest.RunId}_{manifest.State.MapIndex}.dem";
-                        if ((!isDemo && !System.Text.RegularExpressions.Regex.IsMatch(entry.File, @"\A(?:manifest\.json|console\.log|l[0-9]{7}\.log)\z", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) ||
-                            entry.Sha256.Length != 64 || !entry.Sha256.All(Uri.IsHexDigit)) continue;
+                        if ((!isDemo && !System.Text.RegularExpressions.Regex.IsMatch(entry.File, @"\A(?:manifest\.json|console\.log|[lL][0-9]{7}\.log)\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant)) ||
+                            entry.Sha256.Length != 64 || !entry.Sha256.All(Uri.IsHexDigit))
+                            throw new IOException("Manifest contains an invalid evidence entry.");
                         var folder = Path.GetDirectoryName(path)!;
                         var file = Path.Combine(folder, entry.File);
                         var receiptFolder = Path.Combine(root, manifest.RunId.ToString("N"), "upload-receipts");

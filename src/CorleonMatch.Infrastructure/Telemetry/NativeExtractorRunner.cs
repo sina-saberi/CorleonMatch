@@ -23,12 +23,15 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             throw new InvalidOperationException("A valid native extractor SHA-256 pin is required.");
 
         var useWsl = runtime.Equals("wsl", StringComparison.OrdinalIgnoreCase);
+        var isolated = runtime.Equals("bubblewrap", StringComparison.OrdinalIgnoreCase);
+        if (isolated && (Environment.UserName == "root" || !OperatingSystem.IsLinux() || !File.Exists("/usr/bin/bwrap") || !File.Exists("/usr/bin/prlimit")))
+            throw new InvalidOperationException("Linux extraction sandbox prerequisites are unavailable.");
         if (useWsl)
         {
             if (!OperatingSystem.IsWindows() || !executable.StartsWith("/", StringComparison.Ordinal))
                 throw new InvalidOperationException("WSL extraction requires a Linux absolute executable path on Windows.");
         }
-        else if (runtime.Equals("direct", StringComparison.OrdinalIgnoreCase))
+        else if (runtime.Equals("direct", StringComparison.OrdinalIgnoreCase) || isolated)
         {
             if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
                 throw new InvalidOperationException("Native extractor path is invalid.");
@@ -49,7 +52,7 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             timeout.CancelAfter(Timeout);
             var launcher = useWsl
                 ? configuration["Telemetry:WslExecutable"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wsl.exe")
-                : executable;
+                : isolated ? "/usr/bin/prlimit" : executable;
             if (!File.Exists(launcher))
                 throw new InvalidOperationException("Native extractor launcher is unavailable.");
 
@@ -67,7 +70,24 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
-            if (useWsl)
+            if (isolated)
+            {
+                // No network, host home, application configuration or storage credentials are mounted.
+                foreach (var argument in new[] { "--as=805306368", "--cpu=120", "--fsize=67108864", "--nproc=128", "--",
+                    "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv" })
+                    info.ArgumentList.Add(argument);
+                foreach (var systemPath in new[] { "/usr", "/lib", "/lib64", "/etc/ld.so.cache" })
+                {
+                    if (!Directory.Exists(systemPath) && !File.Exists(systemPath)) continue;
+                    info.ArgumentList.Add("--ro-bind"); info.ArgumentList.Add(systemPath); info.ArgumentList.Add(systemPath);
+                }
+                foreach (var argument in new[] { "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+                    "--dir", "/input", "--ro-bind", input, "/input/match.dem", "--ro-bind", executable, "/extractor",
+                    "--bind", directory, "/job", "--chdir", "/job", "--setenv", "TMPDIR", "/tmp", "--",
+                    "/extractor", "/input/match.dem", "--output", "/job/native.json" })
+                    info.ArgumentList.Add(argument);
+            }
+            else if (useWsl)
             {
                 var linuxDirectory = ToWslPath(directory);
                 info.ArgumentList.Add("--distribution");

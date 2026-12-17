@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): player profile/career panels have no sample data; accepted career statistics and profile administration endpoints are not bound here. Live bot match statistics are shown in the tournament statistics tab.
 import { ArrowLeft, ChartNoAxesColumn, Crosshair, Map, History, Settings2, UserRound, Trophy, Swords, Target, TrendingUp } from 'lucide-react'
 import { Link, NavLink, Outlet, useParams, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'

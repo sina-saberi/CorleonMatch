@@ -38,6 +38,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
         Operations = new TournamentOperationalCoordinator(_authentication,_realtime,()=>Settings.GamePath,()=>Settings.StoragePath,()=>CurrentUser?.Id ?? "",log);
+        _realtime.ExecuteOperationAsync = operation =>
+            _signingOut || CurrentUser is null || !Settings.ValidInstallation || !Settings.StorageReady
+                ? Task.FromResult(new AgentOperationReceipt(false, "AgentNotReady"))
+                : Operations.ExecuteRemoteAsync(operation);
         _realtime.CatalogChanged += () => _ = RefreshFromNotificationAsync();
         _realtime.TournamentChanged += change =>
         {

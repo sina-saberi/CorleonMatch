@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): Official ratings/rankings have no accepted publication source; this panel remains empty until real report data is bound.
 import { Crown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'

@@ -12,3 +12,4 @@ src/CorleonMatch.Agent/ServerPlugin/*.smx
 
 # Local verification build output
 /_verification/
+.aider*

@@ -1,18 +1,11 @@
-import { FileText, Megaphone, Trophy, UserPlus, UsersRound } from 'lucide-react'
+// TODO(BACKEND_REPORT): Audit/activity reporting is not exposed by the backend; this panel remains empty until real report data is bound.
+import { Megaphone, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { formatNumber } from '@/lib/number-format'
-import { resolveLanguage } from '@/localization/i18n'
 
 export function DashboardActivity() {
-  const { t, i18n } = useTranslation()
-  const language = resolveLanguage(i18n.resolvedLanguage)
-  const entries = [
-    { icon: UsersRound, message: t('dashboard.activityRegistered', { team: 'DustBoyz', cup: 'Corleon Cup #4' }), time: t('dashboard.minutesAgo', { value: formatNumber(33, language) }) },
-    { icon: Trophy, message: t('dashboard.activityResult', { alpha: 'Alpha', nova: 'Nova', score: formatNumber(16, language) + ' - ' + formatNumber(12, language) }), time: t('dashboard.hoursAgo', { value: formatNumber(1, language) }) },
-    { icon: UserPlus, message: t('dashboard.activityJoined', { name: 'Morteza' }), time: t('dashboard.hoursAgo', { value: formatNumber(3, language) }) },
-    { icon: FileText, message: t('dashboard.activityRules'), time: t('dashboard.hoursAgo', { value: formatNumber(5, language) }) },
-  ]
+  const { t } = useTranslation()
+  const entries: { icon: LucideIcon; message: string; time: string }[] = []
 
   return (
     <Card size="sm" className="min-w-0 border ring-0">

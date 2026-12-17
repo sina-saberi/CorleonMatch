@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $values = @{}
-dotnet user-secrets list --project 'D:\CorleonMatch\src\CorleonMatch.Web' | ForEach-Object {
+$taskRepository = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+dotnet user-secrets list --project (Join-Path $taskRepository 'src\CorleonMatch.AppHost') | ForEach-Object {
   if ($_ -match '^([^=]+) = (.*)$') { $values[$matches[1].Trim()] = $matches[2].Trim() }
 }
 $path = $values['Telemetry:ExtractorPath']

@@ -21,6 +21,7 @@ public sealed class DedicatedServerSession : IDisposable
     public int ProcessId => _process.Id;
     public int Port => _port;
     public bool HasExited => _process.HasExited;
+    public int? ExitCode => _process.HasExited ? _process.ExitCode : null;
     public Task<string> CommandAsync(string command, CancellationToken token=default) => SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
 
     private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port)
@@ -38,6 +39,7 @@ public sealed class DedicatedServerSession : IDisposable
         if (!File.Exists(Path.Combine(root, "cstrike", "maps", map + ".bsp")))
             throw new InvalidOperationException("Selected map is not installed.");
         if (!LocalStorage.Check(storage, root).IsValid) throw new IOException("Local storage is unavailable.");
+        PreserveLauncherConfiguration(root, storage, tournamentId);
         // Exclusive installation-wide lease; a durable marker prevents blind replay after Agent failure.
         var leasePath = Path.Combine(root, ".corleon-server.lock");
         var lease = new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -72,7 +74,7 @@ public sealed class DedicatedServerSession : IDisposable
             foreach (var argument in new[] { "-console", "-ip", "0.0.0.0", "-game", "cstrike", "-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "+servercfgfile", Path.GetFileName(configuration), "+maxplayers", maxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture), "+tv_enable", "1", "+tv_port", (port+1).ToString(System.Globalization.CultureInfo.InvariantCulture), "+map", map }) start.ArgumentList.Add(argument);
             process = new Process { StartInfo = start, EnableRaisingEvents = true };
-            process.Exited += (_, _) => log.Warning("Owned dedicated server exited; reconcile capture before restarting.");
+            process.Exited += (_, _) => log.Warning($"Owned dedicated server exited (code {process.ExitCode}). Reconcile capture before restarting; inspect Windows Application Error events for a native fault.");
             // Persist start intent before spawning: a crash in this window must also block replay.
             await JsonSerializer.SerializeAsync(lease, new { TournamentId = tournamentId, Map = map, Phase = "StartIntent", Port = port }, cancellationToken: token);
             lease.Flush(true);
@@ -115,6 +117,20 @@ public sealed class DedicatedServerSession : IDisposable
             process?.Dispose(); lease.Dispose();
             throw;
         }
+    }
+
+    private static void PreserveLauncherConfiguration(string installation, string storage, Guid tournamentId)
+    {
+        // Hosting shares the selected installation with the client. Keep a recovery copy;
+        // never modify third-party launcher files or try to reconstruct their settings.
+        var source = Path.Combine(installation, "rev.ini");
+        if (!File.Exists(source)) return;
+        var metadata = new FileInfo(source);
+        if (metadata.Length > 1024 * 1024) throw new IOException("Launcher configuration exceeds the backup limit.");
+        var folder = Path.Combine(storage, "installation-backups", tournamentId.ToString("N"));
+        Directory.CreateDirectory(folder);
+        var destination = Path.Combine(folder, "rev.ini");
+        if (!File.Exists(destination)) File.Copy(source, destination, overwrite: false);
     }
 
     private static async Task TailConsoleAsync(Process process,string path,string password,AgentLog log,bool fromEnd=false)

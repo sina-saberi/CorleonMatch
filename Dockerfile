@@ -29,10 +29,14 @@ COPY --from=frontend /client/dist/ src/CorleonMatch.Web/wwwroot/
 RUN dotnet publish src/CorleonMatch.Web/CorleonMatch.Web.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
 FROM mirror-docker.runflare.com/dotnet/aspnet:10.0 AS runtime
+# Unprivileged namespace sandbox; extraction stays disabled until host acceptance.
+RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap util-linux && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=publish /app/publish/ ./
 COPY --from=native-extractor /native/output/corleon-extractor /app/native/corleon-extractor
-ENV Telemetry__ExtractorPath=/app/native/corleon-extractor
+ENV Telemetry__ExtractorPath=/app/native/corleon-extractor \
+    Telemetry__ExtractorRuntime=bubblewrap \
+    Telemetry__EnableIsolatedExtraction=false
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080

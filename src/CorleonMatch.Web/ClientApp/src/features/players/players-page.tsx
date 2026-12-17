@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): Names/bot identities are live. Career counts, ratios, rankings and account mutations are not provided by this catalog endpoint.
 import { PlayerActions } from './player-actions'
 import { useState } from 'react'
 import { UsersRound, Plus, Search, ArrowDownUp, ChevronLeft, ChevronRight } from 'lucide-react'

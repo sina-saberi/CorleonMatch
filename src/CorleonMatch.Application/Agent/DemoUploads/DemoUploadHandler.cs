@@ -39,7 +39,7 @@ public static class DemoUploadHandler
             throw new ArgumentException("Invalid demo metadata.");
 
         if (command.ArtifactName is { } name &&
-            !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A(?:manifest\.json|console\.log|l[0-9]{7}\.log)\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A(?:manifest\.json|console\.log|[lL][0-9]{7}\.log)\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             throw new ArgumentException("Unsupported evidence artifact name.");
         if (command.ArtifactName == "manifest.json" && command.Bytes > MaxManifestBytes)
             throw new ArgumentException("Manifest exceeds the size limit.");

@@ -8,11 +8,20 @@ import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import type { TournamentPreview } from './tournament-preview-data'
+import { useGetTournamentResults } from '@/api/generated/tournament-results/tournament-results'
+import { tournamentWinner } from './tournament-result-data'
 
 export function TournamentCard({ tournament }: { tournament: TournamentPreview }) {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const { status, name, players, capacity, maps, completedMatches, winner } = tournament
+  const { status, name, players, capacity, maps } = tournament
+  const query = useGetTournamentResults(tournament.id, { query: {
+    enabled: status === 'ongoing' || status === 'completed' || status === 'aborted',
+    refetchInterval: status === 'ongoing' ? 5000 : false,
+  } })
+  const completedMatches = query.data?.maps.filter(map => map.completed).length ?? tournament.completedMatches
+  const resultWinner = query.data ? tournamentWinner(query.data.maps) : null
+  const winner = resultWinner === 'Draw' ? t('matchResults.draw') : resultWinner ? t(resultWinner === 'Alpha' ? 'operations.alpha' : 'operations.bravo') : tournament.winner
   const upcoming = status === 'upcoming'
   const progress = upcoming ? players / capacity * 100 : completedMatches / maps.length * 100
   const statusClass = status === 'upcoming' ? 'bg-primary text-primary-foreground' : status === 'ongoing' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-muted text-muted-foreground'
@@ -38,7 +47,7 @@ export function TournamentCard({ tournament }: { tournament: TournamentPreview }
         <div className="flex flex-col gap-1.5">
           <div className="flex justify-between gap-2 text-xs text-muted-foreground">
             <span>{t(upcoming ? 'tournaments.registration' : 'tournaments.matchProgress')}</span>
-            <span className="tabular-nums">{upcoming ? formatNumber(progress / 100, language, { style: 'percent' }) : tournament.matchEvidenceAvailable === false && !tournament.mapProgressAvailable ? '—' : number(completedMatches) + ' / ' + number(maps.length)}</span>
+            <span className="tabular-nums">{upcoming ? formatNumber(progress / 100, language, { style: 'percent' }) : !query.data && tournament.matchEvidenceAvailable === false && !tournament.mapProgressAvailable ? '—' : number(completedMatches) + ' / ' + number(maps.length)}</span>
           </div>
           <Progress value={progress} dir="ltr" className="rtl:-scale-x-100" aria-label={t(upcoming ? 'tournaments.registration' : 'tournaments.matchProgress')} />
         </div>

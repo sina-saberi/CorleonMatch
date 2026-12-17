@@ -13,8 +13,20 @@ using Wolverine;
 namespace CorleonMatch.Web.Realtime.Hubs;
 
 [Authorize]
-public sealed class AgentHub(IMessageBus bus, TournamentNotifications notifications) : TournamentSubscriptionHub(bus)
+public sealed class AgentHub(IMessageBus bus, TournamentNotifications notifications, RemoteAgentOperations operations) : TournamentSubscriptionHub(bus)
 {
+    public override async Task OnConnectedAsync()
+    {
+        await base.OnConnectedAsync();
+        operations.Connected(Context.ConnectionId, Context.UserIdentifier!);
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        operations.Disconnected(Context.ConnectionId);
+        await base.OnDisconnectedAsync(exception);
+    }
+
     [HubMethodName(RealtimeProtocol.GetTournaments)]
     public Task<RealtimeResult<IReadOnlyList<AgentTournamentSummary>>> GetTournamentsAsync() =>
         InvokeAsync<IReadOnlyList<AgentTournamentSummary>>(new GetAgentTournamentsQuery(), missingStatus: 401);

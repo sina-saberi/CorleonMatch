@@ -1,16 +1,14 @@
+// TODO(BACKEND_REPORT): MVP, streak, clutch and utility highlights have no persisted backend evidence; this panel remains empty until real report data is bound.
 import { Crosshair, Crown, Flame, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { formatNumber } from '@/lib/number-format'
-import { resolveLanguage } from '@/localization/i18n'
 
 export function DashboardHighlights() {
-  const { t, i18n } = useTranslation()
-  const language = resolveLanguage(i18n.resolvedLanguage)
+  const { t } = useTranslation()
   const records = [
-    { label: t('dashboard.mostKills'), icon: Crosshair, value: formatNumber(32, language) },
-    { label: t('dashboard.bestClutch'), icon: Crown, value: t('dashboard.clutchValue', { one: formatNumber(1, language), four: formatNumber(4, language) }) },
-    { label: t('dashboard.longestStreak'), icon: Zap, value: formatNumber(7, language) },
+    { label: t('dashboard.mostKills'), icon: Crosshair, value: '—' },
+    { label: t('dashboard.bestClutch'), icon: Crown, value: '—' },
+    { label: t('dashboard.longestStreak'), icon: Zap, value: '—' },
   ]
 
   return (

@@ -2,7 +2,40 @@ import type { en } from './en'
 
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
-export const fa = { operations: { phaseStarting: "در حال راه‌اندازی", phasePrepared: "آماده", phaseWarmup: "گرم کردن", phaseLive: "بازی رسمی", phasePaused: "متوقف", phaseMapComplete: "پایان نقشه", phaseInterrupted: "قطع‌شده", phaseStopped: "پایان‌یافته", phaseCompleted: "تکمیل‌شده", addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
+export const fa = {
+  "matchResults": {
+    "warmup": "شروع گرم‌کردن",
+    "start": "شروع مسابقه",
+    "pause": "توقف موقت مسابقه",
+    "resume": "ادامه مسابقه",
+    "recover": "بازیابی سرور",
+    "sending": "در انتظار پاسخ عامل…",
+    "agentReady": "عامل متصل است. شروع مسابقه، سرور را روی رایانه این حساب اجرا می‌کند.",
+    "draw": "مساوی",
+    "operationAttention": "{{code}}",
+    "AgentOffline": "در رایانه میزبان با همین حساب وارد عامل شوید.",
+    "MultipleAgents": "چند عامل با این حساب متصل هستند. فقط میزبان موردنظر را متصل نگه دارید.",
+    "AgentBusy": "عامل مشغول است. پیش از فرمان بعدی وضعیت مسابقه را تازه کنید.",
+    "AgentNotReady": "نصب بازی و فضای ذخیره‌سازی را در عامل بررسی کنید.",
+    "TournamentChanged": "تورنمنت تغییر کرده است. پیش از فرمان بعدی تازه‌سازی کنید.",
+    "NotOwned": "عامل متصل مالک این اجرا نیست.",
+    "AgentOperationFailed": "عامل نتوانست عملیات را کامل کند. گزارش عامل و وضعیت اجرا را بررسی کنید.",
+    "OperationUnconfirmed": "عملیات تأیید نشد. پیش از فرمان بعدی عامل و وضعیت اجرا را بررسی کنید.",
+    "NotCaptured": "در انتظار مسابقه",
+    "AwaitingUpload": "در انتظار بارگذاری شواهد",
+    "Pending": "تحلیل در صف",
+    "Processing": "در حال تحلیل",
+    "Succeeded": "تحلیل موفق (پیش‌نویس)",
+    "Failed": "تحلیل ناموفق",
+    "analysisDisabled": "تحلیل دمو غیرفعال است یا تنظیم نشده است. امتیاز سرور در دسترس می‌ماند.",
+    "draft": "آمار پیش‌نویس؛ معیارهای نامشخص با — نمایش داده می‌شوند.",
+    "retry": "تلاش دوباره برای تحلیل ناموفق",
+    "retryError": "تلاش دوباره تأیید نشد. ابتدا وضعیت را تازه کنید.",
+    "coverage": "پوشش و منشأ داده‌ها",
+    "rounds": "نتیجه راندها",
+    "score": "{{alpha}} : {{bravo}}",
+    "waiting": "نتایج مسابقه در حال همگام‌سازی است."
+}, operations: { phaseStarting: "در حال راه‌اندازی", phasePrepared: "آماده", phaseWarmup: "گرم کردن", phaseLive: "بازی رسمی", phasePaused: "متوقف", phaseMapComplete: "پایان نقشه", phaseInterrupted: "قطع‌شده", phaseStopped: "پایان‌یافته", phaseCompleted: "تکمیل‌شده", addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
   "adminSettings": {
     "title": "تنظیمات مدیریت",
     "description": "مدیریت دسترسی‌ها، یکپارچه‌سازی و فعالیت‌های مدیریتی.",

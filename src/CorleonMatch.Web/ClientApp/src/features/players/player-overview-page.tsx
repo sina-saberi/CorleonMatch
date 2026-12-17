@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): player profile/career panels have no sample data; accepted career statistics and profile administration endpoints are not bound here. Live bot match statistics are shown in the tournament statistics tab.
 import { useTranslation } from 'react-i18next'
 import { Trophy, Award, Crosshair, Flame, Shield } from 'lucide-react'
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, LineChart, Line, CartesianGrid, XAxis, YAxis } from 'recharts'
@@ -15,8 +16,7 @@ export function PlayerOverviewPage(){
   const report=playerReport(player)
   const skills=['aim','firepower','utility','support','survival','clutch'] as const
   const data=skills.map(key=>({skill:t(`profile.${key}`),value:report[key]}))
-  const history=Array.from({length:Math.min(8,player.matches)},(_,i)=>({match:formatNumber(i+1,language),value:Math.round(player.rating*(.65+.05*i))}))
-  if(history.length)history[history.length-1].value=player.rating
+  const history:{match:string;value:number}[]=[]
   const config={value:{label:t('players.rating'),color:'var(--primary)'}} satisfies ChartConfig
   return <div className="grid min-w-0 gap-3 lg:grid-cols-2">
     <Card className="min-w-0 border ring-0"><CardHeader><CardTitle>{t('profile.attributes')}</CardTitle></CardHeader><CardContent><ChartContainer config={config} className="h-64 w-full aspect-auto" dir="ltr"><RadarChart data={data} accessibilityLayer outerRadius="70%"><PolarGrid stroke="var(--border)"/><PolarAngleAxis dataKey="skill" tick={{fontSize:11,fill:'var(--muted-foreground)'}}/><PolarRadiusAxis domain={[0,100]} tick={false} axisLine={false}/><ChartTooltip content={<ChartTooltipContent/>}/><Radar dataKey="value" fill="var(--primary)" stroke="var(--primary)" fillOpacity={.2} strokeWidth={2}/></RadarChart></ChartContainer></CardContent></Card>

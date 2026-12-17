@@ -1,3 +1,4 @@
+// TODO(BACKEND_REPORT): this report remains empty until real report data is bound. Cross-tournament official rankings, economy, weapon and chemistry aggregates are unavailable; do not treat these values as match results. Live draft map results are bound in tournament-matches-page and tournament-statistics-page.
 import { useState } from 'react'
 import { UsersRound, Swords, Crosshair, TrendingUp, Trophy, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

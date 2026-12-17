@@ -49,7 +49,15 @@ public static class TournamentRunHandler
         if(c.Phase=="MapComplete" && c.Alpha+c.Bravo!=t.Configuration.Rounds) throw new ArgumentException("Incomplete map result.");
         if(c.Phase=="Completed" && (r.Phase!="MapComplete" || r.MapIndex!=t.Maps.Count-1 || c.Alpha!=r.Alpha || c.Bravo!=r.Bravo)) throw new InvalidOperationException("All maps must finish before completion.");
         if(!string.IsNullOrEmpty(c.Endpoint) && (!Uri.TryCreate("tcp://"+c.Endpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||endpoint.AbsolutePath!="/"||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!System.Net.IPAddress.TryParse(endpoint.Host.Trim('[',']'),out _)||!string.IsNullOrEmpty(endpoint.UserInfo))) throw new ArgumentException("Invalid endpoint.");
+        if (c.MapIndex > r.MapIndex && r.Phase != "MapComplete")
+            throw new InvalidOperationException("Complete the current map before advancing.");
+        if (c.MapIndex == r.MapIndex && (c.Alpha < r.Alpha || c.Bravo < r.Bravo))
+            throw new InvalidOperationException("Official score cannot regress.");
         var results=JsonSerializer.Deserialize<List<MapScore>>(r.ResultsJson)!;
+        if (c.Phase == "Completed" && (results.Count != t.Maps.Count ||
+            !results.Select(x => x.MapIndex).Order().SequenceEqual(Enumerable.Range(0, t.Maps.Count)) ||
+            results.Any(x => x.Alpha < 0 || x.Bravo < 0 || x.Alpha + x.Bravo != t.Configuration.Rounds)))
+            throw new InvalidOperationException("Every map requires a completed score.");
         if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo)); }
         r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint ?? "",JsonSerializer.Serialize(results));
         if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) t.Abort(user.Id,user.Roles.Contains(SystemRoles.Administrator));

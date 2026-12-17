@@ -1,0 +1,33 @@
+@host = http://localhost:5072
+@mapMatchId = 00000000-0000-0000-0000-000000000000
+@revisionId = 00000000-0000-0000-0000-000000000000
+@expectedVersion = 00000000-0000-0000-0000-000000000000
+@requestId = 00000000-0000-0000-0000-000000000000
+# Authenticate as Administrator using Authentication.http; preserve the cookie session.
+# Owner-run only: requests in this file have not been executed for this code-only checkpoint.
+
+### List revisions (200 admin; 401 anonymous; 403 other roles; 404 unknown map)
+# @name matchAnalyses
+GET {{host}}/api/matches/{{mapMatchId}}/analyses?skip=0
+
+### Inspect immutable draft results (200 admin; 404 missing/cross-map revision)
+GET {{host}}/api/matches/{{mapMatchId}}/analyses/{{revisionId}}
+
+### Fresh CSRF (200)
+# @name analysisCsrf
+GET {{host}}/api/auth/csrf
+
+### Retry (200 admin; 400 empty request ID; 409 active/stale; 400 missing/invalid CSRF)
+# Use a fresh nonempty requestId and source Version from the list response.
+# Repeat identical payload for the same revision ID; concurrent duplicates may return 409,
+# then repeat the same request ID to retrieve the committed revision without duplicating it.
+POST {{host}}/api/matches/{{mapMatchId}}/analyses/{{revisionId}}/retry
+Content-Type: application/json
+X-CSRF-TOKEN: {{analysisCsrf.response.body.$.token}}
+
+{
+  "mapMatchId": "{{mapMatchId}}",
+  "revisionId": "{{revisionId}}",
+  "requestId": "{{requestId}}",
+  "expectedVersion": "{{expectedVersion}}"
+}
