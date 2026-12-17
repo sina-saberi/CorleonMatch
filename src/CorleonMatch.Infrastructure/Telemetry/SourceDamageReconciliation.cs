@@ -1,4 +1,5 @@
 using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 
 namespace CorleonMatch.Infrastructure.Telemetry;
 
@@ -7,14 +8,40 @@ public static class SourceDamageReconciliation
     // Exact agreement is deliberately conservative: absent fields never mean zero damage.
     public static bool TryReconcile(IReadOnlyList<SourceRound> rounds,
         IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> authoritative,
-        SourceServerCombatDecoder combat, IReadOnlyDictionary<int, MatchPlayer> sessions)
+        SourceServerCombatDecoder combat, IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams, bool demoHasDamageEvents)
     {
-        if (rounds.Count != authoritative.Count) return false;
+        if (rounds.Count != authoritative.Count || rounds.Count == 0 || combat.UnparsedAttacks != 0 ||
+            combat.UnparsedDeaths != 0 || combat.InvalidRoundMarkers != 0) return false;
+        bool Known(int id) => sessions.TryGetValue(id, out var player) && teams.ContainsKey(player.Id);
         static string Key(int attacker, int victim, string weapon, int raw, int health, int armor) =>
             $"{attacker}:{victim}:{weapon.Trim().ToLowerInvariant()}:{raw}:{health}:{armor}";
         for (var i = 0; i < rounds.Count; i++)
         {
             if (!combat.Rounds.TryGetValue(authoritative[i].Sequence, out var server)) return false;
+            foreach (var attack in server.Attacks)
+            {
+                if (!Known(attack.AttackerUserId) || !Known(attack.VictimUserId) ||
+                    attack.AttackerTeam is not ("CT" or "TERRORIST") || attack.VictimTeam is not ("CT" or "TERRORIST") ||
+                    (teams[sessions[attack.AttackerUserId].Id] == teams[sessions[attack.VictimUserId].Id]) !=
+                    (attack.AttackerTeam == attack.VictimTeam)) return false;
+            }
+            if (!demoHasDamageEvents)
+            {
+                if (rounds[i].CombatEvents.Any(x => x.Name == "player_hurt") || server.Events.Any(x => x is SourceServerCombatDecoder.SessionEvent)) return false;
+                // Every enemy death must have a matching lethal attack in the ordered native ledger.
+                var lethal = new Dictionary<int, SourceServerCombatDecoder.Attack>();
+                foreach (var item in server.Events)
+                {
+                    if (item is SourceServerCombatDecoder.DamageEvent d && d.Value.HealthAfter == 0)
+                        lethal[d.Value.VictimUserId] = d.Value;
+                    if (item is SourceServerCombatDecoder.KillEvent k && k.Value.AttackerUserId != k.Value.VictimUserId && k.Value.AttackerUserId != 0)
+                    {
+                        if (!lethal.Remove(k.Value.VictimUserId, out var hit) || hit.AttackerUserId != k.Value.AttackerUserId ||
+                            !string.Equals(hit.Weapon, k.Value.Weapon, StringComparison.OrdinalIgnoreCase) || hit.EffectiveDamage is null) return false;
+                    }
+                }
+                continue;
+            }
             var demo = new List<string>();
             foreach (var e in rounds[i].CombatEvents.Where(x => x.Name == "player_hurt"))
             {

@@ -45,14 +45,29 @@ export function tournamentTeamComparisons(maps: TournamentMapResult[]) {
     const roster = map.players.filter(player => player.team === team)
     return completeSum(roster.map(player => metricNumber(player.kills)))
   }))
-  const sideWins = (team: string, ct: boolean) => completed.length === 0 || completed.some(map => !map.rounds.length || map.rounds.some(round => !round.eligible))
-    ? null : completed.flatMap(map => map.rounds).filter(round => round.winner === team && (round.counterTerroristTeam === team) === ct).length
+  const eligibleRounds = completed.map(map => map.rounds.filter(round => round.eligible))
+  const sideCoverage = completed.length > 0 && completed.every((map, index) => {
+    const rounds = eligibleRounds[index]
+    const alpha = metricNumber(map.alphaScore), bravo = metricNumber(map.bravoScore)
+    return alpha != null && bravo != null && rounds.length === alpha + bravo &&
+      rounds.every(round => (round.counterTerroristTeam === 'Alpha' || round.counterTerroristTeam === 'Bravo') &&
+        (round.winner === 'Alpha' || round.winner === 'Bravo')) &&
+      rounds.filter(round => round.winner === 'Alpha').length === alpha &&
+      rounds.filter(round => round.winner === 'Bravo').length === bravo
+  })
+  const sideWins = (team: string, ct: boolean) => !sideCoverage ? null : eligibleRounds.flat()
+    .filter(round => round.winner === team && (round.counterTerroristTeam === team) === ct).length
+  const halfOpeners = eligibleRounds.map(rounds => rounds.filter((round, index) =>
+    index === 0 || round.counterTerroristTeam !== rounds[index - 1].counterTerroristTeam))
+  const openerWins = (team: string) => !sideCoverage || halfOpeners.some(rounds => rounds.length < 1 || rounds.length > 2)
+    ? null : halfOpeners.flat().filter(round => round.winner === team).length
   return [
     { label: 'rounds', a: score('Alpha'), b: score('Bravo') },
     { label: 'kills', a: kills('Alpha'), b: kills('Bravo') },
     { label: 'tSide', a: sideWins('Alpha', false), b: sideWins('Bravo', false) },
     { label: 'ctSide', a: sideWins('Alpha', true), b: sideWins('Bravo', true) },
     // TODO(BACKEND_REPORT): round economy, clutches, utility damage and plant events are not persisted.
-    ...(['pistolRounds', 'clutches', 'utilityDamage', 'plants'] as const).map(label => ({ label, a: null, b: null })),
+    { label: 'pistolRounds', a: openerWins('Alpha'), b: openerWins('Bravo') },
+    ...(['clutches', 'utilityDamage', 'plants'] as const).map(label => ({ label, a: null, b: null })),
   ] as const
 }

@@ -1,4 +1,4 @@
-﻿# Reporting defect register
+# Reporting defect register
 
 Purpose: track defects discovered during real tournament report acceptance. Fix one defect at a time, preserve original evidence and analysis revisions, and verify the resulting web report before closing an item. This is separate from the Agent/orchestration roadmap.
 
@@ -76,12 +76,12 @@ Additional audit finding: team comparison pistol rounds, clutches, utility damag
 ## Team comparison findings
 
 ### RPT-009 — T-side and CT-side rounds won unavailable
-- [ ] Open — confirmed frontend coverage gate defect in tournament-result-data.ts: sideWins rejects every map containing any ineligible round, including the trailing incomplete round intentionally excluded by RPT-002.
-- Proposed: count only eligible completed rounds with known winner and CT team; validate their count and scores against authoritative completed map results. Do not ignore missing competitive rounds. Test halftime team switch and trailing incomplete rounds.
+- [x] Corrected and visually verified: eligible side wins match the final scores across both maps.
+- Implemented: count only eligible rounds with known winner and CT team; require matching total and individual team scores. Verify halftime team switch and trailing incomplete rounds in the UI.
 
 ### RPT-010 — Pistol rounds won unavailable
-- [ ] Open — hardcoded null in team comparison; no persisted pistol-round classification.
-- Proposed: agree whether pistol rounds mean first competitive round of each half or actual weapon restrictions; derive from validated half boundaries and outcomes, verify custom tournament settings and restarts.
+- [ ] Corrected; acceptance pending: first official round of each played half, derived from ordered eligible rounds and side transitions.
+- Agreed policy: first official competitive round of each played half, independent of equipment. Reject ambiguous side coverage or more than one side transition per map.
 
 ### RPT-011 — Team clutches won unavailable
 - [ ] Open — hardcoded null; depends on RPT-006 clutch reconstruction and policy. Aggregate verified clutch wins by tournament team, without double counting rounds.

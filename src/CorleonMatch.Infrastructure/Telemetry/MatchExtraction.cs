@@ -209,8 +209,9 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 ReconcileKills(roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray(),
                     authoritative, combatLog, userIds, teamByPlayer);
             var combatStatsReconciled = reconciled && killEventsReconciled;
-            var damageEventsReconciled = combatStatsReconciled && decoder.AvailableEvents.Contains("player_hurt") &&
-                SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds);
+            var demoHasDamageEvents = roundDecoder.Rounds.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt");
+            var damageEventsReconciled = combatStatsReconciled && decoder.ErrorCount == 0 &&
+                SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds, teamByPlayer, demoHasDamageEvents);
             var extractedPlayers = BuildPlayerResults(players, userIds, roundDecoder.Rounds, decoder,
                 combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer);
             var diagnostics = JsonSerializer.Serialize(new
@@ -239,6 +240,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 killEventsReconciled,
                 combatStatsReconciled,
                 damageEventsReconciled,
+                damageEvidenceSource = damageEventsReconciled ? (demoHasDamageEvents ? "ServerLog+SourceTV" : "ServerLog" ) : "Unavailable",
                 demoKills = roundDecoder.Rounds.SelectMany(x => x.CombatEvents).Count(x => x.Name == "player_death"),
                 finalScore = new { finalAlpha, finalBravo },
                 stats = new
@@ -371,6 +373,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 roundsReconciled,
                 combatStatsReconciled,
                 damageEventsReconciled,
+                damageEvidenceSource = damageEventsReconciled ? (rounds.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt") ? "ServerLog+SourceTV" : "ServerLog" ) : "Unavailable",
                 combatLogsComplete,
                 teamKillsExcluded = teamKills,
                 assistThreshold = combatLog.AssistThreshold,
