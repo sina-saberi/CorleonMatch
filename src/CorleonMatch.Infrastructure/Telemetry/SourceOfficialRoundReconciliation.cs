@@ -20,6 +20,10 @@ public static class SourceOfficialRoundReconciliation
         var previousEnd = -1;
         foreach (var round in rounds)
         {
+            // The engine may open one noncompetitive round before recording stops.
+            if (round == rounds[^1] && round.Status == "Incomplete" && round.EndTick is null &&
+                round.Winner is null && round.Reason is null && started && round.StartTick >= previousEnd)
+                continue;
             if (round.StartTick < previousEnd || round.EndTick is not int end || end <= round.StartTick)
                 return false;
             previousEnd = end;

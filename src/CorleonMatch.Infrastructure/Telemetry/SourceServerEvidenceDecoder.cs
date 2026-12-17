@@ -133,11 +133,12 @@ public sealed class SourceServerEvidenceDecoder
             if (round.Success)
             {
                 if (!Guid.TryParse(round.Groups["run"].Value, out var run) || run != runId ||
-                    !int.TryParse(round.Groups["map"].Value, out var index) || index != mapIndex ||
+                    !int.TryParse(round.Groups["map"].Value, out var index) ||
                     !int.TryParse(round.Groups["seq"].Value, out var sequence) ||
                     !int.TryParse(round.Groups["alpha"].Value, out var alpha) ||
                     !int.TryParse(round.Groups["bravo"].Value, out var bravo))
                 { InvalidLines++; continue; }
+                if (index != mapIndex) continue;
                 var existing = Rounds.SingleOrDefault(x => x.Sequence == sequence);
                 if (existing is not null)
                 {

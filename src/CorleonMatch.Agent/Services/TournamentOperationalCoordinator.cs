@@ -30,7 +30,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private string? _checkpointPath;
     private bool _disposed;
     private bool _recovering;
-    private bool _checkBackendState;
+    private bool _checkBackendState = true;
+    private DateTime _nextBackendCheckUtc;
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web);
     public ServerEvidence? Evidence { get; private set; }
     public TournamentRunState? PublishedState { get; private set; }
@@ -475,6 +476,13 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 if(pendingRun?.Id==_saved.RunId&&pendingRun.Active)await ReportAsync();
                 Finish();return;
             }
+            if (_realtime.CanInvoke && (_checkBackendState || DateTime.UtcNow >= _nextBackendCheckUtc))
+            {
+                var detail = await _realtime.GetTournamentAsync(_saved.Detail.Tournament.Id, _lifetime.Token);
+                _checkBackendState = false;
+                _nextBackendCheckUtc = DateTime.UtcNow.AddSeconds(5);
+                if (detail.Tournament.Status == "Aborted") { await StopCoreAsync("Stopped"); return; }
+            }
             if (_server is null || _server.HasExited)
             {
                 var first = Evidence.Phase != "Interrupted";
@@ -498,12 +506,6 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             var observed=await ReadStateAsync();if(observed.Phase=="Paused"&&!observed.Paused)return;Evidence=observed;
             if(Evidence.Phase is "Idle" or "Restarting" or "Finalizing")return;
             await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
-            if (_checkBackendState && _realtime.CanInvoke)
-            {
-                var detail = await _realtime.GetTournamentAsync(_saved.Detail.Tournament.Id, _lifetime.Token);
-                _checkBackendState = false;
-                if (detail.Tournament.Status == "Aborted") { await StopCoreAsync("Stopped"); return; }
-            }
             if (_saved.RequestedStartMapIndex is not null) await StartRequestedBotsAsync(Evidence);
             if (!_realtime.CanInvoke)
             {

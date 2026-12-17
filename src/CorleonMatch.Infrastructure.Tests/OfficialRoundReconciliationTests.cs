@@ -27,6 +27,25 @@ public sealed class OfficialRoundReconciliationTests
     [Fact]
     public void InitialRestartExcludedAndHalftimeScoresMatch() => Assert.True(Check());
 
+    [Fact]
+    public void PreviousMapMarkersDoNotInvalidateCurrentMap()
+    {
+        var run = Guid.NewGuid();
+        var decoder = new SourceServerEvidenceDecoder();
+        decoder.Read($"CORLEON_ROUND run={run} map=0 seq=1 alpha=1 bravo=0\nCORLEON_ROUND run={run} map=1 seq=2 alpha=0 bravo=1", run, 1, []);
+        Assert.Equal(0, decoder.InvalidLines);
+        Assert.Equal(2, Assert.Single(decoder.Rounds).Sequence);
+    }
+
+    [Fact]
+    public void TrailingIncompleteRoundAfterConfirmedFinalScoreIsExcluded()
+    {
+        SourceRound[] rounds = [.. Rounds(), new(6, 1, 90, null, null, null, "Incomplete", [])];
+        Assert.True(Check(rounds: rounds));
+        Assert.False(Check(rounds: rounds, states: States()[..^1]));
+        Assert.False(Check(rounds: [.. rounds, new(7, 1, 100, null, null, null, "Incomplete", [])]));
+    }
+
     [Theory]
     [InlineData("Incomplete")]
     [InlineData("Superseded")]
