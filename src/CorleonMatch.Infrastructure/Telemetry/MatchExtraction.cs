@@ -142,28 +142,12 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             if (configRounds is < 1 or > 64 || switchAfter < 1 || switchAfter >= configRounds)
                 throw new InvalidDataException("Frozen match settings are invalid.");
 
-            var mapped = server.TryGetRoster(players, out var userIds);
-            var identityConsistent = mapped && server.Players.Values.All(session =>
-            {
-                var player = players.Single(x => x.UserId == session.PlayerUserId);
-                return player.IsBot == session.IsBot;
-            });
-            var initialSessions = server.Players.Values.GroupBy(x => x.PlayerUserId).Select(x => x.First()).ToArray();
-            var teamMapping = initialSessions.SelectMany(session =>
-            {
-                var player = players.SingleOrDefault(x => x.UserId == session.PlayerUserId);
-                return player is null ? Array.Empty<(Guid TournamentTeamId, int InitialGameTeam)>() :
-                    new[] { (player.TournamentTeamId, session.InitialGameTeam) };
-            }).ToArray();
-            var teamMapValid = initialSessions.Length == players.Count && initialSessions.All(x => x.AdmissionEvidence) && teamMapping.Length == players.Count &&
-                teamMapping.GroupBy(x => x.TournamentTeamId).Count() == 2 &&
-                teamMapping.GroupBy(x => x.TournamentTeamId).All(g => g.Select(x => x.InitialGameTeam).Distinct().Count() == 1) &&
-                teamMapping.Select(x => x.InitialGameTeam).Distinct().Count() == 2 &&
-                teamMapping.All(x => x.InitialGameTeam is 2 or 3);
-            var alphaTeamId = teamMapValid ? teamMapping.Single(x => x.InitialGameTeam == 3).TournamentTeamId : Guid.Empty;
-            var bravoTeamId = teamMapValid ? teamMapping.Single(x => x.InitialGameTeam == 2).TournamentTeamId : Guid.Empty;
-            var teamByPlayer = players.ToDictionary(x => x.Id,
-                x => x.TournamentTeamId == alphaTeamId ? TeamSide.Alpha : TeamSide.Bravo);
+            var identityConsistent = server.TryGetRoster(players, out var userIds);
+            var initialSessions = identityConsistent
+                ? server.Players.Values.GroupBy(x => x.PlayerUserId).Select(x => x.First()).ToArray()
+                : Array.Empty<SourceServerEvidenceDecoder.PlayerSession>();
+            var teamMapValid = SourceTeamReconciliation.TryResolve(players, userIds, server.SideObservations,
+                switchAfter, configRounds, out var alphaTeamId, out var teamByPlayer);
 
             var candidates = roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray();
             var authoritative = server.Rounds.OrderBy(x => x.Sequence).ToArray();
@@ -174,10 +158,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 combatLog.Rounds.Count == authoritative.Length && authoritative.All(x => combatLog.Rounds.ContainsKey(x.Sequence));
             var reconciled = integrity == "Complete" && serverLogsComplete && decoder.ErrorCount == 0 && server.InvalidLines == 0 &&
                 identityConsistent && teamMapValid && liveSeen && finalSeen is not null &&
-                roundDecoder.UnmatchedEnds == 0 && roundDecoder.Rounds.All(x => x.Status is "Completed" or "Restart") &&
-                candidates.Length == configRounds && authoritative.Length == configRounds &&
-                finalSeen.Alpha == finalAlpha && finalSeen.Bravo == finalBravo &&
-                ReconcileRounds(candidates, authoritative, switchAfter, alphaTeamId, finalAlpha, finalBravo);
+                SourceOfficialRoundReconciliation.TryReconcile(roundDecoder.Rounds, roundDecoder.UnmatchedEnds,
+                    server.Rounds, server.FinalStates, configRounds, switchAfter, finalAlpha, finalBravo);
 
             var extractedRounds = new List<ExtractedRound>();
             var officialIndex = 0;

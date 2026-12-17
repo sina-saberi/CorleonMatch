@@ -63,9 +63,9 @@ P1.8 audit evidence (2026-12-17): inspected the full native runner and extractio
 
 ## Phase 2 — Identity, rounds and statistics
 
-- [ ] **P2.1 — Frozen roster reconciliation.** Resolve every server userid/session to exactly one frozen MatchPlayer using trusted CORLEON_ID/roster evidence. Include bots and humans; reject ambiguous, missing, duplicate or out-of-roster identities.
-- [ ] **P2.2 — Side and team reconciliation.** Map CT/T sides to permanent Alpha/Bravo teams for each half. Handle halftime, reconnects, substitutions and side changes without changing historical team assignment.
-- [ ] **P2.3 — Official round reconciliation.** Match native demo round candidates to CORLEON_ROUND and final phase/score evidence. Exclude warmup, restart, game-commencing, incomplete and ambiguous rounds. Do not infer official outcomes from demo events alone.
+- [x] **P2.1 — Frozen roster reconciliation.** Decoder requires unique frozen identities and run-bound admission evidence, rejects conflicting user IDs, unknown players, bot/human mismatches and malformed roster snapshots, and returns an empty mapping on failure. Reconnect sessions may resolve to the same frozen player. Nine regression cases passed; full local suite 30/30, zero failed/skipped, 34 seconds (2026-12-17). Live capture identity acceptance remains Phase 3/4.
+- [x] **P2.2 — Side and team reconciliation (decoder acceptance).** Resolve permanent teams from admission observations and completed-round count; support multiple players per team and halftime reconnects; reject conflicting sides, unknown substitutes and missing admissions. Seven regression cases passed; full local suite 37/37, zero failed/skipped, 32 seconds (2026-12-17). Live capture acceptance remains Phase 3/4.
+- [x] **P2.3 — Official round reconciliation (decoder acceptance).** Require chronological non-overlapping completed rounds, ordered authoritative score progression, matching halftime winners, live and final completion evidence. Exclude initial restart and reject extra completed warmup rounds, mid-match restarts, incomplete/ambiguous rounds and conflicting scores. Twelve regression cases passed; full local suite 49/49, zero failed/skipped, 32 seconds (2026-12-17). Live capture acceptance remains Phase 3/4.
 - [ ] **P2.4 — Kills and deaths.** Reconcile native player_death events with trusted server kill evidence; account for suicides, world kills, team kills and duplicate observations.
 - [ ] **P2.5 — Headshots.** Verify headshot counts and ensure the denominator/coverage policy is explicit.
 - [ ] **P2.6 — Assists.** Validate the contribution threshold and edge cases (multiple attackers, death/reconnect, friendly fire, victim already dead, unknown damage).
@@ -117,7 +117,7 @@ The operational implementation already has substantial smoke-test coverage docum
 
 ## Next task to start
 
-Phase 1 development/backend acceptance is complete (9/9). Start with **P2.1 — Frozen roster reconciliation**. Production extraction isolation remains P5.6; real Agent queue and live-capture acceptance remains Phase 3 and Phase 4.
+Phase 1 development/backend acceptance is complete (9/9); P2.1 decoder regression acceptance is complete (30/30 tests). P2.2 decoder acceptance is complete (37/37 tests). P2.3 decoder acceptance is complete (49/49 tests). Start with **P2.4 — Kills and deaths**. Production extraction isolation remains P5.6; real Agent queue and live-capture acceptance remains Phase 3 and Phase 4.
 
 ## Session handoff checklist
 

@@ -8,23 +8,84 @@ public sealed class SourceServerEvidenceDecoder
 {
     private static readonly Regex Identity = new(
         @"CORLEON_ID\s+run=(?<run>\S+)\s+app=(?<app>\S+)\s+userid=(?<userid>\d+)\s+bot=(?<bot>\d+)\s+team=(?<team>\d+)",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
     private static readonly Regex Round = new(
         @"CORLEON_ROUND\s+run=(?<run>\S+)\s+map=(?<map>\d+)\s+seq=(?<seq>\d+)\s+alpha=(?<alpha>\d+)\s+bravo=(?<bravo>\d+)",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
     private static readonly Regex Phase = new(
         @"CORLEON\s+run=(?<run>\S+)\s+map=(?<map>\d+)\s+seq=(?<seq>\d+)\s+phase=(?<phase>\S+)\s+alpha=(?<alpha>\d+)\s+bravo=(?<bravo>\d+)",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
 
-    public sealed record PlayerSession(int UserId, string PlayerUserId, int InitialGameTeam, bool IsBot, bool AdmissionEvidence);
-    public sealed record RoundScore(int Sequence, int Alpha, int Bravo);
-    public sealed record FinalState(string Phase, int Alpha, int Bravo);
+    public sealed record PlayerSession(
+        int UserId,
+        string PlayerUserId,
+        int InitialGameTeam,
+        bool IsBot, 
+        bool AdmissionEvidence
+    );
+
+    public sealed record RoundScore(
+        int Sequence, 
+        int Alpha, 
+        int Bravo
+    );
+
+    public sealed record FinalState(
+        string Phase, 
+        int Alpha, 
+        int Bravo
+    );
+
+    public sealed record SideObservation(
+        int UserId, 
+        int GameTeam, 
+        int CompletedRounds
+    );
 
     public Dictionary<int, PlayerSession> Players { get; } = [];
+    public List<SideObservation> SideObservations { get; } = [];
+    private int CompletedRounds => Rounds.Count == 0 ? 0 : Rounds.Max(x => x.Alpha + x.Bravo);
     public List<RoundScore> Rounds { get; } = [];
     public List<FinalState> FinalStates { get; } = [];
     public int InvalidLines { get; private set; }
+    public int InvalidIdentityLines { get; private set; }
 
+    private void RejectIdentity()
+    {
+        InvalidLines++;
+        InvalidIdentityLines++;
+    }
+    private void ObserveIdentity(int userId, string? app, int team, bool bot, bool admission, IReadOnlyCollection<MatchPlayer> roster)
+    {
+        if (userId <= 0 || string.IsNullOrWhiteSpace(app) || team is not (2 or 3))
+        {
+            RejectIdentity();
+            return;
+        }
+
+        var matches = roster.Where(x => x.UserId == app).ToArray();
+        if (matches.Length != 1 || matches[0].IsBot != bot)
+        {
+            RejectIdentity();
+            return;
+        }
+
+        if (admission) SideObservations.Add(new(userId, team, CompletedRounds));
+
+        if (Players.TryGetValue(userId, out var previous))
+        {
+            if (previous.PlayerUserId != app || previous.IsBot != bot) RejectIdentity();
+            else if (admission && !previous.AdmissionEvidence) Players[userId] = new(userId, app, team, bot, true);
+            return;
+        }
+
+        Players[userId] = new(userId, app, team, bot, admission);
+    }
     public void ReadRosterEvidence(string text, IReadOnlyCollection<MatchPlayer> roster)
     {
         foreach (var line in text.Split('\n'))
@@ -39,19 +100,12 @@ public sealed class SourceServerEvidenceDecoder
                 var userId = root.GetProperty("userId").GetInt32();
                 var team = root.GetProperty("team").GetInt32();
                 var bot = root.GetProperty("bot").GetBoolean();
-                if (team is not (2 or 3) || !roster.Any(x => x.UserId == app)) { InvalidLines++; continue; }
-                if (Players.TryGetValue(userId, out var previous))
-                {
-                    if (previous.PlayerUserId != app) InvalidLines++;
-                    continue; // Preserve the first admission team; the roster command runs after the side switch.
-                }
-                Players[userId] = new(userId, app, team, bot, false);
+                ObserveIdentity(userId, app, team, bot, false, roster);
             }
-            catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException)
-            { InvalidLines++; }
+            catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
+            { RejectIdentity(); }
         }
     }
-
     public void Read(string text, Guid runId, int mapIndex, IReadOnlyCollection<MatchPlayer> roster)
     {
         foreach (var line in text.Split('\n'))
@@ -62,18 +116,16 @@ public sealed class SourceServerEvidenceDecoder
                 if (!Guid.TryParse(identity.Groups["run"].Value, out var run) || run != runId ||
                     !int.TryParse(identity.Groups["userid"].Value, out var userId) ||
                     !int.TryParse(identity.Groups["team"].Value, out var team) || team is not (2 or 3) ||
-                    !int.TryParse(identity.Groups["bot"].Value, out var bot))
-                { InvalidLines++; continue; }
+                    !int.TryParse(identity.Groups["bot"].Value, out var bot) || bot is not (0 or 1))
+                { RejectIdentity(); continue; }
 
-                var playerUserId = identity.Groups["app"].Value;
-                if (!roster.Any(x => x.UserId == playerUserId))
-                { InvalidLines++; continue; }
-                if (Players.TryGetValue(userId, out var old))
-                {
-                    if (old.PlayerUserId != playerUserId) InvalidLines++;
-                    continue;
-                }
-                Players[userId] = new(userId, playerUserId, team, bot != 0, true);
+                ObserveIdentity(userId, identity.Groups["app"].Value, team, bot == 1, true, roster);
+                continue;
+            }
+
+            if (line.Contains("CORLEON_ID ", StringComparison.Ordinal))
+            {
+                RejectIdentity();
                 continue;
             }
 
@@ -104,17 +156,21 @@ public sealed class SourceServerEvidenceDecoder
                 FinalStates.Add(new(phase.Groups["phase"].Value, phaseAlpha, phaseBravo));
         }
     }
-
     public bool TryGetRoster(IReadOnlyCollection<MatchPlayer> roster, out Dictionary<int, MatchPlayer> resolved)
     {
         resolved = [];
+        if (InvalidIdentityLines != 0 || roster.Count == 0 || roster.Select(x => x.UserId).Distinct(StringComparer.Ordinal).Count() != roster.Count || roster.Select(x => x.Id).Distinct().Count() != roster.Count)
+            return false;
+
+        var byIdentity = roster.ToDictionary(x => x.UserId, StringComparer.Ordinal);
+        var candidate = new Dictionary<int, MatchPlayer>();
         foreach (var session in Players.Values)
         {
-            var player = roster.SingleOrDefault(x => x.UserId == session.PlayerUserId);
-            if (player is null) return false;
-            resolved[session.UserId] = player;
+            if (!session.AdmissionEvidence || !byIdentity.TryGetValue(session.PlayerUserId, out var player) || player.IsBot != session.IsBot) return false;
+            candidate.Add(session.UserId, player);
         }
-        var mappedPlayers = resolved.Values.ToArray();
-        return roster.Count > 0 && roster.All(p => mappedPlayers.Any(x => x.Id == p.Id));
+        if (candidate.Values.Select(x => x.Id).Distinct().Count() != roster.Count) return false;
+        resolved = candidate;
+        return true;
     }
 }
