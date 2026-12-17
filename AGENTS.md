@@ -7,7 +7,7 @@ It is a modular monolith, not a microservice system. Keep the application easy
 to understand, develop, run and deploy on a modest machine.
 
 - Read this file and inspect the relevant code before making changes.
-- Implement only the requested feature. Do not redesign unrelated screens,
+- Implement the authorized scope, including independent roadmap tasks when requested. Do not redesign unrelated screens,
   invent requirements, or add speculative infrastructure.
 - Prefer the smallest maintainable solution. Do not introduce abstractions,
   dependencies, background workers or services merely for hypothetical reuse.
@@ -119,10 +119,7 @@ CorleonMatch.Application/
 ## 5. Persistence, repositories and provider portability
 
 PostgreSQL is the current production and development database, with migrations.
-The generic repository and configuration-based PostgreSQL/SQLite provider
-selection are implemented. SQLite migrations and provider verification are
-deferred; do not claim SQLite deployment readiness or extend database
-portability without explicit approval.
+Keep provider selection configuration-based; do not claim provider readiness without verification.
 
 - Use EF Core as the persistence implementation.
 - Reuse the existing generic repository abstraction (IRepository<TEntity>)
@@ -520,18 +517,12 @@ Approved color codes (sRGB):
 - Report changed files, validation results, warnings, blockers and assumptions.
   State explicitly what remains unverified.
 
-## 12. Project roadmap and task tracking
 
-- `docs/project-roadmap.md` is the single source of truth for project progress,
-  remaining work, priorities, acceptance criteria, deferred scope and session
-  handoff. Read it when resuming work or when the owner asks what comes next.
-- Keep this `AGENTS.md` focused on durable engineering rules, architecture,
-  conventions and safety constraints. Do not duplicate task lists, milestone
-  status, outstanding work or session-specific progress here.
-- When completing roadmap work, update the corresponding checkbox and record
-  concise verification evidence in `docs/project-roadmap.md`. Mark tasks done
-  only after their acceptance criteria have been verified.
-- If implementation reveals a new task, blocker, changed decision or deferred
-  scope, record it in the roadmap rather than adding a progress section here.
-- Follow the roadmap's explicit scope decisions. In particular, automatic
-  video highlights remain deferred unless the owner approves a scope change.
+- Keep project status and business decisions in PROJECT.md, not in engineering rules.
+- Separate implementation status from verification status. Record failed or unavailable checks and continue independent authorized work. Never invent evidence.
+
+## Documentation boundaries
+
+- Maintain only the three canonical project documents: root README.md (architecture and operation), AGENTS.md (durable engineering rules), and PROJECT.md (business decisions, dated progress, defects and roadmap).
+- Do not create additional documentation files outside research/. Update the appropriate canonical document instead. Existing component READMEs may be maintained but do not add new ones.
+- Research documentation may be created freely under research/ when relevant. Keep experimental findings separate from active requirements and engineering rules.

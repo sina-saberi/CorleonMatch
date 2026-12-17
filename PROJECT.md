@@ -1,21 +1,77 @@
-# Reporting defect register
+# CorleonMatch project record
 
-Purpose: track defects discovered during real tournament report acceptance. Fix one defect at a time, preserve original evidence and analysis revisions, and verify the resulting web report before closing an item. This is separate from the Agent/orchestration roadmap.
+## Current direction - 2026-12-18
 
-## Status rules
+The owner prioritizes a playable tournament, then functional reports, then statistical reliability and production hardening. Earlier acceptance-first plans and session-specific restrictions are superseded. Continue implementing independent tasks when a test, metric or live acceptance is blocked. Record the blocker and move on; do not fabricate results or weaken security. Draft reports may use available evidence with explicit coverage; formal reconciliation and publication acceptance follow later.
 
-- [ ] Open: reproduced or awaiting investigation; distinguish confirmed facts from hypotheses.
-- [x] Closed: correction verified against captured evidence and the web panel.
-- Each entry records symptoms, evidence, cause, correction, and acceptance criteria. Never substitute zero for unavailable statistics.
+## Active roadmap
+
+### 1. Playability
+- [x] All-bot two-map tournament completed; scores, demos and logs reached backend storage.
+- [x] Abort reconciliation corrected; subsequent tournament started successfully.
+- [ ] Complete human admission, launch/join, reconnect, pause/resume, map transitions and safe termination acceptance.
+- [ ] Investigate dedicated server heap-corruption exit after successful capture upload; improve recovery and orchestration.
+
+### 2. Functional reporting
+- [x] Enable pinned development extractor; existing captures can be reprocessed.
+- [x] Correct trailing incomplete rounds and prior-map log markers; reprocessed kills and rounds available.
+- [x] Administrator tournament-wide reprocessing implemented; live endpoint acceptance remains pending.
+- [x] Team performance chart selection and side wins implemented; side wins visually verified.
+- [x] ADR server-log fallback and pistol round calculation implemented in d3b2f34; full acceptance pending.
+- [ ] Implement bomb plants, weapon aggregates, streaks, clutches, utility, rating/MVP and accuracy where evidence permits.
+- [ ] Connect shared historical reporting, player career/actions, reports and dashboard; use the defect register below for scope.
+
+### 3. Reliability
+- [ ] Independently compare report values with original captures; verify ADR/assists, reprocessing, missing coverage and aggregation.
+- [ ] Investigate 15 failed infrastructure tests (48 passed in latest recorded run); do not claim full suite success.
+- [ ] Exercise operational and telemetry edge cases, concurrency and recovery.
+
+### 4. Production readiness
+- [ ] Verify extractor isolation, deployment/runtime patches, retention, backups, rollback and clean-PC Agent installation.
+- [ ] Review branch integration separately; preserve existing evidence and data.
+
+## Business decisions and milestones
+
+- 2026-12-18: Scheduling is informational; only one active tournament may own the server slot. Preserve the slot until confirmed stop/completion.
+- 2026-12-18: Original demos and logs are retained; reprocessing creates new revisions rather than overwriting evidence.
+- 2026-12-18: Native logs may supply damage when SourceTV omits hurt events. Cross-check when both sources contain observations; distinguish unknown from zero.
+- 2026-12-18: Pistol rounds mean first official competitive round of each played half, regardless of equipment.
+- 2026-12-18: Automatic video highlights remain deferred. Reporting implementation precedes reliability acceptance; do not stop the entire roadmap for an independent validation gap.
+- 2026-12-18: Documentation consolidated into README (operation), AGENTS (engineering rules) and this record. Baseline d3b2f34 preserves the previous documents in Git.
+
+## Regression evidence
+
+Tournament dfcffa88-9b30-4a48-8e59-9478b1b7b93c; run c90349be-36b9-40f0-8579-2c3745cee5b6; Dust2 and Inferno, both 0:4. Both demos and six logs uploaded. Side wins verified as Bravo four CT and four T. ADR appeared after fallback; independent totals and assists remain unverified. Frontend build/lint passed; existing bundle-size warning.
+
+## Implementation history
+
+- 2026-12-17: Operational coordinator, server ownership, native round scores, halftime, pause/resume, recording and recovery implemented. Bounded native smoke passed; full human LAN acceptance remained pending. Decoder hardening and package upgrades completed; historical acceptance 61/61, not evidence for later changes.
+- 2026-12-18: Owner-authorized fresh start retained administrator and ten bots; old tournament data cleared and inactive Agent snapshots archived. Fictional preview statistics removed. This was a one-time action, not an instruction to reset again.
+- 2026-12-18: Web/Agent operations, real result bindings, dashboard summary, immutable analysis retries and upload guards implemented (d173df3). Abort polling fixed; two-map bot run completed and evidence uploaded. Development extraction configured with pinned WSL binary. Round and kill reconciliation corrected (bde59c7).
+- 2026-12-18: Tournament reprocess action (7240d36), team chart selection and defect inventory (1bbaee3), damage fallback and side/pistol statistics (d3b2f34).
+
+## Durable business and data decisions
+
+- Use one global active run across maps; scheduling never prevents an otherwise valid start. Preserve ownership across disconnect/restart and release only after confirmed stop. Commands are not blindly replayed.
+- Freeze roster identities and team assignments per match. Official rounds exclude warmup and trailing incomplete rounds. Halftime changes engine sides, not Alpha/Bravo membership.
+- Keep original evidence and immutable analysis revisions; stable run/map identity, hash-verified uploads, atomic manifests and idempotent retries prevent duplicates. Scores remain available without analysis. Draft metrics must distinguish unknown from verified zero.
+- Enemy kills exclude friendly/self kills; assists use effective enemy damage with the existing 40 HP threshold. Effective damage caps overkill at remaining health. Accuracy needs reliable shot association; do not infer shots from hits. Rating, clutch, streak and utility policies still require explicit definitions.
+- Existing approved Web/Agent visual design is preserved; bind real data instead of inventing preview results. Historical reporting uses actual roster membership and latest eligible revisions, without double counting retries.
+- Keep production extraction disabled until sandbox acceptance; never weaken isolation to make deployment pass. Preserve paired database/object-storage backups and original evidence.
+- Detailed superseded designs, test evidence and previous checklists are recoverable from Git commit d3b2f34 under docs/. Consult only when needed; they are not current instructions.
+
+## Reporting defect register
+
+Use these stable IDs as functional backlog and verification follow-up. Implement independent items without waiting for all reliability checks. A correction can be implemented while acceptance remains pending.
 
 ## RPT-001 — ADR and assists unavailable
 
-- [ ] Open — confirmed damage reconciliation defect.
+- [ ] Implemented in d3b2f34; independent ADR/assist verification pending.
 - Affected tournament: `dfcffa88-9b30-4a48-8e59-9478b1b7b93c`, Dust2 and Inferno.
 - Symptom: ADR is blank in Player performance; effective enemy damage is NULL for every player. Assist calculation is also gated by damage reconciliation.
 - Evidence: latest analyses have successful round and kill reconciliation but `damageEventsReconciled=false` on both maps. Native attack logs exist and parse without errors.
 - Confirmed cause on Dust2: SourceTV advertises the `player_hurt` schema but contains zero such events; `SourceDamageReconciliation` requires exact agreement with server attack logs. Inferno event inventory still needs direct verification.
-- Proposed correction: use validated native server combat logs as the damage source when the demo has no damage observations; cross-check when observations exist. Confirm the prior telemetry design decision before implementation. Missing or conflicting evidence must remain unavailable.
+- Proposed correction: use validated native server combat logs as the damage source when the demo has no damage observations; cross-check when observations exist. Implemented server-log fallback in d3b2f34. Missing or conflicting evidence must remain unavailable.
 - Acceptance: test missing demo damage, conflicting evidence, overkill, friendly fire, session changes and health transitions; reprocess existing captures as new revisions; verify ADR and assists against independently calculated log totals and the web panel.
 
 ## Previously corrected defects (acceptance follow-up)
@@ -33,15 +89,6 @@ Purpose: track defects discovered during real tournament report acceptance. Fix 
 - Cause: Inferno log bundle contains four Dust2 markers from the same run; evidence decoder counted them as invalid.
 - Correction: exclude valid markers for other maps in the same run while retaining current-map validation.
 - Evidence: reprocessed Inferno has zero invalid evidence lines and successful round and kill reconciliation.
-
-## Investigation queue
-
-- [ ] Audit every displayed player and team metric against the latest analysis and original captures; register each reproducible defect separately.
-- [ ] Check map-level versus tournament-level aggregation, unavailable metrics, and report status wording. Do not treat unimplemented metrics as confirmed bugs without checking their contract.
-
-## Working order
-
-Discover and document reporting defects first; agree on each correction, implement and test individually, reprocess immutable captures, verify web output, then return to Agent and tournament orchestration.
 
 ## Additional findings — tournament statistics highlights
 

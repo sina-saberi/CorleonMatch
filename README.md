@@ -1,10 +1,21 @@
 # CorleonMatch
 
-## Project documentation
+Self-hosted Counter-Strike: Source LAN tournament management. The Web application manages players, teams, tournaments and reports; a separate Windows Agent owns the game server, roster admission, match control and capture uploads.
 
-- [Current project roadmap and session handoff](docs/project-roadmap.md)
-- [Operational implementation checkpoint](docs/implementation-progress.md)
-- [CS:S match telemetry research and decisions](docs/match-telemetry-research.md)
+## Architecture
+
+- .NET 10 modular monolith: Domain, Application (Wolverine CQRS), Infrastructure (EF Core, Identity, PostgreSQL, MinIO), Web (API and SPA).
+- React, Vite, TypeScript, Tailwind, shadcn/ui, React Query, Zustand and Orval.
+- Windows WPF Agent, SourceMod plugin and local RCON; SignalR coordinates Web and Agent, HTTP handles snapshots and uploads.
+- Native extractor processes captured demos and server logs into revision-scoped draft statistics. Operational scores are independent of extraction.
+- Aspire orchestrates local development; Docker Compose deploys Web and infrastructure. Agent distribution is separate.
+
+Engineering rules: [AGENTS.md](AGENTS.md). Business decisions, history and remaining work: [PROJECT.md](PROJECT.md). Research: [telemetry research](research/match-telemetry/research-notes.md).
+
+## Prerequisites
+
+.NET 10 SDK, Node/npm, Docker, and Windows for the Agent. A compatible CS:S dedicated server installation with selected maps, SourceMod, cstrike, SDKTools and SDKHooks is required for matches. Use WSL Ubuntu and the pinned native extractor for development analysis.
+
 ## Local development
 
 Set CorleonMatch.AppHost as the startup project in Visual Studio and press F5.
@@ -52,4 +63,33 @@ Do not use down -v unless you intend to permanently delete deployment data.
 Changing environment passwords does not reset credentials in existing
 PostgreSQL databases or administrator accounts. Back up persistent data before
 updates. MinIO_TAG can be pinned to an approved image release for reproducibility.
-SQLite migrations and application object-storage integration remain deferred.
+PostgreSQL and MinIO are the current runtime dependencies.
+
+## Run the Agent
+
+From the repository root:
+
+    dotnet run --project src/CorleonMatch.Agent/CorleonMatch.Agent.csproj
+
+Configure CORLEONMATCH_API_URL for the backend (HTTPS, or HTTP on loopback). Sign in to Web and exactly one Agent with the same operator account. Validate the server installation and storage in Agent settings. Preferred game/RCON and SourceTV ports are 27015 and 27016; the Agent can select a free pair. CORLEONMATCH_SERVER_ADDRESS overrides LAN address selection. Keep RCON protected and configure firewall access only as needed.
+
+To distribute the Agent on Windows, run `./scripts/agent/Publish-Agent.ps1` with the installed SourceMod compiler when required (`-SourceModCompiler`). Copy the complete published folder and run `./Install-Agent.ps1 -ApiUrl https://your-tournament-host`. Exit before updating; preserve LocalAppData/CorleonMatch. Use matching Web/Agent releases and trusted certificates.
+
+## Enable development reports
+
+Build the intended native extractor from src/CorleonMatch.NativeExtractor using its build script and pinned dependency. Install the executable at a path readable by the dedicated WSL worker, for example /opt/corleonmatch/corleon-extractor. Obtain its SHA-256 and configure AppHost:
+
+    ./scripts/telemetry/Set-DevelopmentExtractor.ps1 -Runtime wsl -Distribution Ubuntu -ExtractorPath /opt/corleonmatch/corleon-extractor -Sha256 '<actual SHA-256>'
+
+Restart Aspire. The analysis dispatcher processes pending revisions. Production extraction remains disabled until its isolated runtime is verified.
+
+## Play and report a tournament
+
+1. Create a tournament, choose installed maps, configure rounds and halftime, assign ready participants to Alpha/Bravo. For a bot smoke run use ten bots, two maps, four rounds per map and switch after two.
+2. Start Match from Overview for unattended all-bot play, or Start Warmup and Launch & Join for human play. Humans need linked game identities. Start official play after admission. Scheduled time does not gate startup; only one active run is allowed.
+3. Use pause/resume as needed. The Agent reports confirmed scores, switches sides, records each official map and advances maps. Human play may require Start Match after the next warmup.
+4. Abort via Actions or safely exit the Agent tray if needed. The active slot remains held until stop acknowledgement. On uncertain replies or interruption, inspect the current run before retrying; do not start a duplicate server.
+5. Completed maps upload demos, native/console logs and manifests to MinIO. Matches displays scores and analysis status; Statistics displays available draft metrics. Unknown metrics are not zero.
+6. Administrators can request tournament reprocessing from its banner without replaying the game. Original captures and prior revisions are retained.
+
+For troubleshooting, inspect Agent logs, Aspire Web logs, upload receipts and analysis status. Preserve existing volumes and evidence. See PROJECT.md for known limitations and acceptance status.

@@ -1,6 +1,6 @@
-﻿# Match telemetry research
+# Match telemetry research
 
-Research only, excluded from production runtime. See ../../docs/match-telemetry-research.md for architecture and earlier experiments.
+Research only, excluded from production runtime. See research-notes.md for architecture and earlier experiments.
 
 ## Reproduce the controlled fixture
 
