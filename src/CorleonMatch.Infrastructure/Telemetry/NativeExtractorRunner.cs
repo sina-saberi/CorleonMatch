@@ -72,6 +72,8 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 var linuxDirectory = ToWslPath(directory);
                 info.ArgumentList.Add("--distribution");
                 info.ArgumentList.Add(distribution);
+                info.ArgumentList.Add("--user");
+                info.ArgumentList.Add("corleon-extractor");
                 info.ArgumentList.Add("--cd");
                 info.ArgumentList.Add(linuxDirectory);
                 info.ArgumentList.Add("--exec");
@@ -81,7 +83,7 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 info.ArgumentList.Add("--wait");
                 info.ArgumentList.Add("/bin/sh");
                 info.ArgumentList.Add("-c");
-                info.ArgumentList.Add("echo $$ > \"$1\"; shift; /usr/bin/prlimit --pid $$ --as=805306368 --cpu=120 --fsize=67108864 --nproc=1; exec \"$@\"");
+                info.ArgumentList.Add("set -eu; echo $$ > \"$1\"; shift; /usr/bin/prlimit --pid $$ --as=805306368 --cpu=120 --fsize=67108864 --nproc=1; exec \"$@\"");
                 info.ArgumentList.Add("--");
                 info.ArgumentList.Add(ToWslPath(pidFile));
                 info.ArgumentList.Add(executable);
@@ -179,6 +181,8 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
         };
         info.ArgumentList.Add("--distribution");
         info.ArgumentList.Add(distribution);
+        info.ArgumentList.Add("--user");
+        info.ArgumentList.Add("corleon-extractor");
         info.ArgumentList.Add("--exec");
         info.ArgumentList.Add("sha256sum");
         info.ArgumentList.Add(executable);
@@ -225,6 +229,8 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
         };
         info.ArgumentList.Add("--distribution");
         info.ArgumentList.Add(distribution);
+        info.ArgumentList.Add("--user");
+        info.ArgumentList.Add("corleon-extractor");
         info.ArgumentList.Add("--exec");
         info.ArgumentList.Add("/bin/kill");
         info.ArgumentList.Add("-KILL");

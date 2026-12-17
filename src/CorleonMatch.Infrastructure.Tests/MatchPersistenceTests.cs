@@ -370,6 +370,138 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
         }
     }
 
+    [Fact]
+    public async Task RealDemoUploadSurvivesRestartAndPublishesDraftAnalysis()
+    {
+        var demoPath = Environment.GetEnvironmentVariable("CORLEONMATCH_TEST_REAL_DEMO")
+            ?? throw new InvalidOperationException("Set CORLEONMATCH_TEST_REAL_DEMO to a completed de_dust2 recording.");
+        var extractorPath = RequiredEnvironment("CORLEONMATCH_TEST_EXTRACTOR_PATH");
+        var extractorHash = RequiredEnvironment("CORLEONMATCH_TEST_EXTRACTOR_SHA256");
+        var graph = BuildGraph();
+        graph.Run.Observe("MapComplete", 0, 2, 8, 8, "", """[{"MapIndex":0,"Alpha":8,"Bravo":8}]""");
+        graph.Run.Observe("Stopped", 0, 3, 8, 8, "", """[{"MapIndex":0,"Alpha":8,"Bravo":8}]""");
+        var storage = CreateTestMinioStorage();
+        var config = new ConfigurationManager
+        {
+            ["Telemetry:EnableTrustedDevelopmentExtraction"] = "true",
+            ["Telemetry:ExtractorRuntime"] = "wsl",
+            ["Telemetry:ExtractorPath"] = extractorPath,
+            ["Telemetry:ExtractorSha256"] = extractorHash,
+            ["Minio:Endpoint"] = RequiredEnvironment("CORLEONMATCH_TEST_MINIO_ENDPOINT"),
+            ["Minio:AccessKey"] = RequiredEnvironment("CORLEONMATCH_TEST_MINIO_ACCESS_KEY"),
+            ["Minio:SecretKey"] = RequiredEnvironment("CORLEONMATCH_TEST_MINIO_SECRET_KEY")
+        };
+        var extraction = new CorleonMatch.Infrastructure.Telemetry.MatchExtraction(config,
+            new CorleonMatch.Infrastructure.Telemetry.NativeExtractorRunner(config), storage);
+        Assert.True(extraction.Enabled);
+        var keys = new List<string>();
+        Guid revisionId = Guid.Empty;
+        try
+        {
+            await using (var seed = fixture.CreateContext())
+            {
+                AddGraph(seed, graph);
+                seed.Entry(graph.Round).State = EntityState.Detached;
+                foreach (var result in graph.Results) seed.Entry(result).State = EntityState.Detached;
+                seed.Entry(graph.Revision).State = EntityState.Detached;
+                seed.Entry(graph.Artifact).State = EntityState.Detached;
+                seed.Entry(graph.Capture).State = EntityState.Detached;
+                seed.Entry(graph.Attempt).State = EntityState.Detached;
+                await seed.SaveChangesAsync();
+            }
+            var entries = new List<object>();
+            async Task Upload(string? name, byte[] bytes)
+            {
+                await using var db = fixture.CreateContext();
+                var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+                var registration = new CaptureRegistration(new Repository<MapMatch>(db),
+                    new Repository<MatchAttempt>(db), new Repository<MatchCapture>(db),
+                    new Repository<MatchArtifact>(db), new Repository<MatchAnalysisRevision>(db), db, storage);
+                var receipt = await DemoUploadHandler.Handle(new UploadDemoCommand(graph.Run.Id, 0, hash, bytes.Length,
+                    new MemoryStream(bytes), name), new TestAuth(graph.Tournament.HostUserId),
+                    new Repository<TournamentRun>(db), new Repository<Tournament>(db), storage, registration, CancellationToken.None);
+                keys.Add(receipt.ObjectKey);
+                Assert.True(await storage.VerifyAsync(receipt.ObjectKey, bytes.Length, hash, CancellationToken.None));
+                if (name != "manifest.json")
+                    entries.Add(new { file = name ?? $"corleon_{graph.Run.Id}_0.dem", bytes = bytes.Length, sha256 = hash });
+            }
+            await Upload(null, await File.ReadAllBytesAsync(demoPath));
+            // No trusted server evidence is fabricated for this historical demo.
+            var manifest = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                schemaVersion = 1, runId = graph.Run.Id, outcome = "MapComplete",
+                state = new { runId = graph.Run.Id, phase = "MapComplete", mapIndex = 0, alpha = 8, bravo = 8, map = "de_dust2", recording = false },
+                artifacts = entries
+            });
+            await Upload("manifest.json", manifest);
+            await Upload("manifest.json", manifest);
+            await using (var claim = fixture.CreateContext())
+            {
+                var revision = await claim.Set<MatchAnalysisRevision>().SingleAsync(x => x.MapMatchId == graph.MapMatch.Id);
+                revisionId = revision.Id;
+                Assert.Equal(AnalysisStatus.Pending, revision.Status);
+                revision.Begin(DateTime.UtcNow.AddMinutes(-20));
+                await claim.SaveChangesAsync();
+            }
+            var builder = Host.CreateDefaultBuilder();
+            builder.AddApplication();
+            builder.ConfigureServices(services =>
+            {
+                services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(fixture.ConnectionString));
+                services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+                services.AddScoped<IRepository<MatchAnalysisRevision>>(sp =>
+                    new TargetRevisionRepository(new Repository<MatchAnalysisRevision>(sp.GetRequiredService<ApplicationDbContext>()), revisionId));
+                services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
+                services.AddSingleton<IMatchExtraction>(extraction);
+                services.AddHostedService<CorleonMatch.Infrastructure.Telemetry.MatchAnalysisDispatcher>();
+            });
+            using var host = builder.Build();
+            await host.StartAsync();
+            try
+            {
+                var deadline = DateTime.UtcNow.AddSeconds(150);
+                while (DateTime.UtcNow < deadline)
+                {
+                    await using var poll = fixture.CreateContext();
+                    var status = await poll.Set<MatchAnalysisRevision>().Where(x => x.Id == revisionId).Select(x => x.Status).SingleAsync();
+                    if (status is AnalysisStatus.Succeeded or AnalysisStatus.Failed) break;
+                    await Task.Delay(500);
+                }
+            }
+            finally { await host.StopAsync(); }
+            await using var verify = fixture.CreateContext();
+            var completed = await verify.Set<MatchAnalysisRevision>().SingleAsync(x => x.Id == revisionId);
+            Assert.True(completed.Status == AnalysisStatus.Succeeded, completed.DiagnosticsJson);
+            Assert.Equal(2, completed.AttemptCount);
+            Assert.NotNull(completed.ResultObjectKey);
+            keys.Add(completed.ResultObjectKey!);
+            var rounds = await verify.Set<MatchRound>().Where(x => x.AnalysisRevisionId == revisionId).ToListAsync();
+            Assert.NotEmpty(rounds);
+            Assert.All(rounds, x => Assert.False(x.Eligible));
+            var players = await verify.Set<MatchPlayerResult>().Where(x => x.AnalysisRevisionId == revisionId).ToListAsync();
+            Assert.Equal(2, players.Count);
+            Assert.All(players, x => Assert.Null(x.Kills));
+            using var s3 = new AmazonS3Client(config["Minio:AccessKey"], config["Minio:SecretKey"],
+                new AmazonS3Config { ServiceURL = config["Minio:Endpoint"], ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
+            using var resultObject = await s3.GetObjectAsync("corleonmatch-demos", completed.ResultObjectKey);
+            using var resultJson = await System.Text.Json.JsonDocument.ParseAsync(resultObject.ResponseStream);
+            Assert.Equal(revisionId, resultJson.RootElement.GetProperty("revisionId").GetGuid());
+            Assert.Equal(rounds.Count, resultJson.RootElement.GetProperty("rounds").GetArrayLength());
+        }
+        finally
+        {
+            foreach (var key in keys.Distinct()) await DeleteTestMinioObjectAsync(key);
+        }
+    }
+
+    private sealed class TestAuth(string userId) : CorleonMatch.Application.Authentication.Interfaces.IAuthenticationService
+    {
+        public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
+        public Task LogoutAsync() => throw new NotSupportedException();
+        public Task<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?> CurrentUserAsync() =>
+            Task.FromResult<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?>(new(userId, "Test host", []));
+    }
+
     private static MinioDemoStorage CreateTestMinioStorage()
     {
         var configuration = new ConfigurationManager
@@ -518,7 +650,8 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
             TournamentId = tournament.Id,
             TournamentMapId = map.Id,
             MapName = map.MapName,
-            SettingsJson = "{}"
+            SettingsJson = System.Text.Json.JsonSerializer.Serialize(tournament.Configuration,
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))
         };
         var run = TournamentRun.Claim(Guid.NewGuid(), tournament.Id, host);
         run.Observe("Stopped", 0, 1, 0, 0, "", "[]");
