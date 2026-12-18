@@ -286,12 +286,27 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var restored = saved.Detail with { Roster = roster };
         ValidateInstallation(restored, saved.Installation);
         var map = restored.Maps.OrderBy(item => item.Order).ElementAt(run.MapIndex);
+        var restartFirstStartup = false;
         if (previous is null && run.MapIndex == 0 && saved.LaunchAttempted)
         {
-            await FinishInterruptedStartupAsync(saved, restored, run, map);
-            return;
+            _server?.Dispose();
+            _server=DedicatedServerSession.Recover(saved.Installation,_log);
+            if(_server is not null)
+            {
+                await FinishInterruptedStartupAsync(saved, restored, run, map);
+                return;
+            }
+            var logRoot=Path.Combine(saved.Installation,"cstrike","logs","corleon_"+saved.Detail.Tournament.Id.ToString("N"));
+            var logs=Directory.Exists(logRoot)?Directory.GetFiles(logRoot,"*.log")
+                .Where(p=>Regex.IsMatch(Path.GetFileName(p),@"\A[lL][0-9]{7}\.log\z")).ToArray():[];
+            if(logs.Length>256 || logs.Any(p=>new FileInfo(p).Length>16L*1024*1024) ||
+                logs.Sum(p=>new FileInfo(p).Length)>32L*1024*1024 ||
+                !StartupRecoveryPolicy.CanRestartFirstStartup(evidence,saved.LaunchAttempted,saved.OfficialStartMapIndex,
+                    File.Exists(demo),previous,logs.SelectMany(File.ReadLines)))
+                throw new InvalidOperationException("Startup evidence does not establish a safe pre-match restart. Operator review required.");
+            restartFirstStartup=true;
         }
-        if (previous?.MapIndex != run.MapIndex || previous.Phase is not ("Prepared" or "Warmup") || previous.Recording)
+        if (!restartFirstStartup && (previous?.MapIndex != run.MapIndex || previous.Phase is not ("Prepared" or "Warmup") || previous.Recording))
             throw new InvalidOperationException("No verified pre-match state is available for the interrupted map.");
         await PreserveArtifactsAsync("Interrupted");
         _server?.Dispose();
@@ -325,8 +340,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private async Task FinishInterruptedStartupAsync(OperationCheckpoint saved, AgentTournamentDetail detail,
         TournamentRunState run, AgentMap map)
     {
-        _server?.Dispose();
-        _server = DedicatedServerSession.Recover(saved.Installation, _log)
+        _server ??= DedicatedServerSession.Recover(saved.Installation, _log)
             ?? throw new InvalidOperationException("The startup server is gone and there is no verified pre-match state.");
         try
         {
@@ -654,27 +668,29 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if(!Uri.TryCreate("tcp://"+fresh.ServerEndpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||!string.IsNullOrEmpty(endpoint.UserInfo)||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!IPAddress.TryParse(endpoint.Host.Trim('[',']'),out var address))throw new InvalidOperationException("Invalid tournament endpoint.");
             var installation=GameInstallation.Normalize(_saved?.Detail.Tournament.Id==detail.Tournament.Id?_saved.Installation:_game())??throw new InvalidOperationException("Invalid game installation.");
             if(!GameInstallation.IsValid(installation))throw new InvalidOperationException("Validate the selected game installation first.");
-            var start=GameClientLauncher.Create(installation);
-            var running=false;var clients=0;
+            var clients=0;int? runningClient=null;var launcherRunning=false;
             foreach(var name in new[]{"Counter-Strike_Source","cstrike_win64","cstrike","hl2"})
                 foreach(var process in Process.GetProcessesByName(name))using(process)
                 {
                     if(process.HasExited)continue;
-                    var existing=process.MainModule?.FileName;
+                    var existing=GameClientLauncher.GetProcessPath(process);
                     if(!string.Equals(Path.GetDirectoryName(existing),Path.TrimEndingDirectorySeparator(installation),StringComparison.OrdinalIgnoreCase))
                         throw new InvalidOperationException("Another game installation is running. Connect from its console or close it first.");
                     if(name!="Counter-Strike_Source" && ++clients>1)
                         throw new InvalidOperationException("Multiple game clients are running; select the desired client manually.");
-                    running=true;
+                    if(name=="Counter-Strike_Source")launcherRunning=true;else runningClient=process.Id;
                 }
-            if(!running)
-            {
-                using var launched=Process.Start(start) ?? throw new IOException("Game launcher did not start.");
-                _log.Info("Game opened using Counter-Strike_Source.exe; automatic join through this launcher is not verified.");
-            }
             JoinTournamentId=detail.Tournament.Id;
             JoinCommand=GameClientLauncher.ConnectCommand(address,endpoint.Port);
-            _log.Info("Connect from the game console: "+JoinCommand+". Admission is confirmed by server roster evidence.");
+            if(runningClient.HasValue)
+                await GameClientCommand.JoinAsync(runningClient.Value,installation,address,endpoint.Port,_lifetime.Token);
+            else
+            {
+                if(launcherRunning)throw new InvalidOperationException("The game launcher is still starting. Wait for the game window, then retry joining.");
+                var start=GameClientLauncher.CreateJoin(installation,address,endpoint.Port);
+                using var launched=Process.Start(start)??throw new IOException("Game launcher did not start.");
+            }
+            _log.Info("Connection requested: "+JoinCommand+". Server admission is not yet confirmed; console fallback remains available.");
             Changed?.Invoke();
         }catch(Exception e) when(IsOperationalError(e)) { _log.Error("Launch & Join: "+e.Message); }
     }

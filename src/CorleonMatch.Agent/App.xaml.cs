@@ -13,6 +13,12 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Connect-only elevated helper bypasses the normal single-instance/UI path.
+        if(e.Args.Length>0&&e.Args[0]==Services.GameClientCommand.HelperArgument)
+        {
+            Shutdown(Services.GameClientCommand.RunHelper(e.Args));
+            return;
+        }
         base.OnStartup(e);
         // Local namespace scopes the instance to this interactive Windows session.
         const string name = @"Local\CorleonMatch.Agent.v1";

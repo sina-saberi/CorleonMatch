@@ -27,5 +27,7 @@
     <Compile Include="../CorleonMatch.Agent/Services/SourceRcon.cs" Link="AgentSource/SourceRcon.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/OwnedServerPorts.cs" Link="AgentSource/OwnedServerPorts.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/GameClientLauncher.cs" Link="AgentSource/GameClientLauncher.cs" />
+    <Compile Include="../CorleonMatch.Agent/Services/GameClientCommand.cs" Link="AgentSource/GameClientCommand.cs" />
+    <Compile Include="../CorleonMatch.Agent/Services/StartupRecoveryPolicy.cs" Link="AgentSource/StartupRecoveryPolicy.cs" />
   </ItemGroup>
 </Project>

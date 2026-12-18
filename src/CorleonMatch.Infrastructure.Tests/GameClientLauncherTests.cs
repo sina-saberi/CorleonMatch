@@ -37,4 +37,46 @@ public sealed class GameClientLauncherTests
         Assert.Equal(expected,GameClientLauncher.ConnectCommand(IPAddress.Parse(ip),port));
         Assert.Throws<ArgumentOutOfRangeException>(()=>GameClientLauncher.ConnectCommand(IPAddress.Loopback,0));
     }
+
+    [Fact]
+    public void JoinPreservesLauncherConfigurationAndUsesExplicitHandoff()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"corleon-join-test-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(root,GameClientLauncher.ExecutableName),[]);
+            var ini=Path.Combine(root,"rev.ini");
+            const string configuration="[steamclient]\nClanTag=example\n[Loader]\nProcName=cstrike_win64.exe -steam -silent\n";
+            File.WriteAllText(ini,configuration);
+            var start=GameClientLauncher.CreateJoin(root,IPAddress.Parse("192.168.1.103"),27017);
+            Assert.Equal(new[]{"-launch","cstrike_win64.exe -steam -silent","+connect","192.168.1.103:27017"},start.ArgumentList);
+            Assert.Equal(configuration,File.ReadAllText(ini));
+            Assert.Equal(GameClientLauncher.ExecutableName,Path.GetFileName(start.FileName));
+            Assert.True(start.UseShellExecute);
+        }
+        finally { Directory.Delete(root,true); }
+    }
+
+    [Theory]
+    [InlineData("[Other]\nProcName=cstrike_win64.exe")]
+    [InlineData("[Loader]\nProcName=cmd.exe /c anything")]
+    [InlineData("[Loader]\nProcName=../cstrike_win64.exe")]
+    [InlineData("[Loader]\nProcName=cstrike_win64.exe\nProcName=hl2.exe")]
+    [InlineData("[Loader]\nProcName=cstrike_win64.exe\0+quit")]
+    public void InvalidConfigurationFailsClosed(string configuration)
+        =>Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.ReadLoaderCommand(configuration.Split('\n')));
+
+    [Fact]
+    public void LoaderCommandMustFitItsFixedBuffer()
+        =>Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.ReadLoaderCommand(new[]{"[Loader]","ProcName=cstrike_win64.exe "+new string('x',240)}));
+
+    [Fact]
+    public void HelperRejectsArbitraryOrMalformedCommands()
+    {
+        string[][] cases=[[],["--join-client","1","C:/game","127.0.0.1;quit","27017"],
+            ["--join-client","not-a-pid","C:/game","127.0.0.1","27017"],
+            ["--join-client","1","C:/game","127.0.0.1","27017","quit"]];
+        foreach(var args in cases)Assert.Equal(2,GameClientCommand.RunHelper(args));
+    }
 }

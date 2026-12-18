@@ -4,7 +4,7 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <cstrike>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.0" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.1" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -177,11 +177,12 @@ void Admit(int client) {
     if(!IsFakeClient(client)) {
         // The account native checks Steam validation and works on builds that cannot render SteamID64.
         int account = GetSteamAccountID(client, true);
-        if (account == 0) return;
-        slots[client]=-1;for(int s=0;s<count;s++)if(!bots[s] && steamAccounts[s] == account) { slots[client]=s;break; }
+        // Pending/unvalidated identities may observe, but must never match a roster
+        // entry (zero also represents an unusable configured account).
+        slots[client]=-1;for(int s=0;s<count;s++)if(account!=0 && !bots[s] && steamAccounts[s] == account) { slots[client]=s;break; }
     }
     if(slots[client]>=0)for(int other=1;other<=MaxClients;other++)if(other!=client&&IsClientInGame(other)&&slots[other]==slots[client]) { slots[client]=-1;break; }
-    if(slots[client]<0) { ChangeClientTeam(client,1); return; }
+    if(slots[client]<0) { if(GetClientTeam(client)!=1)ChangeClientTeam(client,1); return; }
     if(GetClientTeam(client)!=Side(slots[client]))CS_SwitchTeam(client,Side(slots[client]));
     if(IsFakeClient(client))SetClientName(client,names[slots[client]]);
     if(StrEqual(phase,"Warmup")&&!IsPlayerAlive(client))CreateTimer(0.2,Respawn,GetClientUserId(client));
@@ -198,6 +199,7 @@ public void OnClientPutInServer(int client) {
     Admit(client);
 }
 public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame(client))Admit(client); }
+public void OnClientPostAdminCheck(int client) { Admit(client); }
 public void OnClientDisconnect(int client) {
     if(captureOpen)CaptureIdentity(client);
     slots[client] = -1;

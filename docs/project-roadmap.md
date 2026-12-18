@@ -118,3 +118,21 @@ Final compile/focused-check evidence: both Debug and Release solution builds pas
 - [x] Show authorized manual connect instructions; actual server roster confirms joining. Automatic argument-based join through this wrapper is not verified.
 - [x] Clean Release solution build and all 29 targeted Agent/protocol/launcher tests passed.
 - [ ] Fresh client/secure-join acceptance and current insecure-mode diagnosis. Existing console warning is historical; launcher configuration matches preserved backups.
+
+## First-startup process exited — recovery guard
+
+- [x] Support explicit recovery when the original process has exited before any official start, preserving evidence and blocking scored/recorded/ambiguous attempts.
+- [x] Clean Release solution build and all 37 targeted regressions passed; saved user checkpoint inspected read-only.
+- [ ] User-driven live recovery on updated Agent; general interrupted official-map replay remains separate pending work.
+
+## User-reported Agent/spectator defects
+
+- [ ] AGT-001: Launch & Join must actually connect with either an already-running or closed client; launch-only/manual-console behavior is not complete. Preserve Counter-Strike_Source.exe initialization, fresh endpoint and admission/security rules.
+- [ ] AGT-002: spectator camera stays fixed and cannot follow gameplay; identify in-game versus SourceTV path and verify permitted camera controls. User reports recorded in PROJECT.md; root cause/live acceptance pending.
+
+### Pre-official repairs — implemented, acceptance partial
+
+- [x] Cold join through configured installation wrapper; independently observed live connection. Running client receives direct targeted connect IPC, using a connect-only elevated helper if Windows requires it; same game PID and server-observed reconnect verified.
+- [x] Diagnose team-0 admission bug; preserve verified roster restrictions, place unmatched clients in spectators, avoid repeat camera resets. Compile permanent operations 1.3.1 fix; repair existing warmup without restarting/reloading match control.
+- [x] Release solution build (zero warnings/errors), 45 targeted tests and both SourcePawn compilations passed.
+- [ ] Reload updated Agent for full button acceptance; owner camera controls, subsequent maps and official-play regression. Current server has a temporary version-guarded unassigned-spectator repair until process exit; broader capture certification is still pending.
