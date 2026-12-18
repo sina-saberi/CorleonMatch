@@ -29,6 +29,8 @@
     <File Path="research/accuracy-evidence/inventory.py" />
     <File Path="research/accuracy-evidence/prepare_probe.py" />
     <File Path="research/accuracy-evidence/test_inventory.py" />
+    <File Path="research/report-evidence-map.md" />
+    <File Path="research/report-requirements-clarification.md" />
     <File Path="research/analyze-flash-evidence.py" />
     <File Path="research/flash-evidence-investigation.md" />
     <File Path="research/reconcile-tournament-statistics.py" />

@@ -71,7 +71,11 @@ From the repository root:
 
     dotnet run --project src/CorleonMatch.Agent/CorleonMatch.Agent.csproj
 
-Configure CORLEONMATCH_API_URL for the backend (HTTPS, or HTTP on loopback). Sign in to Web and exactly one Agent with the same operator account. Validate the server installation and storage in Agent settings. Preferred game/RCON and SourceTV ports are 27015 and 27016; the Agent can select a free pair. CORLEONMATCH_SERVER_ADDRESS overrides LAN address selection. Keep RCON protected and configure firewall access only as needed.
+Configure CORLEONMATCH_API_URL for the backend (HTTPS, or HTTP on loopback). Sign in to Web and exactly one Agent with the same operator account. Validate the server installation and storage in Agent settings. Preferred game/RCON and SourceTV ports are 27015 and 27016; the Agent can select a free pair. The engine may listen on different nearby ports: the Agent discovers only listeners owned by its verified server process, authenticates RCON and confirms the actual map; use the confirmed SourceTV port rather than assuming 27016. CORLEONMATCH_SERVER_ADDRESS overrides LAN address selection. Keep RCON protected and configure firewall access only as needed.
+
+Launch & Join uses the selected installation's `Counter-Strike_Source.exe` without unverified engine arguments. It does not launch `cstrike_win64.exe`/`hl2.exe` directly or change launcher/VAC configuration. Automatic connection through this wrapper is not verified: after launch, use the authorized `connect IP:port` command shown in the Agent. A process launch does not confirm server admission.
+
+Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 
 To distribute the Agent on Windows, run `./scripts/agent/Publish-Agent.ps1` with the installed SourceMod compiler when required (`-SourceModCompiler`). Copy the complete published folder and run `./Install-Agent.ps1 -ApiUrl https://your-tournament-host`. Exit before updating; preserve LocalAppData/CorleonMatch. Use matching Web/Agent releases and trusted certificates.
 
@@ -86,8 +90,8 @@ Restart Aspire. The analysis dispatcher processes pending revisions. Production 
 ## Play and report a tournament
 
 1. Create a tournament, choose installed maps, configure rounds and halftime, assign ready participants to Alpha/Bravo. For a bot smoke run use ten bots, two maps, four rounds per map and switch after two.
-2. Start Match from Overview for unattended all-bot play, or Start Warmup and Launch & Join for human play. Humans need linked game identities. Start official play after admission. Scheduled time does not gate startup; only one active run is allowed.
-3. Use pause/resume as needed. The Agent reports confirmed scores, switches sides, records each official map and advances maps. Human play may require Start Match after the next warmup.
+2. Enable warmup for every map (including Before Every Map for multi-map tournaments). In the Agent, use the single Start Warmup action; once warmup is active, that action becomes Start Match. Official play always requires an explicit operator start after admission, including all-bot games. Humans need linked game identities and Launch & Join. Scheduled time does not gate startup; only one active run is allowed. Existing disabled-warmup configurations block startup with an explanation rather than skipping the stage.
+3. Use pause/resume as needed. The Agent reports confirmed scores, switches sides, records each official map and advances maps. Start official play explicitly after each map's warmup; the Agent never automatically converts warmup into official play.
 4. Abort via Actions or safely exit the Agent tray if needed. The active slot remains held until stop acknowledgement. On uncertain replies or interruption, inspect the current run before retrying; do not start a duplicate server.
 5. Completed maps upload demos, native/console logs and manifests to MinIO. Matches displays scores and analysis status; Statistics displays available draft metrics. Unknown metrics are not zero.
 6. Administrators can request tournament reprocessing from its banner without replaying the game. Original captures and prior revisions are retained.

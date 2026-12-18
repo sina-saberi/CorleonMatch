@@ -2,6 +2,35 @@
 
 This roadmap was explicitly requested by the owner for the tournament statistics phase. It is an authorized exception to the earlier three-document boundary; PROJECT.md retains prior history and unrelated backlog.
 
+## Current clarification gate — 2026-12-18
+
+Implementation and experiments are paused at the owner's request. All existing report families/sections are retained; add no new reports or speculative features. Next discuss raw evidence requirements and demo versus server capture, resolving definitions needed for current functionality. Discuss Agent orchestration afterwards. Working register: research/report-requirements-clarification.md.
+
+- [x] Source inventory and metric/decision register recorded; not live verification.
+- [x] Agreed separate map/tournament counts and ordinary-player reporting/ranking treatment for bots.
+- [x] Owner retained all five existing tournament-statistics sections; remaining report families and metric/evidence definitions are still under review.
+- [x] Owner retained all existing report families/sections, including career profiles; no additional retention review needed.
+- [ ] Agree unresolved definitions, denominators, scopes and eligibility only where required for existing functionality.
+- [x] Report-to-evidence/source worksheet and demo-preferred preservation/certification proposal documented in research/report-evidence-map.md; current saved demo coverage reread.
+- [ ] Agree evidence source/coverage contract and acceptance requirements before further implementation.
+
+- [x] Owner retained the personal dashboard reporting selection; definitions and evidence requirements remain open.
+
+## Capture Reliability & Integrity milestone — paused for clarification
+
+- [x] Existing capture/accuracy investigation and historical limitations documented in research/accuracy-evidence/findings.md.
+- [ ] Audit current implementation/experimental changes when work resumes; distinguish transport verification, event continuity and independently certified capability coverage.
+- [ ] Agree preservation of raw identity, official boundaries, kills/deaths, damage, discharges/hits, grenades/blindness, smoke coordinates, objectives and participation evidence needed by retained reports.
+- [ ] Validate actual versus recorded extra rounds, start/stop/drain timing, side/map transitions and interruptions.
+- [ ] Certify continuity, missing/duplicate/conflicting evidence, source reconciliation and automatic Agent/backend validation independently of statistics.
+- [ ] Independently validate misses, automatic/burst fire, pellets, penetration and multi-damage associations; temporary-entity recovery remains unresolved.
+- [ ] Run normal/failure experiment matrix after clarification; no Golden Tournament readiness declared.
+- [ ] Report capabilities, limitations, recommended configuration and human action checklist; owner starts human acceptance tournament.
+
+- [ ] Implement owner-approved hard pre-start capture gate: resolve known required evidence faults and pass revalidation before each official map/replay.
+
+- [ ] Preserve complete local bundles and retry uploads without interrupting an accepted tournament during backend outages; design local orchestration/checkpoints and reconnection reconciliation in the separate Agent discussion.
+
 ## Approved statistics scope
 
 Only the tournament statistics UI is being changed. All calculations, evidence and persisted snapshots remain reusable. No tournament/player/team/map/weapon selection is hardcoded. Corleon Rating v1 uses the approved 40/30/20/10 weights and 0.70/75/0.35/0.15 references. Exact ties share awards. Clutches require survival; streaks carry between official rounds on one map. Utility award is effective enemy HE HP damage only. Unknown evidence is never zero.
@@ -59,3 +88,33 @@ No commits or pushes were performed. Pre-existing unrelated edits remain intact.
 Final follow-up: the Release solution build passed again after roster/lifetime coverage hardening. A repeat full integration run could not start because the existing Aspire PostgreSQL/MinIO containers were no longer running; no infrastructure was started to force that rerun. The earlier complete 83/83 integration run remains recorded evidence, and the final focused statistics suite was checked separately without infrastructure. Live acceptance must resume with the owner's normal infrastructure/Web startup.
 
 Final compile/focused-check evidence: both Debug and Release solution builds passed with zero warnings/errors; final focused statistics suite 15/15 passed after roster/lifetime coverage guards. The final source dataset has stable player entity serials on both maps. The final complete integration run remains 83/83; the attempted later rerun was unavailable due to stopped infrastructure, not reported as executed.
+
+## Authorized Agent UI work — 2026-12-18
+
+- [x] Four-item fixed-height active tournament container and persistent empty state.
+- [x] Completed/current/pending phase presentation using real progress; unknown where proof is absent.
+- [x] Hosting Agent live death-state snapshots and stale/context validation; other participant Agents remain unknown without a forwarded source.
+- [x] Remove redundant Assigned team label and group participant Launch & Join with operator actions.
+- [x] Final Release solution build (zero warnings/errors), SourcePawn compilation and 10 targeted Agent presentation/protocol tests passed. Debug build was blocked by running Agent/Web DLL locks; processes preserved.
+- [ ] Manual visual/live server acceptance and any secure participant-Agent forwarding for death state. Broader capture reliability, warmup gameplay and disconnected orchestration are not marked complete.
+
+## Mandatory warmup flow — implemented, live acceptance pending
+
+- [x] One primary Agent action: Start Warmup, then operator-controlled Start Match.
+- [x] Reject Prepared-to-official bypass in Agent, queued all-bot starts and server plugin; preflight legacy settings for mandatory warmup on every map.
+- [x] Release solution build (zero warnings/errors), SourcePawn compilation and all 20 targeted regressions passed.
+- [ ] Live/visual stage-transition acceptance; dropped-gun cleanup and contested hotspot respawns are still pending.
+
+## RCON readiness and actual endpoint recovery — 2026-12-18
+
+- [x] Diagnose user startup timeout against the live owned server; requested RCON port differed from actual listener.
+- [x] Ordered nonce-delimited command responses and process-owned authenticated nearby-port discovery; no blind mutation retries.
+- [x] Clean Release solution build, 26 targeted tests and read-only live endpoint/status acceptance passed.
+- [ ] Apply updated Agent and verify existing startup-server recovery without duplicate startup or loss of ownership/evidence. Current running processes were left untouched.
+
+## Correct client launcher — implemented; live session validation pending
+
+- [x] Require Counter-Strike_Source.exe; no direct engine fallback, hijack or unverified engine/security flags; preserve installation files.
+- [x] Show authorized manual connect instructions; actual server roster confirms joining. Automatic argument-based join through this wrapper is not verified.
+- [x] Clean Release solution build and all 29 targeted Agent/protocol/launcher tests passed.
+- [ ] Fresh client/secure-join acceptance and current insecure-mode diagnosis. Existing console warning is historical; launcher configuration matches preserved backups.
