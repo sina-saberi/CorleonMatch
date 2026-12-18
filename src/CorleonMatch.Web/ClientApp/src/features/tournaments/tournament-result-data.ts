@@ -71,3 +71,17 @@ export function tournamentTeamComparisons(maps: TournamentMapResult[]) {
     ...(['clutches', 'utilityDamage', 'plants'] as const).map(label => ({ label, a: null, b: null })),
   ] as const
 }
+
+export function tournamentWeapons(maps: TournamentMapResult[]) {
+  const completed = maps.filter(m => m.completed)
+  const players = completed.flatMap(m => m.players)
+  const known = players.length > 0 && completed.every(m => m.players.length > 0) && players.every(p => p.combatBreakdown != null)
+  const all = players.flatMap(p => p.combatBreakdown?.weapons ?? [])
+  const total = all.reduce((sum,w) => sum + Number(w.kills), 0)
+  return ['ak47','m4a1','awp','deagle','usp'].map(id => {
+    const rows = all.filter(w => w.weapon === id)
+    const kills = known ? rows.reduce((s,w) => s + Number(w.kills), 0) : null
+    return { id, kills, hs: known ? rows.reduce((s,w) => s + Number(w.headshots), 0) : null,
+      share: kills == null || total === 0 ? null : kills / total }
+  })
+}
