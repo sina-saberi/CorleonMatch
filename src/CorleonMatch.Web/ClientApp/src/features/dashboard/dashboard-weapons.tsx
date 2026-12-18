@@ -1,11 +1,14 @@
-// TODO(BACKEND_REPORT): Weapon breakdown metrics have no persisted backend coverage; this panel remains empty until real report data is bound.
 import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { weaponAssets } from '@/constants/assets'
+import { usePersonalReports } from './dashboard-report-data'
+import { weaponReport } from '@/features/reports/report-weapon-data'
+import { formatNumber } from '@/lib/number-format'
+import { resolveLanguage } from '@/localization/i18n'
 import { Progress } from '@/components/ui/progress'
 
-const weapons = [
+const slots = [
   { name: 'AK-47', image: weaponAssets.ak47, share: null },
   { name: 'M4A1', image: weaponAssets.m4a1, share: null },
   { name: 'AWP', image: weaponAssets.awp, share: null },
@@ -14,7 +17,12 @@ const weapons = [
 ]
 
 export function DashboardWeapons() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const language = resolveLanguage(i18n.resolvedLanguage)
+  const { query, matches } = usePersonalReports()
+  const actual = weaponReport(matches)
+  const complete = query.isSuccess && matches.length>0 && matches.every(m=>m.players.every(p=>p.weapons!=null)) && actual.length>0
+  const weapons = slots.map(slot => ({...slot,share:actual.find(w=>w.name===slot.name)?.killShare??(complete?0:null)}))
   return (
     <Card size="sm" className="min-w-0 border ring-0">
       <CardHeader>
@@ -29,12 +37,13 @@ export function DashboardWeapons() {
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span dir="ltr" className="font-medium">{weapon.name}</span>
-                <span className="tabular-nums text-muted-foreground">—</span>
+                <span className="tabular-nums text-muted-foreground">{weapon.share==null?'—':formatNumber(weapon.share,language,{style:'percent',maximumFractionDigits:1})}</span>
               </div>
-              <Progress value={weapon.share ?? 0} dir="ltr" aria-label={weapon.name} className="rtl:-scale-x-100" />
+              {weapon.share==null?<div className="h-1 w-full rounded-full bg-muted" aria-label={t('dashboard.dataUnavailable')}/>:<Progress value={weapon.share*100} dir="ltr" aria-label={weapon.name} className="rtl:-scale-x-100" />}
             </div>
           </div>
         ))}
+        <p className="text-xs text-muted-foreground" role="status">{t(query.isPending?'common.loading':query.isError?'common.connectionError':'reportEvidence.personalScope')}</p>
       </CardContent>
     </Card>
   )

@@ -1,4 +1,3 @@
-// TODO(BACKEND_REPORT): Historical performance series have no backend report; this panel remains empty until real report data is bound.
 import { ChartNoAxesColumn } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
@@ -8,11 +7,12 @@ import { formatNumber } from '@/lib/number-format'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
 
-// TODO(BACKEND_REPORT): no historical series is bound.
-const data: { date: string; matches: number; winRate: number }[] = []
+import { usePersonalReports, personalPerformance } from './dashboard-report-data'
 
 export function DashboardPerformance() {
   const { t, i18n } = useTranslation()
+  const { query, matches } = usePersonalReports()
+  const data = personalPerformance(matches)
   const language = resolveLanguage(i18n.resolvedLanguage)
   const config = {
     matches: { label: t('dashboard.matchCount'), color: 'var(--muted-foreground)' },
@@ -37,7 +37,7 @@ export function DashboardPerformance() {
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={value => formatDateTime(value, language, 'shortDate').slice(5)} />
             <YAxis yAxisId="rate" domain={[0, 100]} width={42} tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value / 100, language, { style: 'percent' })} />
-            <YAxis yAxisId="count" domain={[0, 12]} orientation="right" width={24} tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value, language)} />
+            <YAxis yAxisId="count" allowDecimals={false} orientation="right" width={24} tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value, language)} />
             <ChartTooltip content={<ChartTooltipContent labelFormatter={value => formatDateTime(String(value), language, 'shortDate')} formatter={(value, name) => (
               <div className="flex w-full items-center justify-between gap-3">
                 <span className="text-muted-foreground">{name === 'winRate' ? t('dashboard.winRate') : t('dashboard.matchCount')}</span>
@@ -48,6 +48,7 @@ export function DashboardPerformance() {
             <Line yAxisId="rate" dataKey="winRate" type="monotone" stroke="var(--color-winRate)" strokeWidth={2} dot={{ r: 2, fill: 'var(--color-winRate)' }} activeDot={{ r: 4 }} />
           </ComposedChart>
         </ChartContainer>
+        <p className="text-xs text-muted-foreground" role="status">{t(query.isPending?'common.loading':query.isError?'common.connectionError':'reportEvidence.personalScope')}</p>
       </CardContent>
     </Card>
   )
