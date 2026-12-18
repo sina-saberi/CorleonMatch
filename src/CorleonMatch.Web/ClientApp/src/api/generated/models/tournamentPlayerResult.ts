@@ -4,6 +4,7 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { PlayerCombatBreakdown } from './playerCombatBreakdown';
 
 export interface TournamentPlayerResult {
   userId: string;
@@ -51,4 +52,6 @@ export interface TournamentPlayerResult {
      */
   hits: number | string | null;
   coverageJson: string;
+  combatBreakdown: null | PlayerCombatBreakdown;
+  matchPlayerId: string;
 }

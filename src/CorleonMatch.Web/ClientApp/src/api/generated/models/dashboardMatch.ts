@@ -7,9 +7,12 @@
 
 export interface DashboardMatch {
   tournamentId: string;
+  tournamentMapId: string;
   map: string;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   alpha: number | string;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   bravo: number | string;
+  /** @nullable */
+  playerTeam: string | null;
 }

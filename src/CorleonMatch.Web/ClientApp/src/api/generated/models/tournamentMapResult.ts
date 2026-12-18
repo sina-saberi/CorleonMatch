@@ -6,6 +6,7 @@
  */
 import type { AnalysisRound } from './analysisRound';
 import type { AnalysisSummary } from './analysisSummary';
+import type { ExtractedStatistics } from './extractedStatistics';
 import type { TournamentPlayerResult } from './tournamentPlayerResult';
 
 export interface TournamentMapResult {
@@ -30,4 +31,5 @@ export interface TournamentMapResult {
   analysis: null | AnalysisSummary;
   players: TournamentPlayerResult[];
   rounds: AnalysisRound[];
+  statistics?: null | ExtractedStatistics;
 }

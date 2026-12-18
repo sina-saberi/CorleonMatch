@@ -1741,6 +1741,116 @@
         ]
       }
     },
+    "/api/reports/matches": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "operationId": "GetHistoricalResults",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalResultPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalResultPage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalResultPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/api/tournaments": {
       "get": {
         "tags": [
@@ -2988,6 +3098,62 @@
   },
   "components": {
     "schemas": {
+      "AdvancedPlayerStatistics": {
+        "required": [
+          "matchPlayerId",
+          "roundsSurvived",
+          "longestStreak",
+          "enemyHeDamage",
+          "rating",
+          "formulaVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "matchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roundsSurvived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "longestStreak": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "enemyHeDamage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "formulaVersion": {
+            "type": "string"
+          }
+        }
+      },
       "AgentGameIdentity": {
         "required": [
           "gameId"
@@ -3683,6 +3849,62 @@
           }
         }
       },
+      "ClutchEvidence": {
+        "required": [
+          "matchPlayerId",
+          "tournamentTeamId",
+          "team",
+          "side",
+          "roundSequence",
+          "startTick",
+          "opponents",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "matchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tournamentTeamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "roundSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startTick": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "opponents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "outcome": {
+            "type": "string"
+          }
+        }
+      },
       "CreateTournamentCommand": {
         "required": [
           "hostUserId",
@@ -3856,13 +4078,19 @@
       "DashboardMatch": {
         "required": [
           "tournamentId",
+          "tournamentMapId",
           "map",
           "alpha",
-          "bravo"
+          "bravo",
+          "playerTeam"
         ],
         "type": "object",
         "properties": {
           "tournamentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tournamentMapId": {
             "type": "string",
             "format": "uuid"
           },
@@ -3884,6 +4112,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "playerTeam": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4034,6 +4268,117 @@
           }
         }
       },
+      "ExtractedStatistics": {
+        "required": [
+          "formulaVersion",
+          "orderedCombatComplete",
+          "plantsComplete",
+          "players",
+          "clutches",
+          "plants",
+          "utility"
+        ],
+        "type": "object",
+        "properties": {
+          "formulaVersion": {
+            "type": "string"
+          },
+          "orderedCombatComplete": {
+            "type": "boolean"
+          },
+          "plantsComplete": {
+            "type": "boolean"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvancedPlayerStatistics"
+            }
+          },
+          "clutches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClutchEvidence"
+            }
+          },
+          "plants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlantEvidence"
+            }
+          },
+          "utility": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UtilityEvidence"
+            }
+          },
+          "accuracyStatus": {
+            "type": "string",
+            "default": "NotRecorded"
+          }
+        }
+      },
+      "HistoricalMapResult": {
+        "required": [
+          "tournamentId",
+          "tournamentName",
+          "evidenceReceivedDate",
+          "evidenceReceivedTime",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "tournamentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tournamentName": {
+            "type": "string"
+          },
+          "evidenceReceivedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "evidenceReceivedTime": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/TournamentMapResult"
+          }
+        }
+      },
+      "HistoricalResultPage": {
+        "required": [
+          "matches",
+          "nextSkip"
+        ],
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoricalMapResult"
+            }
+          },
+          "nextSkip": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -4127,6 +4472,49 @@
           }
         }
       },
+      "PlantEvidence": {
+        "required": [
+          "matchPlayerId",
+          "tournamentTeamId",
+          "team",
+          "side",
+          "roundSequence",
+          "tick"
+        ],
+        "type": "object",
+        "properties": {
+          "matchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tournamentTeamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "roundSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tick": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PlayerCatalogItem": {
         "required": [
           "id",
@@ -4143,6 +4531,110 @@
           },
           "isBot": {
             "type": "boolean"
+          }
+        }
+      },
+      "PlayerCombatBreakdown": {
+        "required": [
+          "weapons",
+          "sides"
+        ],
+        "type": "object",
+        "properties": {
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerWeaponResult"
+            }
+          },
+          "sides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerSideResult"
+            }
+          }
+        }
+      },
+      "PlayerSideResult": {
+        "required": [
+          "side",
+          "rounds",
+          "kills",
+          "deaths",
+          "headshots",
+          "weapons"
+        ],
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string"
+          },
+          "rounds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deaths": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "headshots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerWeaponResult"
+            }
+          }
+        }
+      },
+      "PlayerWeaponResult": {
+        "required": [
+          "weapon",
+          "kills",
+          "headshots"
+        ],
+        "type": "object",
+        "properties": {
+          "weapon": {
+            "type": "string"
+          },
+          "kills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "headshots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4264,6 +4756,166 @@
           "expectedVersion": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "StatisticMetric": {
+        "required": [
+          "value",
+          "status",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "StatisticsAward": {
+        "required": [
+          "key",
+          "winners",
+          "metric"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "winners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsWinner"
+            }
+          },
+          "metric": {
+            "$ref": "#/components/schemas/StatisticMetric"
+          }
+        }
+      },
+      "StatisticsMap": {
+        "required": [
+          "tournamentMapId",
+          "name",
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "tournamentMapId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsPlayer"
+            }
+          }
+        }
+      },
+      "StatisticsPlayer": {
+        "required": [
+          "userId",
+          "name",
+          "team",
+          "isBot",
+          "metrics"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "isBot": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatisticMetric"
+            }
+          }
+        }
+      },
+      "StatisticsTeam": {
+        "required": [
+          "team",
+          "metrics"
+        ],
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatisticMetric"
+            }
+          }
+        }
+      },
+      "StatisticsWeapon": {
+        "required": [
+          "weapon",
+          "kills",
+          "headshots",
+          "headshotPercentage",
+          "share"
+        ],
+        "type": "object",
+        "properties": {
+          "weapon": {
+            "type": "string"
+          },
+          "kills": {
+            "$ref": "#/components/schemas/StatisticMetric"
+          },
+          "headshots": {
+            "$ref": "#/components/schemas/StatisticMetric"
+          },
+          "headshotPercentage": {
+            "$ref": "#/components/schemas/StatisticMetric"
+          },
+          "share": {
+            "$ref": "#/components/schemas/StatisticMetric"
+          }
+        }
+      },
+      "StatisticsWinner": {
+        "required": [
+          "userId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -4409,6 +5061,16 @@
             "items": {
               "$ref": "#/components/schemas/AnalysisRound"
             }
+          },
+          "statistics": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExtractedStatistics"
+              }
+            ]
           }
         }
       },
@@ -4449,7 +5111,9 @@
           "effectiveEnemyDamage",
           "shots",
           "hits",
-          "coverageJson"
+          "coverageJson",
+          "combatBreakdown",
+          "matchPlayerId"
         ],
         "type": "object",
         "properties": {
@@ -4539,6 +5203,20 @@
           },
           "coverageJson": {
             "type": "string"
+          },
+          "combatBreakdown": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlayerCombatBreakdown"
+              }
+            ]
+          },
+          "matchPlayerId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -4566,6 +5244,16 @@
             "items": {
               "$ref": "#/components/schemas/TournamentMapResult"
             }
+          },
+          "statistics": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TournamentStatisticsReport"
+              }
+            ]
           }
         }
       },
@@ -4638,6 +5326,64 @@
           }
         }
       },
+      "TournamentStatisticsReport": {
+        "required": [
+          "formulaVersion",
+          "sourceRevisions",
+          "players",
+          "teams",
+          "awards",
+          "weapons",
+          "weaponCoverage",
+          "maps"
+        ],
+        "type": "object",
+        "properties": {
+          "formulaVersion": {
+            "type": "string"
+          },
+          "sourceRevisions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsPlayer"
+            }
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsTeam"
+            }
+          },
+          "awards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsAward"
+            }
+          },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsWeapon"
+            }
+          },
+          "weaponCoverage": {
+            "$ref": "#/components/schemas/StatisticMetric"
+          },
+          "maps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsMap"
+            }
+          }
+        }
+      },
       "UpdateTournamentCommand": {
         "required": [
           "id",
@@ -4656,6 +5402,142 @@
           },
           "configuration": {
             "$ref": "#/components/schemas/CreateTournamentCommand"
+          }
+        }
+      },
+      "UtilityEvidence": {
+        "required": [
+          "kind",
+          "throwerId",
+          "tournamentTeamId",
+          "side",
+          "affectedPlayerId",
+          "roundSequence",
+          "official",
+          "tick",
+          "sequence",
+          "x",
+          "y",
+          "z",
+          "durationParameter",
+          "maximumAlpha",
+          "attributionStatus",
+          "evidenceStatus",
+          "rawJson"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "throwerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "tournamentTeamId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "side": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "affectedPlayerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "roundSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "official": {
+            "type": "boolean"
+          },
+          "tick": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "x": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "y": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "z": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "durationParameter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "maximumAlpha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "attributionStatus": {
+            "type": "string"
+          },
+          "evidenceStatus": {
+            "type": "string"
+          },
+          "rawJson": {
+            "type": "string"
           }
         }
       }
@@ -4696,6 +5578,9 @@
     },
     {
       "name": "MatchAnalyses"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "TournamentAdministration"

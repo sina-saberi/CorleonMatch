@@ -5,10 +5,12 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { TournamentMapResult } from './tournamentMapResult';
+import type { TournamentStatisticsReport } from './tournamentStatisticsReport';
 
 export interface TournamentResults {
   tournamentId: string;
   analysisEnabled: boolean;
   publication: string;
   maps: TournamentMapResult[];
+  statistics?: null | TournamentStatisticsReport;
 }
