@@ -93,3 +93,20 @@ Restart Aspire. The analysis dispatcher processes pending revisions. Production 
 6. Administrators can request tournament reprocessing from its banner without replaying the game. Original captures and prior revisions are retained.
 
 For troubleshooting, inspect Agent logs, Aspire Web logs, upload receipts and analysis status. Preserve existing volumes and evidence. See PROJECT.md for known limitations and acceptance status.
+## Draft historical reports
+
+The authenticated GET /api/reports/matches?skip=0 endpoint pages through visible tournaments (follow nextSkip until null). Each row represents one completed map and its latest successful draft analysis; pending or failed retries do not duplicate or erase that revision. Reports use frozen roster identities, with nullable metrics for incomplete evidence. Period filters use the original capture receipt date because gameplay timestamps are not yet persisted. CT/T filters select per-round combat; map wins remain whole-map outcomes.
+
+Apply the pending PlayerCombatBreakdown PostgreSQL migration through the normal approved deployment procedure before using the updated application. Existing evidence is retained: use administrator reprocessing to create v3 weapon/side breakdowns for old captures. The migration has not been applied or verified against a database in this development checkpoint. SQLite migration/provider acceptance remains pending.
+
+In ClientApp, npm run test:reports exercises source report aggregation with Node 24 built-in test support. Use npm run build, npm run lint and npm run api:check for consolidated frontend/contract checks. PostgreSQL integration tests require the existing dedicated local *_test database configuration; never point them at tournament evidence storage.
+
+## Tournament statistics v4
+
+The tournament results API now includes calculated statistics with value, evidence status and explanation codes. Immutable analysis JSON preserves survival, streaks, clutch attempts, official plants and available flash/smoke observations; TournamentStatisticsSnapshots preserves each source-revision set and its formula version. Corleon Rating v1 is calculated from combined tournament totals, with shared awards for exact ties. HE damage is the only utility award criterion. Weapon Performance dynamically selects five weapons and retains all weapon aggregates.
+
+The additive TournamentStatisticsEvidence migration has been applied to the current local PostgreSQL databases. Existing results/evidence are preserved. Other deployments must apply their normal migrations. SQLite acceptance remains pending.
+
+Use the existing administrator reprocess action normally. For controlled acceptance without stopping a running debugger, scripts/acceptance/run-statistics-acceptance.ps1 -TournamentId <id> -RunName <name> authenticates the existing configured administrator and invokes the same supported Wolverine commands in an isolated in-process host. It opens no HTTP server and does not initialize/reset accounts or databases. Its request ID is retained under ignored artifacts for idempotent repetition; choose a new run name for an intentional new revision set. Original snapshots and artifact metadata are checked before/after.
+
+ClientApp commands: npm run test:statistics, npm run test:reports, npm run build, npm run lint and npm run api:check. Set STATISTICS_RENDER_REPORT to the acceptance tournament-results.json, then npm run test:statistics:render to render the actual page source in English/Persian. This is not browser interaction testing. See docs/project-roadmap.md for current verification and remaining research. Restart a running Web debug session to load the updated API before live page acceptance.
