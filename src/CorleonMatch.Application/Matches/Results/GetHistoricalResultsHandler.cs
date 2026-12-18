@@ -1,0 +1,47 @@
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Application.Matches.Processing;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
+
+namespace CorleonMatch.Application.Matches.Results;
+
+public sealed record GetHistoricalResults(int Skip = 0);
+public sealed record HistoricalResultPage(IReadOnlyList<HistoricalMapResult> Matches, int? NextSkip);
+public sealed record HistoricalMapResult(Guid TournamentId, string TournamentName,
+    DateOnly? EvidenceReceivedDate, TimeOnly? EvidenceReceivedTime, TournamentMapResult Result);
+
+public static class GetHistoricalResultsHandler
+{
+    public static async Task<HistoricalResultPage> Handle(GetHistoricalResults query,
+        IAuthenticationService authentication, IRepository<Tournament> tournaments, IRepository<TournamentRun> runs,
+        IRepository<MapMatch> matches, IRepository<MatchAnalysisRevision> revisions, IRepository<MatchPlayer> players,
+        IRepository<MatchPlayerResult> results, IRepository<MatchRound> rounds, IRepository<MatchCapture> captures,
+        IMatchExtraction extraction, CancellationToken token)
+    {
+        if (query.Skip < 0) throw new ArgumentOutOfRangeException(nameof(query.Skip));
+        var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        var admin = user.Roles.Contains(SystemRoles.Administrator);
+        const int pageSize = 20;
+        var page = await tournaments.ListAsync(t => admin || t.HostUserId == user.Id ||
+            t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn),
+            t => new { t.Id, t.Name }, q => q.OrderBy(t => t.Id), query.Skip, pageSize + 1, token);
+        var output = new List<HistoricalMapResult>();
+        foreach (var tournament in page.Take(pageSize))
+        {
+            // Share visibility, roster, score and revision semantics with tournament reports.
+            // A pending/failed reprocess cannot erase the last successful draft revision.
+            var report = await GetTournamentResultsHandler.Handle(new(tournament.Id, Historical: true), authentication,
+                tournaments, runs, matches, revisions, players, results, rounds, extraction, token);
+            foreach (var map in report.Maps.Where(m => m.Completed && m.MapMatchId != null))
+            {
+                var capture = (await captures.ListAsync(c => c.MapMatchId == map.MapMatchId, c => c,
+                    q => q.OrderBy(c => c.CreatedDate).ThenBy(c => c.CreatedTime).ThenBy(c => c.Id), 0, 1, token)).FirstOrDefault();
+                output.Add(new(tournament.Id, tournament.Name, capture?.CreatedDate, capture?.CreatedTime, map));
+            }
+        }
+        return new(output, page.Count > pageSize ? checked(query.Skip + pageSize) : null);
+    }
+}

@@ -31,3 +31,30 @@ X-CSRF-TOKEN: {{analysisCsrf.response.body.$.token}}
   "requestId": "{{requestId}}",
   "expectedVersion": "{{expectedVersion}}"
 }
+
+### Historical draft reports (200 authenticated; only authorized tournaments; 401 anonymous)
+# One row per completed map, latest successful revision; pending retries do not duplicate results.
+# Follow nextSkip until null. Evidence receipt dates are not gameplay dates.
+GET {{host}}/api/reports/matches?skip=0
+
+### Historical report validation (400 negative page)
+GET {{host}}/api/reports/matches?skip=-1
+
+### Tournament statistics v4 (200 authorized; 401 anonymous; 403 unrelated accounts)
+# Set tournamentId to the tournament under review. Requires the updated Web backend.
+# Inspect statistics.formulaVersion, per-metric value/status/explanation, shared awards,
+# dynamic weapons and maps[].statistics clutch/utility evidence. No dash/zero fallback.
+@tournamentId = 00000000-0000-0000-0000-000000000000
+GET {{host}}/api/tournaments/{{tournamentId}}/results
+
+### Reprocess tournament (200 administrator; fresh CSRF; 409 active analysis)
+# Use a fresh nonempty requestId for a deliberate new revision set.
+# Repeating the same requestId must return the same queued count without duplicates.
+POST {{host}}/api/tournaments/{{tournamentId}}/results/reprocess
+Content-Type: application/json
+X-CSRF-TOKEN: {{analysisCsrf.response.body.$.token}}
+
+{
+  "tournamentId": "{{tournamentId}}",
+  "requestId": "{{requestId}}"
+}

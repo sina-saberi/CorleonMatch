@@ -16,6 +16,7 @@ public static class IdentitySetup
         services.AddPersistence(config);
         services.AddScoped<CorleonMatch.Application.Agent.DemoUploads.CaptureRegistration>();
         services.AddScoped<CorleonMatch.Application.Agent.Operations.MatchRosterSnapshot>();
+        services.AddScoped<CorleonMatch.Application.Matches.Results.TournamentStatisticsPublisher>();
         services.AddSingleton<CorleonMatch.Infrastructure.Telemetry.NativeExtractorRunner>();
         services.AddSingleton<CorleonMatch.Application.Matches.Processing.IMatchExtraction, CorleonMatch.Infrastructure.Telemetry.MatchExtraction>();
         services.AddHostedService<CorleonMatch.Infrastructure.Telemetry.MatchAnalysisDispatcher>();

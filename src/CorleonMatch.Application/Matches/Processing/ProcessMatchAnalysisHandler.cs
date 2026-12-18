@@ -2,6 +2,7 @@ using System.Text.Json;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Matches.Enums;
+using CorleonMatch.Application.Matches.Results;
 
 namespace CorleonMatch.Application.Matches.Processing;
 
@@ -21,7 +22,7 @@ public static class ProcessMatchAnalysisHandler
     public static async Task Handle(ProcessMatchAnalysis command,
         IRepository<MatchAnalysisRevision> revisions, IRepository<MatchArtifact> artifacts,
         IRepository<MatchPlayer> players, IRepository<MapMatch> mapMatches, IRepository<MatchRound> rounds, IRepository<MatchPlayerResult> playerResults,
-        IUnitOfWork work, IMatchExtraction extraction, CancellationToken token)
+        IUnitOfWork work, IMatchExtraction extraction, CancellationToken token, TournamentStatisticsPublisher? publisher = null)
     {
         if (!extraction.Enabled) return;
         var revision = await revisions.FindAsync([command.RevisionId], token);
@@ -72,5 +73,7 @@ public static class ProcessMatchAnalysisHandler
             revision.Fail(DateTime.UtcNow, JsonSerializer.Serialize(new { reason = error.GetType().Name }));
         }
         await work.SaveChangesAsync(token);
+        if (revision.Status == AnalysisStatus.Succeeded && publisher is not null)
+            await publisher.PublishAsync(revision.MapMatchId, token);
     }
 }

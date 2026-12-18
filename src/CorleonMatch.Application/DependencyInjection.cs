@@ -27,11 +27,14 @@ public static class DependencyInjection
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<ConnectedAccount>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchArtifact>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchCapture>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchPlayer>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MapMatch>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchRound>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchPlayerResult>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Matches.Processing.IMatchExtraction>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Matches.Results.TournamentStatisticsPublisher>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.TournamentStatisticsSnapshot>>();
     });
 }
