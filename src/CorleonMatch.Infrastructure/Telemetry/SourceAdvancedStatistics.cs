@@ -1,0 +1,126 @@
+using System.Text.Json;
+using CorleonMatch.Application.Matches.Processing;
+using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Matches.Statistics;
+using CorleonMatch.Domain.Tournaments.Enums;
+
+namespace CorleonMatch.Infrastructure.Telemetry;
+
+public static class SourceAdvancedStatistics
+{
+    public static ExtractedStatistics Build(IReadOnlyList<MatchPlayer> players,
+        IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams,
+        IReadOnlyList<SourceRound> rounds, IReadOnlyList<ExtractedRound> official,
+        IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> authoritative, SourceServerCombatDecoder combat,
+        IReadOnlyList<ExtractedPlayerResult> totals, bool combatComplete, bool damageComplete,
+        SourceEntityStatisticsCollector entities, IReadOnlyList<SourceGameEvent> events)
+    {
+        var completed = rounds.Where(r => official.Any(o => o.Sequence == r.Sequence && o.Eligible)).ToArray();
+        var stable = !completed.Any(r => events.Any(e => e.Tick > r.StartTick && e.Tick < r.EndTick &&
+            e.Name is "player_disconnect" or "player_team" or "player_spawn" &&
+            e.Fields.TryGetValue("userid", out var user) && user is int uid && sessions.ContainsKey(uid))) && completed.All(r =>
+            entities.AliveAtStart.TryGetValue(r.StartTick, out var alive) && players.All(p => sessions.Any(s => s.Value.Id == p.Id && alive.Contains(s.Key))));
+        var ordered = combatComplete && stable && SourceKillReconciliation.Ordered(completed, authoritative, combat, sessions, teams);
+        var survived = players.ToDictionary(p => p.Id, _ => 0);
+        var streak = players.ToDictionary(p => p.Id, _ => 0);
+        var best = players.ToDictionary(p => p.Id, _ => 0);
+        var clutches = new List<ClutchEvidence>();
+        var plants = new List<PlantEvidence>();
+        var plantComplete = combatComplete && combat.UnparsedPlants == 0;
+        foreach (var round in completed)
+        {
+            var boundary = official.Single(o => o.Sequence == round.Sequence);
+            string Side(Guid id) => teams[id].ToString() == boundary.CounterTerroristTeam ? "CT" : "T";
+            if (ordered)
+            {
+                var alive = players.Select(p => p.Id).ToHashSet();
+                var candidates = new Dictionary<Guid, (int N, int Tick)>();
+                void ObserveClutch(int tick)
+                {
+                    foreach (var side in new[] { TeamSide.Alpha, TeamSide.Bravo })
+                    {
+                        var own = alive.Where(id => teams[id] == side).ToArray();
+                        var enemies = alive.Count(id => teams[id] != side);
+                        if (own.Length == 1 && enemies > 0) candidates.TryAdd(own[0], (enemies, tick));
+                    }
+                }
+                ObserveClutch(round.StartTick);
+                foreach (var e in round.CombatEvents.Where(e => e.Name == "player_death"))
+                {
+                    var victim = sessions[(int)e.Fields["userid"]];
+                    var attackerId = (int)e.Fields["attacker"];
+                    if (sessions.TryGetValue(attackerId, out var attacker) && teams[attacker.Id] != teams[victim.Id])
+                    {
+                        best[attacker.Id] = Math.Max(best[attacker.Id], ++streak[attacker.Id]);
+                    }
+                    streak[victim.Id] = 0;
+                    alive.Remove(victim.Id);
+                    ObserveClutch(e.Tick);
+                }
+                foreach (var id in alive) survived[id]++;
+                foreach (var (id, candidate) in candidates)
+                {
+                    var player = players.Single(p => p.Id == id);
+                    clutches.Add(new(id, player.TournamentTeamId, teams[id].ToString(), Side(id), round.Sequence,
+                        candidate.Tick, candidate.N, boundary.Winner == teams[id].ToString() && alive.Contains(id) ? "Won" : "Lost"));
+                }
+            }
+            var plantEvents = round.CombatEvents.Where(e => e.Name == "bomb_planted").ToArray();
+            if (plantEvents.Length > 1) plantComplete = false;
+            foreach (var e in plantEvents)
+            {
+                if (!e.Fields.TryGetValue("userid", out var u) || u is not int uid || !sessions.TryGetValue(uid, out var planter) || Side(planter.Id) != "T")
+                { plantComplete = false; continue; }
+                plants.Add(new(planter.Id, planter.TournamentTeamId, teams[planter.Id].ToString(), Side(planter.Id), round.Sequence, e.Tick));
+            }
+        }
+        // Native logs independently cover plant events, unlike the missing blindness stream.
+        plantComplete &= combat.Plants.Count == plants.Count && combat.Plants.GroupBy(p => p.Sequence)
+            .All(g => g.Count() == 1 && authoritative.Select((a,i) => (a,i)).Any(x => x.a.Sequence == g.Key &&
+                plants.Any(p => p.RoundSequence == completed[x.i].Sequence && sessions.TryGetValue(g.Single().UserId, out var owner) && owner.Id == p.MatchPlayerId)));
+        var he = players.ToDictionary(p => p.Id, _ => 0);
+        var heKnown = damageComplete;
+        foreach (var attack in combat.Rounds.Values.Where(r => authoritative.Any(a => a.Sequence == r.Sequence))
+                     .SelectMany(r => r.Attacks).Where(a => damageComplete && SourceCombatBreakdown.NormalizeWeapon(a.Weapon) == "hegrenade"))
+        {
+            if (!sessions.TryGetValue(attack.AttackerUserId, out var attacker) || !sessions.TryGetValue(attack.VictimUserId, out var victim)) { heKnown = false; continue; }
+            if (teams[attacker.Id] == teams[victim.Id]) continue;
+            if (attack.EffectiveDamage is not int hp) { heKnown = false; continue; }
+            he[attacker.Id] += hp;
+        }
+        var advanced = players.Select(p =>
+        {
+            var t = totals.Single(t => t.MatchPlayerId == p.Id);
+            int? survival = ordered ? survived[p.Id] : null;
+            return new AdvancedPlayerStatistics(p.Id, survival, ordered ? best[p.Id] : null,
+                heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version);
+        }).ToArray();
+        var utility = new List<UtilityEvidence>();
+        (ExtractedRound? Round, string? Side) Locate(int tick, Guid? id)
+        {
+            var r = official.SingleOrDefault(r => tick >= r.StartTick && (r.EndTick is null || tick <= r.EndTick));
+            return (r, id is Guid player && teams.TryGetValue(player, out var team) && r?.CounterTerroristTeam != null ?
+                r.CounterTerroristTeam == team.ToString() ? "CT" : "T" : null);
+        }
+        foreach (var f in entities.Flash)
+        {
+            var victim = f.UserId is int uid && sessions.TryGetValue(uid, out var p) ? p : null;
+            var location = Locate(f.Tick, victim?.Id);
+            utility.Add(new("FlashParameters", null, null, null, victim?.Id,
+                location.Round?.Sequence, location.Round?.Eligible == true, f.Tick, f.Sequence, null, null, null,
+                f.Duration, f.Alpha, "Unresolved", victim == null ? "IncompleteEvidence" : "ObservedParameters", f.Raw));
+        }
+        foreach (var e in events.Where(e => e.Name is "flashbang_detonate" or "smokegrenade_detonate" or "player_blind"))
+        {
+            var owner = e.Fields.TryGetValue("userid", out var u) && u is int uid && sessions.TryGetValue(uid, out var p) ? p : null;
+            var location = Locate(e.Tick, owner?.Id);
+            double? Number(string key) => e.Fields.TryGetValue(key, out var v) && v is IConvertible ? Convert.ToDouble(v) : null;
+            utility.Add(new(e.Name, e.Name == "player_blind" ? null : owner?.Id, e.Name == "player_blind" ? null : owner?.TournamentTeamId, e.Name == "player_blind" ? null : location.Side,
+                e.Name == "player_blind" ? owner?.Id : null, location.Round?.Sequence, location.Round?.Eligible == true,
+                e.Tick, e.MessageIndex, Number("x"), Number("y"), Number("z"), null, null,
+                e.Name != "player_blind" && owner != null ? "VerifiedEventIdentity" : "Unresolved", "RecordedEvent", JsonSerializer.Serialize(e.Fields)));
+        }
+        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility,
+            events.Any(e => e.Name == "weapon_fire") ? "IncompleteEvidence" : "NotRecorded");
+    }
+}

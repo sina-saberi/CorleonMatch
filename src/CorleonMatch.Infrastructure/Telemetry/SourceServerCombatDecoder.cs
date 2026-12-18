@@ -25,6 +25,10 @@ public sealed class SourceServerCombatDecoder
 
     public sealed record Attack(int AttackerUserId, int VictimUserId, string AttackerTeam,
         string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage);
+    private static readonly Regex PlantLine = new("\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><[^>]*>\\x22\\s+triggered \\x22Planted_The_Bomb\\x22", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    public sealed record Plant(int Sequence, int UserId);
+    public List<Plant> Plants { get; } = [];
+    public int UnparsedPlants { get; private set; }
     public sealed record Kill(int AttackerUserId, int VictimUserId, string AttackerTeam, string VictimTeam, string Weapon, bool Headshot = false);
     public abstract record CombatLogEvent;
     public sealed record DamageEvent(Attack Value) : CombatLogEvent;
@@ -43,6 +47,7 @@ public sealed class SourceServerCombatDecoder
         public HashSet<int> UncertainHealth { get; } = [];
         public Dictionary<int, int> Health { get; } = [];
         public List<CombatLogEvent> Events { get; } = [];
+        public List<int> Plants { get; } = [];
     }
 
     private OpenRound? _current;
@@ -93,12 +98,23 @@ public sealed class SourceServerCombatDecoder
                 {
                     if (!existing.Events.SequenceEqual(round.Events)) InvalidRoundMarkers++;
                 }
-                else Rounds.Add(sequence, round);
+                else
+                {
+                    Rounds.Add(sequence, round);
+                    Plants.AddRange(_current.Plants.Select(id => new Plant(sequence, id)));
+                }
                 _current = null;
                 continue;
             }
 
             if (_current is null || !_current.Live || _current.Ended) continue;
+            if (line.Contains("Planted_The_Bomb", StringComparison.Ordinal))
+            {
+                var plant = PlantLine.Match(line);
+                if (plant.Success) _current.Plants.Add(int.Parse(plant.Groups["id"].Value));
+                else UnparsedPlants++;
+                continue;
+            }
             var session = SessionChange.Match(line);
             if (session.Success && int.TryParse(session.Groups["id"].Value, out var changed))
             {

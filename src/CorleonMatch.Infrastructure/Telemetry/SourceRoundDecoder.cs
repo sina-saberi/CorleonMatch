@@ -38,6 +38,12 @@ public sealed class SourceRoundDecoder
             case "player_hurt":
             case "weapon_fire":
             case "bullet_impact":
+            case "bomb_planted":
+            case "player_blind":
+            case "flashbang_detonate":
+            case "smokegrenade_detonate":
+            case "player_disconnect":
+            case "player_spawn":
                 if (_start.HasValue) _combat.Add(e);
                 break;
         }

@@ -7,7 +7,8 @@ namespace CorleonMatch.Application.Matches.Processing;
 
 public sealed record ProcessMatchAnalysis(Guid RevisionId);
 
-public sealed record ExtractionResult(string ObjectKey, string DiagnosticsJson, IReadOnlyList<ExtractedRound> Rounds, IReadOnlyList<ExtractedPlayerResult> PlayerResults);
+public sealed record ExtractionResult(string ObjectKey, string DiagnosticsJson, IReadOnlyList<ExtractedRound> Rounds, IReadOnlyList<ExtractedPlayerResult> PlayerResults,
+    ExtractedStatistics? Statistics = null);
 
 public interface IMatchExtraction
 {
@@ -59,8 +60,10 @@ public static class ProcessMatchAnalysisHandler
                     MatchPlayerId = item.MatchPlayerId, EligibleRounds = item.EligibleRounds, Kills = item.Kills,
                     Deaths = item.Deaths, Assists = item.Assists, Headshots = item.Headshots,
                     EffectiveEnemyDamage = item.EffectiveEnemyDamage, EligibleShots = item.EligibleShots,
-                    EnemyHitShots = item.EnemyHitShots, CoverageJson = item.CoverageJson });
-            revision.Finish(DateTime.UtcNow, result.ObjectKey, result.DiagnosticsJson);
+                    EnemyHitShots = item.EnemyHitShots, CoverageJson = item.CoverageJson,
+                    CombatBreakdownJson = item.CombatBreakdown is null ? null : JsonSerializer.Serialize(item.CombatBreakdown) });
+            revision.Finish(DateTime.UtcNow, result.ObjectKey, result.DiagnosticsJson,
+                result.Statistics is null ? null : JsonSerializer.Serialize(result.Statistics));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (Exception error)

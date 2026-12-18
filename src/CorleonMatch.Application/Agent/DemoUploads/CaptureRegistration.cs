@@ -1,3 +1,4 @@
+using CorleonMatch.Application.Matches.Processing;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CorleonMatch.Application.Common.Persistence;
@@ -154,7 +155,7 @@ public sealed class CaptureRegistration(
             InputFingerprint = manifestHash,
             ExtractorVersion = "1.0.0",
             SchemaVersion = 1,
-            PolicyVersion = "combat-reconciliation-v2",
+            PolicyVersion = ExtractedAnalysisPolicy.CurrentVersion,
             CreatedDate = capture.CreatedDate,
             CreatedTime = capture.CreatedTime
         });

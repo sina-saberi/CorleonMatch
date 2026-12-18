@@ -1,3 +1,4 @@
+using CorleonMatch.Application.Matches.Processing;
 ﻿using System.Security.Cryptography;
 using System.Text;
 using CorleonMatch.Application.Authentication.Interfaces;
@@ -39,7 +40,7 @@ public static class ReprocessTournamentHandler
             var now = DateTime.UtcNow;
             var revision = new MatchAnalysisRevision { MapMatchId = map, MatchCaptureId = source.MatchCaptureId,
                 InputFingerprint = fingerprint, ExtractorVersion = source.ExtractorVersion, SchemaVersion = source.SchemaVersion,
-                PolicyVersion = "combat-reconciliation-v2", CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) };
+                PolicyVersion = ExtractedAnalysisPolicy.CurrentVersion, CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) };
             revision.RecordReprocessing(source.Id, user.Id, command.RequestId);
             revisions.Add(revision);
             count++;

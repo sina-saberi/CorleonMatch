@@ -1,3 +1,4 @@
+using CorleonMatch.Application.Matches.Processing;
 using System.Security.Cryptography;
 using System.Text;
 using CorleonMatch.Application.Authentication.Interfaces;
@@ -32,7 +33,7 @@ public static class RetryMatchAnalysisHandler
         var revision = new MatchAnalysisRevision {
             MapMatchId = source.MapMatchId, MatchCaptureId = source.MatchCaptureId,
             InputFingerprint = fingerprint, ExtractorVersion = source.ExtractorVersion,
-            SchemaVersion = source.SchemaVersion, PolicyVersion = "combat-reconciliation-v2",
+            SchemaVersion = source.SchemaVersion, PolicyVersion = ExtractedAnalysisPolicy.CurrentVersion,
             CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now)
         };
         revision.RecordReprocessing(source.Id, user.Id, command.RequestId);

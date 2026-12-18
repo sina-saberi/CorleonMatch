@@ -1,0 +1,15 @@
+namespace CorleonMatch.Application.Matches.Processing;
+
+public sealed record AdvancedPlayerStatistics(Guid MatchPlayerId, int? RoundsSurvived, int? LongestStreak,
+    int? EnemyHeDamage, decimal? Rating, string FormulaVersion);
+public sealed record ClutchEvidence(Guid MatchPlayerId, Guid TournamentTeamId, string Team, string Side,
+    int RoundSequence, int StartTick, int Opponents, string Outcome);
+public sealed record PlantEvidence(Guid MatchPlayerId, Guid TournamentTeamId, string Team, string Side,
+    int RoundSequence, int Tick);
+public sealed record UtilityEvidence(string Kind, Guid? ThrowerId, Guid? TournamentTeamId, string? Side,
+    Guid? AffectedPlayerId, int? RoundSequence, bool Official, int Tick, int Sequence,
+    double? X, double? Y, double? Z, double? DurationParameter, double? MaximumAlpha,
+    string AttributionStatus, string EvidenceStatus, string RawJson);
+public sealed record ExtractedStatistics(string FormulaVersion, bool OrderedCombatComplete, bool PlantsComplete,
+    IReadOnlyList<AdvancedPlayerStatistics> Players, IReadOnlyList<ClutchEvidence> Clutches,
+    IReadOnlyList<PlantEvidence> Plants, IReadOnlyList<UtilityEvidence> Utility, string AccuracyStatus = "NotRecorded");

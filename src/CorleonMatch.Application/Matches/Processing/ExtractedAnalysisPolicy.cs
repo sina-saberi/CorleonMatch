@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Matches.Statistics;
 
 namespace CorleonMatch.Application.Matches.Processing;
 
@@ -7,6 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
+    public const string CurrentVersion = "tournament-statistics-v4";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -15,6 +17,25 @@ public static class ExtractedAnalysisPolicy
             result.PlayerResults.Select(x => x.MatchPlayerId).Distinct().Count() != roster.Count)
             throw new InvalidDataException("Invalid analysis result shape.");
         var players = roster.Select(x => x.Id).ToHashSet();
+        if (result.Statistics is { } advanced)
+        {
+            if (advanced.Players.Count != roster.Count || advanced.Players.Select(p => p.MatchPlayerId).Distinct().Count() != roster.Count ||
+                advanced.Players.Any(p => !players.Contains(p.MatchPlayerId) || p.RoundsSurvived < 0 || p.LongestStreak < 0 || p.EnemyHeDamage < 0 || p.Rating < 0) ||
+                advanced.Clutches.Any(c => !players.Contains(c.MatchPlayerId) || c.Opponents is < 1 or > 5 || c.Outcome is not ("Won" or "Lost") ||
+                    !result.Rounds.Any(r => r.Sequence == c.RoundSequence && r.Eligible)) ||
+                advanced.Clutches.GroupBy(c => (c.MatchPlayerId, c.RoundSequence)).Any(g => g.Count() > 1) ||
+                advanced.Plants.Any(p => !players.Contains(p.MatchPlayerId) || !result.Rounds.Any(r => r.Sequence == p.RoundSequence && r.Eligible)) ||
+                advanced.Utility.Any(u => u.Official && !result.Rounds.Any(r => r.Eligible && r.Sequence == u.RoundSequence)))
+                throw new InvalidDataException("Invalid advanced statistics.");
+            foreach (var p in advanced.Players)
+            {
+                var totals = result.PlayerResults.Single(t => t.MatchPlayerId == p.MatchPlayerId);
+                if (p.FormulaVersion != CorleonRating.Version || p.RoundsSurvived > totals.EligibleRounds ||
+                    p.LongestStreak > totals.Kills || p.EnemyHeDamage > totals.EffectiveEnemyDamage ||
+                    p.Rating != CorleonRating.Calculate(totals.Kills, totals.EligibleRounds, totals.Assists, totals.EffectiveEnemyDamage, p.RoundsSurvived))
+                    throw new InvalidDataException("Advanced totals or formula do not match their source inputs.");
+            }
+        }
         using var diagnostics = JsonDocument.Parse(result.DiagnosticsJson);
         foreach (var round in result.Rounds)
         {
@@ -37,6 +58,29 @@ public static class ExtractedAnalysisPolicy
                 (player.EnemyHitShots is not null && player.EligibleShots is null))
                 throw new InvalidDataException("Invalid player result.");
             using var coverage = JsonDocument.Parse(player.CoverageJson);
+            if (player.CombatBreakdown is { } breakdown)
+            {
+                static bool InvalidWeapons(IReadOnlyList<PlayerWeaponResult> weapons) =>
+                    weapons.Select(w => w.Weapon).Distinct(StringComparer.Ordinal).Count() != weapons.Count ||
+                    weapons.Any(w => string.IsNullOrWhiteSpace(w.Weapon) || w.Weapon.Length > 128 ||
+                        w.Kills < 0 || w.Headshots < 0 || w.Headshots > w.Kills);
+                if (player.Kills is null || player.Deaths is null || player.Headshots is null ||
+                    breakdown.Sides.Count != 2 || breakdown.Sides.Select(s => s.Side).Distinct().Count() != 2 ||
+                    breakdown.Sides.Any(s => s.Side is not ("ct" or "t") || s.Rounds < 0 || s.Kills < 0 ||
+                        s.Deaths < 0 || s.Headshots < 0 || (s.Rounds == 0 && (s.Kills != 0 || s.Deaths != 0 || s.Headshots != 0)) || InvalidWeapons(s.Weapons) ||
+                        s.Weapons.Sum(w => w.Kills) != s.Kills || s.Weapons.Sum(w => w.Headshots) != s.Headshots) ||
+                    InvalidWeapons(breakdown.Weapons) ||
+                    breakdown.Weapons.Sum(w => w.Kills) != player.Kills ||
+                    breakdown.Weapons.Sum(w => w.Headshots) != player.Headshots ||
+                    breakdown.Sides.Sum(s => s.Rounds) != player.EligibleRounds ||
+                    breakdown.Sides.Sum(s => s.Kills) != player.Kills ||
+                    breakdown.Sides.Sum(s => s.Deaths) != player.Deaths ||
+                    breakdown.Sides.Sum(s => s.Headshots) != player.Headshots ||
+                    !breakdown.Weapons.OrderBy(w => w.Weapon).SequenceEqual(breakdown.Sides.SelectMany(s => s.Weapons)
+                        .GroupBy(w => w.Weapon).OrderBy(g => g.Key)
+                        .Select(g => new PlayerWeaponResult(g.Key, g.Sum(w => w.Kills), g.Sum(w => w.Headshots)))))
+                    throw new InvalidDataException("Invalid combat breakdown.");
+            }
         }
     }
 }

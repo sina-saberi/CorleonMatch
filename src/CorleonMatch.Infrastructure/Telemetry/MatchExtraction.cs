@@ -134,11 +134,14 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
 
             var decoder = new SourceEventDecoder();
             var roundDecoder = new SourceRoundDecoder();
+            var entityStatistics = new SourceEntityStatisticsCollector();
+            var gameEvents = new List<SourceGameEvent>();
             foreach (var record in records.EnumerateArray())
             {
                 token.ThrowIfCancellationRequested();
                 var gameEvent = decoder.Decode(record);
-                if (gameEvent is not null) roundDecoder.Observe(gameEvent);
+                entityStatistics.Observe(record, gameEvent);
+                if (gameEvent is not null) { gameEvents.Add(gameEvent); roundDecoder.Observe(gameEvent); }
             }
             roundDecoder.Complete();
 
@@ -213,7 +216,10 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var damageEventsReconciled = combatStatsReconciled && decoder.ErrorCount == 0 &&
                 SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds, teamByPlayer, demoHasDamageEvents);
             var extractedPlayers = BuildPlayerResults(players, userIds, roundDecoder.Rounds, decoder,
-                combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer);
+                combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer, extractedRounds);
+            var statistics = SourceAdvancedStatistics.Build(players, userIds, teamByPlayer, roundDecoder.Rounds,
+                extractedRounds, authoritative, combatLog, extractedPlayers, combatStatsReconciled,
+                damageEventsReconciled, entityStatistics, gameEvents);
             var diagnostics = JsonSerializer.Serialize(new
             {
                 runId,
@@ -267,6 +273,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 revisionId = revision.Id,
                 diagnostics,
                 rounds = extractedRounds,
+                statistics,
                 playerResults = extractedPlayers
             }, Json);
             if ((long)output.Length is <= 0 or > MaxAnalysisResultBytes)
@@ -281,7 +288,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             await storage.StoreAsync(key, result, result.Length, sha, token);
             if (!await storage.VerifyAsync(key, result.Length, sha, token))
                 throw new IOException("Analysis result could not be verified in object storage.");
-            return new ExtractionResult(key, diagnostics, extractedRounds, extractedPlayers);
+            return new ExtractionResult(key, diagnostics, extractedRounds, extractedPlayers, statistics);
         }
         finally { await DeleteWorkspaceAsync(directory); }
     }
@@ -324,7 +331,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> userIds,
         IReadOnlyList<SourceRound> rounds, SourceEventDecoder decoder, SourceServerCombatDecoder combatLog,
         bool combatLogsComplete, bool roundsReconciled, bool combatStatsReconciled, bool damageEventsReconciled,
-        IReadOnlyDictionary<Guid, TeamSide> teamByPlayer)
+        IReadOnlyDictionary<Guid, TeamSide> teamByPlayer, IReadOnlyList<ExtractedRound> official)
     {
         var deaths = players.ToDictionary(x => x.Id, _ => 0);
         var kills = players.ToDictionary(x => x.Id, _ => 0);
@@ -365,7 +372,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var enemyDamage = sessionIds.Sum(id => damageByUserId.GetValueOrDefault(id));
             var coverage = JsonSerializer.Serialize(new
             {
-                policyVersion = "combat-reconciliation-v2",
+                policyVersion = ExtractedAnalysisPolicy.CurrentVersion,
                 identityResolved = known,
                 kills = validCombat ? "Demo deaths matched to server deaths; enemy kills only" : "Unavailable: death evidence not reconciled",
                 deaths = validCombat ? "All reconciled deaths including friendly, suicide and world" : "Unavailable: death evidence not reconciled",
@@ -386,7 +393,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 validCombat ? rounds.Count(x => x.Status == "Completed") : null,
                 validCombat ? kills[player.Id] : null, validCombat ? deaths[player.Id] : null,
                 validLogStats && combatLog.AssistCoverageComplete ? assists : null, validCombat ? headshots[player.Id] : null,
-                validLogStats && !unknownDamage ? enemyDamage : null, null, null, coverage);
+                validLogStats && !unknownDamage ? enemyDamage : null, null, null, coverage, validCombat ? SourceCombatBreakdown.Build(player.Id, rounds, official, userIds, teamByPlayer) : null);
         }).ToArray();
     }
 
