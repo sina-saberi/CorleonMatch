@@ -24,6 +24,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private readonly Func<string> _game, _storage, _user;
     private readonly AgentLog _log;
     private readonly SemaphoreSlim _gate=new(1,1);
+    private readonly SemaphoreSlim _joinGate=new(1,1);
+    public bool Joining { get; private set; }
     private readonly CancellationTokenSource _lifetime=new();
     private readonly DispatcherTimer _timer=new() { Interval=TimeSpan.FromSeconds(2) };
     private DedicatedServerSession? _server;
@@ -661,12 +663,26 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         catch(Exception e) when(e is System.Net.Http.HttpRequestException or OperationCanceledException) { _log.Warning("Server stopped; backend acknowledgement pending. The global tournament lock remains held until synchronization."); }
     }
     private void Finish() { File.Move(CheckpointPath,Path.Combine(Path.GetDirectoryName(CheckpointPath)!,_saved!.RunId.ToString("N")+".ended.dat"),true);_saved=null;_server?.Dispose();_server=null;Changed?.Invoke(); }
+    public async Task<string> GetAuthorizedJoinCommandAsync(AgentTournamentDetail detail)
+    {
+        var fresh=await _realtime.GetTournamentAsync(detail.Tournament.Id,_lifetime.Token);
+        var endpoint=AuthorizedJoinEndpoint(fresh);
+        return GameClientLauncher.ConnectCommand(endpoint.Address,endpoint.Port);
+    }
+    private static IPEndPoint AuthorizedJoinEndpoint(AgentTournamentDetail fresh)
+    {
+        if(!fresh.Tournament.CanJoin || fresh.Run is not { Active: true, Phase: "Prepared" or "Warmup" or "Live" or "Paused" } || string.IsNullOrWhiteSpace(fresh.ServerEndpoint))
+            throw new InvalidOperationException("No authorized ready server endpoint is available.");
+        return GameClientLauncher.ParseEndpoint(fresh.ServerEndpoint);
+    }
     public async Task LaunchJoinAsync(AgentTournamentDetail detail)
     {
+        if(!_joinGate.Wait(0))return;
+        Joining=true;Changed?.Invoke();
         try {
             var fresh=await _realtime.GetTournamentAsync(detail.Tournament.Id,_lifetime.Token);
-            if(!fresh.Tournament.CanJoin || fresh.Run is not { Active: true, Phase: "Prepared" or "Warmup" or "Live" or "Paused" } || string.IsNullOrWhiteSpace(fresh.ServerEndpoint))throw new InvalidOperationException("No authorized ready server endpoint is available.");
-            if(!Uri.TryCreate("tcp://"+fresh.ServerEndpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||!string.IsNullOrEmpty(endpoint.UserInfo)||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!IPAddress.TryParse(endpoint.Host.Trim('[',']'),out var address))throw new InvalidOperationException("Invalid tournament endpoint.");
+            var endpoint=AuthorizedJoinEndpoint(fresh);
+            var address=endpoint.Address;
             var installation=GameInstallation.Normalize(_saved?.Detail.Tournament.Id==detail.Tournament.Id?_saved.Installation:_game())??throw new InvalidOperationException("Invalid game installation.");
             if(!GameInstallation.IsValid(installation))throw new InvalidOperationException("Validate the selected game installation first.");
             var clients=0;int? runningClient=null;var launcherRunning=false;
@@ -683,27 +699,30 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 }
             JoinTournamentId=detail.Tournament.Id;
             JoinCommand=GameClientLauncher.ConnectCommand(address,endpoint.Port);
-            if(runningClient.HasValue)
-                await GameClientCommand.JoinAsync(runningClient.Value,installation,address,endpoint.Port,_lifetime.Token);
-            else
+            if(!runningClient.HasValue&&!launcherRunning)
             {
-                if(launcherRunning)throw new InvalidOperationException("The game launcher is still starting. Wait for the game window, then retry joining.");
                 var start=GameClientLauncher.CreateJoin(installation,address,endpoint.Port);
                 using var launched=Process.Start(start)??throw new IOException("Game launcher did not start.");
-                var client=await WaitForRunningClientAsync(installation,_lifetime.Token);
-                if(client is not null)
-                {
-                    using(client)
-                        await GameClientCommand.JoinAsync(client.Id,installation,address,endpoint.Port,_lifetime.Token);
-                }
+            }
+            var client=await WaitForRunningClientAsync(installation,_lifetime.Token);
+            if(client is null)throw new InvalidOperationException("The game command window was not ready in time. Use the displayed console command.");
+            using(client)
+            {
+                // Initialization can outlive endpoint authorization. Refresh it
+                // before sending the command to the now-ready game window.
+                fresh=await _realtime.GetTournamentAsync(detail.Tournament.Id,_lifetime.Token);
+                endpoint=AuthorizedJoinEndpoint(fresh);
+                JoinCommand=GameClientLauncher.ConnectCommand(endpoint.Address,endpoint.Port);
+                await GameClientCommand.JoinAsync(client.Id,installation,endpoint.Address,endpoint.Port,_lifetime.Token);
             }
             _log.Info("Connection requested: "+JoinCommand+". Server admission is not yet confirmed; console fallback remains available.");
             Changed?.Invoke();
         }catch(Exception e) when(IsOperationalError(e)) { _log.Error("Launch & Join: "+e.Message); }
+        finally { Joining=false;_joinGate.Release();Changed?.Invoke(); }
     }
     private static async Task<Process?> WaitForRunningClientAsync(string installation,CancellationToken cancellationToken)
     {
-        var deadline=DateTime.UtcNow.AddSeconds(15);
+        var deadline=DateTime.UtcNow.AddSeconds(45);
         while(DateTime.UtcNow<deadline)
         {
             foreach(var name in new[]{"cstrike_win64","cstrike","hl2"})
@@ -713,7 +732,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                     try
                     {
                         var path=GameClientLauncher.GetProcessPath(process);
-                        if(string.Equals(Path.GetDirectoryName(path),Path.TrimEndingDirectorySeparator(installation),StringComparison.OrdinalIgnoreCase))return process;
+                        if(string.Equals(Path.GetDirectoryName(path),Path.TrimEndingDirectorySeparator(installation),StringComparison.OrdinalIgnoreCase)&&GameClientCommand.HasCommandWindow(process))return process;
                     }
                     catch(InvalidOperationException) { }
                     catch(Win32Exception) { }

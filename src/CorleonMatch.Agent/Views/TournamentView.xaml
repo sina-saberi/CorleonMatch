@@ -53,18 +53,26 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTrophy}" Width="26" Height="26" Stroke="{StaticResource AccentBrush}"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Status}" FlowDirection="LeftToRight" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                <Setter Property="TextAlignment" Value="Left"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="RightToLeft">
-                                        <Setter Property="TextAlignment" Value="Right"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <DockPanel LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Button Command="{Binding CopyJoinCommand}" Visibility="{Binding ShowJoinInstruction, Converter={StaticResource BoolVisibility}}" Style="{StaticResource SecondaryButton}" Padding="8,3" Height="27" ToolTip="{DynamicResource LocCopyConnect}" AutomationProperties.Name="{DynamicResource LocCopyConnect}">
+                                <TextBlock Text="{Binding JoinInstruction}" FlowDirection="LeftToRight" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                            </Button>
+                            <TextBlock Text="{Binding CopyFeedback, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Status}" FlowDirection="LeftToRight" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="TextAlignment" Value="Left"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="RightToLeft">
+                                            <Setter Property="TextAlignment" Value="Right"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <TextBlock Text="{DynamicResource Loc25}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
                         <TextBlock Text="{Binding Map}" FlowDirection="LeftToRight" FontSize="11" FontWeight="SemiBold" Margin="0,0,12,0"/>
@@ -100,7 +108,6 @@
                                 Content="{DynamicResource LocOperation17}"/>
                         </Grid>
                         <TextBlock Visibility="{Binding ShowWarmupConfigurationWarning, Converter={StaticResource BoolVisibility}}" Text="{DynamicResource LocWarmupRequired}" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                        <TextBlock Text="{Binding JoinInstruction}" Visibility="{Binding ShowJoinInstruction, Converter={StaticResource BoolVisibility}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
                         <TextBlock Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolVisibility}}" Text="{DynamicResource Loc115}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,6,0,6"/>
                         </StackPanel>
                     </Grid>

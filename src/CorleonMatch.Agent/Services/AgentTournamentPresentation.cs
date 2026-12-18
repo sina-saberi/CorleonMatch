@@ -30,29 +30,36 @@ public static class AgentTournamentPresentation
         }
         var list = new List<AgentPhase>();
         var maps = detail.Maps.OrderBy(m => m.Order).ToArray();
+        var currentMapComplete = index is int mapIndex && mapIndex >= 0 && mapIndex < maps.Length &&
+            phase is "Finalizing" or "MapComplete" or "Completed" &&
+            alpha >= 0 && bravo >= 0 && (long)alpha + bravo == detail.Configuration.Rounds;
         for (var i = 0; i < maps.Length; i++)
         {
             var archived = scores.FirstOrDefault(s => s.MapIndex == i && s.Alpha >= 0 && s.Bravo >= 0 &&
                 (long)s.Alpha + s.Bravo == detail.Configuration.Rounds);
             var current = i == index;
-            var ended = current && phase is "Finalizing" or "MapComplete" or "Completed" &&
-                alpha >= 0 && bravo >= 0 && (long)alpha + bravo == detail.Configuration.Rounds;
+            var ended = current && currentMapComplete;
             var done = archived is not null || ended;
             var playing = current && phase is "Live" or "Paused";
-            var started = done || playing || (current && phase is "Restarting" or "Interrupted" && alpha + bravo > 0);
+            // A known interrupted attempt remains the current unfinished map.
+            // A zero-score interruption alone cannot prove official play began.
+            var activeMap = playing || current && (phase == "Restarting" || phase == "Interrupted" && alpha + bravo > 0);
+            var started = done || activeMap;
             if (detail.Warmup.Enabled && maps[i].WarmupEnabled && (i == 0 || detail.Warmup.BeforeEveryMap))
-                list.Add(new("Warmup", null, current && phase == "Warmup" ? AgentPhaseState.Current :
+                list.Add(new("Warmup", null, (current && phase == "Warmup") ||
+                    (i == index + 1 && currentMapComplete && phase is "Finalizing" or "MapComplete") ? AgentPhaseState.Current :
                     started ? warmups.Contains(i) ? AgentPhaseState.Completed : AgentPhaseState.Unknown : AgentPhaseState.Pending));
-            list.Add(new(maps[i].Name, done ? archived is null ? (alpha, bravo) : (archived.Alpha, archived.Bravo) :
-                playing ? (alpha, bravo) : null, done ? AgentPhaseState.Completed : playing ? AgentPhaseState.Current : AgentPhaseState.Pending));
             // A score at the half boundary does not prove that the side switch happened.
-            list.Add(new("Halftime switch", null, halftimes.Contains(i) || (current && evidence?.HalftimeComplete == true)
-                ? AgentPhaseState.Completed : done ? AgentPhaseState.Unknown : AgentPhaseState.Pending));
+            var switched = halftimes.Contains(i) || (current && evidence?.HalftimeComplete == true);
+            list.Add(new("Halftime switch", null, switched ? AgentPhaseState.Completed :
+                done ? AgentPhaseState.Unknown : activeMap ? AgentPhaseState.Current : AgentPhaseState.Pending));
+            list.Add(new(maps[i].Name, done ? archived is null ? (alpha, bravo) : (archived.Alpha, archived.Bravo) :
+                activeMap ? (alpha, bravo) : null, done ? AgentPhaseState.Completed : activeMap && switched ? AgentPhaseState.Current : AgentPhaseState.Pending));
         }
         var allMapsDone = maps.Length > 0 && list.Count(p => p.Name != "Warmup" && p.Name != "Halftime switch" &&
             p.State == AgentPhaseState.Completed) == maps.Length;
         list.Add(new("Match end", null, phase == "Completed" && allMapsDone ? AgentPhaseState.Completed :
-            index == maps.Length - 1 && phase is "Finalizing" or "MapComplete" ? AgentPhaseState.Current : AgentPhaseState.Pending));
+            currentMapComplete && index == maps.Length - 1 && phase is "Finalizing" or "MapComplete" ? AgentPhaseState.Current : AgentPhaseState.Pending));
         return list.ToArray();
     }
 

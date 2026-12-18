@@ -4,7 +4,7 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <cstrike>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.1" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.3" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -15,6 +15,8 @@ int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastF
 bool captureOpen;
 int roundSerial;
 bool halftimeComplete;
+bool spectatorEntry[MAXPLAYERS+1], enteringSpectator[MAXPLAYERS+1];
+int observerButtons[MAXPLAYERS+1];
 public void OnPluginStart() {
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
     GameData data=new GameData("corleon_match.games");
@@ -30,10 +32,11 @@ public void OnPluginStart() {
     RegServerCmd("cm_warmup",Warmup); RegServerCmd("cm_start",Start); RegServerCmd("cm_pause",Pause); RegServerCmd("cm_resume",Resume); RegServerCmd("cm_stop",Stop);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
     CaptureHooks();
-    AddCommandListener(Join,"jointeam");
+    AddCommandListener(Join,"jointeam");AddCommandListener(JoinGame,"joingame");
+    AddCommandListener(CycleObserver,"spec_next");AddCommandListener(CycleObserver,"spec_prev");
     AddCommandListener(ClientPause,"pause");AddCommandListener(ClientPause,"setpause");AddCommandListener(ClientPause,"unpause");
     CreateTimer(1.0,Tick,_,TIMER_REPEAT);
-    for(int i=1;i<=MaxClients;i++) { slots[i]=-1; if(IsClientInGame(i)) SDKHook(i,SDKHook_WeaponCanUse,CanUse); }
+    for(int i=1;i<=MaxClients;i++) { slots[i]=-1; if(IsClientInGame(i)) HookPlayer(i); }
 }
 Handle ServerCall(GameData data,const char[] key,bool argument,SDKType result,bool returns) {
     StartPrepSDKCall(SDKCall_Server);
@@ -46,7 +49,7 @@ void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=nul
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
 void ChangePhase(const char[] value) { strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++)slots[i]=-1; }
+public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;spectatorEntry[i]=false;observerButtons[i]=0; } }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
     // SourceTV reserves an additional engine slot outside SourceMod's playable limit.
@@ -77,6 +80,7 @@ public Action Load(int args) {
         teams[count]=cfg.GetNum("team"); bots[count]=cfg.GetNum("bot")!=0; count++;
     } while(cfg.GotoNextKey()); }
     cfg.Rewind(); loaded=true; recording=false;switchPending=false; pending=-1;
+    IntCvar("mp_forcecamera",1); IntCvar("mp_fadetoblack",0); IntCvar("mp_allowspectators",1);
     IntCvar("mp_autoteambalance",0); IntCvar("mp_limitteams",0); IntCvar("bot_quota",0); IntCvar("bot_auto_vacate",0); IntCvar("bot_join_after_player",0);
     ConVar quota=FindConVar("bot_quota_mode"); if(quota!=null)quota.SetString("normal");
     ServerCommand("bot_kick"); ServerExecute();
@@ -135,7 +139,34 @@ public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     roundSerial++;
     if(StrEqual(phase,"Restarting")) ChangePhase("Live");
     if(captureOpen) { if(StrEqual(phase,"Live"))captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
-    if(switchPending) { halftimeComplete=false;switchPending=false; CS_SetTeamScore(3,bravo); CS_SetTeamScore(2,alpha); SetTeamScore(3,bravo);SetTeamScore(2,alpha); for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0) { CS_SwitchTeam(i,Side(slots[i])); CS_RespawnPlayer(i); SetEntProp(i,Prop_Send,"m_iAccount",cfg.GetNum("startMoney"));SetEntProp(i,Prop_Send,"m_ArmorValue",0);SetEntProp(i,Prop_Send,"m_bHasHelmet",0);for(int slot=0;slot<5;slot++){int weapon;while((weapon=GetPlayerWeaponSlot(i,slot))!=-1){RemovePlayerItem(i,weapon);AcceptEntityInput(weapon,"Kill");}}GivePlayerItem(i,"weapon_knife");GivePlayerItem(i,Side(slots[i])==3?"weapon_usp":"weapon_glock"); } int switched=0;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)==Side(slots[i]))switched++;halftimeComplete=switched==count; }
+    if(switchPending) SwitchHalftime();
+}
+void SwitchHalftime() {
+    halftimeComplete=false;switchPending=false;
+    CS_SetTeamScore(3,bravo);CS_SetTeamScore(2,alpha);SetTeamScore(3,bravo);SetTeamScore(2,alpha);
+    // Switch everyone before respawning. Remove the old half's C4 before
+    // resetting inventories, then assign it once after every player is ready.
+    int bomb=-1;while((bomb=FindEntityByClassname(bomb,"weapon_c4"))!=-1) {
+        int owner=GetEntPropEnt(bomb,Prop_Send,"m_hOwnerEntity");
+        if(owner>0&&owner<=MaxClients)RemovePlayerItem(owner,bomb);
+        AcceptEntityInput(bomb,"Kill");
+    }
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0)CS_SwitchTeam(i,Side(slots[i]));
+    int carrier=0,switched=0;
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0) {
+        CS_RespawnPlayer(i);
+        SetEntProp(i,Prop_Send,"m_iAccount",cfg.GetNum("startMoney"));
+        SetEntProp(i,Prop_Send,"m_ArmorValue",0);SetEntProp(i,Prop_Send,"m_bHasHelmet",0);
+        for(int slot=0;slot<5;slot++) { int weapon;while((weapon=GetPlayerWeaponSlot(i,slot))!=-1) { RemovePlayerItem(i,weapon);AcceptEntityInput(weapon,"Kill"); } }
+        GivePlayerItem(i,"weapon_knife");GivePlayerItem(i,Side(slots[i])==3?"weapon_usp":"weapon_glock");
+        if(GetClientTeam(i)==Side(slots[i])&&IsPlayerAlive(i)) { switched++;if(GetClientTeam(i)==2)carrier=i; }
+    }
+    // Maps without bomb targets must not acquire an artificial objective.
+    if(carrier>0&&FindEntityByClassname(-1,"func_bomb_target")!=-1) {
+        int c4=GivePlayerItem(carrier,"weapon_c4");
+        if(c4==-1)LogError("Halftime C4 assignment failed for userid %d",GetClientUserId(carrier));
+    }
+    halftimeComplete=switched==count;
 }
 public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     if(!StrEqual(phase,"Live")) return;
@@ -171,13 +202,95 @@ void EnsureSpectatorCamera(int client) {
     int target=GetEntPropEnt(client,Prop_Send,"m_hObserverTarget");
     bool valid=target>0&&target<=MaxClients&&IsClientInGame(target)&&!IsClientSourceTV(target)&&slots[target]>=0&&GetClientTeam(target)>1&&IsPlayerAlive(target);
     int mode=GetEntProp(client,Prop_Send,"m_iObserverMode");
-    if(valid&&mode!=0)return;
+    // Roaming is an intentional watcher choice, not a missing chase target.
+    if(mode==6||(valid&&(mode==4||mode==5)))return;
     target=FindSpectatorTarget();
     if(target<=0)return;
     SetEntProp(client,Prop_Send,"m_iObserverMode",5);
     SetEntPropEnt(client,Prop_Send,"m_hObserverTarget",target);
 }
-void EnsureSpectators() { for(int i=1;i<=MaxClients;i++)EnsureSpectatorCamera(i); }
+void EnterSpectator(int client) {
+    if(spectatorEntry[client]&&GetClientTeam(client)==1)return;
+    // ChangeClientTeam alone can leave CS:S in its welcome/picking-team
+    // lifecycle. Let the engine handle joingame/jointeam, not just netprops.
+    enteringSpectator[client]=true;
+    FakeClientCommand(client,"joingame");
+    FakeClientCommand(client,"jointeam 1");
+    enteringSpectator[client]=false;
+    spectatorEntry[client]=GetClientTeam(client)==1;
+}
+void EnsureSpectators() {
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsFakeClient(i)&&slots[i]<0) {
+        EnterSpectator(i);EnsureSpectatorCamera(i);
+    }
+}
+void HookPlayer(int client) {
+    if(IsClientSourceTV(client))return;
+    SDKHook(client,SDKHook_WeaponCanUse,CanUse);
+    SDKHook(client,SDKHook_WeaponDropPost,WeaponDropped);
+    SDKHook(client,SDKHook_PostThinkPost,ObserverThink);
+}
+public void ObserverThink(int client) {
+    if(!loaded||IsFakeClient(client)||slots[client]<0||GetClientTeam(client)<2||IsPlayerAlive(client))return;
+    // Leave the short death animation alone. Once observing, enforce own-team
+    // in-eye even if the client requests chase/free camera or an enemy target.
+    if(GetEntProp(client,Prop_Send,"m_iObserverMode")<4)return;
+    int target=GetEntPropEnt(client,Prop_Send,"m_hObserverTarget");
+    if(!ValidTeammateTarget(client,target))CycleTeammateTarget(client,1);
+    if(GetEntProp(client,Prop_Send,"m_iObserverMode")!=4)SetEntProp(client,Prop_Send,"m_iObserverMode",4);
+}
+bool ValidTeammateTarget(int client,int target) {
+    return target>0&&target<=MaxClients&&target!=client&&IsClientInGame(target)&&
+        !IsClientSourceTV(target)&&slots[target]>=0&&GetClientTeam(target)==GetClientTeam(client)&&IsPlayerAlive(target);
+}
+void CycleTeammateTarget(int client,int direction) {
+    int current=GetEntPropEnt(client,Prop_Send,"m_hObserverTarget");
+    int anchor=current>0&&current<=MaxClients?current:client;
+    int target=0;
+    for(int step=1;step<=MaxClients;step++) {
+        int candidate=((anchor-1+direction*step+MaxClients)%MaxClients)+1;
+        if(ValidTeammateTarget(client,candidate)) { target=candidate;break; }
+    }
+    SetEntPropEnt(client,Prop_Send,"m_hObserverTarget",target>0?target:-1);
+    if(GetEntProp(client,Prop_Send,"m_iObserverMode")!=4)SetEntProp(client,Prop_Send,"m_iObserverMode",4);
+}
+bool RestrictedObserver(int client) {
+    return loaded&&client>0&&IsClientInGame(client)&&!IsFakeClient(client)&&slots[client]>=0&&
+        GetClientTeam(client)>1&&!IsPlayerAlive(client)&&GetEntProp(client,Prop_Send,"m_iObserverMode")>=4;
+}
+public Action CycleObserver(int client,const char[] command,int argc) {
+    if(!RestrictedObserver(client))return Plugin_Continue;
+    CycleTeammateTarget(client,StrEqual(command,"spec_prev")?-1:1);
+    return Plugin_Handled;
+}
+public Action OnPlayerRunCmd(int client,int &buttons,int &impulse,float velocity[3],float angles[3],int &weapon,int &subtype,int &cmdnum,int &tickcount,int &seed,int mouse[2]) {
+    if(!RestrictedObserver(client)) { observerButtons[client]=0;return Plugin_Continue; }
+    int pressed=buttons&(IN_ATTACK|IN_ATTACK2);
+    int newlyPressed=pressed&~observerButtons[client];observerButtons[client]=pressed;
+    if(newlyPressed!=0)CycleTeammateTarget(client,(newlyPressed&IN_ATTACK)!=0?1:-1);
+    // Handle dead-player target cycling here so the native cycle cannot pick an
+    // enemy/invalid slot and then get snapped back by the restriction fallback.
+    buttons&=~(IN_ATTACK|IN_ATTACK2);
+    return pressed!=0?Plugin_Changed:Plugin_Continue;
+}
+public void WeaponDropped(int client,int weapon) {
+    // CS:S can report -1 for an already removed item during death stripping.
+    if(loaded&&StrEqual(phase,"Warmup")&&weapon>MaxClients&&IsValidEntity(weapon))
+        RequestFrame(CleanDroppedWeapon,EntIndexToEntRef(weapon));
+}
+public void CleanDroppedWeapon(any reference) {
+    if(!loaded||!StrEqual(phase,"Warmup"))return;
+    int weapon=EntRefToEntIndex(reference);
+    if(weapon==INVALID_ENT_REFERENCE||!IsValidEntity(weapon))return;
+    char classname[64];GetEntityClassname(weapon,classname,sizeof(classname));
+    if(StrEqual(classname,"weapon_c4")||!HasEntProp(weapon,Prop_Send,"m_hOwnerEntity"))return;
+    if(GetEntPropEnt(weapon,Prop_Send,"m_hOwnerEntity")<=0)AcceptEntityInput(weapon,"Kill");
+}
+void CleanWarmupFloor() {
+    // Periodic sweep covers death drops and entities created after drop hooks.
+    int weapon=-1;
+    while((weapon=FindEntityByClassname(weapon,"weapon_*"))!=-1)CleanDroppedWeapon(EntIndexToEntRef(weapon));
+}
 public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     // The engine must finish its native Game Commencing transition even during warmup.
     if(reason==CSRoundEnd_GameStart) { gameCommenced=true;return Plugin_Continue; }
@@ -199,7 +312,8 @@ void Admit(int client) {
         slots[client]=-1;for(int s=0;s<count;s++)if(account!=0 && !bots[s] && steamAccounts[s] == account) { slots[client]=s;break; }
     }
     if(slots[client]>=0)for(int other=1;other<=MaxClients;other++)if(other!=client&&IsClientInGame(other)&&slots[other]==slots[client]) { slots[client]=-1;break; }
-    if(slots[client]<0) { if(GetClientTeam(client)!=1)ChangeClientTeam(client,1); return; }
+    if(slots[client]<0) { EnterSpectator(client); return; }
+    spectatorEntry[client]=false;
     if(GetClientTeam(client)!=Side(slots[client]))CS_SwitchTeam(client,Side(slots[client]));
     if(IsFakeClient(client))SetClientName(client,names[slots[client]]);
     if(StrEqual(phase,"Warmup")&&!IsPlayerAlive(client))CreateTimer(0.2,Respawn,GetClientUserId(client));
@@ -207,7 +321,7 @@ void Admit(int client) {
     CaptureIdentity(client);
 }
 public void OnClientPutInServer(int client) {
-    slots[client]=-1; SDKHook(client,SDKHook_WeaponCanUse,CanUse);
+    slots[client]=-1;spectatorEntry[client]=false;enteringSpectator[client]=false;observerButtons[client]=0; HookPlayer(client);
     if (!IsFakeClient(client)) waitForHuman = false;
     if(IsFakeClient(client)&&!IsClientSourceTV(client)&&loaded) {
         if(pending<0) { KickClient(client,"Unassigned tournament bot");return; }
@@ -230,7 +344,22 @@ public void OnClientDisconnect(int client) {
     IntCvar("bot_quota", 0);
 }
 public Action ClientPause(int client,const char[] command,int argc) { return loaded&&client>0?Plugin_Handled:Plugin_Continue; }
-public Action Join(int client,const char[] command,int argc) { if(loaded&&client>0) { Admit(client);return Plugin_Handled; } return Plugin_Continue; }
+public Action JoinGame(int client,const char[] command,int argc) {
+    if(loaded&&client>0&&!enteringSpectator[client])RequestFrame(CompleteAdmission,GetClientUserId(client));
+    return Plugin_Continue;
+}
+public void CompleteAdmission(any userid) {
+    int client=GetClientOfUserId(userid);
+    if(!loaded||client<=0||!IsClientInGame(client)||IsFakeClient(client))return;
+    // Run after the real welcome/OK command, including on the next map.
+    spectatorEntry[client]=false;Admit(client);
+}
+public Action Join(int client,const char[] command,int argc) {
+    if(!loaded||client<=0)return Plugin_Continue;
+    char requested[8];GetCmdArg(1,requested,sizeof(requested));
+    if(enteringSpectator[client]&&slots[client]<0&&StrEqual(requested,"1"))return Plugin_Continue;
+    Admit(client);return Plugin_Handled;
+}
 public void Death(Event event,const char[] name,bool dontBroadcast) { if(StrEqual(phase,"Warmup"))CreateTimer(gameCommenced?0.2:4.0,Respawn,event.GetInt("userid")); }
 public Action Respawn(Handle timer,any userid) { int client=GetClientOfUserId(userid);if(client>0&&IsClientInGame(client)&&GetClientTeam(client)>1&&!IsPlayerAlive(client)&&StrEqual(phase,"Warmup"))CS_RespawnPlayer(client);return Plugin_Stop; }
 public void Spawn(Event event,const char[] name,bool dontBroadcast) {
@@ -244,12 +373,14 @@ bool Listed(const char[] csv,const char[] weapon) { char list[550],entry[64];For
 public Action CS_OnBuyCommand(int client,const char[] weapon) { if(!loaded)return Plugin_Continue;if(Listed(banned,weapon)|| (StrEqual(phase,"Warmup")&&!Listed(allowed,weapon)))return Plugin_Handled;return Plugin_Continue; }
 public Action CanUse(int client,int weapon) { if(!loaded)return Plugin_Continue;char name[64];GetEntityClassname(weapon,name,sizeof(name));ReplaceString(name,sizeof(name),"weapon_","");if(Listed(banned,name)||(StrEqual(phase,"Warmup")&&!StrEqual(name,"knife")&&!Listed(allowed,name)))return Plugin_Handled;return Plugin_Continue; }
 public Action Tick(Handle timer) {
-    if(!loaded || waitForHuman)return Plugin_Continue;
+    if(!loaded)return Plugin_Continue;
+    if(StrEqual(phase,"Warmup"))CleanWarmupFloor();
+    EnsureSpectators();
+    if(waitForHuman)return Plugin_Continue;
     if(pending>=0) { if(++pendingTicks<10)return Plugin_Continue;pending=-1; }
     for(int s=0;s<count;s++)if(bots[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
         if(!present) { pending=s;pendingTicks=0;ServerCommand(Side(s)==3?"bot_add_ct":"bot_add_t");ServerExecute();break; } }
     if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);
-    EnsureSpectators();
     return Plugin_Continue;
 }
 

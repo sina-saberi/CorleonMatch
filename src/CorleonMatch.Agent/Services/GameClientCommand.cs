@@ -33,6 +33,15 @@ public static class GameClientCommand
         catch(Exception error) when(error is Win32Exception or InvalidOperationException or ArgumentException or System.IO.IOException or UnauthorizedAccessException) { return 3; }
     }
 
+    public static bool HasCommandWindow(Process process)
+    {
+        process.Refresh();
+        var window=process.MainWindowHandle;
+        var name=new StringBuilder(128);
+        GetWindowThreadProcessId(window,out var owner);
+        return window!=IntPtr.Zero&&owner==process.Id&&GetClassName(window,name,name.Capacity)>0&&name.ToString()=="Valve001";
+    }
+
     private static void Send(int processId,string installation,IPAddress address,int port)
     {
         var command=GameClientLauncher.ConnectCommand(address,port)+";";

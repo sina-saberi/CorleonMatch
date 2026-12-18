@@ -69,6 +69,13 @@ public static class GameClientLauncher
         return "connect "+new IPEndPoint(address,port);
     }
 
+    public static IPEndPoint ParseEndpoint(string value)
+    {
+        if(!IPEndPoint.TryParse(value,out var endpoint)||endpoint.Port is <1 or >65535)
+            throw new InvalidOperationException("Invalid tournament endpoint.");
+        return endpoint;
+    }
+
     public static string GetProcessPath(Process process)
     {
         // MainModule requires more access than an elevated client grants. Querying

@@ -19,6 +19,61 @@ public sealed class AgentPresentationTests
         new(Guid.NewGuid(), phase, map, 10, alpha, 0, map == 0 ? "de_dust2" : "de_inferno", true,
             SnapshotTick: 100, RoundSerial: 2, PlayerCount: 2, HalftimeComplete: halftime);
 
+    [Theory]
+    [InlineData(0,"Warmup",0,false,"APPPPPP")]
+    [InlineData(0,"Live",0,false,"CAPPPPP")]
+    [InlineData(0,"Live",2,false,"CAPPPPP")]
+    [InlineData(0,"Live",2,true,"CCAPPPP")]
+    [InlineData(1,"Warmup",0,false,"CCCAPPP")]
+    [InlineData(1,"Live",0,false,"CCCCAPP")]
+    [InlineData(1,"Live",2,true,"CCCCCAP")]
+    [InlineData(1,"Finalizing",4,true,"CCCCCCA")]
+    [InlineData(1,"MapComplete",4,true,"CCCCCCA")]
+    [InlineData(1,"Completed",4,true,"CCCCCCC")]
+    public void HighlightFollowsTheConfirmedMilestoneSequence(int map,string phase,int score,bool halftime,string expected)
+    {
+        var archive=map==1?"[{\"MapIndex\":0,\"Alpha\":4,\"Bravo\":0}]":null;
+        var phases=AgentTournamentPresentation.Phases(Detail(),State(map,phase,score,halftime),archive,[0,1],map==1?[0]:[]);
+        var actual=new string(phases.Select(p=>p.State switch
+        {
+            AgentPhaseState.Completed=>'C',AgentPhaseState.Current=>'A',AgentPhaseState.Pending=>'P',_=>'U'
+        }).ToArray());
+        Assert.Equal(expected,actual);
+        Assert.Equal(expected.Contains('A')?1:0,phases.Count(p=>p.State==AgentPhaseState.Current));
+        if(phase is "Live" or "Finalizing" or "MapComplete" or "Completed")
+            Assert.Equal((score,0),phases[map*3+2].Score);
+    }
+
+    [Theory]
+    [InlineData("Paused")]
+    [InlineData("Interrupted")]
+    public void ObservedHalftimeSurvivesRecoveryWithoutFinishingTheMap(string phase)
+    {
+        var phases=AgentTournamentPresentation.Phases(Detail(),State(phase:phase,alpha:2),null,[0],[0]);
+        Assert.Equal(AgentPhaseState.Completed,phases[1].State);
+        Assert.Equal(AgentPhaseState.Current,phases[2].State);
+        Assert.Equal((2,0),phases[2].Score);
+        Assert.Single(phases,p=>p.State==AgentPhaseState.Current);
+    }
+
+    [Fact]
+    public void IncompleteFinalScoreCannotHighlightMatchEnd()
+    {
+        var phases=AgentTournamentPresentation.Phases(Detail(),State(1,"Finalizing",3,true),
+            "[{\"MapIndex\":0,\"Alpha\":4,\"Bravo\":0}]",[0,1],[0,1]);
+        Assert.Equal(AgentPhaseState.Pending,phases[^1].State);
+        Assert.NotEqual(AgentPhaseState.Completed,phases[5].State);
+    }
+
+    [Fact]
+    public void FinalMapDrainCanHighlightEndWithoutInventingMissingArchiveCompletion()
+    {
+        var phases=AgentTournamentPresentation.Phases(Detail(),State(1,"Finalizing",4,true),null,[1],[1]);
+        Assert.NotEqual(AgentPhaseState.Completed,phases[2].State);
+        Assert.Equal(AgentPhaseState.Completed,phases[5].State);
+        Assert.Equal(AgentPhaseState.Current,phases[^1].State);
+    }
+
     [Fact]
     public void ListHasFourUniqueActiveItemsAndRetainsOwnedTournament()
     {
@@ -38,10 +93,48 @@ public sealed class AgentPresentationTests
     {
         var phases = AgentTournamentPresentation.Phases(Detail(), State(1), "[{\"MapIndex\":0,\"Alpha\":4,\"Bravo\":0}]", [0, 1], [0]);
         Assert.All(phases.Take(4), p => Assert.Equal(AgentPhaseState.Completed, p.State));
-        Assert.Equal(AgentPhaseState.Current, phases[4].State);
-        Assert.Equal((1, 0), phases[4].Score);
         Assert.Equal(AgentPhaseState.Pending, phases[5].State);
+        Assert.Equal((1, 0), phases[5].Score);
+        Assert.Equal(AgentPhaseState.Current, phases[4].State);
         Assert.Equal(AgentPhaseState.Pending, phases[^1].State);
+    }
+
+    [Fact]
+    public void MilestonesAreChronologicalAndHalftimeDoesNotFinishTheMap()
+    {
+        var phases=AgentTournamentPresentation.Phases(Detail(),State(alpha:2,halftime:true),null,[0],[]);
+        Assert.Equal(new[]{"Warmup","Halftime switch","de_dust2","Warmup","Halftime switch","de_inferno","Match end"},phases.Select(p=>p.Name));
+        Assert.Equal(AgentPhaseState.Completed,phases[1].State);
+        Assert.Equal(AgentPhaseState.Current,phases[2].State);
+        Assert.All(phases.Skip(3),p=>Assert.Equal(AgentPhaseState.Pending,p.State));
+    }
+
+    [Theory]
+    [InlineData("Finalizing")]
+    [InlineData("MapComplete")]
+    public void FinalOfficialRoundCompletesOnlyItsMap(string phase)
+    {
+        var phases=AgentTournamentPresentation.Phases(Detail(),State(phase:phase,alpha:4),null,[0],[0]);
+        Assert.All(phases.Take(3),p=>Assert.Equal(AgentPhaseState.Completed,p.State));
+        Assert.Equal(AgentPhaseState.Current,phases[3].State);
+        Assert.All(phases.Skip(4),p=>Assert.Equal(AgentPhaseState.Pending,p.State));
+    }
+
+    [Fact]
+    public void RestartAndInterruptedRecoveryDoNotInventAMapOrHalfCompletion()
+    {
+        foreach(var state in new[]{State(phase:"Restarting",alpha:0),State(phase:"Interrupted",alpha:2)})
+        {
+            var phases=AgentTournamentPresentation.Phases(Detail(),state,null,[0],[]);
+            Assert.Equal(AgentPhaseState.Completed,phases[0].State);
+            Assert.DoesNotContain(phases.Skip(1),p=>p.State==AgentPhaseState.Completed);
+            Assert.Equal(AgentPhaseState.Current,phases[1].State);
+            Assert.Equal(AgentPhaseState.Pending,phases[2].State);
+        }
+        var nextWarmup=AgentTournamentPresentation.Phases(Detail(),State(1,"Warmup",0),"[{\"MapIndex\":0,\"Alpha\":4,\"Bravo\":0}]",[0,1],[0]);
+        Assert.All(nextWarmup.Take(3),p=>Assert.Equal(AgentPhaseState.Completed,p.State));
+        Assert.Equal(AgentPhaseState.Current,nextWarmup[3].State);
+        Assert.All(nextWarmup.Skip(4),p=>Assert.Equal(AgentPhaseState.Pending,p.State));
     }
 
     [Fact]
@@ -49,10 +142,10 @@ public sealed class AgentPresentationTests
     {
         var phases = AgentTournamentPresentation.Phases(Detail(), State(alpha: 2), null, [], []);
         Assert.Equal(AgentPhaseState.Unknown, phases[0].State);
-        Assert.Equal(AgentPhaseState.Pending, phases[2].State);
+        Assert.Equal(AgentPhaseState.Current, phases[1].State);
         phases = AgentTournamentPresentation.Phases(Detail(), State(alpha: 2, halftime: true), null, [0], []);
         Assert.Equal(AgentPhaseState.Completed, phases[0].State);
-        Assert.Equal(AgentPhaseState.Completed, phases[2].State);
+        Assert.Equal(AgentPhaseState.Completed, phases[1].State);
     }
 
     [Fact]

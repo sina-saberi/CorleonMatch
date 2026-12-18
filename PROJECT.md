@@ -6,6 +6,8 @@ The owner has paused implementation and experiments for clarification: all exist
 
 The owner subsequently authorized the specific Agent UI changes D18–D21. That implementation may proceed; broader report/capture and warmup/orchestration changes remain governed by their clarification and verification gates.
 
+The owner subsequently authorized implementation and safe verification of AGT-001–AGT-005, the header connection fallback and chronological map-completion milestones. This supersedes the earlier record-only instruction for these items. The named map item represents map completion, explicitly confirmed in this session. Broader reporting/capture requirements and warmup hotspot design are outside this authorization.
+
 ## Active roadmap
 
 ### 1. Playability
@@ -373,6 +375,7 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 - Expected: once the official map limit/outcome is reached, prevent further playable rounds while finalizing capture and transitioning to the next map.
 - Evidence limitation: exact duration, whether another round actually started/completed, whether any additional round was scored or recorded, and the active phase during the delay are unverified. Distinguish continued gameplay from delayed capture or map-transition timing; do not assume an extra official round was counted.
 - Recording only at the owner's request: no investigation, code changes, server commands, process restarts or tests performed for this report. Diagnose and verify the end-of-map boundary in later authorized work.
+- 2026-12-18 owner follow-up: the pause before the map switch worked this time on Dust II — gameplay did not continue after the map completed. This is user-observed acceptance for the Dust II transition only; remaining map transitions and broader behavior are not yet confirmed by this report.
 
 ### AGT-001 — Launch & Join does not automatically connect
 
@@ -386,8 +389,24 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 - [ ] Open — recurrence after map switch reported by owner. Earlier source fix and current-map repair do not establish a durable cross-map fix. Initial live diagnosis found an unassigned client, not a match freeze; details below.
 - Owner follow-up: the spectator problem reappeared after the map switch following Dust II. Cross-map acceptance has failed by user observation. The destination map, current observer/team state and recurrence cause have not been independently inspected; do not assume the previous cause or repair still applies. Recorded only; no runtime intervention, code changes or tests for this follow-up.
 - Expected: an admitted spectator can follow active players and use the permitted observer camera controls under the agreed tournament rules. Spectator access must not grant playing-team membership or other unauthorized permissions.
+- 2026-12-18 owner diagnosis of the exact spectating-mode problem: on entering the server while not assigned to a team, the game shows no team-selection prompt. After dismissing the OK dialog, the spectator bug appears: free camera can be set and the spectator can move around the map, but cannot follow a player. Pressing "m" (self team-select) and picking a team fixes it. Recorded only; no investigation or fix.
+- 2026-12-18 owner-specified expected spectator behavior: a client on neither Bravo nor Alpha is a watcher only and should be able to watch whichever team they choose. A client that is part of a team, while dead, should be able to watch only their own team and only in first-person mode. Deathmatch should have a similar function, but since players respawn quickly that state needs no special handling. Design context: the current Agent is built around a LAN host where players are usually near each other and can assist each other or press "m" themselves — this is context, not a substitute for the expected behavior.
 - Context: last successful user connection was to the game endpoint 192.168.1.103:27017. Whether this observation was through in-game spectator mode or SourceTV is not independently established; do not assume they are the same path or diagnose the whole match as frozen.
 - Acceptance/investigation: establish active match versus paused state, client observer mode/target and allowed camera restrictions; verify target switching and movement across deaths, respawns and map transitions in the intended spectator path. Root cause and fix unverified. No camera/server settings changed while recording this report.
+
+### AGT-004 — Bomb is missing after halftime team switch
+
+- [ ] Open; owner-reported after the halftime team switch. The bomb was missing from the game after sides changed.
+- 2026-12-18 owner follow-up: the bomb returns after the affected round finishes. This is a user-reported recovery on the following round; the halftime defect remains open. Recorded only; no investigation, code changes or runtime intervention performed.
+- Expected: the bomb should be available to the correct Terrorist-side player at the start of the second half when the map configuration requires it.
+- Evidence limitation: the affected map, round number, player inventory, bomb spawn state and whether the bomb was dropped, removed or never assigned are unverified. No live inspection or intervention performed for this report.
+- Investigation: inspect halftime switching, player respawn/loadout reset and bomb spawn/assignment handling; verify the first second-half round in a real match without changing official scores or evidence.
+
+### AGT-005 — Dropped guns remain on the ground during deathmatch (warmup)
+
+- [ ] Open — owner reports this was previously reported and was not fixed; dropped guns are still visible on the ground during deathmatch. Whether this refers to the warmup deathmatch phase only is the owner's wording; the earlier approved D22 direction was shared warmup hotspots plus dropped-weapon cleanup, which PROJECT.md at 2026-12-18 recorded as still pending separate work.
+- Expected: dropped weapons are cleared from the ground after deaths during deathmatch/warmup play. Official spawn/equipment rules are unaffected (D17/D22).
+- Evidence limitation: affected map, round/phase, drop source (human versus bot deaths), and cleanup mechanism are unverified. Recorded only; no investigation, code changes, server commands or tests performed.
 
 ### 2026-12-18 — Pre-official join and spectator repairs
 
@@ -401,3 +420,67 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 
 - AGT-001 now waits for the game process after a cold `Counter-Strike_Source.exe` launch and resends the validated endpoint through the existing targeted IPC handoff when wrapper startup is slow. AGT-002 now repairs only missing or invalid spectator targets, preserving an existing valid observer target across normal ticks and map transitions. AGT-003 now pauses the server immediately after the final official round while TV drain and capture finalization complete, preventing another playable round before map change.
 - Release Agent build passed with zero warnings/errors; the focused launcher and startup-policy tests passed 19/19. No live Agent, server, map, or tournament was started for this change, and SourcePawn compilation was unavailable because no local `spcomp` executable was present. Reloaded plugin/Agent acceptance remains pending.
+
+### 2026-12-18 — Agent UI requests recorded; implementation pending
+
+- [ ] Connection fallback placement/copy: owner reports that clicking Launch & Join displays the IP/port console instruction inside the controls section (attached screenshot shows `In game console: connect 192.168.1.103:27017`). Move this fallback next to the tournament name in the header. Clicking it should copy the full usable `connect IP:port` command for manual use if Agent joining fails; use the current authorized endpoint, not the screenshot's fixed address.
+- [ ] Match Phases ordering/highlight: owner reports the displayed order is Warmup -> de_dust2 -> Halftime Switch -> Warmup, with Halftime Switch turning green while the official map is still running. Owner requests chronological progress rather than a completed later step appearing beyond an unfinished earlier step.
+- Owner's proposed per-map structure: Warmup -> Halftime Switch (pending until it happens) -> dust_2 (pending after the first halftime switch, until the map finishes). Working interpretation for confirmation: the named map item represents map completion; halftime precedes that completion item, and the next map's warmup follows it. Mark actual completed milestones only; distinguish pending/current progress without prematurely marking map completion.
+- Recorded only at the owner's request to first record and confirm. No UI/code changes, runtime inspection, server commands or tests performed. Exact presentation/wording of current versus pending phases awaits confirmation of this interpretation.
+
+
+### 2026-12-18 — Authorized Agent defect/UI implementation and bounded verification
+
+Implementation status (supersedes the record-only status above):
+
+- AGT-001: serialize join actions, reuse a starting wrapper/running engine, wait up to 45 seconds for the validated game process's supported command window, and refresh realtime authorization again before targeted IPC. A cold client still initializes through Counter-Strike_Source.exe and its configured ProcName. Timeout is reported as failure rather than a successful process launch. Installation/session checks and the connect-only elevation helper remain enforced.
+- AGT-002: the previous repair changed team/camera properties but did not complete the welcome/team-selection command lifecycle. The plugin now sends the native joingame/jointeam-1 path for unmatched clients and reapplies admission one frame after a real welcome/OK command. Entry state resets on map changes. Only the synchronous plugin-generated spectator command bypasses the jointeam listener; playing-team roster checks remain enforced. Watchers retain valid chase/first-person/free-camera choices and can target either roster side. Dead roster humans are constrained to living teammates in first person, including the short warmup respawn interval. Human client acceptance is still required to establish that this fixes the reported recurrence.
+- AGT-003: inspected and retained the prepared final-round immediate engine pause and delayed SourceTV/capture finalization. Verified the native pause and timer mechanism on three maps; this is not official final-round, demo-completeness or final-map completion acceptance. Existing owner acceptance remains Dust II only. No claim that previously observed extra combat affected official statistics.
+- AGT-004: halftime previously stripped every equipment slot after respawning, including C4, then restored only knives/pistols. Now switch all roster players before respawning/resetting loadouts, clear old C4, and assign one C4 to a living new T-side player on bomb-target maps after every inventory reset. Alpha/Bravo score calculations and capture boundaries are unchanged.
+- AGT-005 / D17 / D22: warmup deathmatch now uses post-drop deferred cleanup plus a periodic sweep of unowned weapon entities, covering both human/bot hooks and death drops. Held weapons and C4 are preserved; callbacks recheck the phase and entity reference so cleanup does not cross into official play. Native testing exposed a weapon-drop callback with entity -1 during death stripping; it is now guarded. Hotspot/respawn positioning was not redesigned.
+- Header fallback: moved the connection command from controls to beside the tournament name. Click re-fetches authorized tournament/run data before copying the full command, with English/Persian success/failure feedback. No address is hardcoded. Layout, keyboard button behavior and RTL title alignment are preserved in source; manual visual acceptance remains pending.
+- Match Phases: owner confirmed Warmup -> Halftime Switch -> named map completion -> next Warmup. Halftime completion requires observed/checkpoint proof, never the score boundary alone. A map becomes green only with the full final-round result or a valid archived result. Restarting/known scored interruption retains the unfinished current map; unobserved historical milestones remain unknown. Transition/recovery regressions cover these distinctions.
+
+Verification status:
+
+- Final Debug `dotnet build CorleonMatch.sln` and Release solution build passed, each with zero warnings/errors.
+- Final focused xUnit run passed 58/58: AgentPresentationTests, GameClientLauncherTests, SourceRconTests and StartupRecoveryPolicyTests. Includes chronological completion/halftime/recovery and endpoint-command validation regressions. These are not live connection/camera tests.
+- Production operations 1.3.2 and the isolated native regression harness compiled with SourcePawn 1.12.0.7264 without diagnostics. The compiled production plugin is copied into Debug/Release Agent output; normal Agent startup/recovery installs it when safe. The installed game plugin was not replaced manually.
+- Isolated native fixture on loopback, with separate game/config/log directories, passed 30 assertions across de_dust2, de_inferno and de_nuke. Exercised real bot death/drop/respawn cleanup, held-gun/C4 preservation, disabled cleanup outside warmup, exactly one living-T bomb after the real halftime-reset function, and a timer completing while the native engine remained paused. Two map changes succeeded. No cm_start, Live phase, recording, backend tournament, original evidence or official score was used by the fixture.
+- Initial fixture checks failed: same-frame entity-deletion assertions and pause configuration needed correction; the invalid death-drop entity was a real implementation defect and was fixed before the final native run. An early fixture startup/reload attempt also exited. Preserve these failures separately from final passing assertions.
+- The final fixture exited with `0xC0000374` after quit. A separate control using the unmodified HEAD operations plugin reproduced `0xC0000374` on shutdown. This establishes a baseline reproduction in this installation, not its cause or safe production shutdown. Native heap-corruption investigation remains unresolved.
+- Reproducible native fixture source: research/agent-bug-regression.sp (includes production functions; never deploy this test plugin to a tournament server). Local evidence: artifacts/agent-bug-regression/summary.json, native-results-v3.log, baseline-native.log, baseline-exit.json and cstrike/logs/lab-console.log. Earlier attempts remain preserved in the same fixture directory.
+- No ClientApp/API contracts changed, so npm/Orval regeneration was not applicable. Full database/infrastructure/statistics suites were not rerun for these Agent changes. Final diff whitespace check passed.
+- Existing PROJECT.md and docs/project-roadmap.md edits were retained. No commits, pushes, resets, credential changes, official starts, active-session termination or tournament-data changes. Final process inventory shows no remaining game/Agent/Web/dedicated-server process; Visual Studio was preserved.
+
+Remaining live acceptance (not marked complete):
+
+1. Start the updated Agent/Web through normal ownership/recovery. In a ready warmup, exercise Launch & Join once with a closed client and once with the same already-running client; confirm actual connection/identity/role at the server, no duplicate game PID, and the recovered/current endpoint. Check header copying and feedback in English/Persian and at the normal window size. This session had no ready authorized backend endpoint and did not launch a human client.
+2. With an unassigned human watcher, dismiss the initial OK dialog and follow players on both teams without pressing M. Repeat across map transitions, deaths and reconnects. With roster humans, verify dead own-team first-person restrictions, including attempts to change target/mode; human death-drop cleanup remains to observe.
+3. The owner explicitly starts official play when ready. Verify the first second-half round has exactly one usable bomb, final-round combat stops immediately on subsequent maps, final-map completion exits safely, and SourceTV/demo/native capture ends and uploads completely. Builds and the isolated fixture do not certify those official lifecycle boundaries.
+
+
+### 2026-12-19 — AGT-002 teammate cycling correction
+
+- Owner reports a roster member can watch only one teammate. Required behavior is first-person cycling through every living member of the same team, never a fixed teammate or an enemy.
+- Source inspection found that an invalid/native enemy target was repaired to the first living teammate every time. This could repeatedly snap native cycling back to one player; the precise live input sequence was not independently captured.
+- Operations 1.3.3 adds explicit forward/reverse cycling for spec_next/spec_prev and mouse attack/attack2 edges while a roster human is dead and observing. Cycling wraps through living roster teammates, skips enemies/dead/invalid slots, and retains first person. Held mouse buttons do not repeat cycling; native attack cycling is consumed only for these dead roster observers. Unassigned watchers and living-player inputs remain on their existing paths. Valid current targets are retained and observer mode is written only when a correction is needed.
+- Added six native-fixture assertions for forward/reverse traversal, wraparound, enemy exclusion, first-person preservation and skipping a dead teammate. Production and fixture SourcePawn compilation passed; these new runtime assertions have not been executed because the owner's Agent/Web/client/server session is active. The earlier 30 native assertions apply to 1.3.2 and do not certify this correction.
+- Follow-up verification: Release solution build passed with zero warnings/errors; the existing focused Agent suite passed 58/58. Debug solution build was blocked by the active Agent/Web/Visual Studio file locks (MSB3027/MSB3021); those processes were preserved. Neither the existing xUnit suite nor SourcePawn compilation proves live teammate cycling.
+- The installed/running server plugin was not replaced or reloaded. No duplicate server, official start, client input, match data or debugging interruption. Load operations 1.3.3 through normal Agent/server startup at a safe match boundary, then verify both mouse cycling directions and spec_next/spec_prev with at least two living teammates, deaths and a map change.
+
+
+### 2026-12-19 — Confirmed pending-milestone highlighting
+
+Implementation:
+
+- Owner clarified and approved the exact highlight sequence: current Warmup -> Halftime Switch after official start -> named map completion only after the actual halftime switch -> next Warmup after map completion, repeating through Match End. Future milestones are neutral; only the active incomplete milestone is highlighted as Pending. Completed milestones remain green only with real completion evidence.
+- Updated AgentTournamentPresentation to select halftime before a proven switch, retain Alpha/Bravo scores on the neutral map item throughout the first half, and highlight the map only after observed/checkpoint halftime proof. Merely reaching the halftime round count does not move the highlight. Final-round completion advances to the next Warmup or pending Match End; Match End turns green only after confirmed completion and valid results for all maps. Recovery can show a pending end from current final-map completion without inventing missing historical results.
+- TournamentViewModel now labels the highlighted non-score milestone Pending and leaves future milestone detail blank. Map score text stays on its map item, including while that item is neutral. Layout and existing colors are unchanged.
+
+Verification:
+
+- Final Release solution build passed with zero warnings/errors; focused Agent suite passed 72/72. Fourteen added cases cover the owner's complete sequence, both map scores before/after halftime, one highlighted milestone, pause/interruption/checkpoint recovery, valid finalization and incomplete/missing result evidence. Existing expectations were updated to the approved meaning.
+- Diff whitespace check passed. The owner Agent/Web/Visual Studio processes were preserved; no server or official play started, no client input or live plugin reload. Debug build was not retried against the active file locks recorded in the preceding follow-up. No SourcePawn/ClientApp/API change in this phase-only follow-up, so their compilation/generation was not rerun.
+- Changed in this follow-up: AgentTournamentPresentation.cs, TournamentViewModel.cs, AgentPresentationTests.cs, PROJECT.md and docs/project-roadmap.md. All earlier working-tree edits retained. No commits/pushes.
+- Live visual acceptance remains pending: at a safe point, run the updated Release Agent (or stop/rebuild/restart the normal Debug Agent), then verify the exact highlight sequence while scores remain visible. No application was restarted automatically.

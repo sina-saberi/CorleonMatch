@@ -38,6 +38,26 @@ public sealed class GameClientLauncherTests
         Assert.Throws<ArgumentOutOfRangeException>(()=>GameClientLauncher.ConnectCommand(IPAddress.Loopback,0));
     }
 
+    [Theory]
+    [InlineData("192.168.10.5:27017", "connect 192.168.10.5:27017")]
+    [InlineData("[::1]:27018", "connect [::1]:27018")]
+    public void AuthorizedEndpointPreservesTheCurrentPort(string value,string expected)
+    {
+        var endpoint=GameClientLauncher.ParseEndpoint(value);
+        Assert.Equal(expected,GameClientLauncher.ConnectCommand(endpoint.Address,endpoint.Port));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("127.0.0.1:0")]
+    [InlineData("127.0.0.1:65536")]
+    [InlineData("127.0.0.1:27017;quit")]
+    [InlineData("user@127.0.0.1:27017")]
+    [InlineData("127.0.0.1:27017/path")]
+    [InlineData("localhost:27017")]
+    public void InvalidEndpointCannotBecomeAConsoleCommand(string value)
+        =>Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.ParseEndpoint(value));
+
     [Fact]
     public void JoinPreservesLauncherConfigurationAndUsesExplicitHandoff()
     {

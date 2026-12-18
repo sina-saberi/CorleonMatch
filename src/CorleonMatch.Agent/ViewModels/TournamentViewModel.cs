@@ -32,8 +32,23 @@ public sealed class TournamentViewModel : ViewModelBase
     public bool ShowReadOnly => !ShowOperatorControls && !ShowJoinControls;
     public bool ShowRecoverServer => ShowOperatorControls && _operations.TournamentId == Detail?.Tournament.Id &&
         _operations.CanRecoverServer;
-    public bool ShowJoinInstruction => ShowJoinControls && _operations.JoinTournamentId==Detail?.Tournament.Id && !string.IsNullOrEmpty(_operations.JoinCommand);
-    public string JoinInstruction => ShowJoinInstruction ? AgentLocalization.Instance.Translate("In game console:")+" "+_operations.JoinCommand : "";
+    public bool ShowJoinInstruction => JoinReady && !string.IsNullOrEmpty(JoinInstruction);
+    public string JoinInstruction
+    {
+        get
+        {
+            if(Detail is null||IsStale||!Detail.Tournament.CanJoin)return "";
+            try
+            {
+                var endpoint=GameClientLauncher.ParseEndpoint(Detail.ServerEndpoint??"");
+                return GameClientLauncher.ConnectCommand(endpoint.Address,endpoint.Port);
+            }
+            catch(InvalidOperationException) { return ""; }
+        }
+    }
+    private string _copyFeedback="";
+    public string CopyFeedback { get=>_copyFeedback; private set=>SetProperty(ref _copyFeedback,value); }
+    public RelayCommand CopyJoinCommand { get; }
     public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "—";
     public string AccessStatus => IsStale ? "Stale" : ShowReadOnly ? "Read only" : "";
     private string LivePhase=>_operations.TournamentId==Detail?.Tournament.Id ? _operations.Evidence?.Phase ?? "Starting" : Detail?.Run?.Phase ?? Detail?.Tournament.Status ?? "";
@@ -41,7 +56,8 @@ public sealed class TournamentViewModel : ViewModelBase
     public bool ShowWarmupConfigurationWarning => ShowOperatorControls && Detail is not null && !AgentWarmupFlow.IsConfigured(Detail);
 
     public bool CanOperate => ShowOperatorControls && !_operations.Busy && (!IsStale || _operations.TournamentId==Detail?.Tournament.Id) && (!_operations.HasActive || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id)) && (Detail?.Run?.Active!=true || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id));
-    public bool CanJoin => Detail is not null && ((!IsStale && Detail.Tournament.CanJoin && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint) && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused") || (_operations.TournamentId==Detail.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
+    public bool CanJoin => !_operations.Joining && JoinReady;
+    private bool JoinReady => Detail is not null && ((!IsStale && Detail.Tournament.CanJoin && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint) && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused") || (_operations.TournamentId==Detail.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
     public RelayCommand LaunchJoinCommand { get; }
 
     private readonly TournamentOperationalCoordinator _operations;
@@ -51,6 +67,21 @@ public sealed class TournamentViewModel : ViewModelBase
         operations.Changed+=NotifyOperationalState;
         AgentLocalization.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AgentLocalization.Language)) UpdateRoster();NotifyOperationalState(); };
         BackCommand = new RelayCommand(goBack);
+        CopyJoinCommand = new RelayCommand(async()=>
+        {
+            try
+            {
+                var detail=Detail!;
+                var command=await operations.GetAuthorizedJoinCommandAsync(detail);
+                if(Detail?.Tournament.Id!=detail.Tournament.Id)return;
+                System.Windows.Clipboard.SetText(command);
+                CopyFeedback="Copied";
+            }
+            catch(Exception error) when(error is InvalidOperationException or System.IO.IOException or System.Net.Http.HttpRequestException or OperationCanceledException or System.Runtime.InteropServices.ExternalException)
+            { CopyFeedback="Copy failed; refresh and try again"; }
+            await Task.Delay(2500);
+            CopyFeedback="";
+        },()=>ShowJoinInstruction);
         StartActionCommand = new RelayCommand(async()=>
         {
             if(AgentWarmupFlow.NextAction(LivePhase) is {} action)await operations.ExecuteAsync(Detail!,action);
@@ -138,8 +169,8 @@ public sealed class TournamentViewModel : ViewModelBase
             var current=p.State==AgentPhaseState.Current;
             var detail=p.Score is {} score?Score(score.Alpha,score.Bravo):p.State switch
             {
-                AgentPhaseState.Completed=>"Completed",AgentPhaseState.Current=>"In progress",
-                AgentPhaseState.Unknown=>"Not recorded",_=>"Pending"
+                AgentPhaseState.Completed=>"Completed",AgentPhaseState.Current=>"Pending",
+                AgentPhaseState.Unknown=>"Not recorded",_=>""
             };
             return new PhasePreview(p.Name,detail,completed?"#76E4B3":current?"#F58220":"#A1AAB6",
                 current?"#30271F":"Transparent",completed,current);
@@ -166,6 +197,7 @@ public sealed class TournamentViewModel : ViewModelBase
         ResumeCommand.NotifyCanExecuteChanged();
         RecoverServerCommand.NotifyCanExecuteChanged();
         LaunchJoinCommand.NotifyCanExecuteChanged();
+        CopyJoinCommand.NotifyCanExecuteChanged();
     }
 
     public void SetVisiblePhaseCount(int count)
