@@ -5,6 +5,7 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace CorleonMatch.Agent.Services;
@@ -16,17 +17,50 @@ public sealed class DedicatedServerSession : IDisposable
     private readonly FileStream _lease;
     private readonly string _password;
     private readonly string _configuration;
-    private readonly int _port;
+    private int _port;
+    private readonly int _requestedPort;
+    private bool _portConfirmed;
+    private readonly AgentLog? _log;
     private bool _disposed;
     public int ProcessId => _process.Id;
     public int Port => _port;
+    public int? SourceTvPort { get; private set; }
     public bool HasExited => _process.HasExited;
     public int? ExitCode => _process.HasExited ? _process.ExitCode : null;
-    public Task<string> CommandAsync(string command, CancellationToken token=default) => SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
+    public async Task<string> CommandAsync(string command, CancellationToken token=default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_portConfirmed || !OwnedServerPorts.List(_process.Id).Contains(_port))
+            if (!await ResolvePortAsync(null, token)) throw new IOException("Owned server RCON endpoint is not ready.");
+        // Never retry a mutating command after an uncertain response.
+        return await SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
+    }
 
-    private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port)
+    private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port, AgentLog? log=null, int? requestedPort=null)
     {
         _process = process; _lease = lease; _password = password; _configuration = configuration; _port = port;
+        _requestedPort = requestedPort ?? port; _log = log;
+    }
+
+    private async Task<bool> ResolvePortAsync(string? expectedMap, CancellationToken token)
+    {
+        if (_process.HasExited) return false;
+        var endpoint=await OwnedServerPorts.FindRconAsync(_process.Id,_requestedPort,_password,expectedMap,token);
+        if(endpoint is null)return false;
+        _port=endpoint.Value.Port;
+        var tv=Regex.Match(endpoint.Value.Status,@"\blocal:\s*(?:\[[^\]]+\]|[0-9.]+):(?<port>\d+)");
+        SourceTvPort=tv.Success && int.TryParse(tv.Groups["port"].Value,out var tvPort) && tvPort is >0 and <=65535 ? tvPort : null;
+        // Preserve the verified process identity and all other marker fields.
+        _lease.Position=0;
+        var marker=JsonNode.Parse(_lease)?.AsObject() ?? throw new InvalidDataException("Invalid server ownership marker.");
+        marker["RequestedPort"] ??= marker["Port"]?.DeepClone();
+        marker["Port"]=_port;
+        if(SourceTvPort is {} sourceTv)marker["SourceTvPort"]=sourceTv;
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(marker);
+        _lease.Position=0;_lease.Write(bytes);_lease.SetLength(bytes.Length);_lease.Flush(true);
+        _portConfirmed=true;
+        _log?.Info($"Owned server endpoints confirmed: game/RCON {_port}, SourceTV {SourceTvPort?.ToString()??"unavailable"}.");
+        return true;
     }
 
     public static async Task<DedicatedServerSession> StartAsync(string installation, string storage,
@@ -89,7 +123,7 @@ public sealed class DedicatedServerSession : IDisposable
                 Phase = "Starting", Port = port
             }, cancellationToken: token);
             lease.Flush(true);
-            var session = new DedicatedServerSession(process, lease, password, configuration, port);
+            var session = new DedicatedServerSession(process, lease, password, configuration, port, log);
             log.Info("Dedicated server started; waiting for RCON readiness.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(45));
@@ -100,8 +134,7 @@ public sealed class DedicatedServerSession : IDisposable
                 if(!File.Exists(Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N"),"console.log"))) { await Task.Delay(250,timeout.Token);continue; }
                 try
                 {
-                    var status = await SourceRcon.ExecuteAsync(IPAddress.Loopback.ToString(), port, password, "status", timeout.Token);
-                    if (Regex.IsMatch(status, @"(?m)^\s*map\s*:\s*" + Regex.Escape(map) + @"(?:\s|$)",RegexOptions.IgnoreCase))
+                    if (await session.ResolvePortAsync(map, timeout.Token))
                     { log.Success("Dedicated server map confirmed through RCON."); return session; }
                 }
                 catch (System.Net.Sockets.SocketException) { }
@@ -111,10 +144,12 @@ public sealed class DedicatedServerSession : IDisposable
                 await Task.Delay(500, timeout.Token);
             }
         }
-        catch
+        catch (Exception error)
         {
             // No forced termination: leave the durable marker when a started process is ambiguous.
             process?.Dispose(); lease.Dispose();
+            if (error is OperationCanceledException && !token.IsCancellationRequested)
+                throw new IOException("Dedicated server readiness timed out. Its process and ownership marker were retained for safe recovery.", error);
             throw;
         }
     }
@@ -172,7 +207,8 @@ public sealed class DedicatedServerSession : IDisposable
             var password=Regex.Match(File.ReadAllText(cfg),"rcon_password \"([A-F0-9]+)\"").Groups[1].Value;
             if(password.Length!=64) throw new InvalidDataException("Invalid recovery credentials.");
             if(log!=null)_=TailConsoleAsync(process,Path.Combine(root,"cstrike","logs","corleon_"+data.GetProperty("TournamentId").GetGuid().ToString("N"),"console.log"),password,log,true);
-            return new(process,lease,password,cfg,data.GetProperty("Port").GetInt32());
+            return new(process,lease,password,cfg,data.GetProperty("Port").GetInt32(),log,
+                data.TryGetProperty("RequestedPort",out var requested) ? requested.GetInt32() : null);
         } catch { lease.Dispose();throw; }
     }
     public static void ClearStoppedMarker(string installation, Guid tournamentId)
@@ -198,7 +234,7 @@ public sealed class DedicatedServerSession : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_process.HasExited)
         {
-            try { await SourceRcon.ExecuteAsync("127.0.0.1", _port, _password, "quit", token); }
+            try { await CommandAsync("quit", token); }
             catch (IOException) { }
             catch (System.Net.Sockets.SocketException) { } // quit normally closes RCON before responding.
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);

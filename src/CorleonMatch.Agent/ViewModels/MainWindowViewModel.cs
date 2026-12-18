@@ -261,7 +261,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 : await _realtime.GetTournamentsAsync(_lifetime.Token);
             if (_disposed || _signingOut) return false;
             var first = _lastTournamentSync is null;
-            Status.SetTournaments(summaries);
+            Status.SetTournaments(summaries,Operations.TournamentId);
             _lastTournamentSync = DateTimeOffset.UtcNow;
             Status.ListStatus = summaries.Count == 0 ? "No tournaments" : "";
             Status.UpdateMetrics(Settings.StorageReady ? Settings.StoragePath : null, true, _lastTournamentSync);

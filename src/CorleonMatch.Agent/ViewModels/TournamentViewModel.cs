@@ -4,7 +4,12 @@ using CorleonMatch.Agent.Services;
 
 namespace CorleonMatch.Agent.ViewModels;
 
-public sealed record PhasePreview(string Name, string Detail, string Color, string Background);
+public sealed record PhasePreview(string Name, string Detail, string Color, string Background, bool IsCompleted=false, bool IsCurrent=false);
+public sealed record PlayerPreview(string Name, bool? Alive)
+{
+    public bool IsDead => Alive == false;
+    public string LifeState => Alive is true ? "Alive" : Alive is false ? "Dead" : "Unavailable";
+}
 
 public sealed class TournamentViewModel : ViewModelBase
 {
@@ -18,21 +23,25 @@ public sealed class TournamentViewModel : ViewModelBase
     private string _notice = "";
     private IReadOnlyList<PhasePreview> _phases = [];
     private IReadOnlyList<PhasePreview> _sequence = [];
-    private IReadOnlyList<string> _alpha = [], _bravo = [];
+    private IReadOnlyList<PlayerPreview> _alpha = [], _bravo = [];
     private int _visiblePhaseCount = 1;
     public AgentTournamentDetail? Detail { get; private set; }
     public bool IsStale { get; private set; }
     public bool ShowOperatorControls => Detail?.Tournament.CanManage == true;
-    public bool ShowJoinControls => Detail?.Tournament.AssignedTeam is "Alpha" or "Bravo";
+    public bool ShowJoinControls => Detail is not null;
     public bool ShowReadOnly => !ShowOperatorControls && !ShowJoinControls;
     public bool ShowRecoverServer => ShowOperatorControls && _operations.TournamentId == Detail?.Tournament.Id &&
         _operations.CanRecoverServer;
+    public bool ShowJoinInstruction => ShowJoinControls && _operations.JoinTournamentId==Detail?.Tournament.Id && !string.IsNullOrEmpty(_operations.JoinCommand);
+    public string JoinInstruction => ShowJoinInstruction ? AgentLocalization.Instance.Translate("In game console:")+" "+_operations.JoinCommand : "";
     public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "—";
     public string AccessStatus => IsStale ? "Stale" : ShowReadOnly ? "Read only" : "";
     private string LivePhase=>_operations.TournamentId==Detail?.Tournament.Id ? _operations.Evidence?.Phase ?? "Starting" : Detail?.Run?.Phase ?? Detail?.Tournament.Status ?? "";
-    private bool WarmupAllowed { get { if(Detail==null||!Detail.Warmup.Enabled)return false;var index=_operations.TournamentId==Detail.Tournament.Id?_operations.Evidence?.MapIndex??0:Detail.Run?.MapIndex??0;return(index==0||Detail.Warmup.BeforeEveryMap)&&Detail.Maps.OrderBy(m=>m.Order).ElementAtOrDefault(index)?.WarmupEnabled==true; } }
+    public string StartActionLabel => LivePhase=="Warmup"?"Start Match":"Start Warmup";
+    public bool ShowWarmupConfigurationWarning => ShowOperatorControls && Detail is not null && !AgentWarmupFlow.IsConfigured(Detail);
+
     public bool CanOperate => ShowOperatorControls && !_operations.Busy && (!IsStale || _operations.TournamentId==Detail?.Tournament.Id) && (!_operations.HasActive || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id)) && (Detail?.Run?.Active!=true || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id));
-    public bool CanJoin => ShowJoinControls && ((!IsStale && Detail?.Tournament.CanJoin==true && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint)) || (_operations.TournamentId==Detail?.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
+    public bool CanJoin => Detail is not null && ((!IsStale && Detail.Tournament.CanJoin && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint) && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused") || (_operations.TournamentId==Detail.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
     public RelayCommand LaunchJoinCommand { get; }
 
     private readonly TournamentOperationalCoordinator _operations;
@@ -42,8 +51,10 @@ public sealed class TournamentViewModel : ViewModelBase
         operations.Changed+=NotifyOperationalState;
         AgentLocalization.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AgentLocalization.Language)) UpdateRoster();NotifyOperationalState(); };
         BackCommand = new RelayCommand(goBack);
-        StartWarmupCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"warmup"),()=>CanOperate && WarmupAllowed && LivePhase is "Upcoming" or "Prepared");
-        StartMatchCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"start"),()=>CanOperate && LivePhase is "Upcoming" or "Prepared" or "Warmup");
+        StartActionCommand = new RelayCommand(async()=>
+        {
+            if(AgentWarmupFlow.NextAction(LivePhase) is {} action)await operations.ExecuteAsync(Detail!,action);
+        },()=>CanOperate && AgentWarmupFlow.IsConfigured(Detail) && AgentWarmupFlow.NextAction(LivePhase) is not null);
         PauseCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"pause"),()=>CanOperate && LivePhase=="Live");
         ResumeCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"resume"),()=>CanOperate && LivePhase=="Paused");
         RecoverServerCommand = new RelayCommand(async () => await operations.ExecuteAsync(Detail!, "recover"),
@@ -58,11 +69,10 @@ public sealed class TournamentViewModel : ViewModelBase
     public string SyncState { get => _syncState; private set => SetProperty(ref _syncState, value); }
     public string Notice { get => _notice; private set => SetProperty(ref _notice, value); }
     public IReadOnlyList<PhasePreview> Phases { get => _phases; private set => SetProperty(ref _phases, value); }
-    public IReadOnlyList<string> Alpha { get => _alpha; private set => SetProperty(ref _alpha, value); }
-    public IReadOnlyList<string> Bravo { get => _bravo; private set => SetProperty(ref _bravo, value); }
+    public IReadOnlyList<PlayerPreview> Alpha { get => _alpha; private set => SetProperty(ref _alpha, value); }
+    public IReadOnlyList<PlayerPreview> Bravo { get => _bravo; private set => SetProperty(ref _bravo, value); }
     public RelayCommand BackCommand { get; }
-    public RelayCommand StartWarmupCommand { get; }
-    public RelayCommand StartMatchCommand { get; }
+    public RelayCommand StartActionCommand { get; }
     public RelayCommand PauseCommand { get; }
     public RelayCommand ResumeCommand { get; }
     public RelayCommand RecoverServerCommand { get; }
@@ -75,17 +85,6 @@ public sealed class TournamentViewModel : ViewModelBase
         Map = detail.Tournament.Status == "Upcoming" ? detail.Maps.OrderBy(m => m.Order).FirstOrDefault()?.Name ?? "—" : "—";
         Phase = detail.Tournament.Status;
         UpdateRoster();
-        var sequence = new List<PhasePreview>();
-        foreach (var map in detail.Maps.OrderBy(m => m.Order))
-        {
-            if (detail.Warmup.Enabled && map.WarmupEnabled && (detail.Warmup.BeforeEveryMap || map.Order == detail.Maps.Min(m => m.Order)))
-                sequence.Add(new("Warmup", "Pending", "#A1AAB6", "Transparent"));
-            sequence.Add(new(map.Name, "Pending", "#A1AAB6", "Transparent"));
-            sequence.Add(new("Halftime switch", "Pending", "#A1AAB6", "Transparent"));
-        }
-        sequence.Add(new("Match end", "Pending", "#A1AAB6", "Transparent"));
-        _sequence = sequence;
-        UpdateVisiblePhases();
         LastSync = fetchedAt.ToLocalTime().ToString("HH:mm:ss");
         SetStale(stale);
         NotifyOperationalState();
@@ -120,6 +119,7 @@ public sealed class TournamentViewModel : ViewModelBase
         var state=_operations.TournamentId==Detail?.Tournament.Id?_operations.Evidence:null;
         if(state!=null) { Phase=AgentLocalization.Instance.Translate(state.Phase);Map=state.Map;Notice=Score(state.Alpha,state.Bravo); }
         else if(Detail?.Run is {} run) { Phase=AgentLocalization.Instance.Translate(run.Phase);Map=Detail.Maps.OrderBy(m=>m.Order).ElementAtOrDefault(run.MapIndex)?.Name ?? "—";Notice=Score(run.Alpha,run.Bravo); }
+        UpdateRoster();
         RefreshOperationalSequence(state);
         NotifyCapabilities();
     }
@@ -127,39 +127,41 @@ public sealed class TournamentViewModel : ViewModelBase
     private void RefreshOperationalSequence(ServerEvidence? state)
     {
         if(Detail==null)return;
-        var index=state?.MapIndex??Detail.Run?.MapIndex;
-        var phase=state?.Phase??Detail.Run?.Phase;
-        var alpha=state?.Alpha??Detail.Run?.Alpha??0;var bravo=state?.Bravo??Detail.Run?.Bravo??0;
-        var resultsJson=_operations.PublishedState?.TournamentId==Detail.Tournament.Id?_operations.PublishedState.ResultsJson:Detail.Run?.ResultsJson;
-        ArchivedMapScore[] scores=[];
-        if(resultsJson!=null) { try { scores=System.Text.Json.JsonSerializer.Deserialize<ArchivedMapScore[]>(resultsJson)??[]; } catch(System.Text.Json.JsonException) { } }
-        var list=new List<PhasePreview>();
-        var maps=Detail.Maps.OrderBy(m=>m.Order).ToArray();
-        for(int i=0;i<maps.Length;i++) {
-            var archived=scores.FirstOrDefault(s=>s.MapIndex==i && s.Alpha>=0 && s.Bravo>=0);
-            if(Detail.Warmup.Enabled&&maps[i].WarmupEnabled&&(i==0||Detail.Warmup.BeforeEveryMap))list.Add(new("Warmup",i==index&&phase=="Warmup"?AgentLocalization.Instance.Translate("Warmup"):"—","#A1AAB6","Transparent"));
-            list.Add(new(maps[i].Name,i==index&&phase is "Live" or "Paused" or "MapComplete" or "Completed"?Score(alpha,bravo):archived!=null?Score(archived.Alpha,archived.Bravo):"Pending","#A1AAB6","Transparent"));
-            list.Add(new("Halftime switch","—","#A1AAB6","Transparent"));
-        }
-        list.Add(new("Match end",phase=="Completed"?AgentLocalization.Instance.Translate("Completed"):"Pending","#A1AAB6","Transparent"));
-        _sequence=list;UpdateVisiblePhases();
+        var owned = _operations.TournamentId == Detail.Tournament.Id;
+        var runId=owned?_operations.RunId:Detail.Run?.Id;
+        var resultsJson=_operations.PublishedState is {} published && published.TournamentId==Detail.Tournament.Id && published.Id==runId
+            ? published.ResultsJson : Detail.Run?.Id==runId ? Detail.Run?.ResultsJson : null;
+        var history=owned?(_operations.ObservedWarmupMaps,_operations.ObservedHalftimeMaps):_operations.ReadCompletedPhaseProgress(Detail);
+        _sequence=AgentTournamentPresentation.Phases(Detail,state,resultsJson,history.Item1,history.Item2).Select(p =>
+        {
+            var completed=p.State==AgentPhaseState.Completed;
+            var current=p.State==AgentPhaseState.Current;
+            var detail=p.Score is {} score?Score(score.Alpha,score.Bravo):p.State switch
+            {
+                AgentPhaseState.Completed=>"Completed",AgentPhaseState.Current=>"In progress",
+                AgentPhaseState.Unknown=>"Not recorded",_=>"Pending"
+            };
+            return new PhasePreview(p.Name,detail,completed?"#76E4B3":current?"#F58220":"#A1AAB6",
+                current?"#30271F":"Transparent",completed,current);
+        }).ToArray();
+        UpdateVisiblePhases();
     }
 
-    private sealed record ArchivedMapScore(int MapIndex,int Alpha,int Bravo);
     private void UpdateRoster()
     {
-        string Label(AgentRosterMember player) => player.DisplayName + (player.IsBot ? $" [{AgentLocalization.Instance.Translate("BOT")}]" : "");
-        Alpha = Detail?.Roster.Where(p => p.Team == "Alpha").Select(Label).ToArray() ?? [];
-        Bravo = Detail?.Roster.Where(p => p.Team == "Bravo").Select(Label).ToArray() ?? [];
+        var live=_operations.TournamentId==Detail?.Tournament.Id?_operations.LivePlayers:[];
+        PlayerPreview Preview(AgentRosterMember player) => new(player.DisplayName +
+            (player.IsBot?$" [{AgentLocalization.Instance.Translate("BOT")}]":""),live.FirstOrDefault(p=>p.PlayerId==player.UserId)?.Alive);
+        Alpha = Detail?.Roster.Where(p => p.Team == "Alpha").Select(Preview).ToArray() ?? [];
+        Bravo = Detail?.Roster.Where(p => p.Team == "Bravo").Select(Preview).ToArray() ?? [];
     }
 
     private void NotifyCapabilities()
     {
         foreach (var property in new[] { nameof(ShowOperatorControls), nameof(ShowJoinControls), nameof(ShowReadOnly),
-            nameof(AssignedTeam), nameof(AccessStatus), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer) })
+            nameof(AssignedTeam), nameof(AccessStatus), nameof(StartActionLabel), nameof(ShowWarmupConfigurationWarning), nameof(ShowJoinInstruction), nameof(JoinInstruction), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer) })
             OnPropertyChanged(property);
-        StartWarmupCommand.NotifyCanExecuteChanged();
-        StartMatchCommand.NotifyCanExecuteChanged();
+        StartActionCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
         RecoverServerCommand.NotifyCanExecuteChanged();
@@ -172,5 +174,10 @@ public sealed class TournamentViewModel : ViewModelBase
         UpdateVisiblePhases();
     }
 
-    private void UpdateVisiblePhases() => Phases = _sequence.Take(_visiblePhaseCount).ToArray();
+    private void UpdateVisiblePhases()
+    {
+        var current=_sequence.ToList().FindIndex(p=>p.IsCurrent);
+        if(current<0)current=_sequence.ToList().FindLastIndex(p=>p.IsCompleted);
+        Phases=AgentTournamentPresentation.PhaseWindow(_sequence,_visiblePhaseCount,current);
+    }
 }

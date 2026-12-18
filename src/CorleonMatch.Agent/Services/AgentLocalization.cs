@@ -14,6 +14,14 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly string PreferencePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "language.txt");
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
+        ["Alive"] = ("LocPlayerAlive", "زنده"),
+        ["Dead"] = ("LocPlayerDead", "کشته‌شده"),
+        ["In progress"] = ("LocPhaseCurrent", "در حال اجرا"),
+        ["Not recorded"] = ("LocPhaseUnknown", "ثبت نشده"),
+        ["Warmup must be enabled for every map before starting this tournament."] = ("LocWarmupRequired", "پیش از شروع این تورنمنت، گرم‌کردن باید برای همه نقشه‌ها فعال باشد."),
+        ["Start warmup before starting the official match."] = ("LocWarmupFirst", "پیش از شروع بازی رسمی، گرم‌کردن را آغاز کنید."),
+        ["In game console:"] = ("LocJoinConsole", "در کنسول بازی:"),
+        ["Counter-Strike_Source.exe was not found in the selected installation."] = ("LocClientLauncherMissing", "فایل Counter-Strike_Source.exe در مسیر انتخاب‌شده یافت نشد."),
         ["BOT"] = ("LocBot", "بات"),
         ["Prepared"] = ("LocOperation0", "آماده"),
         ["Starting"] = ("LocOperation1", "در حال راه‌اندازی"),

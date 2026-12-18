@@ -4,7 +4,7 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <cstrike>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.1.0" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.0" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -13,6 +13,8 @@ int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendin
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastFireTick[MAXPLAYERS+1];
 bool captureOpen;
+int roundSerial;
+bool halftimeComplete;
 public void OnPluginStart() {
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
     GameData data=new GameData("corleon_match.games");
@@ -44,7 +46,7 @@ void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=nul
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
 void ChangePhase(const char[] value) { strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++)slots[i]=-1; }
+public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++)slots[i]=-1; }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
     // SourceTV reserves an additional engine slot outside SourceMod's playable limit.
@@ -58,6 +60,7 @@ public Action Load(int args) {
     if(!cfg.ImportFromFile(path)) { PrintToServer("CM_ERROR config not found"); return Plugin_Handled; }
     if(StrEqual(phase,"MapComplete")) SDKCall(setPaused,false);
     cfg.GetString("run",run,sizeof(run)); mapIndex=cfg.GetNum("mapIndex"); seq=cfg.GetNum("sequence");
+    halftimeComplete=false;
     rounds=cfg.GetNum("rounds",16); switchAfter=cfg.GetNum("switchAfter",8); alpha=0;bravo=0;
     cfg.GetString("allowed",allowed,sizeof(allowed)); cfg.GetString("banned",banned,sizeof(banned));
     count=0; cfg.JumpToKey("roster");
@@ -82,7 +85,12 @@ public Action Load(int args) {
 }
 public Action Status(int args) {
     char map[128]; GetCurrentMap(map,sizeof(map));
-    PrintToServer("CM_STATE {\"runId\":\"%s\",\"phase\":\"%s\",\"mapIndex\":%d,\"sequence\":%d,\"alpha\":%d,\"bravo\":%d,\"map\":\"%s\",\"recording\":%s,\"engineTime\":%.3f,\"paused\":%s}",run,phase,mapIndex,seq,alpha,bravo,map,recording?"true":"false",GetGameTime(),loaded&&SDKCall(isPaused)?"true":"false"); return Plugin_Handled;
+    int tick=GetGameTickCount(),players=0;
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)>1)players++;
+    PrintToServer("CM_STATE {\"runId\":\"%s\",\"phase\":\"%s\",\"mapIndex\":%d,\"sequence\":%d,\"alpha\":%d,\"bravo\":%d,\"map\":\"%s\",\"recording\":%s,\"engineTime\":%.3f,\"paused\":%s,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerCount\":%d,\"halftimeComplete\":%s}",run,phase,mapIndex,seq,alpha,bravo,map,recording?"true":"false",GetGameTime(),loaded&&SDKCall(isPaused)?"true":"false",tick,roundSerial,players,halftimeComplete?"true":"false");
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)>1)
+        PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false");
+    return Plugin_Handled;
 }
 public Action Roster(int args) {
     for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0)
@@ -96,7 +104,7 @@ public Action Warmup(int args) {
     ChangePhase("Warmup"); ServerCommand("mp_restartgame 1"); ServerExecute(); return Plugin_Handled;
 }
 public Action Start(int args) {
-    if(!loaded||(!StrEqual(phase,"Prepared")&&!StrEqual(phase,"Warmup"))) return Plugin_Handled;
+    if(!loaded||!StrEqual(phase,"Warmup")) { PrintToServer("CM_ERROR Start warmup before starting the official match"); return Plugin_Handled; }
     bool sourceTv=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&IsClientSourceTV(i))sourceTv=true;
     if(!sourceTv) { PrintToServer("CM_ERROR SourceTV is not connected");return Plugin_Handled; }
     for(int s=0;s<count;s++) { bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
@@ -124,9 +132,10 @@ public Action Stop(int args) {
     ChangePhase("Stopped"); return Plugin_Handled;
 }
 public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
+    roundSerial++;
     if(StrEqual(phase,"Restarting")) ChangePhase("Live");
     if(captureOpen) { if(StrEqual(phase,"Live"))captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
-    if(switchPending) { switchPending=false; CS_SetTeamScore(3,bravo); CS_SetTeamScore(2,alpha); SetTeamScore(3,bravo);SetTeamScore(2,alpha); for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0) { CS_SwitchTeam(i,Side(slots[i])); CS_RespawnPlayer(i); SetEntProp(i,Prop_Send,"m_iAccount",cfg.GetNum("startMoney"));SetEntProp(i,Prop_Send,"m_ArmorValue",0);SetEntProp(i,Prop_Send,"m_bHasHelmet",0);for(int slot=0;slot<5;slot++){int weapon;while((weapon=GetPlayerWeaponSlot(i,slot))!=-1){RemovePlayerItem(i,weapon);AcceptEntityInput(weapon,"Kill");}}GivePlayerItem(i,"weapon_knife");GivePlayerItem(i,Side(slots[i])==3?"weapon_usp":"weapon_glock"); } }
+    if(switchPending) { halftimeComplete=false;switchPending=false; CS_SetTeamScore(3,bravo); CS_SetTeamScore(2,alpha); SetTeamScore(3,bravo);SetTeamScore(2,alpha); for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0) { CS_SwitchTeam(i,Side(slots[i])); CS_RespawnPlayer(i); SetEntProp(i,Prop_Send,"m_iAccount",cfg.GetNum("startMoney"));SetEntProp(i,Prop_Send,"m_ArmorValue",0);SetEntProp(i,Prop_Send,"m_bHasHelmet",0);for(int slot=0;slot<5;slot++){int weapon;while((weapon=GetPlayerWeaponSlot(i,slot))!=-1){RemovePlayerItem(i,weapon);AcceptEntityInput(weapon,"Kill");}}GivePlayerItem(i,"weapon_knife");GivePlayerItem(i,Side(slots[i])==3?"weapon_usp":"weapon_glock"); } int switched=0;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)==Side(slots[i]))switched++;halftimeComplete=switched==count; }
 }
 public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     if(!StrEqual(phase,"Live")) return;

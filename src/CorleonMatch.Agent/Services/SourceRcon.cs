@@ -28,16 +28,22 @@ public static class SourceRcon
         }
         if (!authenticated) throw new InvalidDataException("Missing RCON authentication response.");
         await SendAsync(stream, 2, 2, command, timeout.Token);
-        // Source echoes the empty response-value probe after all command fragments.
-        await SendAsync(stream, 3, 0, "", timeout.Token);
+        // On this CS:S build a type-0 probe can overtake command output. An ordered
+        // command-stream echo closes the response only when its unique marker arrives.
+        var marker = "CORLEON_RCON_END_" + Guid.NewGuid().ToString("N");
+        await SendAsync(stream, 3, 2, "echo " + marker, timeout.Token);
         var result = new StringBuilder();
         for (var i = 0; i < 512; i++)
         {
             var packet = await ReadAsync(stream, timeout.Token);
-            if (packet.Id == 3) return result.ToString();
-            if (packet.Id != 2 || packet.Type != 0) throw new InvalidDataException("Unexpected RCON response.");
+            if (packet.Id is not (2 or 3) || packet.Type != 0) throw new InvalidDataException("Unexpected RCON response.");
+            // Some builds redirect queued output into the echo's response ID. Keep
+            // all text before the nonce, including a nonce split across fragments.
             result.Append(packet.Body);
             if (result.Length > 1024 * 1024) throw new InvalidDataException("RCON response exceeds limit.");
+            var text=result.ToString();
+            var end=text.IndexOf(marker,StringComparison.Ordinal);
+            if(end>=0)return text[..end];
         }
         throw new InvalidDataException("Too many RCON response packets.");
     }

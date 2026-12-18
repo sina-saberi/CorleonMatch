@@ -20,7 +20,7 @@ public static class GetAgentTournamentHandler
         if (user is null) return null;
         var admin = AgentTournamentProjection.IsAdministrator(user);
         var t = (await tournaments.ListAsync(t => t.Id == query.Id &&
-            (admin || t.HostUserId == user.Id || (t.Status == TournamentStatus.Upcoming && !t.IsArchived) ||
+            (admin || t.HostUserId == user.Id || ((t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) && !t.IsArchived) ||
              t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
             t => t, q => q.OrderBy(t => t.Id), 0, 1, cancellationToken)).SingleOrDefault();
         if (t is null) return null;

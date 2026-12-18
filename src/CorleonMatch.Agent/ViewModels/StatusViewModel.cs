@@ -36,20 +36,18 @@ public sealed class StatusViewModel : ViewModelBase
     public IReadOnlyList<TournamentPreview> Tournaments => _tournaments;
     public IReadOnlyList<ActivityPreview> Activities => _activities;
     public IReadOnlyList<MetricPreview> Metrics => _metrics;
-    public string ListStatus { get => _listStatus; set => SetProperty(ref _listStatus, value); }
+    public string ListStatus { get => _listStatus; set { if(SetProperty(ref _listStatus, value)) OnPropertyChanged(nameof(EmptyListMessage)); } }
+    public string EmptyListMessage => string.IsNullOrEmpty(ListStatus) ? "No tournaments" : ListStatus;
     public bool IsLoading
     {
         get => _loading;
         set { if (SetProperty(ref _loading, value)) OpenTournamentCommand.NotifyCanExecuteChanged(); }
     }
 
-    public void SetTournaments(IEnumerable<AgentTournamentSummary> tournaments)
+    public void SetTournaments(IEnumerable<AgentTournamentSummary> tournaments, Guid? ownedTournamentId = null)
     {
         var selectedId = SelectedTournament?.Id;
-        var visible = tournaments.Where(t => t.Status is "Upcoming" or "Ongoing")
-            .OrderByDescending(t => t.Status == "Ongoing")
-            .ThenBy(t => t.ScheduledDate).ThenBy(t => t.ScheduledTime).ThenBy(t => t.Id)
-            .Take(4).Select(t => new TournamentPreview(t.Id, t.Version, t.Name, t.Status,
+        var visible = AgentTournamentPresentation.VisibleTournaments(tournaments, ownedTournamentId).Select(t => new TournamentPreview(t.Id, t.Version, t.Name, t.Status,
                 t.Status == "Ongoing" ? "#76E4B3" : "#F7CB70",
                 t.Status == "Ongoing" ? "#173B31" : "#49371B")).ToArray();
         SetProperty(ref _tournaments, visible, nameof(Tournaments));

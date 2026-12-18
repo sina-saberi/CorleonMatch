@@ -34,8 +34,32 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private DateTime _nextBackendCheckUtc;
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web);
     public ServerEvidence? Evidence { get; private set; }
+    private ServerEvidence? _playerSnapshot;
+    private LivePlayerState[] _livePlayers = [];
+    private DateTime _playersReceivedUtc;
+    public IReadOnlyList<LivePlayerState> LivePlayers => _server is { HasExited: false } &&
+        LivePlayerSnapshot.IsCurrent(Evidence,_playerSnapshot,_playersReceivedUtc,DateTime.UtcNow) ? _livePlayers : [];
+    public IReadOnlyCollection<int> ObservedWarmupMaps => _saved?.WarmupMaps ?? [];
+    public IReadOnlyCollection<int> ObservedHalftimeMaps => _saved?.HalftimeMaps ?? [];
+    public (IReadOnlyCollection<int> Warmups,IReadOnlyCollection<int> Halftimes) ReadCompletedPhaseProgress(AgentTournamentDetail detail)
+    {
+        if(detail.Run is not {} run || string.IsNullOrWhiteSpace(_storage()))return ([],[]);
+        var path=Path.Combine(_storage(),"operations",run.Id.ToString("N")+".ended.dat");
+        try
+        {
+            if(!File.Exists(path)||new FileInfo(path).Length>2*1024*1024)return ([],[]);
+            var saved=JsonSerializer.Deserialize<OperationCheckpoint>(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser),Json);
+            if(saved is null || !saved.Stopped || saved.RunId!=run.Id || saved.Detail.Tournament.Id!=detail.Tournament.Id ||
+                saved.Owner!=_user() || saved.Origin!=_api.Origin)return ([],[]);
+            return (saved.WarmupMaps??[],saved.HalftimeMaps??[]);
+        }
+        catch(Exception e) when(IsOperationalError(e)){ return ([],[]); }
+    }
+    public Guid? JoinTournamentId { get; private set; }
+    public string JoinCommand { get; private set; } = "";
     public TournamentRunState? PublishedState { get; private set; }
     public Guid? TournamentId=>_saved?.Detail.Tournament.Id;
+    public Guid? RunId=>_saved?.RunId;
     public bool HasActive=>_saved!=null||_recovering;
     public bool OwnsCheckpoint=>_saved!=null&&_saved.Owner==_user()&&_saved.Origin==_api.Origin;
     public bool CanRecoverServer => OwnsCheckpoint && !_saved!.Stopped &&
@@ -45,11 +69,11 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     public bool Busy { get; private set; }
     public event Action? Changed;
     public event Action? DemoPreserved;
-    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null);
+    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null);
     public TournamentOperationalCoordinator(AuthenticationClient api,AgentRealtimeConnection realtime,Func<string> game,Func<string> storage,Func<string> user,AgentLog log)
     {
         _api=api;_realtime=realtime;_game=game;_storage=storage;_user=user;_log=log;
-        _timer.Tick+=async(_,_)=>await PollAsync();_timer.Start();
+        _timer.Tick+=async(_,_)=>{ await PollAsync();Changed?.Invoke(); };_timer.Start();
     }
 
     public Task SynchronizeAsync()
@@ -155,17 +179,15 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             if(_server==null)throw new InvalidOperationException("Owned server is interrupted. Use tray Exit to reconcile and terminate this tournament.");
             var before=await ReadStateAsync();
-            // A configured warmup is an operator-controlled phase, including bots-only matches.
-            // The first start request may prepare warmup; only another explicit start authorizes official play.
-            var currentMap = detail.Maps.OrderBy(map => map.Order).ElementAt(before.MapIndex);
-            if (action == "start" && before.Phase == "Prepared" && detail.Warmup.Enabled && currentMap.WarmupEnabled &&
-                (before.MapIndex == 0 || detail.Warmup.BeforeEveryMap)) action = "warmup";
+            // Official play requires the actual server warmup phase, including delayed bot starts.
+            if(action=="start" && before.Phase!="Live" && !AgentWarmupFlow.CanStartOfficial(before.Phase))
+                throw new InvalidOperationException("Start warmup before starting the official match.");
             if (action == "warmup")
             {
                 _saved = _saved with { RequestedStartMapIndex = null };
                 Save();
             }
-            if (action == "start" && (before.Phase is "Prepared" or "Warmup") &&
+            if (action == "start" && AgentWarmupFlow.CanStartOfficial(before.Phase) &&
                 _saved.Detail.Roster.Count > 0 && _saved.Detail.Roster.All(player => player.IsBot))
             {
                 _saved = _saved with { RequestedStartMapIndex = before.MapIndex };
@@ -173,7 +195,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 await StartRequestedBotsAsync(before);
                 return true;
             }
-            if(action=="warmup"&&(!detail.Warmup.Enabled||!detail.Maps.OrderBy(m=>m.Order).ElementAt(before.MapIndex).WarmupEnabled||(before.MapIndex>0&&!detail.Warmup.BeforeEveryMap)))throw new InvalidOperationException("Warmup is disabled for this tournament; use Start Match.");
+            if(action=="warmup" && !AgentWarmupFlow.IsConfigured(detail))throw new InvalidOperationException(AgentWarmupFlow.ConfigurationError);
             var expected=action switch { "warmup"=>"Warmup","start"=>"Live","pause"=>"Paused","resume"=>"Live",_=>throw new ArgumentException("Unknown operation.") };
             if(before.Phase==expected) { Evidence=before;return true; }
             if (action == "start")
@@ -334,6 +356,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
 
     private void ValidateInstallation(AgentTournamentDetail detail, string? installation = null)
     {
+        if(!AgentWarmupFlow.IsConfigured(detail))throw new InvalidOperationException(AgentWarmupFlow.ConfigurationError);
         installation ??= _game();
         if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(_storage(),installation).IsValid)throw new InvalidOperationException("Validate installation and storage first.");
         if(!File.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","plugins")))throw new InvalidOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
@@ -402,6 +425,13 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         // Plugin prints a compact GUID without hyphens; Guid deserialization accepts this form.
         var state=JsonSerializer.Deserialize<ServerEvidence>(raw,Json) ?? throw new InvalidDataException("Invalid server state.");
         if(state.RunId!=_saved!.RunId)throw new InvalidOperationException("Server run identity differs from local ownership.");
+        _livePlayers=LivePlayerSnapshot.Parse(response,state,_saved.Detail.Roster);
+        _playerSnapshot=state;
+        _playersReceivedUtc=DateTime.UtcNow;
+        if(state.Phase=="Warmup" && !ObservedWarmupMaps.Contains(state.MapIndex))
+            _saved=_saved with { WarmupMaps=ObservedWarmupMaps.Append(state.MapIndex).ToArray() };
+        if(state.HalftimeComplete==true && !ObservedHalftimeMaps.Contains(state.MapIndex))
+            _saved=_saved with { HalftimeMaps=ObservedHalftimeMaps.Append(state.MapIndex).ToArray() };
         return state;
     }
     private async Task ReportAsync()
@@ -432,7 +462,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     {
         var saved = _saved!;
         if (saved.RequestedStartMapIndex != state.MapIndex ||
-            state.Phase is not ("Prepared" or "Warmup") || saved.OfficialStartMapIndex == state.MapIndex) return;
+            !AgentWarmupFlow.CanStartOfficial(state.Phase) || saved.OfficialStartMapIndex == state.MapIndex) return;
         var roster = await _server!.CommandAsync("cm_roster", _lifetime.Token);
         if (roster.Split('\n').Count(line => line.TrimStart().StartsWith("CM_PLAYER ", StringComparison.Ordinal)) != saved.Detail.Roster.Count)
             return;
@@ -620,15 +650,32 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     {
         try {
             var fresh=await _realtime.GetTournamentAsync(detail.Tournament.Id,_lifetime.Token);
-            if(!fresh.Tournament.CanJoin||string.IsNullOrWhiteSpace(fresh.ServerEndpoint))throw new InvalidOperationException("No authorized ready server endpoint is available.");
+            if(!fresh.Tournament.CanJoin || fresh.Run is not { Active: true, Phase: "Prepared" or "Warmup" or "Live" or "Paused" } || string.IsNullOrWhiteSpace(fresh.ServerEndpoint))throw new InvalidOperationException("No authorized ready server endpoint is available.");
             if(!Uri.TryCreate("tcp://"+fresh.ServerEndpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||!string.IsNullOrEmpty(endpoint.UserInfo)||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!IPAddress.TryParse(endpoint.Host.Trim('[',']'),out var address))throw new InvalidOperationException("Invalid tournament endpoint.");
             var installation=GameInstallation.Normalize(_saved?.Detail.Tournament.Id==detail.Tournament.Id?_saved.Installation:_game())??throw new InvalidOperationException("Invalid game installation.");
             if(!GameInstallation.IsValid(installation))throw new InvalidOperationException("Validate the selected game installation first.");
-            var exe=new[]{"cstrike_win64.exe","cstrike.exe","hl2.exe"}.Select(n=>Path.Combine(installation,n)).FirstOrDefault(File.Exists)??throw new InvalidOperationException("Validated game client executable was not found.");
-            var running=false;foreach(var name in new[]{"cstrike_win64","cstrike","hl2"})foreach(var p in Process.GetProcessesByName(name))using(p) { var existing=p.MainModule?.FileName;if(!string.Equals(Path.GetDirectoryName(existing),Path.TrimEndingDirectorySeparator(installation),StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Another game installation is running. Connect from its console or close it first.");if(running)throw new InvalidOperationException("Multiple game clients are running; select the desired client manually.");exe=existing!;running=true; }
-            var start=new ProcessStartInfo(exe){UseShellExecute=false,WorkingDirectory=installation};
-            if(running)start.ArgumentList.Add("-hijack");start.ArgumentList.Add("-game");start.ArgumentList.Add("cstrike");start.ArgumentList.Add("+connect");start.ArgumentList.Add(new IPEndPoint(address,endpoint.Port).ToString());
-            using var launched=Process.Start(start);_log.Info("Game connection requested; joining is confirmed only by server roster evidence.");
+            var start=GameClientLauncher.Create(installation);
+            var running=false;var clients=0;
+            foreach(var name in new[]{"Counter-Strike_Source","cstrike_win64","cstrike","hl2"})
+                foreach(var process in Process.GetProcessesByName(name))using(process)
+                {
+                    if(process.HasExited)continue;
+                    var existing=process.MainModule?.FileName;
+                    if(!string.Equals(Path.GetDirectoryName(existing),Path.TrimEndingDirectorySeparator(installation),StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Another game installation is running. Connect from its console or close it first.");
+                    if(name!="Counter-Strike_Source" && ++clients>1)
+                        throw new InvalidOperationException("Multiple game clients are running; select the desired client manually.");
+                    running=true;
+                }
+            if(!running)
+            {
+                using var launched=Process.Start(start) ?? throw new IOException("Game launcher did not start.");
+                _log.Info("Game opened using Counter-Strike_Source.exe; automatic join through this launcher is not verified.");
+            }
+            JoinTournamentId=detail.Tournament.Id;
+            JoinCommand=GameClientLauncher.ConnectCommand(address,endpoint.Port);
+            _log.Info("Connect from the game console: "+JoinCommand+". Admission is confirmed by server roster evidence.");
+            Changed?.Invoke();
         }catch(Exception e) when(IsOperationalError(e)) { _log.Error("Launch & Join: "+e.Message); }
     }
     private static bool IsOperationalError(Exception e)=>e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Net.Http.HttpRequestException or SocketException or OperationCanceledException or JsonException or CryptographicException or System.ComponentModel.Win32Exception;

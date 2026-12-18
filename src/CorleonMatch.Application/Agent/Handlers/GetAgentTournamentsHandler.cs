@@ -18,7 +18,7 @@ public static class GetAgentTournamentsHandler
         var admin = AgentTournamentProjection.IsAdministrator(user);
         var items = await tournaments.ListAsync(t => !t.IsArchived &&
             (t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) &&
-            (admin || t.HostUserId == user.Id || t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
+            (admin || t.HostUserId == user.Id || t.Status == TournamentStatus.Ongoing || t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
             t => t, q => q.OrderByDescending(t => t.Status == TournamentStatus.Ongoing)
                 .ThenBy(t => t.ScheduledDate).ThenBy(t => t.ScheduledTime).ThenBy(t => t.Id), 0, 4, cancellationToken);
         return items.Select(t => AgentTournamentProjection.Summary(t, user)).ToArray();

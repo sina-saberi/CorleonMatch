@@ -10,6 +10,7 @@
         </Style>
         <Style x:Key="TournamentItem" TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Height" Value="32"/>
             <Setter Property="Padding" Value="8,5"/>
             <Setter Property="Margin" Value="0,0,0,3"/>
             <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
@@ -64,7 +65,12 @@
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Tournaments.Count}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                             <TextBlock Text="{DynamicResource Loc19}" FontSize="14" FontWeight="SemiBold"/>
                         </DockPanel>
-                        <TextBlock Text="{Binding ListStatus, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                        <!-- Four 32px rows, 3px row spacing and 6px container padding. -->
+                        <Border Style="{StaticResource Panel}" Height="154" Padding="6">
+                        <Grid>
+                            <TextBlock Text="{Binding EmptyListMessage, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Tournaments.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
                         <ListBox ItemsSource="{Binding Tournaments}" SelectedItem="{Binding SelectedTournament, Mode=TwoWay}" ItemContainerStyle="{StaticResource TournamentItem}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListBox.Template>
                                 <ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate>
@@ -93,6 +99,8 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        </Grid>
+                        </Border>
                     </StackPanel>
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Metrics}" Margin="0,5,0,8">
                             <ItemsControl.AlternationCount>4</ItemsControl.AlternationCount>
