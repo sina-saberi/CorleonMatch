@@ -4,8 +4,10 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { AgentOperationControls } from './agentOperationControls';
 
 export interface RemoteAgentStatus {
   available: boolean;
   code: string;
+  controls?: null | AgentOperationControls;
 }

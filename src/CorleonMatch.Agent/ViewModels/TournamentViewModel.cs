@@ -56,7 +56,8 @@ public sealed class TournamentViewModel : ViewModelBase
     public bool ShowWarmupConfigurationWarning => ShowOperatorControls && Detail is not null && !AgentWarmupFlow.IsConfigured(Detail);
 
     public bool CanOperate => ShowOperatorControls && !_operations.Busy && (!IsStale || _operations.TournamentId==Detail?.Tournament.Id) && (!_operations.HasActive || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id)) && (Detail?.Run?.Active!=true || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id));
-    public bool CanJoin => !_operations.Joining && JoinReady;
+    private CorleonMatch.Realtime.Contracts.Commands.AgentOperationControls Controls => _operations.Controls(Detail, IsStale);
+    public bool CanJoin => Controls.CanJoin;
     private bool JoinReady => Detail is not null && ((!IsStale && Detail.Tournament.CanJoin && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint) && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused") || (_operations.TournamentId==Detail.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
     public RelayCommand LaunchJoinCommand { get; }
 
@@ -85,11 +86,11 @@ public sealed class TournamentViewModel : ViewModelBase
         StartActionCommand = new RelayCommand(async()=>
         {
             if(AgentWarmupFlow.NextAction(LivePhase) is {} action)await operations.ExecuteAsync(Detail!,action);
-        },()=>CanOperate && AgentWarmupFlow.IsConfigured(Detail) && AgentWarmupFlow.NextAction(LivePhase) is not null);
-        PauseCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"pause"),()=>CanOperate && LivePhase=="Live");
-        ResumeCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"resume"),()=>CanOperate && LivePhase=="Paused");
+        },()=>Controls.CanStart);
+        PauseCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"pause"),()=>Controls.CanPause);
+        ResumeCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"resume"),()=>Controls.CanResume);
         RecoverServerCommand = new RelayCommand(async () => await operations.ExecuteAsync(Detail!, "recover"),
-            () => ShowRecoverServer && CanOperate);
+            () => Controls.CanRecover);
         LaunchJoinCommand = new RelayCommand(async()=>await operations.LaunchJoinAsync(Detail!),()=>CanJoin);
     }
 

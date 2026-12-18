@@ -3275,6 +3275,40 @@
           }
         }
       },
+      "AgentOperationControls": {
+        "required": [
+          "startAction",
+          "canStart",
+          "canPause",
+          "canResume",
+          "canJoin",
+          "canRecover"
+        ],
+        "type": "object",
+        "properties": {
+          "startAction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canStart": {
+            "type": "boolean"
+          },
+          "canPause": {
+            "type": "boolean"
+          },
+          "canResume": {
+            "type": "boolean"
+          },
+          "canJoin": {
+            "type": "boolean"
+          },
+          "canRecover": {
+            "type": "boolean"
+          }
+        }
+      },
       "AgentOperationReceipt": {
         "required": [
           "succeeded",
@@ -4712,6 +4746,16 @@
           },
           "code": {
             "type": "string"
+          },
+          "controls": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentOperationControls"
+              }
+            ]
           }
         }
       },

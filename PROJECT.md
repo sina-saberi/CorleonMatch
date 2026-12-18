@@ -484,3 +484,44 @@ Verification:
 - Diff whitespace check passed. The owner Agent/Web/Visual Studio processes were preserved; no server or official play started, no client input or live plugin reload. Debug build was not retried against the active file locks recorded in the preceding follow-up. No SourcePawn/ClientApp/API change in this phase-only follow-up, so their compilation/generation was not rerun.
 - Changed in this follow-up: AgentTournamentPresentation.cs, TournamentViewModel.cs, AgentPresentationTests.cs, PROJECT.md and docs/project-roadmap.md. All earlier working-tree edits retained. No commits/pushes.
 - Live visual acceptance remains pending: at a safe point, run the updated Release Agent (or stop/rebuild/restart the normal Debug Agent), then verify the exact highlight sequence while scores remain visible. No application was restarted automatically.
+
+
+### 2026-12-19 — Web tournament result in banner
+
+- Moved the existing run phase and Alpha/Bravo score from Operations center to the tournament banner metadata row, immediately after the rounds count, with the existing Trophy icon and semantic primary styling. Uses the same live run data and existing translations/locale number formatting; no score or aggregation semantics changed. The score is direction-isolated for Persian RTL; the metadata row retains responsive wrapping.
+- Operations center retains operational status, errors and action controls without repeating the score. No result entry is invented for tournaments without a run. Updated tournament-details-page.tsx and tournament-overview-page.tsx; previous documentation edits preserved.
+- Verification: npm run build (including TypeScript) and npm run lint passed. Existing large-bundle warning remains. Diff whitespace check passed. Live browser/responsive visual acceptance was not performed; running Web/Visual Studio were not restarted. No API, Agent orchestration or pause behavior change; no commit/push.
+
+
+### 2026-12-19 — Tournament controls beside the banner
+
+Implementation:
+
+- Removed the Overview Operations center card. The shared tournament header now places a five-control panel beside the banner at desktop widths (three grid columns for the banner, one for controls), and immediately below the banner on mobile/tablet. It remains mounted across all five tournament tabs. Only ongoing, unarchived tournaments with an active run and management permission show the panel; otherwise the banner uses the full width.
+- The panel contains only the Agent controls: Start Warmup / Start Match, Pause, Resume, Launch & Join, and Recover Server. No visible heading, phase/status copy or supplementary status message. Buttons preserve the Agent layout (full-width primary, two paired rows) and disabled opacity (50% primary, 42% secondary), with wrapping labels for English/Persian.
+- Moved the existing Agent command availability decisions into TournamentOperationalCoordinator.Controls, used by both WPF commands and a new transient SignalR ReadOperationControls request. The existing authorized operations GET response now includes these flags; offline/older/multiple Agents fail closed. Web does not infer recovery readiness from the persisted phase alone. Remote execution rechecks the same rules; join uses the existing Agent game launcher on the signed-in Agent computer. Commands remain transient and are never automatically retried.
+- Updated Agent realtime/view-model wiring, shared operation contracts, application/Web operations handlers, frontend tournament controls/layout/query code, English/Persian resources, the offline-generated OpenAPI/Orval models, and the existing TournamentOperations.http acceptance requests. Earlier working-tree edits were preserved.
+
+Verification:
+
+- Release solution build passed with zero warnings/errors. The required default Debug solution build failed with MSB3027/MSB3021 because the running Agent/Web/Visual Studio lock output files; those processes were preserved.
+- npm run api:generate, npm run api:check, npm run build (TypeScript and Vite), and npm run lint passed. The existing large-bundle warning remains. The first lint attempt overlapped api:check replacing generated files and failed on temporarily missing files; rerunning lint after generation completed passed. The offline exporter emitted the existing missing-wwwroot warning.
+- Existing focused Agent presentation, game-launcher and startup-recovery tests passed 66/66. These do not establish end-to-end remote control parity. Diff whitespace check passed.
+- Live desktop/mobile/RTL visual acceptance, HTTP/SignalR control snapshots, and real button actions remain unverified. Updated Web and Agent processes must be restarted at a safe session boundary before acceptance; an older Agent cannot supply control flags. No active server/client commands, process restarts, data reset, commit or push were performed.
+
+
+### 2026-12-19 — Restore controls for eligible upcoming tournaments
+
+- Corrected the tournament header visibility guard: upcoming and ongoing tournaments now show the panel when unarchived and manageable by the signed-in user. An active run is no longer required to reveal Start Warmup. The previous ongoing/active-run guard prevented eligible tournaments from being started through the Web.
+- Agent-provided button availability remains authoritative. Archived, completed, cancelled, aborted and unauthorized tournaments retain the full-width banner without a controls panel. No backend, Agent, API contract or runtime data changes in this correction.
+- Verification: npm run build (TypeScript/Vite), npm run lint and diff whitespace check passed. Existing bundle-size warning remains. Live browser verification was not performed; running application sessions were preserved.
+
+### 2026-12-19 — Wider tournament control panel
+
+- At the existing lg breakpoint, changed the shared tournament banner/control grid from four columns to three: banner spans two columns and controls one. Mobile stacking and visibility rules are unchanged.
+- Verification: npm run build and npm run lint passed; existing bundle-size warning remains. Live browser visual acceptance was not performed.
+
+### 2026-12-19 — Adaptive tournament banner proportions
+
+- Updated the approved proportions: stacked below 1024px; equal banner/control columns from 1024px; three banner columns and one control column from 1536px. Hidden controls still leave the banner at full width.
+- Verification: npm run build, npm run lint and diff whitespace check passed. Existing bundle-size warning remains; live browser visual acceptance was not performed.

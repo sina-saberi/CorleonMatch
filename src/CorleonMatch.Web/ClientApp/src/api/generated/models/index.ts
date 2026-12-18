@@ -9,6 +9,7 @@ export * from './advancedPlayerStatistics';
 export * from './agentGameIdentity';
 export * from './agentMap';
 export * from './agentMatchSettings';
+export * from './agentOperationControls';
 export * from './agentOperationReceipt';
 export * from './agentRosterMember';
 export * from './agentTournamentDetail';

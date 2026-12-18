@@ -16,6 +16,21 @@ public sealed class RemoteAgentOperations(IHubContext<AgentHub> hub) : IRemoteAg
     public void Disconnected(string connectionId) => _connections.TryRemove(connectionId, out _);
     public int Connections(string userId) => _connections.Count(x => x.Value == userId);
 
+    public async Task<AgentOperationControls?> ReadControlsAsync(string userId, Guid tournamentId, CancellationToken token)
+    {
+        var connections = _connections.Where(x => x.Value == userId).Select(x => x.Key).ToArray();
+        if (connections.Length != 1) return null;
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(4));
+            return await hub.Clients.Client(connections[0]).InvokeAsync<AgentOperationControls>(
+                "ReadOperationControls", tournamentId, timeout.Token);
+        }
+        catch (Exception error) when (error is HubException or OperationCanceledException or IOException)
+        { return null; }
+    }
+
     public async Task<AgentOperationReceipt> ExecuteAsync(string userId, AgentOperation operation, CancellationToken token)
     {
         var connections = _connections.Where(x => x.Value == userId).Select(x => x.Key).ToArray();

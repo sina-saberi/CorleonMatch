@@ -9,8 +9,9 @@ import { resolveLanguage } from '@/localization/i18n'
 import { useSession } from '@/features/auth/auth-queries'
 import { useGetAgentTournament } from '@/api/generated/agent-tournament/agent-tournament'
 import { useGetTournamentResults } from '@/api/generated/tournament-results/tournament-results'
-import { detailPresentation, detailConfiguration } from './tournament-data'
+import { detailPresentation, detailConfiguration, operationPhaseKey } from './tournament-data'
 
+import { TournamentControls } from './tournament-controls'
 import { TournamentActions } from './tournament-actions'
 import { TournamentReprocessButton } from './tournament-reprocess-button'
 import { TournamentParticipationButton } from './tournament-participation-button'
@@ -48,9 +49,11 @@ export function TournamentDetailsPage() {
   const administrator = !!user?.roles.includes('Administrator')
   const players = detail.roster.map(player => player.displayName)
   const readyCount = Number(detail.readyCount)
+  const showControls = (upcoming || tournament.status === 'ongoing') && !tournament.archived && detail.tournament.canManage
   return <div className="flex min-w-0 flex-col gap-4">
     {back}
-    <section className="relative isolate flex min-h-44 flex-col justify-end gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:min-h-52 sm:p-6">
+    <div className={showControls ? "grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-4" : "min-w-0"}>
+    <section className="relative isolate flex min-w-0 2xl:col-span-3 min-h-44 flex-col justify-end gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:min-h-52 sm:p-6">
       <img src={tournament.image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/75 to-background/20" />
       <div className="mb-auto flex flex-wrap items-center justify-end gap-2">
@@ -64,8 +67,11 @@ export function TournamentDetailsPage() {
         <span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" />{formatDateTime(tournament.date, language, 'dateTime')}</span>
         <span className="flex items-center gap-2"><Map className="size-4 text-primary" />{number(config.maps.length)} {t('tournamentDetails.mapCount')}</span>
         <span className="flex items-center gap-2"><Swords className="size-4 text-primary" />{number(config.maps.length * config.rounds)} {t('tournamentDetails.roundCount')}</span>
+        {detail.run && <span className="flex items-center gap-2 tabular-nums"><Trophy aria-hidden="true" className="size-4 shrink-0 text-primary" /><span>{t(operationPhaseKey(detail.run.phase))} · <bdi dir="ltr">{t('operations.alpha')} {number(Number(detail.run.alpha))} : {number(Number(detail.run.bravo))} {t('operations.bravo')}</bdi></span></span>}
       </div>
     </section>
+    {showControls && <TournamentControls detail={detail} />}
+    </div>
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : detail.run ? number(tournament.completedMatches) + '/' + number(config.maps.length) : '—' }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
     </div>

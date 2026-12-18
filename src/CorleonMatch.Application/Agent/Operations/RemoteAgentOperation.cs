@@ -12,10 +12,11 @@ public interface IRemoteAgentOperations
 {
     int Connections(string userId);
     Task<AgentOperationReceipt> ExecuteAsync(string userId, AgentOperation operation, CancellationToken token);
+    Task<AgentOperationControls?> ReadControlsAsync(string userId, Guid tournamentId, CancellationToken token);
 }
 
 public sealed record GetRemoteAgentStatus(Guid TournamentId);
-public sealed record RemoteAgentStatus(bool Available, string Code);
+public sealed record RemoteAgentStatus(bool Available, string Code, AgentOperationControls? Controls = null);
 public sealed record ExecuteRemoteAgentOperation(Guid TournamentId, Guid ExpectedVersion, string Action);
 
 public static class RemoteAgentOperationHandler
@@ -28,7 +29,9 @@ public static class RemoteAgentOperationHandler
         if (!TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
             throw new UnauthorizedAccessException();
         var count = agents.Connections(user.Id);
-        return new(count == 1, count switch { 0 => "AgentOffline", 1 => "Ready", _ => "MultipleAgents" });
+        var controls = count == 1 ? await agents.ReadControlsAsync(user.Id, tournament.Id, token) : null;
+        return new(count == 1 && controls is not null,
+            count switch { 0 => "AgentOffline", 1 => controls is null ? "AgentNotReady" : "Ready", _ => "MultipleAgents" }, controls);
     }
 
     public static async Task<AgentOperationReceipt> Handle(ExecuteRemoteAgentOperation command,
@@ -39,7 +42,7 @@ public static class RemoteAgentOperationHandler
         var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
         if (!TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
             throw new UnauthorizedAccessException();
-        if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover"))
+        if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join"))
             throw new ArgumentException("Unknown operation.");
         if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||
             tournament.Status is not (TournamentStatus.Upcoming or TournamentStatus.Ongoing))

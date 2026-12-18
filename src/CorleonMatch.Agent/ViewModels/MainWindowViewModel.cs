@@ -42,6 +42,10 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             _signingOut || CurrentUser is null || !Settings.ValidInstallation || !Settings.StorageReady
                 ? Task.FromResult(new AgentOperationReceipt(false, "AgentNotReady"))
                 : Operations.ExecuteRemoteAsync(operation);
+        _realtime.ReadOperationControlsAsync = id =>
+            _signingOut || CurrentUser is null || !Settings.ValidInstallation || !Settings.StorageReady
+                ? Task.FromResult(new AgentOperationControls(null, false, false, false, false, false))
+                : Operations.ReadRemoteControlsAsync(id);
         _realtime.CatalogChanged += () => _ = RefreshFromNotificationAsync();
         _realtime.TournamentChanged += change =>
         {

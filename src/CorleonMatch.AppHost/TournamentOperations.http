@@ -60,6 +60,9 @@ GET {{host}}/api/dashboard
 
 ### Agent presence (200 host/admin; 403 other users; 404 unknown tournament)
 # Available only with exactly one connected Agent for the calling account.
+# Response controls contains the Agent's startAction and canStart/canPause/canResume/canJoin/canRecover flags.
+# Check disabled flags while busy, paused, interrupted, or without the owning checkpoint.
+# An older Agent without ReadOperationControls must return available=false and controls=null.
 GET {{host}}/api/tournaments/{{tournamentId}}/operations
 
 ### Current detail/version (200 visible tournament)
@@ -71,7 +74,8 @@ GET {{host}}/api/auth/csrf
 
 ### Start bots-only tournament (200 receipt; 400 invalid/missing CSRF; 409 stale/owned run)
 # Set expectedVersion from detail. Never automatically repeat an unconfirmed operation.
-# Other actions: warmup, pause, resume, stop, recover. Refresh version and state before each.
+# Other actions: warmup, pause, resume, stop, recover, join. Refresh version and state before each.
+# join launches/connects the game on the signed-in Agent computer; it does not run a browser protocol handler.
 # Succeeded means the Agent handled the command; read results to confirm actual match progression.
 POST {{host}}/api/tournaments/{{tournamentId}}/operations
 Content-Type: application/json

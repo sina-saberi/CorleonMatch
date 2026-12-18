@@ -27,6 +27,7 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
     internal event Action? SessionHeartbeat;
     public Func<Task<bool>>? SynchronizeAsync { get; set; }
     public Func<AgentOperation, Task<AgentOperationReceipt>>? ExecuteOperationAsync { get; set; }
+    public Func<Guid, Task<AgentOperationControls>>? ReadOperationControlsAsync { get; set; }
     public bool CanInvoke => _connection?.State == HubConnectionState.Connected;
 
     public void Start()
@@ -61,6 +62,9 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
                             options => options.Cookies = authentication.SessionCookies)
                         .Build();
                     _connection = connection;
+                    using var controls = connection.On<Guid, AgentOperationControls>("ReadOperationControls",
+                        id => dispatcher.InvokeAsync(() => ReadOperationControlsAsync is { } read
+                            ? read(id) : Task.FromResult(new AgentOperationControls(null, false, false, false, false, false))).Task.Unwrap());
                     using var operations = connection.On<AgentOperation, AgentOperationReceipt>("ExecuteOperation",
                         operation => dispatcher.InvokeAsync(() => ExecuteOperationAsync is { } execute
                             ? execute(operation) : Task.FromResult(new AgentOperationReceipt(false, "AgentNotReady"))).Task.Unwrap());

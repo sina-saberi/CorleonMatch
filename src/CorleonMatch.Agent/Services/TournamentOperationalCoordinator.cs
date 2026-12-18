@@ -70,6 +70,29 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         _saved.PendingMapIndex is null && _saved.OfficialStartMapIndex != evidence.MapIndex &&
         (_server is null || _server.HasExited);
     public bool Busy { get; private set; }
+    public AgentOperationControls Controls(AgentTournamentDetail? detail, bool stale = false)
+    {
+        if (detail is null) return new(null, false, false, false, false, false);
+        var selected = TournamentId == detail.Tournament.Id;
+        var phase = selected ? Evidence?.Phase ?? "Starting" : detail.Run?.Phase ?? detail.Tournament.Status;
+        var canOperate = detail.Tournament.CanManage && !Busy && (!stale || selected) &&
+            (!HasActive || (OwnsCheckpoint && selected)) &&
+            (detail.Run?.Active != true || (OwnsCheckpoint && selected));
+        var action = AgentWarmupFlow.NextAction(phase);
+        var canJoin = !Joining && ((!stale && detail.Tournament.CanJoin &&
+            !string.IsNullOrWhiteSpace(detail.ServerEndpoint) && phase is "Prepared" or "Warmup" or "Live" or "Paused") ||
+            (selected && phase is "Prepared" or "Warmup" or "Live" or "Paused"));
+        return new(action, canOperate && AgentWarmupFlow.IsConfigured(detail) && action is not null,
+            canOperate && phase == "Live", canOperate && phase == "Paused", canJoin,
+            canOperate && selected && CanRecoverServer);
+    }
+
+    public async Task<AgentOperationControls> ReadRemoteControlsAsync(Guid tournamentId)
+    {
+        try { return Controls(await _api.GetTournamentAsync(tournamentId, _lifetime.Token)); }
+        catch (Exception error) when (IsOperationalError(error))
+        { return new(null, false, false, false, false, false); }
+    }
     public event Action? Changed;
     public event Action? DemoPreserved;
     private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null);
@@ -137,6 +160,22 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 if (TournamentId != operation.TournamentId || !OwnsCheckpoint) return new(false, "NotOwned");
                 var stopped = await StopAsync(operation.TournamentId);
                 return new(stopped, stopped ? "OperationFinished" : "AgentOperationFailed");
+            }
+            var controls = Controls(detail);
+            var allowed = operation.Action switch
+            {
+                "warmup" or "start" => controls.CanStart && controls.StartAction == operation.Action,
+                "pause" => controls.CanPause,
+                "resume" => controls.CanResume,
+                "join" => controls.CanJoin,
+                "recover" => controls.CanRecover,
+                _ => false
+            };
+            if (!allowed) return new(false, "AgentNotReady");
+            if (operation.Action == "join")
+            {
+                var joined = await LaunchJoinAsync(detail);
+                return new(joined, joined ? "OperationFinished" : "AgentOperationFailed");
             }
             var succeeded = await ExecuteAsync(detail, operation.Action, operation.ExpectedVersion);
             return new(succeeded, succeeded ? "OperationFinished" : "AgentOperationFailed");
@@ -675,9 +714,9 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             throw new InvalidOperationException("No authorized ready server endpoint is available.");
         return GameClientLauncher.ParseEndpoint(fresh.ServerEndpoint);
     }
-    public async Task LaunchJoinAsync(AgentTournamentDetail detail)
+    public async Task<bool> LaunchJoinAsync(AgentTournamentDetail detail)
     {
-        if(!_joinGate.Wait(0))return;
+        if(!_joinGate.Wait(0))return false;
         Joining=true;Changed?.Invoke();
         try {
             var fresh=await _realtime.GetTournamentAsync(detail.Tournament.Id,_lifetime.Token);
@@ -717,7 +756,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             _log.Info("Connection requested: "+JoinCommand+". Server admission is not yet confirmed; console fallback remains available.");
             Changed?.Invoke();
-        }catch(Exception e) when(IsOperationalError(e)) { _log.Error("Launch & Join: "+e.Message); }
+            return true;
+        }catch(Exception e) when(IsOperationalError(e)) { _log.Error("Launch & Join: "+e.Message); return false; }
         finally { Joining=false;_joinGate.Release();Changed?.Invoke(); }
     }
     private static async Task<Process?> WaitForRunningClientAsync(string installation,CancellationToken cancellationToken)
