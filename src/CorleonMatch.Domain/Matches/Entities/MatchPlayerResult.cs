@@ -14,4 +14,5 @@ public sealed class MatchPlayerResult
     public int? EligibleShots { get; init; }
     public int? EnemyHitShots { get; init; }
     public required string CoverageJson { get; init; }
+    public string? CombatBreakdownJson { get; init; }
 }

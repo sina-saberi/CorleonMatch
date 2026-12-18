@@ -18,7 +18,7 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -228,6 +228,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
 
                     b.Property<TimeOnly?>("StartedTime")
                         .HasColumnType("time without time zone");
+
+                    b.Property<string>("StatisticsJson")
+                        .HasColumnType("text");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -445,6 +448,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Assists")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CombatBreakdownJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("CoverageJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -528,6 +534,37 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_MatchRounds_Sequence", "\"Sequence\" > 0 AND \"Segment\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.TournamentStatisticsSnapshot", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("CreatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CreatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("FormulaVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ReportJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId", "CreatedDate", "CreatedTime");
+
+                    b.ToTable("TournamentStatisticsSnapshots", (string)null);
                 });
 
             modelBuilder.Entity("CorleonMatch.Domain.Players.Player", b =>
@@ -1256,6 +1293,15 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.HasOne("CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision", null)
                         .WithMany()
                         .HasForeignKey("AnalysisRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Matches.Entities.TournamentStatisticsSnapshot", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.Tournament", null)
+                        .WithMany()
+                        .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

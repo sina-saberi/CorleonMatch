@@ -22,6 +22,7 @@ public sealed class MatchAnalysisRevision
     public TimeOnly? FinishedTime { get; private set; }
     public string? DiagnosticsJson { get; private set; }
     public string? ResultObjectKey { get; private set; }
+    public string? StatisticsJson { get; private set; }
 
     public void ReserveReprocessing()
     {
@@ -66,11 +67,12 @@ public sealed class MatchAnalysisRevision
         Version = Guid.NewGuid();
     }
 
-    public void Finish(DateTime utcNow, string objectKey, string diagnostics)
+    public void Finish(DateTime utcNow, string objectKey, string diagnostics, string? statisticsJson = null)
     {
         DemandProcessing();
         ArgumentException.ThrowIfNullOrWhiteSpace(objectKey);
         ResultObjectKey = objectKey;
+        StatisticsJson = statisticsJson;
         SetDiagnostics(diagnostics);
         Status = AnalysisStatus.Succeeded;
         Complete(utcNow);
