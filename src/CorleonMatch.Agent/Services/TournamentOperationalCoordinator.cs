@@ -560,8 +560,11 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var artifacts=new List<object>();
         foreach(var source in sources) {
             var destination=Path.Combine(folder,Path.GetFileName(source));
+            var before = new FileInfo(source); var sourceBytes = before.Length; var sourceWrite = before.LastWriteTimeUtc;
             await using(var input=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.ReadWrite))
             await using(var output=new FileStream(destination + ".partial",FileMode.Create,FileAccess.Write,FileShare.None)) { await input.CopyToAsync(output,_lifetime.Token);await output.FlushAsync(_lifetime.Token);output.Flush(true); }
+            var after = new FileInfo(source);
+            if(after.Length != sourceBytes || after.LastWriteTimeUtc != sourceWrite) throw new IOException("Capture changed during preservation; retry after finalization.");
             File.Move(destination + ".partial", destination, true);
             await using var verify=File.OpenRead(destination);var hash=Convert.ToHexString(await SHA256.HashDataAsync(verify,_lifetime.Token)).ToLowerInvariant();
             artifacts.Add(new{File=Path.GetFileName(destination),Bytes=verify.Length,Sha256=hash});
@@ -570,7 +573,14 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         // Publish the commit marker atomically only after every artifact has been flushed.
         var manifestPath = Path.Combine(folder, "manifest.json");
         var manifestTemp = Path.Combine(folder, "manifest.json.tmp");
-        var manifestBytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{SchemaVersion=1,_saved.RunId,_saved.Detail,Outcome=outcome,State=Evidence,CaptureIntegrity="Unverified",RosterEvidence=rosterEvidence,Artifacts=artifacts},Json));
+        var preservedDemo = Path.Combine(folder, Path.GetFileName(demo));
+        var demoComplete = false;
+        if(File.Exists(preservedDemo)) { using var framed = File.OpenRead(preservedDemo); demoComplete = CaptureIntegrityValidator.HasCompleteDemoFraming(framed); }
+        var rawLines = Directory.EnumerateFiles(folder,"*.log").Where(p=>!Path.GetFileName(p).Equals("console.log",StringComparison.OrdinalIgnoreCase)).SelectMany(File.ReadLines);
+        var certification = CaptureIntegrityValidator.Validate(_saved.RunId,Evidence?.MapIndex??0,(Evidence?.Alpha??0)+(Evidence?.Bravo??0),demoComplete,rawLines);
+        await File.WriteAllTextAsync(Path.Combine(folder,"capture-validation.json"),JsonSerializer.Serialize(certification,Json),_lifetime.Token);
+        _log.Info($"Capture validation: {certification.Status}; {certification.OfficialRounds} official rounds; {certification.Problems.Count} integrity problems. Accuracy: {certification.Capabilities["firearmAccuracy"].Status}.");
+        var manifestBytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{SchemaVersion=1,_saved.RunId,_saved.Detail,Outcome=outcome,State=Evidence,CaptureIntegrity="Unverified",Certification=certification,RosterEvidence=rosterEvidence,Artifacts=artifacts},Json));
         await using (var marker = new FileStream(manifestTemp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
             await marker.WriteAsync(manifestBytes, _lifetime.Token);

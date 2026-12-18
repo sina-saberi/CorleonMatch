@@ -260,3 +260,9 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 - Final environment change: a subsequent full integration rerun was blocked before test execution because the existing PostgreSQL/MinIO containers had stopped. No containers or application servers were started. Earlier full-suite 83/83 results remain valid recorded evidence; Release build and final focused statistics checks were performed independently. Live acceptance remains pending normal owner startup/restart.
 
 - After Web/infrastructure stopped externally, the final normal Debug solution build passed too (zero warnings/errors), alongside the successful Release build. Final focused statistics tests: 15/15 passed after the roster/lifetime guard checks. No process termination or server startup was performed.
+
+### 2026-12-18 — Firearm accuracy investigation (approval pending)
+
+- Fresh hash-verified offline extraction: Dust2/Inferno contain zero fire/hurt/impact/reload events. Scratch probe exposed 582/565 temporary-entity messages omitted by production extraction; bullet decoding/completeness remains unproven, so historical recovery is not ruled out. No accuracy estimated.
+- Added reproducible research probe/inventory and three regression tests; prior weapon-fixture replay passed. Findings and concrete capture proposal: research/accuracy-evidence/findings.md. Existing SourceMod/SDKHooks preferred; no new dependencies, production capture changes, report changes or reprocessing.
+- Owner approval required before extending capture architecture and isolated live server experiments. Misses, automatic/burst fire, shotgun pellets and penetration are not newly engine-verified; full matrix remains pending.

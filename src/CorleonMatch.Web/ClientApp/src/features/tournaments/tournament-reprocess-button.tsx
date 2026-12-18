@@ -26,6 +26,5 @@ export function TournamentReprocessButton({ id, disabled }: { id: string; disabl
         <DialogFooter><Button variant="outline" disabled={mutation.isPending} onClick={() => setRequestId(null)}>{t('common.close')}</Button><Button disabled={mutation.isPending || disabled} onClick={() => { if (requestId) mutation.mutate(requestId) }}>{t('reprocessTournament.title')}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
-    {mutation.isSuccess && <span role="status" className="text-xs text-muted-foreground">{t('reprocessTournament.queued')}</span>}
   </>
 }

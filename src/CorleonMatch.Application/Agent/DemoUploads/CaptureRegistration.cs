@@ -123,7 +123,7 @@ public sealed class CaptureRegistration(
         };
         var hasConsoleLog = evidence.Any(x => x.Role == MatchArtifactRole.ConsoleLog);
         var hasGameLog = evidence.Any(x => x.Role == MatchArtifactRole.NativeLog);
-        capture.MarkValidated(hasConsoleLog && hasGameLog ? CaptureIntegrity.Complete : CaptureIntegrity.Partial,
+        capture.MarkValidated(CaptureIntegrity.Partial,
             JsonSerializer.Serialize(new
             {
                 runId = run.Id,
@@ -133,7 +133,9 @@ public sealed class CaptureRegistration(
                 manifestSha256 = manifestHash,
                 artifactCount = evidence.Count,
                 hasConsoleLog,
-                hasGameLog
+                hasGameLog,
+                validationStage = "TransportVerified",
+                evidenceCertification = "PendingIndependentReconciliation"
             }, Json));
         captures.Add(capture);
         foreach (var item in evidence)

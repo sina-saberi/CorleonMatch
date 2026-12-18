@@ -108,7 +108,7 @@ public sealed class CaptureRegistrationTests(PostgreSqlFixture fixture) : IClass
             var attempt = await verify.Set<MatchAttempt>().SingleAsync(x => x.MapMatchId == mapMatch.Id);
             var capture = await verify.Set<MatchCapture>().SingleAsync(x => x.MatchAttemptId == attempt.Id);
             Assert.Equal(manifestHash, capture.ManifestSha256);
-            Assert.Equal(CaptureIntegrity.Complete, capture.Integrity);
+            Assert.Equal(CaptureIntegrity.Partial, capture.Integrity);
             Assert.Equal(4, await verify.Set<MatchArtifact>().CountAsync(x => x.MatchCaptureId == capture.Id));
             Assert.Single(await verify.Set<MatchAnalysisRevision>().Where(x => x.MapMatchId == mapMatch.Id).ToListAsync());
             Assert.Single(await verify.Set<MapMatch>().Where(x => x.TournamentId == scenario.Tournament.Id).ToListAsync());

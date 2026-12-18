@@ -44,6 +44,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{AAD333FD-A
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "research", "research", "{20968A97-72FB-5231-A7C7-BADE06551F5E}"
 	ProjectSection(SolutionItems) = preProject
+		research\accuracy-evidence\findings.md = research\accuracy-evidence\findings.md
+		research\accuracy-evidence\inventory.py = research\accuracy-evidence\inventory.py
+		research\accuracy-evidence\prepare_probe.py = research\accuracy-evidence\prepare_probe.py
+		research\accuracy-evidence\test_inventory.py = research\accuracy-evidence\test_inventory.py
 		research\analyze-flash-evidence.py = research\analyze-flash-evidence.py
 		research\flash-evidence-investigation.md = research\flash-evidence-investigation.md
 		research\reconcile-tournament-statistics.py = research\reconcile-tournament-statistics.py

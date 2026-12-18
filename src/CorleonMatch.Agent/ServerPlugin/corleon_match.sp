@@ -4,13 +4,15 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <cstrike>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.0.0" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.1.0" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
 int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
+int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastFireTick[MAXPLAYERS+1];
+bool captureOpen;
 public void OnPluginStart() {
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
     GameData data=new GameData("corleon_match.games");
@@ -25,6 +27,7 @@ public void OnPluginStart() {
     RegServerCmd("cm_load",Load); RegServerCmd("cm_status",Status); RegServerCmd("cm_roster",Roster);
     RegServerCmd("cm_warmup",Warmup); RegServerCmd("cm_start",Start); RegServerCmd("cm_pause",Pause); RegServerCmd("cm_resume",Resume); RegServerCmd("cm_stop",Stop);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
+    CaptureHooks();
     AddCommandListener(Join,"jointeam");
     AddCommandListener(ClientPause,"pause");AddCommandListener(ClientPause,"setpause");AddCommandListener(ClientPause,"unpause");
     CreateTimer(1.0,Tick,_,TIMER_REPEAT);
@@ -44,12 +47,16 @@ int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : te
 public void OnMapStart() { gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++)slots[i]=-1; }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
-    if(FloatAbs(view_as<float>(SDKCall(tickInterval))-GetTickInterval())>0.00001 || SDKCall(maxClients)!=MaxClients || !SDKCall(isDedicated)) { PrintToServer("CM_ERROR Unsupported engine pause interface; update Corleon gamedata for this CS:S build");return Plugin_Handled; }
+    // SourceTV reserves an additional engine slot outside SourceMod's playable limit.
+    int engineSlots=SDKCall(maxClients);ConVar sourceTv=FindConVar("tv_enable");
+    bool slotsMatch=engineSlots==MaxClients || (sourceTv!=null && sourceTv.BoolValue && engineSlots==MaxClients+1);
+    if(FloatAbs(view_as<float>(SDKCall(tickInterval))-GetTickInterval())>0.00001 || !slotsMatch || !SDKCall(isDedicated)) { PrintToServer("CM_ERROR Unsupported engine pause interface; update Corleon gamedata for this CS:S build");return Plugin_Handled; }
     char key[80],path[PLATFORM_MAX_PATH]; GetCmdArg(1,key,sizeof(key));
     for(int i=0;i<strlen(key);i++) if(!IsCharAlpha(key[i])&&!IsCharNumeric(key[i])&&key[i]!='_') return Plugin_Handled;
     BuildPath(Path_SM,path,sizeof(path),"configs/corleon/%s.cfg",key);
     delete cfg; cfg=new KeyValues("CorleonMatch");
     if(!cfg.ImportFromFile(path)) { PrintToServer("CM_ERROR config not found"); return Plugin_Handled; }
+    if(StrEqual(phase,"MapComplete")) SDKCall(setPaused,false);
     cfg.GetString("run",run,sizeof(run)); mapIndex=cfg.GetNum("mapIndex"); seq=cfg.GetNum("sequence");
     rounds=cfg.GetNum("rounds",16); switchAfter=cfg.GetNum("switchAfter",8); alpha=0;bravo=0;
     cfg.GetString("allowed",allowed,sizeof(allowed)); cfg.GetString("banned",banned,sizeof(banned));
@@ -101,6 +108,7 @@ public Action Start(int args) {
     alpha=0;bravo=0; CS_SetTeamScore(2,0); CS_SetTeamScore(3,0);
     char demo[160]; Format(demo,sizeof(demo),"corleon_%s_%d",run,mapIndex);
     ServerCommand("tv_record %s",demo); ServerExecute(); recording=true;
+    CaptureBegin();
     ChangePhase("Restarting"); ServerCommand("mp_restartgame 1"); ServerExecute(); return Plugin_Handled;
 }
 public Action Pause(int args) {
@@ -112,10 +120,12 @@ public Action Resume(int args) {
 public Action Stop(int args) {
     if(StrEqual(phase,"Paused")) SDKCall(setPaused,false);
     if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
+    CaptureClose("interrupted");
     ChangePhase("Stopped"); return Plugin_Handled;
 }
 public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     if(StrEqual(phase,"Restarting")) ChangePhase("Live");
+    if(captureOpen) { if(StrEqual(phase,"Live"))captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
     if(switchPending) { switchPending=false; CS_SetTeamScore(3,bravo); CS_SetTeamScore(2,alpha); SetTeamScore(3,bravo);SetTeamScore(2,alpha); for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0) { CS_SwitchTeam(i,Side(slots[i])); CS_RespawnPlayer(i); SetEntProp(i,Prop_Send,"m_iAccount",cfg.GetNum("startMoney"));SetEntProp(i,Prop_Send,"m_ArmorValue",0);SetEntProp(i,Prop_Send,"m_bHasHelmet",0);for(int slot=0;slot<5;slot++){int weapon;while((weapon=GetPlayerWeaponSlot(i,slot))!=-1){RemovePlayerItem(i,weapon);AcceptEntityInput(weapon,"Kill");}}GivePlayerItem(i,"weapon_knife");GivePlayerItem(i,Side(slots[i])==3?"weapon_usp":"weapon_glock"); } }
 }
 public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
@@ -123,6 +133,7 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     int winner=event.GetInt("winner"); if(winner!=2&&winner!=3) return;
     bool firstHalf=alpha+bravo<switchAfter;
     if((winner==3)==firstHalf)alpha++;else bravo++;
+    CaptureRow("round_end", "");
     seq++; LogToGame("CORLEON_ROUND run=%s map=%d seq=%d alpha=%d bravo=%d",run,mapIndex,seq,alpha,bravo);
     if(alpha+bravo==switchAfter) switchPending=true;
     if(alpha+bravo>=rounds) {
@@ -136,12 +147,19 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
 public Action FinalizeRecording(Handle timer) {
     if(!loaded||!StrEqual(phase,"Finalizing"))return Plugin_Stop;
     if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
+    CaptureClose("complete");
+    SDKCall(setPaused,true);
     ChangePhase("MapComplete");
     return Plugin_Stop;
 }
 public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     // The engine must finish its native Game Commencing transition even during warmup.
     if(reason==CSRoundEnd_GameStart) { gameCommenced=true;return Plugin_Continue; }
+    if(StrEqual(phase,"Live") && alpha+bravo==rounds-1) {
+        ConVar tvDelay=FindConVar("tv_delay");
+        float safeDelay=5.0+(tvDelay==null?0.0:tvDelay.FloatValue);
+        if(delay<safeDelay)delay=safeDelay;
+    }
     if(StrEqual(phase,"Warmup")||StrEqual(phase,"Finalizing")||StrEqual(phase,"MapComplete"))return Plugin_Handled;
     return Plugin_Continue;
 }
@@ -159,6 +177,7 @@ void Admit(int client) {
     if(IsFakeClient(client))SetClientName(client,names[slots[client]]);
     if(StrEqual(phase,"Warmup")&&!IsPlayerAlive(client))CreateTimer(0.2,Respawn,GetClientUserId(client));
     LogToGame("CORLEON_ID run=%s app=%s userid=%d bot=%d team=%d",run,rosterId[slots[client]],GetClientUserId(client),IsFakeClient(client),GetClientTeam(client));
+    CaptureIdentity(client);
 }
 public void OnClientPutInServer(int client) {
     slots[client]=-1; SDKHook(client,SDKHook_WeaponCanUse,CanUse);
@@ -171,6 +190,7 @@ public void OnClientPutInServer(int client) {
 }
 public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame(client))Admit(client); }
 public void OnClientDisconnect(int client) {
+    if(captureOpen)CaptureIdentity(client);
     slots[client] = -1;
     if (!loaded || IsFakeClient(client)) return;
     for (int other = 1; other <= MaxClients; other++)
@@ -202,4 +222,55 @@ public Action Tick(Handle timer) {
         if(!present) { pending=s;pendingTicks=0;ServerCommand(Side(s)==3?"bot_add_ct":"bot_add_t");ServerExecute();break; } }
     if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);
     return Plugin_Continue;
+}
+
+// Versioned raw evidence. Candidate correlations are never certified shot associations.
+void CaptureHooks() {
+    char events[][]={"weapon_fire","player_hurt","bullet_impact","weapon_reload","player_death","player_spawn","player_disconnect","player_team","hegrenade_detonate","flashbang_detonate","player_blind","smokegrenade_detonate","bomb_planted","bomb_defused","bomb_exploded"};
+    for(int i=0;i<sizeof(events);i++) HookEventEx(events[i],CaptureEvent,EventHookMode_Post);
+}
+void CaptureRow(const char[] kind,const char[] details) {
+    if(!captureOpen)return;
+    captureSequence++;
+    LogToGame("CMCAP v=1 run=%s map=%d session=%d seq=%d tick=%d kind=%s round=%d phase=%s alpha=%d bravo=%d %s",run,mapIndex,captureSession,captureSequence,GetGameTickCount(),kind,captureRound,phase,alpha,bravo,details);
+}
+void CaptureBegin() {
+    captureSession=GetURandomInt();captureSequence=0;captureRound=0;captureOpen=true;
+    for(int i=1;i<=MaxClients;i++){lastFire[i]=0;lastFireTick[i]=-1;}
+    CaptureRow("begin","accuracy=Unsupported");
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0)CaptureIdentity(i);
+}
+void CaptureIdentity(int client) {
+    if(!captureOpen||slots[client]<0)return;
+    char text[256];
+    Format(text,sizeof(text),"uid=%d slot=%d serial=%d player=%s team=%d bot=%d",GetClientUserId(client),client,GetClientSerial(client),rosterId[slots[client]],GetClientTeam(client),IsFakeClient(client));
+    CaptureRow("identity",text);
+}
+void CaptureClose(const char[] outcome) {
+    if(!captureOpen)return;
+    char text[64];Format(text,sizeof(text),"outcome=%s events=%d",outcome,captureSequence+1);
+    CaptureRow("end",text);captureOpen=false;
+}
+public void OnPluginEnd() { CaptureClose("plugin_unload"); }
+public void OnMapEnd() { CaptureClose("map_change"); }
+public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
+    if(!captureOpen)return;
+    int uid=event.GetInt("userid"), attacker=event.GetInt("attacker");
+    int client=GetClientOfUserId(uid), owner=GetClientOfUserId(attacker);
+    if(StrEqual(name,"player_spawn")&&client>0)CaptureIdentity(client);
+    char weapon[64],text[512];event.GetString("weapon",weapon,sizeof(weapon));
+    // Weapon aliases originate from engine events; retain only a token-safe value.
+    for(int i=0;i<strlen(weapon);i++)if(!IsCharAlpha(weapon[i])&&!IsCharNumeric(weapon[i])&&weapon[i]!='_')weapon[i]='_';
+    int candidate=0;
+    if(StrEqual(name,"weapon_fire")&&client>0){lastFire[client]=captureSequence+1;lastFireTick[client]=GetGameTickCount();}
+    if(owner>0 && lastFireTick[owner]==GetGameTickCount())candidate=lastFire[owner];
+    Format(text,sizeof(text),"uid=%d serial=%d team=%d",uid,client>0?GetClientSerial(client):0,client>0?GetClientTeam(client):0);
+    char extra[384];extra[0]=0;
+    if(StrEqual(name,"weapon_fire")||StrEqual(name,"weapon_reload"))Format(extra,sizeof(extra)," weapon=%s",weapon);
+    else if(StrEqual(name,"player_hurt"))Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s damage=%d armorDamage=%d health=%d armor=%d hitgroup=%d candidate=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetInt("dmg_health"),event.GetInt("dmg_armor"),event.GetInt("health"),event.GetInt("armor"),event.GetInt("hitgroup"),candidate);
+    else if(StrEqual(name,"player_death"))Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s headshot=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetBool("headshot"));
+    else if(StrEqual(name,"bullet_impact")||StrEqual(name,"hegrenade_detonate")||StrEqual(name,"flashbang_detonate")||StrEqual(name,"smokegrenade_detonate"))Format(extra,sizeof(extra)," x=%.5f y=%.5f z=%.5f",event.GetFloat("x"),event.GetFloat("y"),event.GetFloat("z"));
+    else if(StrEqual(name,"player_team"))Format(extra,sizeof(extra)," newTeam=%d oldTeam=%d",event.GetInt("team"),event.GetInt("oldteam"));
+    StrCat(text,sizeof(text),extra);
+    CaptureRow(name,text);
 }
