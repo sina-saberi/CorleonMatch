@@ -18,3 +18,30 @@ export function formatDateTime(value: DateTimeValue, language: AppLanguage, styl
   if (!date.isValid()) return '—'
   return jalaliMoment(date.valueOf()).locale(language).format(formats[language][style])
 }
+
+export function withinReportPeriod(value: string, period: 'thisMonth'|'lastMonth'|'allTime'|'custom',
+  from: string, to: string, language: AppLanguage): boolean {
+  if (period === 'allTime') return true
+  const parsed = moment(value, moment.ISO_8601, true)
+  if (!parsed.isValid()) return false
+  const date = jalaliMoment(parsed.valueOf()).locale(language)
+  const now = jalaliMoment().locale(language)
+  const month = now.clone()
+  if (language === 'fa') month.jDate(1).startOf('day')
+  else month.startOf('month')
+  const previous = month.clone()
+  if (language === 'fa') previous.jMonth(previous.jMonth()-1)
+  else previous.subtract(1,'month')
+  if (period === 'thisMonth') return date.isSameOrAfter(month) && date.isSameOrBefore(now)
+  if (period === 'lastMonth') return date.isSameOrAfter(previous) && date.isBefore(month)
+  const first = jalaliMoment(from, 'YYYY-MM-DD', true).locale(language).startOf('day')
+  const last = jalaliMoment(to, 'YYYY-MM-DD', true).locale(language).endOf('day')
+  return first.isValid() && last.isValid() && date.isSameOrAfter(first) && date.isSameOrBefore(last)
+}
+
+export function recentEvidenceDay(value: string, days: number): string | null {
+  const date = moment(value, moment.ISO_8601, true)
+  const now = moment()
+  if (!date.isValid() || date.isBefore(now.clone().subtract(days-1, 'days').startOf('day')) || date.isAfter(now)) return null
+  return date.locale('en').format('YYYY-MM-DD')
+}

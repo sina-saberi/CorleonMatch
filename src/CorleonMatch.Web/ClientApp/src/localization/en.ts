@@ -1,4 +1,7 @@
+import { statisticsEnglish } from './statistics'
 export const en = {
+  statisticsPage: statisticsEnglish,
+  reportEvidence: { personalWinRate: 'Your map win rate', personalScope: 'Personal draft data. Dates use original evidence receipt. Weapon shares cover catalog firearms only.', scope: 'Draft evidence reports, ordered by kills. Each match is one completed map. Periods use original evidence receipt dates; gameplay timestamps are unavailable. Side filters require per-round evidence. Unknown metrics remain blank.' },
   reprocessTournament: {"title":"Reprocess tournament","confirm":"Reprocess all recorded maps? Original captures and analysis history will be preserved.","queued":"Tournament reprocessing queued.","error":"Request failed. Check analysis status and try again."},
   "matchResults": {
     "warmup": "Start warmup",
