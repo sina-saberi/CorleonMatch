@@ -2,9 +2,16 @@
 
 This roadmap was explicitly requested by the owner for the tournament statistics phase. It is an authorized exception to the earlier three-document boundary; PROJECT.md retains prior history and unrelated backlog.
 
+## Agent tournament orchestration — done by owner decision (2026-12-19)
+
+- [x] Agent tournament orchestration is marked done at the owner's instruction, including the recorded Agent UI, warmup flow, launch/join, admission/spectator controls, RCON/recovery, AGT-001–AGT-005, halftime/map transitions and phase highlighting.
+- Keep the existing automatic end-of-map pause and capture-finalization behavior for now. Combat-only intermission and moving all players to spectators were discussed but are not adopted or implemented.
+- This is an owner-directed scope closure, not new test evidence. Historical failed/unavailable checks, unverified live behavior and the unresolved native heap-corruption observation remain recorded below; none is relabeled as a passed test or a proven defect resolution. Associated orchestration follow-ups are closed rather than active work. Resume only if the owner reopens the scope.
+- Reporting, evidence/capture certification and general production readiness retain their separate statuses.
+
 ## Current clarification gate — 2026-12-18
 
-Implementation and experiments are paused at the owner's request. All existing report families/sections are retained; add no new reports or speculative features. Next discuss raw evidence requirements and demo versus server capture, resolving definitions needed for current functionality. Discuss Agent orchestration afterwards. Working register: research/report-requirements-clarification.md.
+Implementation and experiments are paused at the owner's request. All existing report families/sections are retained; add no new reports or speculative features. Next discuss raw evidence requirements and demo versus server capture, resolving definitions needed for current functionality. Agent tournament orchestration is now closed by owner decision as recorded above. Working register: research/report-requirements-clarification.md.
 
 Exception authorized on 2026-12-18: implement and safely verify AGT-001–AGT-005 and the two recorded Agent UI requests. The prior record-only instruction is superseded for that bounded scope; the reporting/evidence clarification gate remains in force. The owner explicitly confirmed that the named map milestone represents map completion.
 
@@ -31,7 +38,7 @@ Exception authorized on 2026-12-18: implement and safely verify AGT-001–AGT-00
 
 - [ ] Implement owner-approved hard pre-start capture gate: resolve known required evidence faults and pass revalidation before each official map/replay.
 
-- [ ] Preserve complete local bundles and retry uploads without interrupting an accepted tournament during backend outages; design local orchestration/checkpoints and reconnection reconciliation in the separate Agent discussion.
+- [ ] Preserve complete local bundles and retry uploads without interrupting an accepted tournament during backend outages; the separate Agent orchestration/checkpoint/reconnection agenda is closed by owner decision on 2026-12-19. This remaining checkbox concerns capture/bundle/upload reliability certification only.
 
 ## Approved statistics scope
 
@@ -98,54 +105,54 @@ Final compile/focused-check evidence: both Debug and Release solution builds pas
 - [x] Hosting Agent live death-state snapshots and stale/context validation; other participant Agents remain unknown without a forwarded source.
 - [x] Remove redundant Assigned team label and group participant Launch & Join with operator actions.
 - [x] Final Release solution build (zero warnings/errors), SourcePawn compilation and 10 targeted Agent presentation/protocol tests passed. Debug build was blocked by running Agent/Web DLL locks; processes preserved.
-- [ ] Manual visual/live server acceptance and any secure participant-Agent forwarding for death state. Broader capture reliability, warmup gameplay and disconnected orchestration are not marked complete.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Manual visual/live server acceptance and any secure participant-Agent forwarding for death state. Broader capture reliability, warmup gameplay and disconnected orchestration are not marked complete.
 
-## Mandatory warmup flow — implemented, live acceptance pending
+## Mandatory warmup flow — done by owner decision
 
 - [x] One primary Agent action: Start Warmup, then operator-controlled Start Match.
 - [x] Reject Prepared-to-official bypass in Agent, queued all-bot starts and server plugin; preflight legacy settings for mandatory warmup on every map.
 - [x] Release solution build (zero warnings/errors), SourcePawn compilation and all 20 targeted regressions passed.
-- [ ] Live/visual stage-transition acceptance; dropped-gun cleanup and contested hotspot respawns are still pending.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Live/visual stage-transition acceptance; dropped-gun cleanup and contested hotspot respawns are still pending.
 
 ## RCON readiness and actual endpoint recovery — 2026-12-18
 
 - [x] Diagnose user startup timeout against the live owned server; requested RCON port differed from actual listener.
 - [x] Ordered nonce-delimited command responses and process-owned authenticated nearby-port discovery; no blind mutation retries.
 - [x] Clean Release solution build, 26 targeted tests and read-only live endpoint/status acceptance passed.
-- [ ] Apply updated Agent and verify existing startup-server recovery without duplicate startup or loss of ownership/evidence. Current running processes were left untouched.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Apply updated Agent and verify existing startup-server recovery without duplicate startup or loss of ownership/evidence. Current running processes were left untouched.
 
-## Correct client launcher — implemented; live session validation pending
+## Correct client launcher — done by owner decision
 
 - [x] Require Counter-Strike_Source.exe; no direct engine fallback, hijack or unverified engine/security flags; preserve installation files.
 - [x] Show authorized manual connect instructions; actual server roster confirms joining. Automatic argument-based join through this wrapper is not verified.
 - [x] Clean Release solution build and all 29 targeted Agent/protocol/launcher tests passed.
-- [ ] Fresh client/secure-join acceptance and current insecure-mode diagnosis. Existing console warning is historical; launcher configuration matches preserved backups.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Fresh client/secure-join acceptance and current insecure-mode diagnosis. Existing console warning is historical; launcher configuration matches preserved backups.
 
 ## First-startup process exited — recovery guard
 
 - [x] Support explicit recovery when the original process has exited before any official start, preserving evidence and blocking scored/recorded/ambiguous attempts.
 - [x] Clean Release solution build and all 37 targeted regressions passed; saved user checkpoint inspected read-only.
-- [ ] User-driven live recovery on updated Agent; general interrupted official-map replay remains separate pending work.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: User-driven live recovery on updated Agent; general interrupted official-map replay remains separate pending work.
 
 ## User-reported Agent/spectator defects
 
-- [ ] AGT-001: Launch & Join must actually connect with either an already-running or closed client; launch-only/manual-console behavior is not complete. Preserve Counter-Strike_Source.exe initialization, fresh endpoint and admission/security rules.
-- [ ] AGT-002: spectator camera stays fixed and cannot follow gameplay; identify in-game versus SourceTV path and verify permitted camera controls. User reports recorded in PROJECT.md; root cause/live acceptance pending.
-- [ ] AGT-004: bomb is missing after the halftime team switch; inspect second-half respawn, loadout and bomb assignment behavior.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: AGT-001: Launch & Join must actually connect with either an already-running or closed client; launch-only/manual-console behavior is not complete. Preserve Counter-Strike_Source.exe initialization, fresh endpoint and admission/security rules.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: AGT-002: spectator camera stays fixed and cannot follow gameplay; identify in-game versus SourceTV path and verify permitted camera controls. User reports recorded in PROJECT.md; root cause/live acceptance pending.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: AGT-004: bomb is missing after the halftime team switch; inspect second-half respawn, loadout and bomb assignment behavior.
 
 ### Pre-official repairs — implemented, acceptance partial
 
 - [x] Cold join through configured installation wrapper; independently observed live connection. Running client receives direct targeted connect IPC, using a connect-only elevated helper if Windows requires it; same game PID and server-observed reconnect verified.
 - [x] Diagnose team-0 admission bug; preserve verified roster restrictions, place unmatched clients in spectators, avoid repeat camera resets. Compile permanent operations 1.3.1 fix; repair existing warmup without restarting/reloading match control.
 - [x] Release solution build (zero warnings/errors), 45 targeted tests and both SourcePawn compilations passed.
-- [ ] Reload updated Agent for full button acceptance; owner camera controls, subsequent maps and official-play regression. Current server has a temporary version-guarded unassigned-spectator repair until process exit; broader capture certification is still pending.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Reload updated Agent for full button acceptance; owner camera controls, subsequent maps and official-play regression. Current server has a temporary version-guarded unassigned-spectator repair until process exit; broader capture certification is still pending.
 
 ### Defect fixes prepared — 2026-12-18
 
 - [x] AGT-001: after cold wrapper launch, wait for the configured game process and resend the validated connect command through the existing targeted IPC path when the wrapper handoff is slow.
 - [x] AGT-002: keep admitted spectators on team 1 and restore a valid chase target only when their observer target is missing or invalid, including after map transitions. Existing camera choices remain untouched when valid.
 - [x] AGT-003: pause immediately after the final official round ends while SourceTV drains and capture finalization completes, preventing a new playable round before the map transition.
-- [ ] Live acceptance remains pending: reload the updated Agent/plugin, verify cold and running-client join, spectator controls across a map switch, and final-round transition behavior in a real match.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Live acceptance remains pending: reload the updated Agent/plugin, verify cold and running-client join, spectator controls across a map switch, and final-round transition behavior in a real match.
 
 
 ## Authorized Agent defects and UI follow-up — 2026-12-18
@@ -164,10 +171,10 @@ Verification and remaining acceptance:
 
 - [x] Final Debug/Release solution builds: zero warnings/errors. Final focused Agent suite: 58/58. Production and native-fixture SourcePawn compilation passed.
 - [x] Thirty isolated native assertions across Dust II, Inferno and Nuke: bot death/drop cleanup, equipment/bomb protection, halftime C4, paused drain timer; two map changes succeeded without official play or tournament data.
-- [ ] Resolve native shutdown heap corruption (`0xC0000374`); unmodified HEAD control reproduced the exit. Passing assertions do not establish safe shutdown/capture acceptance. Initial fixture failures and final evidence are recorded separately in PROJECT.md.
-- [ ] Actual updated Agent cold/running-client connection, endpoint recovery and no-duplicate-PID acceptance; header clipboard/RTL/window-size acceptance.
-- [ ] Human watcher welcome/OK and cross-map target switching; dead roster first-person/own-team restrictions and human death-drop cleanup.
-- [ ] Owner-started official acceptance: first second-half bomb, all remaining final-round transitions, final-map completion, SourceTV/demo/capture preservation and upload. Dust II owner pause acceptance alone remains insufficient.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Resolve native shutdown heap corruption (`0xC0000374`); unmodified HEAD control reproduced the exit. Passing assertions do not establish safe shutdown/capture acceptance. Initial fixture failures and final evidence are recorded separately in PROJECT.md.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Actual updated Agent cold/running-client connection, endpoint recovery and no-duplicate-PID acceptance; header clipboard/RTL/window-size acceptance.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Human watcher welcome/OK and cross-map target switching; dead roster first-person/own-team restrictions and human death-drop cleanup.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Owner-started official acceptance: first second-half bomb, all remaining final-round transitions, final-map completion, SourceTV/demo/capture preservation and upload. Dust II owner pause acceptance alone remains insufficient.
 
 No existing tournament/server/debugging session was interrupted. Existing documentation edits were preserved; no commits/pushes, resets, credential changes or automatic official starts. See PROJECT.md for changed behavior, fixture limitations and the exact remaining live sequence.
 
@@ -176,7 +183,7 @@ No existing tournament/server/debugging session was interrupted. Existing docume
 
 - [x] Operations 1.3.3 explicitly cycles all living roster teammates forward/backward in first person, rather than snapping invalid native targets to one fixed teammate. Dead roster input only; watcher freedom and roster restrictions preserved.
 - [x] Production and six-assertion native fixture compile without diagnostics. Release solution build passed with zero warnings/errors and existing focused tests passed 58/58. Debug build was blocked by active Agent/Web/Visual Studio file locks; no process was terminated.
-- [ ] Execute the new native cycling assertions and human mouse/spec_next/spec_prev acceptance across teammate deaths and map changes. Current user session was preserved; no plugin reload or duplicate test server. Earlier 1.3.2 native acceptance is not evidence for this correction.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Execute the new native cycling assertions and human mouse/spec_next/spec_prev acceptance across teammate deaths and map changes. Current user session was preserved; no plugin reload or duplicate test server. Earlier 1.3.2 native acceptance is not evidence for this correction.
 
 
 ### Confirmed phase-highlight behavior — 2026-12-19
@@ -184,4 +191,4 @@ No existing tournament/server/debugging session was interrupted. Existing docume
 - [x] Highlight only the active pending milestone: Warmup -> Halftime Switch -> map completion -> next Warmup, repeating through Match End. Future items stay neutral; green means evidence-backed completion.
 - [x] Keep scores on named map items throughout official play; no map highlight before observed/checkpoint halftime completion. Pending non-score item is labeled Pending; future details are blank.
 - [x] Final Release solution build: zero warnings/errors. Focused Agent tests: 72/72, including fourteen added sequence/recovery/finalization cases. Existing working-tree edits preserved.
-- [ ] Updated Agent live visual acceptance at a safe restart point; running Agent/Web/debugging session preserved. No server, official play or live plugin reload was triggered for this UI change.
+- [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Updated Agent live visual acceptance at a safe restart point; running Agent/Web/debugging session preserved. No server, official play or live plugin reload was triggered for this UI change.

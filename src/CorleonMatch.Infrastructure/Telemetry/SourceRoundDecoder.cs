@@ -11,7 +11,10 @@ public sealed class SourceRoundDecoder
     private readonly List<SourceGameEvent> _combat = [];
     private int? _start;
     private int _segment;
+    private bool _started;
+    private readonly List<SourceGameEvent> _leadingEnds = [];
     public IReadOnlyList<SourceRound> Rounds => _rounds;
+    public IReadOnlyList<SourceGameEvent> LeadingEnds => _leadingEnds;
     public int UnmatchedEnds { get; private set; }
 
     public void Observe(SourceGameEvent e)
@@ -19,6 +22,7 @@ public sealed class SourceRoundDecoder
         switch (e.Name)
         {
             case "round_start":
+                _started = true;
                 if (_start.HasValue) Close(e.Tick, null, null, "Superseded");
                 _start = e.Tick;
                 break;
@@ -32,7 +36,11 @@ public sealed class SourceRoundDecoder
                 }
                 else if (_start.HasValue)
                     Close(e.Tick, winner, reason, reason == 9 ? "Draw" : winner is 2 or 3 ? "Completed" : "Unknown");
-                else UnmatchedEnds++;
+                else
+                {
+                    UnmatchedEnds++;
+                    if (!_started) _leadingEnds.Add(e);
+                }
                 break;
             case "player_death":
             case "player_hurt":

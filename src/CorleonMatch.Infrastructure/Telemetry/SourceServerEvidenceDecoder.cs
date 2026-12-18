@@ -54,6 +54,10 @@ public sealed class SourceServerEvidenceDecoder
     public List<FinalState> FinalStates { get; } = [];
     public int InvalidLines { get; private set; }
     public int InvalidIdentityLines { get; private set; }
+    private bool _initialRestart;
+    private bool _startupTargetSaved;
+    private bool _liveSeen;
+    public int RestartTargetSavedEnds { get; private set; }
 
     private void RejectIdentity()
     {
@@ -110,6 +114,15 @@ public sealed class SourceServerEvidenceDecoder
     {
         foreach (var line in text.Split('\n'))
         {
+            // Corroborate only the initial warmup termination inside this map's
+            // explicit Restarting -> Live boundary. Other map logs are cumulative.
+            if (_initialRestart && line.Contains("Team \"CT\" triggered \"Target_Saved\"", StringComparison.Ordinal))
+                _startupTargetSaved = true;
+            if (_initialRestart && line.Contains("World triggered \"Round_End\"", StringComparison.Ordinal))
+            {
+                if (_startupTargetSaved) RestartTargetSavedEnds++;
+                _startupTargetSaved = false;
+            }
             var identity = Identity.Match(line);
             if (identity.Success)
             {
@@ -150,11 +163,19 @@ public sealed class SourceServerEvidenceDecoder
             }
 
             var phase = Phase.Match(line);
-            if (phase.Success && Guid.TryParse(phase.Groups["run"].Value, out var phaseRun) && phaseRun == runId &&
-                int.TryParse(phase.Groups["map"].Value, out var phaseMap) && phaseMap == mapIndex &&
+            if (phase.Success && Guid.TryParse(phase.Groups["run"].Value, out var phaseRun) &&
+                int.TryParse(phase.Groups["map"].Value, out var phaseMap) &&
                 int.TryParse(phase.Groups["alpha"].Value, out var phaseAlpha) &&
                 int.TryParse(phase.Groups["bravo"].Value, out var phaseBravo))
-                FinalStates.Add(new(phase.Groups["phase"].Value, phaseAlpha, phaseBravo));
+            {
+                _initialRestart = false;
+                _startupTargetSaved = false;
+                if (phaseRun != runId || phaseMap != mapIndex) continue;
+                var name = phase.Groups["phase"].Value;
+                _initialRestart = !_liveSeen && name == "Restarting" && phaseAlpha == 0 && phaseBravo == 0;
+                if (name == "Live") _liveSeen = true;
+                FinalStates.Add(new(name, phaseAlpha, phaseBravo));
+            }
         }
     }
     public bool TryGetRoster(IReadOnlyCollection<MatchPlayer> roster, out Dictionary<int, MatchPlayer> resolved)

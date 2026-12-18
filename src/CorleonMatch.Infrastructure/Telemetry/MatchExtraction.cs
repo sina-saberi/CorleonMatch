@@ -168,7 +168,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var reconciled = integrity == "Complete" && serverLogsComplete && decoder.ErrorCount == 0 && server.InvalidLines == 0 &&
                 identityConsistent && teamMapValid && liveSeen && finalSeen is not null &&
                 SourceOfficialRoundReconciliation.TryReconcile(roundDecoder.Rounds, roundDecoder.UnmatchedEnds,
-                    server.Rounds, server.FinalStates, configRounds, switchAfter, finalAlpha, finalBravo);
+                    server.Rounds, server.FinalStates, configRounds, switchAfter, finalAlpha, finalBravo,
+                    roundDecoder.LeadingEnds, server.RestartTargetSavedEnds);
 
             var extractedRounds = new List<ExtractedRound>();
             var officialIndex = 0;
@@ -230,6 +231,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 decodingErrors = decoder.ErrorCount,
                 invalidServerEvidenceLines = server.InvalidLines,
                 unmatchedRoundEnds = roundDecoder.UnmatchedEnds,
+                leadingRoundEnds = roundDecoder.LeadingEnds,
+                serverRestartTargetSavedEnds = server.RestartTargetSavedEnds,
                 mappedPlayers = server.Players.Count,
                 admissionIdentityCoverage = initialSessions.Count(x => x.AdmissionEvidence),
                 rosterComplete = identityConsistent,

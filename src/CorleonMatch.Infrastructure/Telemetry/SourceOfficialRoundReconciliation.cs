@@ -5,9 +5,19 @@ public static class SourceOfficialRoundReconciliation
     public static bool TryReconcile(IReadOnlyList<SourceRound> rounds, int unmatchedEnds,
         IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
         IReadOnlyList<SourceServerEvidenceDecoder.FinalState> states,
-        int expectedRounds, int switchAfter, int finalAlpha, int finalBravo)
+        int expectedRounds, int switchAfter, int finalAlpha, int finalBravo,
+        IReadOnlyList<SourceGameEvent>? leadingEnds = null, int restartTargetSavedEnds = 0)
     {
-        if (unmatchedEnds != 0 || expectedRounds < 2 || switchAfter < 1 ||
+        // tv_record starts before mp_restartgame. A matching native log can prove
+        // that one leading Target_Saved end belongs to that initial restart.
+        // Never discard mid-match ends, an arbitrary completed prefix, or a
+        // leading end without its exact payload and independent restart proof.
+        var initialRestart = restartTargetSavedEnds == 1 && leadingEnds is { Count: 1 } && rounds.Count > 0 &&
+            leadingEnds[0] is { Name: "round_end", Tick: >= 0 } initial && initial.Tick < rounds[0].StartTick &&
+            initial.Fields.TryGetValue("reason", out var initialReason) && initialReason is 11 &&
+            initial.Fields.TryGetValue("winner", out var initialWinner) && initialWinner is 3 &&
+            initial.Fields.TryGetValue("message", out var initialMessage) && initialMessage is "#Target_Saved";
+        if (unmatchedEnds != (initialRestart ? 1 : 0) || expectedRounds < 2 || switchAfter < 1 ||
             switchAfter >= expectedRounds || scores.Count != expectedRounds ||
             finalAlpha < 0 || finalBravo < 0 || finalAlpha + (long)finalBravo != expectedRounds)
             return false;

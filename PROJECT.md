@@ -1,5 +1,12 @@
 # CorleonMatch project record
 
+## Agent tournament orchestration — done by owner decision (2026-12-19)
+
+- [x] Agent tournament orchestration is marked done at the owner's instruction, including the recorded Agent UI, warmup flow, launch/join, admission/spectator controls, RCON/recovery, AGT-001–AGT-005, halftime/map transitions and phase highlighting.
+- Keep the existing automatic end-of-map pause and capture-finalization behavior for now. Combat-only intermission and moving all players to spectators were discussed but are not adopted or implemented.
+- This is an owner-directed scope closure, not new test evidence. Historical failed/unavailable checks, unverified live behavior and the unresolved native heap-corruption observation remain recorded below; none is relabeled as a passed test or a proven defect resolution. Associated orchestration follow-ups are closed rather than active work. Resume only if the owner reopens the scope.
+- Reporting, evidence/capture certification and general production readiness retain their separate statuses.
+
 ## Current direction - 2026-12-18
 
 The owner has paused implementation and experiments for clarification: all existing report families/sections are now retained, with no new reports or speculative features; next agree evidence/extraction requirements and demo versus live-server sources, resolving only definitions needed to make existing reports work; resume implementation only after clarification. Discuss Desktop Agent game orchestration afterwards as a separate agenda. Count maps and tournaments separately with explicit labels. Treat bots as ordinary players in rankings/reports; distinguish management where needed. This current instruction supersedes the earlier continuous-implementation direction. No fabricated statistics or weakened security. Detailed working register: research/report-requirements-clarification.md.
@@ -13,8 +20,8 @@ The owner subsequently authorized implementation and safe verification of AGT-00
 ### 1. Playability
 - [x] All-bot two-map tournament completed; scores, demos and logs reached backend storage.
 - [x] Abort reconciliation corrected; subsequent tournament started successfully.
-- [ ] Complete human admission, launch/join, reconnect, pause/resume, map transitions and safe termination acceptance.
-- [ ] Investigate dedicated server heap-corruption exit after successful capture upload; improve recovery and orchestration.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Complete human admission, launch/join, reconnect, pause/resume, map transitions and safe termination acceptance.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Investigate dedicated server heap-corruption exit after successful capture upload; improve recovery and orchestration.
 
 ### 2. Functional reporting
 - [x] Enable pinned development extractor; existing captures can be reprocessed.
@@ -370,7 +377,7 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 
 ### AGT-003 — Gameplay continues after map completion before switching maps
 
-- [ ] Open; owner-reported during the current tournament. Dust II had finished, but gameplay continued on Dust II for a short period before the map switch.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Open; owner-reported during the current tournament. Dust II had finished, but gameplay continued on Dust II for a short period before the map switch.
 - Owner follow-up: the same post-completion gameplay occurred again on Inferno, with kills visibly continuing after the map had ended. Reported on both Dust II and Inferno; this is user-observed continued combat, not merely a stationary view during a transition. Whether those kills belong to an additional round, affect official scores/statistics, or enter recorded evidence remains unverified. No live inspection or intervention performed for this follow-up.
 - Expected: once the official map limit/outcome is reached, prevent further playable rounds while finalizing capture and transitioning to the next map.
 - Evidence limitation: exact duration, whether another round actually started/completed, whether any additional round was scored or recorded, and the active phase during the delay are unverified. Distinguish continued gameplay from delayed capture or map-transition timing; do not assume an extra official round was counted.
@@ -379,14 +386,14 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 
 ### AGT-001 — Launch & Join does not automatically connect
 
-- [ ] Implemented; updated Agent button acceptance pending. Owner reproduced launch-only/no-join in both client states. Cold launcher handoff and direct running-client IPC were subsequently verified against the current warmup server; details below.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Implemented; updated Agent button acceptance pending. Owner reproduced launch-only/no-join in both client states. Cold launcher handoff and direct running-client IPC were subsequently verified against the current warmup server; details below.
 - Expected: one Launch & Join action connects to the currently authorized actual endpoint, launching through Counter-Strike_Source.exe only when needed. An already-running client must not require a second copy/restart. Preserve roster admission, spectator permissions and security settings.
 - The previously documented manual-console fallback does not satisfy this requirement and must not be reported as a completed automatic-join fix. User-reported reproduction; no new runtime verification during this recording task. Exact wrapper-supported cold/running handoff remains to investigate.
 - Acceptance: cold client, running client, already connected to intended server, endpoint changed after recovery; verify server-observed admission/role, not merely process start or command display. No direct-engine/insecure-mode workaround.
 
 ### AGT-002 — Spectator camera remains fixed; match cannot be followed
 
-- [ ] Open — recurrence after map switch reported by owner. Earlier source fix and current-map repair do not establish a durable cross-map fix. Initial live diagnosis found an unassigned client, not a match freeze; details below.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Open — recurrence after map switch reported by owner. Earlier source fix and current-map repair do not establish a durable cross-map fix. Initial live diagnosis found an unassigned client, not a match freeze; details below.
 - Owner follow-up: the spectator problem reappeared after the map switch following Dust II. Cross-map acceptance has failed by user observation. The destination map, current observer/team state and recurrence cause have not been independently inspected; do not assume the previous cause or repair still applies. Recorded only; no runtime intervention, code changes or tests for this follow-up.
 - Expected: an admitted spectator can follow active players and use the permitted observer camera controls under the agreed tournament rules. Spectator access must not grant playing-team membership or other unauthorized permissions.
 - 2026-12-18 owner diagnosis of the exact spectating-mode problem: on entering the server while not assigned to a team, the game shows no team-selection prompt. After dismissing the OK dialog, the spectator bug appears: free camera can be set and the spectator can move around the map, but cannot follow a player. Pressing "m" (self team-select) and picking a team fixes it. Recorded only; no investigation or fix.
@@ -396,7 +403,7 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 
 ### AGT-004 — Bomb is missing after halftime team switch
 
-- [ ] Open; owner-reported after the halftime team switch. The bomb was missing from the game after sides changed.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Open; owner-reported after the halftime team switch. The bomb was missing from the game after sides changed.
 - 2026-12-18 owner follow-up: the bomb returns after the affected round finishes. This is a user-reported recovery on the following round; the halftime defect remains open. Recorded only; no investigation, code changes or runtime intervention performed.
 - Expected: the bomb should be available to the correct Terrorist-side player at the start of the second half when the map configuration requires it.
 - Evidence limitation: the affected map, round number, player inventory, bomb spawn state and whether the bomb was dropped, removed or never assigned are unverified. No live inspection or intervention performed for this report.
@@ -404,7 +411,7 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 
 ### AGT-005 — Dropped guns remain on the ground during deathmatch (warmup)
 
-- [ ] Open — owner reports this was previously reported and was not fixed; dropped guns are still visible on the ground during deathmatch. Whether this refers to the warmup deathmatch phase only is the owner's wording; the earlier approved D22 direction was shared warmup hotspots plus dropped-weapon cleanup, which PROJECT.md at 2026-12-18 recorded as still pending separate work.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Open — owner reports this was previously reported and was not fixed; dropped guns are still visible on the ground during deathmatch. Whether this refers to the warmup deathmatch phase only is the owner's wording; the earlier approved D22 direction was shared warmup hotspots plus dropped-weapon cleanup, which PROJECT.md at 2026-12-18 recorded as still pending separate work.
 - Expected: dropped weapons are cleared from the ground after deaths during deathmatch/warmup play. Official spawn/equipment rules are unaffected (D17/D22).
 - Evidence limitation: affected map, round/phase, drop source (human versus bot deaths), and cleanup mechanism are unverified. Recorded only; no investigation, code changes, server commands or tests performed.
 
@@ -423,8 +430,8 @@ Owner approved Corleon Rating v1, shared awards, survival-required clutches, map
 
 ### 2026-12-18 — Agent UI requests recorded; implementation pending
 
-- [ ] Connection fallback placement/copy: owner reports that clicking Launch & Join displays the IP/port console instruction inside the controls section (attached screenshot shows `In game console: connect 192.168.1.103:27017`). Move this fallback next to the tournament name in the header. Clicking it should copy the full usable `connect IP:port` command for manual use if Agent joining fails; use the current authorized endpoint, not the screenshot's fixed address.
-- [ ] Match Phases ordering/highlight: owner reports the displayed order is Warmup -> de_dust2 -> Halftime Switch -> Warmup, with Halftime Switch turning green while the official map is still running. Owner requests chronological progress rather than a completed later step appearing beyond an unfinished earlier step.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Connection fallback placement/copy: owner reports that clicking Launch & Join displays the IP/port console instruction inside the controls section (attached screenshot shows `In game console: connect 192.168.1.103:27017`). Move this fallback next to the tournament name in the header. Clicking it should copy the full usable `connect IP:port` command for manual use if Agent joining fails; use the current authorized endpoint, not the screenshot's fixed address.
+- [x] Done by owner decision on 2026-12-19. Historical scope/report: Match Phases ordering/highlight: owner reports the displayed order is Warmup -> de_dust2 -> Halftime Switch -> Warmup, with Halftime Switch turning green while the official map is still running. Owner requests chronological progress rather than a completed later step appearing beyond an unfinished earlier step.
 - Owner's proposed per-map structure: Warmup -> Halftime Switch (pending until it happens) -> dust_2 (pending after the first halftime switch, until the map finishes). Working interpretation for confirmation: the named map item represents map completion; halftime precedes that completion item, and the next map's warmup follows it. Mark actual completed milestones only; distinguish pending/current progress without prematurely marking map completion.
 - Recorded only at the owner's request to first record and confirm. No UI/code changes, runtime inspection, server commands or tests performed. Exact presentation/wording of current versus pending phases awaits confirmation of this interpretation.
 
@@ -453,7 +460,7 @@ Verification status:
 - No ClientApp/API contracts changed, so npm/Orval regeneration was not applicable. Full database/infrastructure/statistics suites were not rerun for these Agent changes. Final diff whitespace check passed.
 - Existing PROJECT.md and docs/project-roadmap.md edits were retained. No commits, pushes, resets, credential changes, official starts, active-session termination or tournament-data changes. Final process inventory shows no remaining game/Agent/Web/dedicated-server process; Visual Studio was preserved.
 
-Remaining live acceptance (not marked complete):
+Historical unverified live acceptance (orchestration follow-ups closed by owner decision on 2026-12-19; no new tests claimed):
 
 1. Start the updated Agent/Web through normal ownership/recovery. In a ready warmup, exercise Launch & Join once with a closed client and once with the same already-running client; confirm actual connection/identity/role at the server, no duplicate game PID, and the recovered/current endpoint. Check header copying and feedback in English/Persian and at the normal window size. This session had no ready authorized backend endpoint and did not launch a human client.
 2. With an unassigned human watcher, dismiss the initial OK dialog and follow players on both teams without pressing M. Repeat across map transitions, deaths and reconnects. With roster humans, verify dead own-team first-person restrictions, including attempts to change target/mode; human death-drop cleanup remains to observe.
@@ -483,7 +490,12 @@ Verification:
 - Final Release solution build passed with zero warnings/errors; focused Agent suite passed 72/72. Fourteen added cases cover the owner's complete sequence, both map scores before/after halftime, one highlighted milestone, pause/interruption/checkpoint recovery, valid finalization and incomplete/missing result evidence. Existing expectations were updated to the approved meaning.
 - Diff whitespace check passed. The owner Agent/Web/Visual Studio processes were preserved; no server or official play started, no client input or live plugin reload. Debug build was not retried against the active file locks recorded in the preceding follow-up. No SourcePawn/ClientApp/API change in this phase-only follow-up, so their compilation/generation was not rerun.
 - Changed in this follow-up: AgentTournamentPresentation.cs, TournamentViewModel.cs, AgentPresentationTests.cs, PROJECT.md and docs/project-roadmap.md. All earlier working-tree edits retained. No commits/pushes.
-- Live visual acceptance remains pending: at a safe point, run the updated Release Agent (or stop/rebuild/restart the normal Debug Agent), then verify the exact highlight sequence while scores remain visible. No application was restarted automatically.
+- Archived verification note after owner closure on 2026-12-19; live visual acceptance was not established. Previously proposed check: at a safe point, run the updated Release Agent (or stop/rebuild/restart the normal Debug Agent), then verify the exact highlight sequence while scores remain visible. No application was restarted automatically.
+
+
+### 2026-12-19 — Owner closed Agent tournament orchestration
+
+The owner instructed: keep the pause for now and mark everything related to Agent tournament orchestration as done. Updated project/roadmap closure statuses accordingly. Retained all previous implementation and verification records, including unexecuted live checks and the unresolved native exit observation. The alternative intermission/spectator proposals are not approved implementation work. This update changes documentation only; no code, runtime, tournament data, credentials, commit or push was changed/performed.
 
 
 ### 2026-12-19 — Web tournament result in banner
@@ -530,3 +542,28 @@ Verification:
 
 - Changed the Web tournament catalog query to sort by CreatedDate descending, CreatedTime descending, then Id for deterministic ties, before the existing 100-item limit. Newly created tournaments appear first regardless of scheduled play date; frontend filtering preserves this order. Scheduled date presentation and Agent operational shortlist ordering are unchanged.
 - Verification: Release solution build passed with zero warnings/errors; diff whitespace check passed. Required default Debug solution build failed with MSB3027/MSB3021 due to running Web/Agent/Visual Studio output-file locks; sessions were preserved. Live database/HTTP/browser ordering remains unverified. No contract, migration or frontend changes; no commit/push.
+
+
+### 2026-12-19 — Read-only audit of Operation Sable Eagle reports
+
+- Audited tournament 35b77156-da06-4fa5-aceb-8362ffe982b4 through the signed-in statistics UI, authorized API GETs, read-only PostgreSQL revision diagnostics, retained MinIO analysis objects and local Agent captures. Full findings and proposed work: research/report-audit-35b77156.md.
+- Both saved analysis jobs succeeded, but every statistical round is ineligible. Dust II has one unmatched demo round-end despite four reconstructed completed rounds. Inferno has one unmatched end, only three reconstructed completed rounds plus an unfinished fourth, and 25 demo deaths versus 26 server combat kills. Both have resolved rosters, valid team mappings, complete server/combat logs and structurally complete native parsing. Round reconciliation fails first, blocking combat metrics; the UI correctly renders the resulting nulls.
+- Verified all eight manifest-listed demo/log files locally against size/SHA-256 and all ten input-file upload receipts including manifests. Both retained analysis-object hashes match their keys. Structured telemetry also contains facts, but its reporting capabilities remain uncertified; no raw count is promoted to a statistic.
+- Proposed next work: offline event-level investigation of unmatched ends and Inferno final-round/death discrepancy; only then a demonstrated targeted fix and verified reprocessing. Dust II assist coverage and general firearm accuracy remain separate gates. No new match is needed yet; no application fix or reprocessing was authorized/performed by this audit.
+- No code, capture, database data, running game or configuration changes. No tests/builds, commits or pushes. Owner started the usual application session for inspection. Previous unrelated documentation edits preserved.
+
+
+### 2026-12-19 — Corroborated startup boundary in statistics extraction
+
+- Owner authorized following the Sable Eagle audit through a demonstrated fix and validation. Repeated private native extraction proved that each leading unmatched event is #Target_Saved (winner 3, reason 11) before the first official round; matching native logs place it inside initial Restarting->Live, at score 0–0.
+- Added narrowly corroborated startup-end handling, retained raw leading ends in diagnostics, and advanced analysis policy to tournament-statistics-v5. Other unmatched/duplicate/mid-match ends, missing official rounds, and contradictory scores remain rejected. Added recorded-sequence regressions using the existing xUnit suite. No plugin/pause/orchestration behavior change.
+- Offline actual extraction/policy validation against retained MinIO inputs and read-only frozen database rosters recovers Dust II: four eligible rounds, all ten basic combat rows, 26 enemy kills/27 deaths/one team kill. Damage remains known for nine players; world damage absent from the native attack ledger leaves one player and assists incomplete. Inferno still lacks its terminal kill/round-end in the decoded demo and remains unavailable; complete tournament totals cannot be claimed.
+- Validation: 68 focused tests passed; Release solution build passed with zero warnings/errors; Debug solution build blocked by active Web/Agent/Visual Studio file locks. Original captures/revisions and running game/Agent were preserved. Updated-Web reprocessing/live verification pending the owner's normal restart. Full evidence/limitations: research/report-audit-35b77156.md. No commit/push.
+
+
+### 2026-12-19 — Verified v5 reprocessing against saved Sable Eagle captures
+
+- After the owner restarted Web, created one authorized fresh-CSRF retry revision per original map analysis. Both completed under tournament-statistics-v5: Dust II fcadf125-bef9-4e13-a596-2c8106c33129; Inferno d3c191b1-0ac8-40b2-a955-6914617c5f21. Two revisions per map confirmed; originals remain.
+- Live API confirms Dust II's four eligible rounds and all ten basic combat rows, matching offline checks. Human Dust II row: 8 kills, 1 death, 4 headshots, 904 effective enemy damage. Inferno remains unavailable because the terminal demo event gap is unresolved. Full tournament statistics correctly stay incomplete rather than summing only the recovered map.
+- Signed-in browser acceptance: v5 visible in Matches, Dust II official round outcomes available, Inferno outcomes unavailable; Statistics performance-by-map now has Dust II data, while complete tournament totals/awards stay incomplete. Returned to Statistics. Updated the existing MatchAnalyses.http contract notes.
+- No automatic game/server start, Agent/plugin input, pause/timing change, data reset, original revision/capture overwrite, commit or push. User performed Web restart; final code verification remains Release build plus 68 passing focused tests and whitespace check. See research/report-audit-35b77156.md for precise evidence and remaining limits.
