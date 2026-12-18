@@ -146,6 +146,7 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     seq++; LogToGame("CORLEON_ROUND run=%s map=%d seq=%d alpha=%d bravo=%d",run,mapIndex,seq,alpha,bravo);
     if(alpha+bravo==switchAfter) switchPending=true;
     if(alpha+bravo>=rounds) {
+        SDKCall(setPaused,true);
         ChangePhase("Finalizing");
         ConVar delay=FindConVar("tv_delay");
         float drain=2.0;
@@ -161,6 +162,22 @@ public Action FinalizeRecording(Handle timer) {
     ChangePhase("MapComplete");
     return Plugin_Stop;
 }
+int FindSpectatorTarget() {
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]>=0&&GetClientTeam(i)>1&&IsPlayerAlive(i))return i;
+    return 0;
+}
+void EnsureSpectatorCamera(int client) {
+    if(!IsClientInGame(client)||IsFakeClient(client)||GetClientTeam(client)!=1)return;
+    int target=GetEntPropEnt(client,Prop_Send,"m_hObserverTarget");
+    bool valid=target>0&&target<=MaxClients&&IsClientInGame(target)&&!IsClientSourceTV(target)&&slots[target]>=0&&GetClientTeam(target)>1&&IsPlayerAlive(target);
+    int mode=GetEntProp(client,Prop_Send,"m_iObserverMode");
+    if(valid&&mode!=0)return;
+    target=FindSpectatorTarget();
+    if(target<=0)return;
+    SetEntProp(client,Prop_Send,"m_iObserverMode",5);
+    SetEntPropEnt(client,Prop_Send,"m_hObserverTarget",target);
+}
+void EnsureSpectators() { for(int i=1;i<=MaxClients;i++)EnsureSpectatorCamera(i); }
 public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     // The engine must finish its native Game Commencing transition even during warmup.
     if(reason==CSRoundEnd_GameStart) { gameCommenced=true;return Plugin_Continue; }
@@ -232,6 +249,7 @@ public Action Tick(Handle timer) {
     for(int s=0;s<count;s++)if(bots[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
         if(!present) { pending=s;pendingTicks=0;ServerCommand(Side(s)==3?"bot_add_ct":"bot_add_t");ServerExecute();break; } }
     if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);
+    EnsureSpectators();
     return Plugin_Continue;
 }
 

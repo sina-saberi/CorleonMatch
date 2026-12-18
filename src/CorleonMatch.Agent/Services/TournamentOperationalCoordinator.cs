@@ -1,6 +1,7 @@
 using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Realtime.Contracts.Commands;
 using CorleonMatch.Agent.Realtime.Connections;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -689,10 +690,38 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 if(launcherRunning)throw new InvalidOperationException("The game launcher is still starting. Wait for the game window, then retry joining.");
                 var start=GameClientLauncher.CreateJoin(installation,address,endpoint.Port);
                 using var launched=Process.Start(start)??throw new IOException("Game launcher did not start.");
+                var client=await WaitForRunningClientAsync(installation,_lifetime.Token);
+                if(client is not null)
+                {
+                    using(client)
+                        await GameClientCommand.JoinAsync(client.Id,installation,address,endpoint.Port,_lifetime.Token);
+                }
             }
             _log.Info("Connection requested: "+JoinCommand+". Server admission is not yet confirmed; console fallback remains available.");
             Changed?.Invoke();
         }catch(Exception e) when(IsOperationalError(e)) { _log.Error("Launch & Join: "+e.Message); }
+    }
+    private static async Task<Process?> WaitForRunningClientAsync(string installation,CancellationToken cancellationToken)
+    {
+        var deadline=DateTime.UtcNow.AddSeconds(15);
+        while(DateTime.UtcNow<deadline)
+        {
+            foreach(var name in new[]{"cstrike_win64","cstrike","hl2"})
+                foreach(var process in Process.GetProcessesByName(name))
+                {
+                    if(process.HasExited) { process.Dispose(); continue; }
+                    try
+                    {
+                        var path=GameClientLauncher.GetProcessPath(process);
+                        if(string.Equals(Path.GetDirectoryName(path),Path.TrimEndingDirectorySeparator(installation),StringComparison.OrdinalIgnoreCase))return process;
+                    }
+                    catch(InvalidOperationException) { }
+                    catch(Win32Exception) { }
+                    process.Dispose();
+                }
+            await Task.Delay(250,cancellationToken);
+        }
+        return null;
     }
     private static bool IsOperationalError(Exception e)=>e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Net.Http.HttpRequestException or SocketException or OperationCanceledException or JsonException or CryptographicException or System.ComponentModel.Win32Exception;
     public void Dispose() { _disposed=true;_timer.Stop();_lifetime.Cancel();_server?.Dispose();_lifetime.Dispose(); }

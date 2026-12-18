@@ -136,3 +136,10 @@ Final compile/focused-check evidence: both Debug and Release solution builds pas
 - [x] Diagnose team-0 admission bug; preserve verified roster restrictions, place unmatched clients in spectators, avoid repeat camera resets. Compile permanent operations 1.3.1 fix; repair existing warmup without restarting/reloading match control.
 - [x] Release solution build (zero warnings/errors), 45 targeted tests and both SourcePawn compilations passed.
 - [ ] Reload updated Agent for full button acceptance; owner camera controls, subsequent maps and official-play regression. Current server has a temporary version-guarded unassigned-spectator repair until process exit; broader capture certification is still pending.
+
+### Defect fixes prepared — 2026-12-18
+
+- [x] AGT-001: after cold wrapper launch, wait for the configured game process and resend the validated connect command through the existing targeted IPC path when the wrapper handoff is slow.
+- [x] AGT-002: keep admitted spectators on team 1 and restore a valid chase target only when their observer target is missing or invalid, including after map transitions. Existing camera choices remain untouched when valid.
+- [x] AGT-003: pause immediately after the final official round ends while SourceTV drains and capture finalization completes, preventing a new playable round before the map transition.
+- [ ] Live acceptance remains pending: reload the updated Agent/plugin, verify cold and running-client join, spectator controls across a map switch, and final-round transition behavior in a real match.
