@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test:reports": "node --test scripts/report-data.test.mjs",
     "preview": "vite preview",
     "api:generate": "node scripts/api-contract.mjs",
     "api:check": "node scripts/api-contract.mjs --check",
