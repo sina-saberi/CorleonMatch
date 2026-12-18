@@ -525,3 +525,8 @@ Verification:
 
 - Updated the approved proportions: stacked below 1024px; equal banner/control columns from 1024px; three banner columns and one control column from 1536px. Hidden controls still leave the banner at full width.
 - Verification: npm run build, npm run lint and diff whitespace check passed. Existing bundle-size warning remains; live browser visual acceptance was not performed.
+
+### 2026-12-19 — Tournament list ordered by creation
+
+- Changed the Web tournament catalog query to sort by CreatedDate descending, CreatedTime descending, then Id for deterministic ties, before the existing 100-item limit. Newly created tournaments appear first regardless of scheduled play date; frontend filtering preserves this order. Scheduled date presentation and Agent operational shortlist ordering are unchanged.
+- Verification: Release solution build passed with zero warnings/errors; diff whitespace check passed. Required default Debug solution build failed with MSB3027/MSB3021 due to running Web/Agent/Visual Studio output-file locks; sessions were preserved. Live database/HTTP/browser ordering remains unverified. No contract, migration or frontend changes; no commit/push.

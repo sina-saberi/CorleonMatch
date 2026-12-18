@@ -14,6 +14,6 @@ public static class GetTournamentCatalogHandler
         return await tournaments.ListAsync(t => admin || t.HostUserId == user.Id || (t.Status == TournamentStatus.Upcoming && !t.IsArchived) || t.Participants.Any(p => p.UserId == user.Id),
             t => new TournamentCatalogItem(t.Id, t.Name, t.Status.ToString(), t.IsArchived, t.ScheduledDate, t.ScheduledTime,
                 t.Capacity, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Maps.OrderBy(m => m.Order).Select(m => m.MapName).ToArray()),
-            q => q.OrderByDescending(t => t.ScheduledDate).ThenByDescending(t => t.ScheduledTime), 0, 100, token);
+            q => q.OrderByDescending(t => t.CreatedDate).ThenByDescending(t => t.CreatedTime).ThenBy(t => t.Id), 0, 100, token);
     }
 }
