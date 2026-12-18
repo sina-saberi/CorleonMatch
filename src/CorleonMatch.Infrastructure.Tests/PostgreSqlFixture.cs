@@ -7,6 +7,7 @@ namespace CorleonMatch.Infrastructure.Tests;
 
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {
+    private static readonly SemaphoreSlim MigrationGate = new(1,1);
     private readonly string _connectionString;
 
     public PostgreSqlFixture()
@@ -31,8 +32,13 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await using var db = CreateContext();
-        await db.Database.MigrateAsync();
+        await MigrationGate.WaitAsync();
+        try
+        {
+            await using var db = CreateContext();
+            await db.Database.MigrateAsync();
+        }
+        finally { MigrationGate.Release(); }
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

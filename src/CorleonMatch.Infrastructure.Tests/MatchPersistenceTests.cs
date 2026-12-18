@@ -25,6 +25,25 @@ namespace CorleonMatch.Infrastructure.Tests;
 public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
     [Fact]
+    public async Task FailedNewRevisionRetainsLastSuccessfulResultSelection()
+    {
+        await using var db=fixture.CreateContext();
+        var graph=BuildGraph();
+        graph.Revision.Begin(DateTime.UtcNow);
+        graph.Revision.Finish(DateTime.UtcNow,"tests/previous-result.json","{}");
+        AddGraph(db,graph);
+        var failed=new MatchAnalysisRevision { MapMatchId=graph.MapMatch.Id,MatchCaptureId=graph.Capture.Id,
+            InputFingerprint=new string('f',64),ExtractorVersion="test",SchemaVersion=1,PolicyVersion="test",
+            CreatedDate=graph.Revision.CreatedDate,CreatedTime=graph.Revision.CreatedTime.Add(TimeSpan.FromSeconds(1)) };
+        failed.Begin(DateTime.UtcNow);failed.Fail(DateTime.UtcNow,"{}");db.Add(failed);
+        await db.SaveChangesAsync();
+        var report=await CorleonMatch.Application.Matches.Results.GetTournamentResultsHandler.ReadAsync(graph.Tournament,
+            new Repository<TournamentRun>(db),new Repository<MapMatch>(db),new Repository<MatchAnalysisRevision>(db),
+            new Repository<MatchPlayer>(db),new Repository<MatchPlayerResult>(db),new Repository<MatchRound>(db),new SuccessfulTestExtraction(),CancellationToken.None);
+        Assert.Equal(graph.Revision.Id,Assert.Single(report.Maps).Analysis!.Id);
+        Assert.Equal(AnalysisStatus.Failed,(await db.Set<MatchAnalysisRevision>().SingleAsync(r=>r.Id==failed.Id)).Status);
+    }
+    [Fact]
     public async Task PersistsCompleteMatchGraphIncludingHumanAndBotPlayers()
     {
         await using var db = fixture.CreateContext();
@@ -230,6 +249,8 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
         {
             var graph = BuildGraph();
             AddGraph(seed, graph);
+            seed.Entry(graph.Round).State = EntityState.Detached;
+            foreach(var row in graph.Results) seed.Entry(row).State = EntityState.Detached;
             seed.Add(new MatchArtifact
             {
                 MatchCaptureId = graph.Capture.Id,
@@ -255,6 +276,7 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
                 new TargetRevisionRepository(new Repository<MatchAnalysisRevision>(sp.GetRequiredService<ApplicationDbContext>()), revisionId));
             services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
             services.AddSingleton<IMatchExtraction, SuccessfulTestExtraction>();
+            services.AddScoped<CorleonMatch.Application.Matches.Results.TournamentStatisticsPublisher>();
             services.AddHostedService<CorleonMatch.Infrastructure.Telemetry.MatchAnalysisDispatcher>();
         });
 
@@ -289,7 +311,7 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
     }
 
     [Fact]
-    public async Task ResultObjectSurvivesFailedRelationalPublicationAndRetryCommitsExactlyOnce()
+    public async Task ResultObjectSurvivesRejectedAnalysisAndNewRevisionCommitsExactlyOnce()
     {
         Guid revisionId;
         Guid validPlayerId;
@@ -320,18 +342,17 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
         try
         {
             // The first extraction publishes its immutable result object, then the relational
-            // transaction is deliberately rejected by an invalid MatchPlayer FK.
+            // output is rejected before attaching rows because its player identity is invalid.
             await using (var failedAttempt = fixture.CreateContext())
             {
-                await Assert.ThrowsAsync<DbUpdateException>(() =>
-                    ProcessAnalysisAsync(failedAttempt, revisionId, extraction));
+                await ProcessAnalysisAsync(failedAttempt, revisionId, extraction);
             }
 
             await using (var afterFailure = fixture.CreateContext())
             {
                 var revision = await afterFailure.Set<MatchAnalysisRevision>().AsNoTracking()
                     .SingleAsync(x => x.Id == revisionId);
-                Assert.Equal(AnalysisStatus.Processing, revision.Status);
+                Assert.Equal(AnalysisStatus.Failed, revision.Status);
                 Assert.Equal(1, revision.AttemptCount);
                 Assert.Null(revision.ResultObjectKey);
                 Assert.Empty(await afterFailure.Set<MatchRound>().Where(x => x.AnalysisRevisionId == revisionId).ToListAsync());
@@ -341,12 +362,15 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
             Assert.True(await storage.VerifyAsync(extraction.ResultKey, extraction.ResultBytes.Length,
                 extraction.ResultSha256, CancellationToken.None));
 
-            // Simulate lease recovery after the backend died between object publication and DB commit.
+            // Validation rejects malformed results before relational attachment. A retry
+            // is a fresh immutable revision; the failed revision is preserved.
             await using (var recovery = fixture.CreateContext())
             {
-                var revision = await recovery.Set<MatchAnalysisRevision>().SingleAsync(x => x.Id == revisionId);
-                revision.Recover(DateTime.UtcNow.AddMinutes(16));
-                await recovery.SaveChangesAsync();
+                var source = await recovery.Set<MatchAnalysisRevision>().SingleAsync(x => x.Id == revisionId);
+                var fresh = new MatchAnalysisRevision { MapMatchId=source.MapMatchId,MatchCaptureId=source.MatchCaptureId,
+                    InputFingerprint=new string('f',64),ExtractorVersion=source.ExtractorVersion,SchemaVersion=source.SchemaVersion,
+                    PolicyVersion=source.PolicyVersion,CreatedDate=source.CreatedDate,CreatedTime=source.CreatedTime };
+                recovery.Add(fresh);await recovery.SaveChangesAsync();revisionId=fresh.Id;
             }
 
             await using (var retry = fixture.CreateContext())
@@ -356,10 +380,10 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
             var completed = await verify.Set<MatchAnalysisRevision>().AsNoTracking()
                 .SingleAsync(x => x.Id == revisionId);
             Assert.Equal(AnalysisStatus.Succeeded, completed.Status);
-            Assert.Equal(2, completed.AttemptCount);
+            Assert.Equal(1, completed.AttemptCount);
             Assert.Equal(extraction.ResultKey, completed.ResultObjectKey);
             Assert.Single(await verify.Set<MatchRound>().Where(x => x.AnalysisRevisionId == revisionId).ToListAsync());
-            Assert.Single(await verify.Set<MatchPlayerResult>().Where(x => x.AnalysisRevisionId == revisionId).ToListAsync());
+            Assert.Equal(2, (await verify.Set<MatchPlayerResult>().Where(x => x.AnalysisRevisionId == revisionId).ToListAsync()).Count);
             Assert.Equal(new[] { false, true }, extraction.AlreadyStored);
             Assert.True(await storage.VerifyAsync(extraction.ResultKey, extraction.ResultBytes.Length,
                 extraction.ResultSha256, CancellationToken.None));
@@ -426,6 +450,10 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
                     entries.Add(new { file = name ?? $"corleon_{graph.Run.Id}_0.dem", bytes = bytes.Length, sha256 = hash });
             }
             await Upload(null, await File.ReadAllBytesAsync(demoPath));
+            // Structurally present but empty logs deliberately provide no trusted
+            // combat/admission evidence; statistics must remain unknown.
+            await Upload("console.log", Encoding.UTF8.GetBytes("\n"));
+            await Upload("l0000001.log", Encoding.UTF8.GetBytes("\n"));
             // No trusted server evidence is fabricated for this historical demo.
             var manifest = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
             {
@@ -453,6 +481,7 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
                     new TargetRevisionRepository(new Repository<MatchAnalysisRevision>(sp.GetRequiredService<ApplicationDbContext>()), revisionId));
                 services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
                 services.AddSingleton<IMatchExtraction>(extraction);
+                services.AddScoped<CorleonMatch.Application.Matches.Results.TournamentStatisticsPublisher>();
                 services.AddHostedService<CorleonMatch.Infrastructure.Telemetry.MatchAnalysisDispatcher>();
             });
             using var host = builder.Build();
@@ -569,10 +598,10 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
             if (!await _storage.VerifyAsync(ResultKey, ResultBytes.Length, ResultSha256, token))
                 throw new IOException("Synthetic analysis result failed verification.");
 
-            var playerId = Interlocked.Increment(ref _calls) == 1 ? Guid.NewGuid() : _validPlayerId;
+            var invalid = Interlocked.Increment(ref _calls) == 1;
             return new ExtractionResult(ResultKey, "{}",
                 [new ExtractedRound(1, 0, 100, 200, true, "Alpha", "Bravo", "Elimination", "{}")],
-                [new ExtractedPlayerResult(playerId, 1, 1, 0, 0, 1, 100, 2, 1, "{}")]);
+                players.Select(p => new ExtractedPlayerResult(invalid&&p.Id==_validPlayerId?Guid.NewGuid():p.Id, 1, 1, 0, 0, 1, 100, 2, 1, "{}")).ToArray());
         }
     }
 
@@ -613,7 +642,8 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
             string settingsJson, CancellationToken token)
         {
             Interlocked.Increment(ref Calls);
-            return Task.FromResult(new ExtractionResult("tests/results.json", "{}", [], []));
+            return Task.FromResult(new ExtractionResult("tests/results.json", "{}", [], players.Select(p =>
+                new ExtractedPlayerResult(p.Id,null,null,null,null,null,null,null,null,"{}")).ToArray()));
         }
     }
 
