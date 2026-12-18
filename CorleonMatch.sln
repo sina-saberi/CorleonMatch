@@ -1,10 +1,8 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.0.11205.157
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Contracts", "src\CorleonMatch.Contracts\CorleonMatch.Contracts.csproj", "{5851B3D0-E9C3-4B27-B821-8D1BD12CFAF9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Application", "src\CorleonMatch.Application\CorleonMatch.Application.csproj", "{62875C0B-576C-4C84-AB35-AF7559A921EC}"
@@ -17,22 +15,150 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Web", "src\Cor
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.AppHost", "src\CorleonMatch.AppHost\CorleonMatch.AppHost.csproj", "{C6FB1A14-1606-4D7F-9C19-148E286F8030}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{D296C422-3BDB-414A-A889-E6859C7B97B0}"
-	ProjectSection(SolutionItems) = preProject
-		.dockerignore = .dockerignore
-		.env = .env
-		.env.production.example = .env.production.example
-		AGENTS.md = AGENTS.md
-		compose.yaml = compose.yaml
-		Directory.Build.props = Directory.Build.props
-		Directory.Packages.props = Directory.Packages.props
-		Dockerfile = Dockerfile
-		README.md = README.md
-	EndProjectSection
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Agent", "src\CorleonMatch.Agent\CorleonMatch.Agent.csproj", "{B8C05B21-7A64-4134-AACA-6EE428976880}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Realtime.Contracts", "src\CorleonMatch.Realtime.Contracts\CorleonMatch.Realtime.Contracts.csproj", "{8961939B-56FE-4495-9E6D-B728E12B1A8C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CorleonMatch.Infrastructure.Tests", "src\CorleonMatch.Infrastructure.Tests\CorleonMatch.Infrastructure.Tests.csproj", "{70F726C0-ABEF-4331-B350-0B381CEE3579}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{D296C422-3BDB-414A-A889-E6859C7B97B0}"
+	ProjectSection(SolutionItems) = preProject
+		.dockerignore = .dockerignore
+		.env.production.example = .env.production.example
+		.gitattributes = .gitattributes
+		.gitignore = .gitignore
+		AGENTS.md = AGENTS.md
+		CorleonMatch.slnLaunch = CorleonMatch.slnLaunch
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+		Dockerfile = Dockerfile
+		PROJECT.md = PROJECT.md
+		README.md = README.md
+		compose.yaml = compose.yaml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{AAD333FD-ADB5-5940-A14C-0B8584009999}"
+	ProjectSection(SolutionItems) = preProject
+		docs\project-roadmap.md = docs\project-roadmap.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "research", "research", "{20968A97-72FB-5231-A7C7-BADE06551F5E}"
+	ProjectSection(SolutionItems) = preProject
+		research\analyze-flash-evidence.py = research\analyze-flash-evidence.py
+		research\flash-evidence-investigation.md = research\flash-evidence-investigation.md
+		research\reconcile-tournament-statistics.py = research\reconcile-tournament-statistics.py
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "match-telemetry", "match-telemetry", "{21C1A046-7AF5-534D-A852-30D75187D4ED}"
+	ProjectSection(SolutionItems) = preProject
+		research\match-telemetry\README.md = research\match-telemetry\README.md
+		research\match-telemetry\buy-boundary.sp = research\match-telemetry\buy-boundary.sp
+		research\match-telemetry\economy-edge-probe.sp = research\match-telemetry\economy-edge-probe.sp
+		research\match-telemetry\economy-probe.sp = research\match-telemetry\economy-probe.sp
+		research\match-telemetry\objective-probe.sp = research\match-telemetry\objective-probe.sp
+		research\match-telemetry\research-notes.md = research\match-telemetry\research-notes.md
+		research\match-telemetry\reward-probe.sp = research\match-telemetry\reward-probe.sp
+		research\match-telemetry\utility-probe.sp = research\match-telemetry\utility-probe.sp
+		research\match-telemetry\weapon-probe.sp = research\match-telemetry\weapon-probe.sp
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "fixtures", "fixtures", "{A58DCE13-CEE5-5674-B7D8-0096F79642CC}"
+	ProjectSection(SolutionItems) = preProject
+		research\match-telemetry\fixtures\combat-events.txt = research\match-telemetry\fixtures\combat-events.txt
+		research\match-telemetry\fixtures\demo-events.json = research\match-telemetry\fixtures\demo-events.json
+		research\match-telemetry\fixtures\economy-buy-boundary.txt = research\match-telemetry\fixtures\economy-buy-boundary.txt
+		research\match-telemetry\fixtures\economy-catalog.json = research\match-telemetry\fixtures\economy-catalog.json
+		research\match-telemetry\fixtures\economy-edge.txt = research\match-telemetry\fixtures\economy-edge.txt
+		research\match-telemetry\fixtures\economy-objective-defuse.txt = research\match-telemetry\fixtures\economy-objective-defuse.txt
+		research\match-telemetry\fixtures\economy-objective-explosion.txt = research\match-telemetry\fixtures\economy-objective-explosion.txt
+		research\match-telemetry\fixtures\economy-reward.txt = research\match-telemetry\fixtures\economy-reward.txt
+		research\match-telemetry\fixtures\utility-events.txt = research\match-telemetry\fixtures\utility-events.txt
+		research\match-telemetry\fixtures\weapon-events.txt = research\match-telemetry\fixtures\weapon-events.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "original-bot-combat", "original-bot-combat", "{E97D4A99-A16A-5925-A14C-82243E7B5392}"
+	ProjectSection(SolutionItems) = preProject
+		research\match-telemetry\fixtures\original-bot-combat\README.md = research\match-telemetry\fixtures\original-bot-combat\README.md
+		research\match-telemetry\fixtures\original-bot-combat\combat-decoded-events.json = research\match-telemetry\fixtures\original-bot-combat\combat-decoded-events.json
+		research\match-telemetry\fixtures\original-bot-combat\combat-demo-snapshot.dem = research\match-telemetry\fixtures\original-bot-combat\combat-demo-snapshot.dem
+		research\match-telemetry\fixtures\original-bot-combat\combat-log-snapshot.log = research\match-telemetry\fixtures\original-bot-combat\combat-log-snapshot.log
+		research\match-telemetry\fixtures\original-bot-combat\combat-reconciliation.json = research\match-telemetry\fixtures\original-bot-combat\combat-reconciliation.json
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "legacy", "legacy", "{FF864ECD-4264-50EE-A7BD-9F5B18C1CBB3}"
+	ProjectSection(SolutionItems) = preProject
+		research\match-telemetry\legacy\README.md = research\match-telemetry\legacy\README.md
+		research\match-telemetry\legacy\decode-combat-events.py = research\match-telemetry\legacy\decode-combat-events.py
+		research\match-telemetry\legacy\decode-native-events.py = research\match-telemetry\legacy\decode-native-events.py
+		research\match-telemetry\legacy\dg-inventory.py = research\match-telemetry\legacy\dg-inventory.py
+		research\match-telemetry\legacy\extractor.c = research\match-telemetry\legacy\extractor.c
+		research\match-telemetry\legacy\identity.c = research\match-telemetry\legacy\identity.c
+		research\match-telemetry\legacy\inventory.py = research\match-telemetry\legacy\inventory.py
+		research\match-telemetry\legacy\parse-server-log.py = research\match-telemetry\legacy\parse-server-log.py
+		research\match-telemetry\legacy\reconcile-combat.py = research\match-telemetry\legacy\reconcile-combat.py
+		research\match-telemetry\legacy\reconstruct-damage.py = research\match-telemetry\legacy\reconstruct-damage.py
+		research\match-telemetry\legacy\reconstruct-rounds.py = research\match-telemetry\legacy\reconstruct-rounds.py
+		research\match-telemetry\legacy\resolve-identities.py = research\match-telemetry\legacy\resolve-identities.py
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "scripts", "scripts", "{E1E96BEC-C9A1-5169-8CFD-6889AC6F2A4C}"
+	ProjectSection(SolutionItems) = preProject
+		research\match-telemetry\scripts\analyze-combat.ps1 = research\match-telemetry\scripts\analyze-combat.ps1
+		research\match-telemetry\scripts\analyze-movement.py = research\match-telemetry\scripts\analyze-movement.py
+		research\match-telemetry\scripts\analyze-utility.py = research\match-telemetry\scripts\analyze-utility.py
+		research\match-telemetry\scripts\analyze-weapons.py = research\match-telemetry\scripts\analyze-weapons.py
+		research\match-telemetry\scripts\build-contract.py = research\match-telemetry\scripts\build-contract.py
+		research\match-telemetry\scripts\build-native.sh = research\match-telemetry\scripts\build-native.sh
+		research\match-telemetry\scripts\extract-demo-events.ps1 = research\match-telemetry\scripts\extract-demo-events.ps1
+		research\match-telemetry\scripts\rcon.js = research\match-telemetry\scripts\rcon.js
+		research\match-telemetry\scripts\test-combat-analysis.ps1 = research\match-telemetry\scripts\test-combat-analysis.ps1
+		research\match-telemetry\scripts\test-contract.py = research\match-telemetry\scripts\test-contract.py
+		research\match-telemetry\scripts\test-economy-edge.ps1 = research\match-telemetry\scripts\test-economy-edge.ps1
+		research\match-telemetry\scripts\test-economy-reward.ps1 = research\match-telemetry\scripts\test-economy-reward.ps1
+		research\match-telemetry\scripts\test-economy.ps1 = research\match-telemetry\scripts\test-economy.ps1
+		research\match-telemetry\scripts\test-extraction-reliability.py = research\match-telemetry\scripts\test-extraction-reliability.py
+		research\match-telemetry\scripts\test-fixture.ps1 = research\match-telemetry\scripts\test-fixture.ps1
+		research\match-telemetry\scripts\test-movement.py = research\match-telemetry\scripts\test-movement.py
+		research\match-telemetry\scripts\test-utility.py = research\match-telemetry\scripts\test-utility.py
+		research\match-telemetry\scripts\test-weapons.py = research\match-telemetry\scripts\test-weapons.py
+		research\match-telemetry\scripts\validate-damage.ps1 = research\match-telemetry\scripts\validate-damage.ps1
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "scripts", "scripts", "{35EDAF59-6EBF-5920-90D8-2F163576664F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "acceptance", "acceptance", "{62745B90-502B-5F4B-82E6-3A86B4EE8752}"
+	ProjectSection(SolutionItems) = preProject
+		scripts\acceptance\StatisticsAcceptance.cs = scripts\acceptance\StatisticsAcceptance.cs
+		scripts\acceptance\inspect-extractor-config.ps1 = scripts\acceptance\inspect-extractor-config.ps1
+		scripts\acceptance\inspect-wolverine-persistence.ps1 = scripts\acceptance\inspect-wolverine-persistence.ps1
+		scripts\acceptance\inspect-wsl-cancel.ps1 = scripts\acceptance\inspect-wsl-cancel.ps1
+		scripts\acceptance\manual-wsl-group.ps1 = scripts\acceptance\manual-wsl-group.ps1
+		scripts\acceptance\run-infrastructure-tests.ps1 = scripts\acceptance\run-infrastructure-tests.ps1
+		scripts\acceptance\run-p14-storage-tests.ps1 = scripts\acceptance\run-p14-storage-tests.ps1
+		scripts\acceptance\run-solution-tests.ps1 = scripts\acceptance\run-solution-tests.ps1
+		scripts\acceptance\run-statistics-acceptance.ps1 = scripts\acceptance\run-statistics-acceptance.ps1
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "agent", "agent", "{4031DA39-354A-555A-A821-C5DEA424712E}"
+	ProjectSection(SolutionItems) = preProject
+		scripts\agent\Install-Agent.ps1 = scripts\agent\Install-Agent.ps1
+		scripts\agent\Publish-Agent.ps1 = scripts\agent\Publish-Agent.ps1
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "telemetry", "telemetry", "{C2A83D97-5095-51E5-B6A8-95B5BC562593}"
+	ProjectSection(SolutionItems) = preProject
+		scripts\telemetry\Set-DevelopmentExtractor.ps1 = scripts\telemetry\Set-DevelopmentExtractor.ps1
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CorleonMatch.NativeExtractor", "CorleonMatch.NativeExtractor", "{6E83F729-77ED-54FF-BB1C-3C788F1E3D81}"
+	ProjectSection(SolutionItems) = preProject
+		src\CorleonMatch.NativeExtractor\build-windows.cmd = src\CorleonMatch.NativeExtractor\build-windows.cmd
+		src\CorleonMatch.NativeExtractor\build.sh = src\CorleonMatch.NativeExtractor\build.sh
+		src\CorleonMatch.NativeExtractor\extractor.c = src\CorleonMatch.NativeExtractor\extractor.c
+		src\CorleonMatch.NativeExtractor\test-regression.py = src\CorleonMatch.NativeExtractor\test-regression.py
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -140,6 +266,18 @@ Global
 		{8961939B-56FE-4495-9E6D-B728E12B1A8C}.Release|x64.Build.0 = Release|Any CPU
 		{8961939B-56FE-4495-9E6D-B728E12B1A8C}.Release|x86.ActiveCfg = Release|Any CPU
 		{8961939B-56FE-4495-9E6D-B728E12B1A8C}.Release|x86.Build.0 = Release|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Debug|x64.Build.0 = Debug|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Debug|x86.Build.0 = Debug|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Release|Any CPU.Build.0 = Release|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Release|x64.ActiveCfg = Release|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Release|x64.Build.0 = Release|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Release|x86.ActiveCfg = Release|Any CPU
+		{70F726C0-ABEF-4331-B350-0B381CEE3579}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -153,6 +291,16 @@ Global
 		{C6FB1A14-1606-4D7F-9C19-148E286F8030} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B8C05B21-7A64-4134-AACA-6EE428976880} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{8961939B-56FE-4495-9E6D-B728E12B1A8C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{70F726C0-ABEF-4331-B350-0B381CEE3579} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{21C1A046-7AF5-534D-A852-30D75187D4ED} = {20968A97-72FB-5231-A7C7-BADE06551F5E}
+		{A58DCE13-CEE5-5674-B7D8-0096F79642CC} = {21C1A046-7AF5-534D-A852-30D75187D4ED}
+		{E97D4A99-A16A-5925-A14C-82243E7B5392} = {A58DCE13-CEE5-5674-B7D8-0096F79642CC}
+		{FF864ECD-4264-50EE-A7BD-9F5B18C1CBB3} = {21C1A046-7AF5-534D-A852-30D75187D4ED}
+		{E1E96BEC-C9A1-5169-8CFD-6889AC6F2A4C} = {21C1A046-7AF5-534D-A852-30D75187D4ED}
+		{62745B90-502B-5F4B-82E6-3A86B4EE8752} = {35EDAF59-6EBF-5920-90D8-2F163576664F}
+		{4031DA39-354A-555A-A821-C5DEA424712E} = {35EDAF59-6EBF-5920-90D8-2F163576664F}
+		{C2A83D97-5095-51E5-B6A8-95B5BC562593} = {35EDAF59-6EBF-5920-90D8-2F163576664F}
+		{6E83F729-77ED-54FF-BB1C-3C788F1E3D81} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {2CDB688D-D323-45AB-BAF0-6928BE116312}

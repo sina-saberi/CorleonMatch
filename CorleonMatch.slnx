@@ -7,6 +7,119 @@
     <Project Path="src/CorleonMatch.Domain/CorleonMatch.Domain.csproj" />
     <Project Path="src/CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj" />
     <Project Path="src/CorleonMatch.Infrastructure.Tests/CorleonMatch.Infrastructure.Tests.csproj" />
+    <Project Path="src/CorleonMatch.Realtime.Contracts/CorleonMatch.Realtime.Contracts.csproj" />
     <Project Path="src/CorleonMatch.Web/CorleonMatch.Web.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".env.production.example" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="CorleonMatch.slnLaunch" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="Dockerfile" />
+    <File Path="PROJECT.md" />
+    <File Path="README.md" />
+    <File Path="compose.yaml" />
+  </Folder>
+  <Folder Name="/research/">
+    <File Path="research/analyze-flash-evidence.py" />
+    <File Path="research/flash-evidence-investigation.md" />
+    <File Path="research/reconcile-tournament-statistics.py" />
+  </Folder>
+  <Folder Name="/research/match-telemetry/">
+    <File Path="research/match-telemetry/README.md" />
+    <File Path="research/match-telemetry/buy-boundary.sp" />
+    <File Path="research/match-telemetry/economy-edge-probe.sp" />
+    <File Path="research/match-telemetry/economy-probe.sp" />
+    <File Path="research/match-telemetry/objective-probe.sp" />
+    <File Path="research/match-telemetry/research-notes.md" />
+    <File Path="research/match-telemetry/reward-probe.sp" />
+    <File Path="research/match-telemetry/utility-probe.sp" />
+    <File Path="research/match-telemetry/weapon-probe.sp" />
+  </Folder>
+  <Folder Name="/research/match-telemetry/fixtures/">
+    <File Path="research/match-telemetry/fixtures/combat-events.txt" />
+    <File Path="research/match-telemetry/fixtures/demo-events.json" />
+    <File Path="research/match-telemetry/fixtures/economy-buy-boundary.txt" />
+    <File Path="research/match-telemetry/fixtures/economy-catalog.json" />
+    <File Path="research/match-telemetry/fixtures/economy-edge.txt" />
+    <File Path="research/match-telemetry/fixtures/economy-objective-defuse.txt" />
+    <File Path="research/match-telemetry/fixtures/economy-objective-explosion.txt" />
+    <File Path="research/match-telemetry/fixtures/economy-reward.txt" />
+    <File Path="research/match-telemetry/fixtures/utility-events.txt" />
+    <File Path="research/match-telemetry/fixtures/weapon-events.txt" />
+  </Folder>
+  <Folder Name="/research/match-telemetry/fixtures/original-bot-combat/">
+    <File Path="research/match-telemetry/fixtures/original-bot-combat/README.md" />
+    <File Path="research/match-telemetry/fixtures/original-bot-combat/combat-decoded-events.json" />
+    <File Path="research/match-telemetry/fixtures/original-bot-combat/combat-demo-snapshot.dem" />
+    <File Path="research/match-telemetry/fixtures/original-bot-combat/combat-log-snapshot.log" />
+    <File Path="research/match-telemetry/fixtures/original-bot-combat/combat-reconciliation.json" />
+  </Folder>
+  <Folder Name="/research/match-telemetry/legacy/">
+    <File Path="research/match-telemetry/legacy/README.md" />
+    <File Path="research/match-telemetry/legacy/decode-combat-events.py" />
+    <File Path="research/match-telemetry/legacy/decode-native-events.py" />
+    <File Path="research/match-telemetry/legacy/dg-inventory.py" />
+    <File Path="research/match-telemetry/legacy/extractor.c" />
+    <File Path="research/match-telemetry/legacy/identity.c" />
+    <File Path="research/match-telemetry/legacy/inventory.py" />
+    <File Path="research/match-telemetry/legacy/parse-server-log.py" />
+    <File Path="research/match-telemetry/legacy/reconcile-combat.py" />
+    <File Path="research/match-telemetry/legacy/reconstruct-damage.py" />
+    <File Path="research/match-telemetry/legacy/reconstruct-rounds.py" />
+    <File Path="research/match-telemetry/legacy/resolve-identities.py" />
+  </Folder>
+  <Folder Name="/research/match-telemetry/scripts/">
+    <File Path="research/match-telemetry/scripts/analyze-combat.ps1" />
+    <File Path="research/match-telemetry/scripts/analyze-movement.py" />
+    <File Path="research/match-telemetry/scripts/analyze-utility.py" />
+    <File Path="research/match-telemetry/scripts/analyze-weapons.py" />
+    <File Path="research/match-telemetry/scripts/build-contract.py" />
+    <File Path="research/match-telemetry/scripts/build-native.sh" />
+    <File Path="research/match-telemetry/scripts/extract-demo-events.ps1" />
+    <File Path="research/match-telemetry/scripts/rcon.js" />
+    <File Path="research/match-telemetry/scripts/test-combat-analysis.ps1" />
+    <File Path="research/match-telemetry/scripts/test-contract.py" />
+    <File Path="research/match-telemetry/scripts/test-economy-edge.ps1" />
+    <File Path="research/match-telemetry/scripts/test-economy-reward.ps1" />
+    <File Path="research/match-telemetry/scripts/test-economy.ps1" />
+    <File Path="research/match-telemetry/scripts/test-extraction-reliability.py" />
+    <File Path="research/match-telemetry/scripts/test-fixture.ps1" />
+    <File Path="research/match-telemetry/scripts/test-movement.py" />
+    <File Path="research/match-telemetry/scripts/test-utility.py" />
+    <File Path="research/match-telemetry/scripts/test-weapons.py" />
+    <File Path="research/match-telemetry/scripts/validate-damage.ps1" />
+  </Folder>
+  <Folder Name="/scripts/" />
+  <Folder Name="/scripts/acceptance/">
+    <File Path="scripts/acceptance/StatisticsAcceptance.cs" />
+    <File Path="scripts/acceptance/inspect-extractor-config.ps1" />
+    <File Path="scripts/acceptance/inspect-wolverine-persistence.ps1" />
+    <File Path="scripts/acceptance/inspect-wsl-cancel.ps1" />
+    <File Path="scripts/acceptance/manual-wsl-group.ps1" />
+    <File Path="scripts/acceptance/run-infrastructure-tests.ps1" />
+    <File Path="scripts/acceptance/run-p14-storage-tests.ps1" />
+    <File Path="scripts/acceptance/run-solution-tests.ps1" />
+    <File Path="scripts/acceptance/run-statistics-acceptance.ps1" />
+  </Folder>
+  <Folder Name="/scripts/agent/">
+    <File Path="scripts/agent/Install-Agent.ps1" />
+    <File Path="scripts/agent/Publish-Agent.ps1" />
+  </Folder>
+  <Folder Name="/scripts/telemetry/">
+    <File Path="scripts/telemetry/Set-DevelopmentExtractor.ps1" />
+  </Folder>
+  <Folder Name="/src/CorleonMatch.NativeExtractor/">
+    <File Path="src/CorleonMatch.NativeExtractor/build-windows.cmd" />
+    <File Path="src/CorleonMatch.NativeExtractor/build.sh" />
+    <File Path="src/CorleonMatch.NativeExtractor/extractor.c" />
+    <File Path="src/CorleonMatch.NativeExtractor/test-regression.py" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/project-roadmap.md" />
   </Folder>
 </Solution>
