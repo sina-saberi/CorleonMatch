@@ -216,14 +216,19 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var demoHasDamageEvents = candidates.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt");
             var damageEventsReconciled = combatStatsReconciled && decoder.ErrorCount == 0 &&
                 SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds, teamByPlayer, demoHasDamageEvents);
+            var eligibleRounds = extractedRounds.Where(r => r.Eligible).ToArray();
+            var startupRestart = server.RestartTargetSavedEnds > 0 || roundDecoder.Rounds.TakeWhile(r => r.Status != "Completed").Any(r => r.Status == "Restart");
             var accuracy = combatLog.FirearmEvidence.Calculate(players, userIds, teamByPlayer, authoritative,
-                extractedRounds.Where(r => r.Eligible).ToArray(), combatLog.Rounds, combatStatsReconciled && combatLogsComplete,
-                server.RestartTargetSavedEnds > 0 || roundDecoder.Rounds.TakeWhile(r => r.Status != "Completed").Any(r => r.Status == "Restart"));
+                eligibleRounds, combatLog.Rounds, combatStatsReconciled && combatLogsComplete, startupRestart);
+            var activity = combatLog.FirearmEvidence.ReadPlayerActivity(players, userIds, teamByPlayer, authoritative,
+                eligibleRounds, combatLog.Rounds, reconciled && combatLogsComplete, startupRestart);
             var extractedPlayers = BuildPlayerResults(players, userIds, roundDecoder.Rounds, decoder,
                 combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer, extractedRounds, accuracy);
             var statistics = SourceAdvancedStatistics.Build(players, userIds, teamByPlayer, roundDecoder.Rounds,
                 extractedRounds, authoritative, combatLog, extractedPlayers, combatStatsReconciled,
-                damageEventsReconciled, entityStatistics, gameEvents) with { AccuracyStatus = accuracy.Status };
+                damageEventsReconciled, entityStatistics, gameEvents,
+                header.GetProperty("duration").GetDouble() / header.GetProperty("ticks").GetInt32(),
+                activity) with { AccuracyStatus = accuracy.Status };
             var diagnostics = JsonSerializer.Serialize(new
             {
                 runId,

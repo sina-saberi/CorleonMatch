@@ -47,6 +47,13 @@ public sealed class SourceRoundDecoder
             case "weapon_fire":
             case "bullet_impact":
             case "bomb_planted":
+            case "bomb_defused":
+                // The terminal objective can be dispatched immediately after round_end.
+                if (_start is null && e.Name == "bomb_defused" && _rounds.Count > 0 &&
+                    _rounds[^1] is { Reason: 6 } completed && completed.EndTick == e.Tick)
+                    _rounds[^1] = completed with { CombatEvents = [.. completed.CombatEvents, e] };
+                else if (_start.HasValue) _combat.Add(e);
+                break;
             case "player_blind":
             case "flashbang_detonate":
             case "smokegrenade_detonate":

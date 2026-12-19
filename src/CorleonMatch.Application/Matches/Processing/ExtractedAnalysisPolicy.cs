@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v8";
+    public const string CurrentVersion = "tournament-statistics-v10";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -33,6 +33,11 @@ public static class ExtractedAnalysisPolicy
                 if (p.FormulaVersion != CorleonRating.Version || p.RoundsSurvived > totals.EligibleRounds ||
                     p.LongestStreak > totals.Kills || p.EnemyHeDamage > totals.EffectiveEnemyDamage ||
                     (p.OpeningKills is null) != (p.OpeningDeaths is null) || p.OpeningKills < 0 || p.OpeningDeaths < 0 ||
+                    p.BombDefuses < 0 || (p.BombDefuses is not null && (totals.EligibleRounds is null || p.BombDefuses > totals.EligibleRounds)) ||
+                    p.FriendlyFireDamage < 0 || (p.FriendlyFireDamage is not null && totals.EligibleRounds is null) ||
+                    p.TradeKills < 0 || (p.TradeKills is not null && (totals.Kills is null || p.TradeKills > totals.Kills)) ||
+                    p.FlashThrows < 0 || (p.FlashThrows is not null && totals.EligibleRounds is null) ||
+                    p.PurchaseSpending < 0 || (p.PurchaseSpending is not null && totals.EligibleRounds is not > 0) ||
                     (p.OpeningKills is not null && (totals.Kills is null || totals.Deaths is null || totals.EligibleRounds is null ||
                         p.OpeningKills > totals.Kills || p.OpeningDeaths > totals.Deaths || p.OpeningKills + p.OpeningDeaths > totals.EligibleRounds)) ||
                     p.Rating != CorleonRating.Calculate(totals.Kills, totals.EligibleRounds, totals.Assists, totals.EffectiveEnemyDamage, p.RoundsSurvived))

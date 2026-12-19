@@ -138,6 +138,87 @@ public sealed class TournamentStatisticsPolicyTests
     }
 
     [Fact]
+    public void OpeningDuelEvidenceSurvivesPersistenceAndHistoricalApiSerialization()
+    {
+        var f = new Fixture(1,1);
+        var stats = f.Build([f.Round(1,100,200,[f.Death(1,2,110)])], ["Alpha"], ["Alpha"]);
+        var restored = JsonSerializer.Deserialize<ExtractedStatistics>(JsonSerializer.Serialize(stats))!;
+        Assert.Equal(1, restored.Players[0].OpeningKills);
+        Assert.Equal(0, restored.Players[0].OpeningDeaths);
+        var map = ReportMap(1,1,0,100,1) with { Statistics = restored };
+        var historical = new HistoricalMapResult(Guid.NewGuid(), "Test", null, null, map, true, "Alpha");
+        using var api = JsonDocument.Parse(JsonSerializer.Serialize(historical, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var player = api.RootElement.GetProperty("result").GetProperty("statistics").GetProperty("players")[0];
+        Assert.Equal(1, player.GetProperty("openingKills").GetInt32());
+        Assert.Equal(0, player.GetProperty("openingDeaths").GetInt32());
+        var legacy = JsonSerializer.Deserialize<AdvancedPlayerStatistics>("{}")!;
+        Assert.Null(legacy.OpeningKills);
+        Assert.Null(legacy.OpeningDeaths);
+    }
+
+
+    [Fact]
+    public void OpeningDuelsCountOnlyFirstEnemyDeathPerRound()
+    {
+        var f = new Fixture(3, 3);
+        var stats = f.Build([
+            f.Round(1,100,200,[f.Death(0,1,110),f.Death(2,3,120),f.Death(2,4,130),f.Death(2,5,140)]),
+            f.Round(2,300,400,[f.Death(4,2,310),f.Death(3,5,320)]),
+            f.Round(3,500,600,[])
+        ], ["Alpha","Bravo","Alpha"], ["Alpha","Bravo","Alpha"]);
+        Assert.Equal(new int?[] {0,1,0,1,0,0}, stats.Players.Select(p => p.OpeningKills));
+        Assert.Equal(new int?[] {0,1,0,1,0,0}, stats.Players.Select(p => p.OpeningDeaths));
+    }
+
+    [Fact]
+    public void OpeningDuelsRemainUnknownWhenNativeOrderDisagrees()
+    {
+        var f = new Fixture(1,2);
+        var stats = f.Build([f.Round(1,100,200,[f.Death(1,2,110),f.Death(1,3,120)])],
+            ["Alpha"], ["Alpha"], reverseNative:true);
+        Assert.All(stats.Players, p =>
+        {
+            Assert.Null(p.OpeningKills);
+            Assert.Null(p.OpeningDeaths);
+        });
+    }
+
+    [Fact]
+    public void TradeKillCountsOnlyRepliesInsideFiveDemoSeconds()
+    {
+        var fixture = new Fixture(2, 2);
+        var rounds = new[]
+        {
+            fixture.Round(1, 100, 800, [fixture.Death(1, 3, 110), fixture.Death(4, 1, 410)]),
+            fixture.Round(2, 900, 1600, [fixture.Death(1, 3, 910), fixture.Death(4, 1, 1311)])
+        };
+        var stats = fixture.Build(rounds, ["Alpha", "Alpha"], ["Bravo", "Bravo"], secondsPerTick: 0.015);
+        Assert.Equal(new int?[] { 0, 0, 0, 1 }, stats.Players.Select(p => p.TradeKills));
+    }
+
+    [Fact]
+    public void DefusesAndFriendlyDamageRequireVerifiedOfficialEvidence()
+    {
+        var fixture = new Fixture(2, 2);
+        var decoder = new SourceRoundDecoder();
+        decoder.Observe(new(100, 0, "round_start", new Dictionary<string, object>()));
+        decoder.Observe(new(180, 1, "round_end", new Dictionary<string, object> { ["winner"] = 3, ["reason"] = 6 }));
+        decoder.Observe(new(180, 2, "bomb_defused", new Dictionary<string, object> { ["userid"] = 1 }));
+        var stats = fixture.Build(decoder.Rounds.ToArray(), ["Alpha"], ["Alpha"], configure: combat =>
+        {
+            combat.Rounds[1] = new(1, [
+                new SourceServerCombatDecoder.DamageEvent(new(1, 2, "CT", "CT", "usp", 7, 93, 0, 7)),
+                new SourceServerCombatDecoder.DamageEvent(new(1, 1, "CT", "CT", "hegrenade", 12, 88, 0, 12))
+            ]) { Defusers = [1] };
+        });
+        Assert.Equal(new int?[] { 1, 0, 0, 0 }, stats.Players.Select(p => p.BombDefuses));
+        Assert.Equal(new int?[] { 7, 0, 0, 0 }, stats.Players.Select(p => p.FriendlyFireDamage));
+        var missing = fixture.Build(decoder.Rounds.ToArray(), ["Alpha"], ["Alpha"]);
+        Assert.All(missing.Players, p => Assert.Null(p.BombDefuses));
+    }
+
+
+    [Fact]
     public void WrongNativeDeathOrderFailsClosedWithoutInventingStreaks()
     {
         var f = new Fixture(1,2);
@@ -275,7 +356,7 @@ public sealed class TournamentStatisticsPolicyTests
         }
         public SourceGameEvent Death(int attacker,int victim,int tick)=>new(tick,0,"player_death",new Dictionary<string,object>{["attacker"]=attacker,["userid"]=victim,["weapon"]=attacker==0?"world":"ak47",["headshot"]=false});
         public SourceRound Round(int seq,int start,int end,SourceGameEvent[] events,bool alphaWins=true)=>new(seq,0,start,end,alphaWins?3:2,7,"Completed",events);
-        public ExtractedStatistics Build(SourceRound[] input,string[] ct,string[] winners,bool reverseNative=false,SourceEntityStatisticsCollector? collector=null,SourceGameEvent[]? extra=null,Action<SourceServerCombatDecoder>? configure=null)
+        public ExtractedStatistics Build(SourceRound[] input,string[] ct,string[] winners,bool reverseNative=false,SourceEntityStatisticsCollector? collector=null,SourceGameEvent[]? extra=null,Action<SourceServerCombatDecoder>? configure=null,double? secondsPerTick=null)
         {
             var official=input.Select((r,i)=>new ExtractedRound(r.Sequence,0,r.StartTick,r.EndTick,true,ct[i],winners[i],null,"{}")).ToArray();
             var combat=new SourceServerCombatDecoder();var evidence=new List<SourceServerEvidenceDecoder.RoundScore>();
@@ -293,7 +374,7 @@ public sealed class TournamentStatisticsPolicyTests
             }
             var totals=Players.Select(p=>new ExtractedPlayerResult(p.Id,input.Length,0,0,0,0,0,null,null,"{}")).ToArray();
             configure?.Invoke(combat);
-            return SourceAdvancedStatistics.Build(Players,_sessions,_teams,input,official,evidence,combat,totals,true,true,collector,extra??[]);
+            return SourceAdvancedStatistics.Build(Players,_sessions,_teams,input,official,evidence,combat,totals,true,true,collector,extra??[],secondsPerTick);
         }
     }
 }

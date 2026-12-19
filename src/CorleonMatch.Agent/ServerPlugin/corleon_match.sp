@@ -4,7 +4,9 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <cstrike>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.4" };
+#undef REQUIRE_EXTENSIONS
+#include <dhooks>
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.5" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -13,6 +15,9 @@ int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendin
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastFireTick[MAXPLAYERS+1];
 bool captureOpen;
+bool flashHookReady, purchaseCaptureComplete;
+DynamicDetour purchaseHook;
+int purchaseDepth[MAXPLAYERS+1], purchaseBalance[MAXPLAYERS+1], purchaseSerial[MAXPLAYERS+1];
 int roundSerial;
 bool halftimeComplete;
 int finalizationGeneration, finalizationTick, finalizationDrainTicks, finalizationChecks;
@@ -36,6 +41,7 @@ public void OnPluginStart() {
     RegServerCmd("cm_warmup",Warmup); RegServerCmd("cm_start",Start); RegServerCmd("cm_pause",Pause); RegServerCmd("cm_resume",Resume); RegServerCmd("cm_stop",Stop);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
     CaptureHooks();
+    InstallPurchaseObserver();
     AddCommandListener(Join,"jointeam");AddCommandListener(JoinGame,"joingame");
     AddCommandListener(CycleObserver,"spec_next");AddCommandListener(CycleObserver,"spec_prev");
     AddCommandListener(ClientPause,"pause");AddCommandListener(ClientPause,"setpause");AddCommandListener(ClientPause,"unpause");
@@ -383,6 +389,8 @@ public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame
 public void OnClientPostAdminCheck(int client) { Admit(client); }
 public void OnClientDisconnect(int client) {
     lockedSerial[client]=0;
+    if(purchaseDepth[client]>0)purchaseCaptureComplete=false;
+    purchaseDepth[client]=0;
     if(captureOpen)CaptureIdentity(client);
     slots[client] = -1;
     if (!loaded || IsFakeClient(client)) return;
@@ -423,7 +431,12 @@ public void Spawn(Event event,const char[] name,bool dontBroadcast) {
     if(n>0) { char weapon[40];Format(weapon,sizeof(weapon),"weapon_%s",weapons[GetRandomInt(0,n-1)]);GivePlayerItem(client,weapon); }
 }
 bool Listed(const char[] csv,const char[] weapon) { char list[550],entry[64];Format(list,sizeof(list),",%s,",csv);Format(entry,sizeof(entry),",%s,",weapon);return StrContains(list,entry)!=-1; }
-public Action CS_OnBuyCommand(int client,const char[] weapon) { if(!loaded)return Plugin_Continue;if(FinalCombatLocked()||Listed(banned,weapon)|| (StrEqual(phase,"Warmup")&&!Listed(allowed,weapon)))return Plugin_Handled;return Plugin_Continue; }
+public Action CS_OnBuyCommand(int client,const char[] weapon) {
+    if(!loaded)return Plugin_Continue;
+    if(FinalCombatLocked()||Listed(banned,weapon)||(StrEqual(phase,"Warmup")&&!Listed(allowed,weapon)))return Plugin_Handled;
+    if(ObservePurchaseFor(client)&&purchaseDepth[client]==0)purchaseCaptureComplete=false;
+    return Plugin_Continue;
+}
 public Action CanUse(int client,int weapon) { if(!loaded)return Plugin_Continue;if(FinalCombatLocked())return Plugin_Handled;char name[64];GetEntityClassname(weapon,name,sizeof(name));ReplaceString(name,sizeof(name),"weapon_","");if(Listed(banned,name)||(StrEqual(phase,"Warmup")&&!StrEqual(name,"knife")&&!Listed(allowed,name)))return Plugin_Handled;return Plugin_Continue; }
 public Action Tick(Handle timer) {
     if(!loaded)return Plugin_Continue;
@@ -439,7 +452,8 @@ public Action Tick(Handle timer) {
 
 // Versioned raw evidence. Candidate correlations are never certified shot associations.
 void CaptureHooks() {
-    char events[][]={"weapon_fire","player_hurt","bullet_impact","weapon_reload","player_death","player_spawn","player_disconnect","player_team","hegrenade_detonate","flashbang_detonate","player_blind","smokegrenade_detonate","bomb_planted","bomb_defused","bomb_exploded"};
+    flashHookReady=HookEventEx("weapon_fire",CaptureEvent,EventHookMode_Post);
+    char events[][]={"player_hurt","bullet_impact","weapon_reload","player_death","player_spawn","player_disconnect","player_team","hegrenade_detonate","flashbang_detonate","player_blind","smokegrenade_detonate","bomb_planted","bomb_defused","bomb_exploded"};
     for(int i=0;i<sizeof(events);i++) HookEventEx(events[i],CaptureEvent,EventHookMode_Post);
 }
 void CaptureRow(const char[] kind,const char[] details) {
@@ -449,8 +463,11 @@ void CaptureRow(const char[] kind,const char[] details) {
 }
 void CaptureBegin() {
     captureSession=GetURandomInt();captureSequence=0;captureRound=0;captureOpen=true;
-    for(int i=1;i<=MaxClients;i++){lastFire[i]=0;lastFireTick[i]=-1;}
-    CaptureRow("begin","accuracy=Unsupported");
+    purchaseCaptureComplete=purchaseHook!=null;
+    for(int i=1;i<=MaxClients;i++){lastFire[i]=0;lastFireTick[i]=-1;purchaseDepth[i]=0;}
+    char details[96];
+    Format(details,sizeof(details),"accuracy=Unsupported flashThrows=%d purchaseDebits=%d",flashHookReady,purchaseCaptureComplete);
+    CaptureRow("begin",details);
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0)CaptureIdentity(i);
 }
 void CaptureIdentity(int client) {
@@ -461,11 +478,66 @@ void CaptureIdentity(int client) {
 }
 void CaptureClose(const char[] outcome) {
     if(!captureOpen)return;
-    char text[64];Format(text,sizeof(text),"outcome=%s events=%d",outcome,captureSequence+1);
+    for(int i=1;i<=MaxClients;i++)if(purchaseDepth[i]>0)purchaseCaptureComplete=false;
+    char text[128];
+    Format(text,sizeof(text),"outcome=%s events=%d flashThrows=%d purchaseDebits=%d",outcome,captureSequence+1,flashHookReady,purchaseCaptureComplete);
     CaptureRow("end",text);captureOpen=false;
 }
 public void OnPluginEnd() { CaptureClose("plugin_unload"); }
 public void OnMapEnd() { CaptureClose("map_change");ReleaseFinalPlayers(); }
+
+void InstallPurchaseObserver() {
+    if(GetFeatureStatus(FeatureType_Native,"DynamicDetour.DynamicDetour")!=FeatureStatus_Available ||
+        FindSendPropInfo("CCSPlayer","m_iAccount")<=0)return;
+    GameData data=new GameData("sm-cstrike.games");
+    if(data==null)return;
+    purchaseHook=new DynamicDetour(Address_Null,CallConv_THISCALL,ReturnType_Int,ThisPointer_CBaseEntity);
+    bool resolved=purchaseHook!=null&&purchaseHook.SetFromConf(data,SDKConf_Signature,"HandleCommand_Buy_Internal");
+    delete data;
+    if(resolved) {
+        purchaseHook.AddParam(HookParamType_CharPtr);
+        if(purchaseHook.Enable(Hook_Pre,PurchaseBefore)&&purchaseHook.Enable(Hook_Post,PurchaseAfter))return;
+    }
+    delete purchaseHook;
+}
+
+bool ObservePurchaseFor(int client) {
+    return captureOpen&&purchaseCaptureComplete&&StrEqual(phase,"Live")&&captureRound>0&&
+        client>0&&client<=MaxClients&&IsClientInGame(client)&&slots[client]>=0;
+}
+
+public MRESReturn PurchaseBefore(int client,DHookReturn result,DHookParam params) {
+    if(!ObservePurchaseFor(client))return MRES_Ignored;
+    if(purchaseDepth[client]++==0) {
+        purchaseBalance[client]=GetEntProp(client,Prop_Send,"m_iAccount");
+        purchaseSerial[client]=GetClientSerial(client);
+    }
+    return MRES_Ignored;
+}
+
+public MRESReturn PurchaseAfter(int client,DHookReturn result,DHookParam params) {
+    if(client<1||client>MaxClients||purchaseDepth[client]==0||--purchaseDepth[client]>0)return MRES_Ignored;
+    if(!ObservePurchaseFor(client)||GetClientSerial(client)!=purchaseSerial[client]) {
+        purchaseCaptureComplete=false;
+        return MRES_Ignored;
+    }
+    int before=purchaseBalance[client],after=GetEntProp(client,Prop_Send,"m_iAccount");
+    if(before<0||after<0||after>before) {
+        purchaseCaptureComplete=false;
+        return MRES_Ignored;
+    }
+    char details[160];
+    Format(details,sizeof(details),"uid=%d serial=%d team=%d before=%d after=%d debit=%d result=%d",
+        GetClientUserId(client),purchaseSerial[client],GetClientTeam(client),before,after,before-after,result.Value);
+    CaptureRow("purchase_debit",details);
+    return MRES_Ignored;
+}
+
+public void OnLibraryRemoved(const char[] name) {
+    if(!StrEqual(name,"dhooks"))return;
+    purchaseCaptureComplete=false;
+    purchaseHook=null;
+}
 public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
     if(!captureOpen)return;
     int uid=event.GetInt("userid"), attacker=event.GetInt("attacker");

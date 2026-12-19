@@ -29,6 +29,7 @@ public sealed class SourceServerCombatDecoder
     public sealed record Attack(int AttackerUserId, int VictimUserId, string AttackerTeam,
         string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage);
     private static readonly Regex PlantLine = new("\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><[^>]*>\\x22\\s+triggered \\x22Planted_The_Bomb\\x22", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex DefuseLine = new("\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><CT>\\x22\\s+triggered \\x22Defused_The_Bomb\\x22", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     public sealed record Plant(int Sequence, int UserId);
     public List<Plant> Plants { get; } = [];
     public int UnparsedPlants { get; private set; }
@@ -41,6 +42,7 @@ public sealed class SourceServerCombatDecoder
     public sealed record Round(int Sequence, IReadOnlyList<CombatLogEvent> Events)
     {
         public IReadOnlyList<int> CaptureSequences { get; init; } = [];
+        public IReadOnlyList<int> Defusers { get; init; } = [];
         public IReadOnlyList<Attack> Attacks => Events.OfType<DamageEvent>().Select(x => x.Value).ToArray();
         public IReadOnlyList<Kill> Kills => Events.OfType<KillEvent>().Select(x => x.Value).ToArray();
     }
@@ -53,6 +55,7 @@ public sealed class SourceServerCombatDecoder
         public Dictionary<int, int> Health { get; } = [];
         public List<CombatLogEvent> Events { get; } = [];
         public List<int> Plants { get; } = [];
+        public List<int> Defusers { get; } = [];
         public List<int> CaptureSequences { get; } = [];
 
         public int? ObserveDamage(int victim, int raw, int health)
@@ -71,6 +74,7 @@ public sealed class SourceServerCombatDecoder
     public SourceFirearmEvidence FirearmEvidence { get; } = new();
     public int UnparsedAttacks { get; private set; }
     public int UnparsedDeaths { get; private set; }
+    public int UnparsedDefuses { get; private set; }
     public bool AssistCoverageComplete => Rounds.Values.SelectMany(x => x.Events).All(x =>
         x is not SessionEvent && (x is not DamageEvent d || d.Value.EffectiveDamage is not null) &&
         (x is not WorldDamageEvent world || world.EffectiveDamage is not null));
@@ -113,10 +117,15 @@ public sealed class SourceServerCombatDecoder
                     !int.TryParse(marker.Groups["map"].Value, out var markerMap) || markerMap != mapIndex) continue;
                 if (!int.TryParse(marker.Groups["seq"].Value, out var sequence) || _current is not { Live: true, Ended: true })
                 { InvalidRoundMarkers++; _current = null; continue; }
-                var round = new Round(sequence, _current.Events.ToArray()) { CaptureSequences = _current.CaptureSequences.ToArray() };
+                var round = new Round(sequence, _current.Events.ToArray())
+                {
+                    CaptureSequences = _current.CaptureSequences.ToArray(),
+                    Defusers = _current.Defusers.ToArray()
+                };
                 if (Rounds.TryGetValue(sequence, out var existing))
                 {
                     if (!existing.Events.SequenceEqual(round.Events)) InvalidRoundMarkers++;
+                    if (!existing.Defusers.SequenceEqual(round.Defusers)) UnparsedDefuses++;
                     if (!existing.CaptureSequences.SequenceEqual(round.CaptureSequences)) FirearmEvidence.Invalidate();
                 }
                 else
@@ -129,6 +138,13 @@ public sealed class SourceServerCombatDecoder
             }
 
             if (_current is null || !_current.Live || _current.Ended) continue;
+            if (line.Contains("Defused_The_Bomb", StringComparison.Ordinal))
+            {
+                var defuse = DefuseLine.Match(line);
+                if (defuse.Success && int.TryParse(defuse.Groups["id"].Value, out var defuser)) _current.Defusers.Add(defuser);
+                else UnparsedDefuses++;
+                continue;
+            }
             var world = WorldDamageLine.Match(line);
             if (world.Success)
             {

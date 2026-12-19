@@ -25,6 +25,12 @@ Keep port 5173 free before starting AppHost. Vite proxies
 API calls to Web and provides hot reload. Production Docker builds are not part
 of the development startup path.
 
+For a full frontend type check, run `npm run typecheck` from
+`src/CorleonMatch.Web/ClientApp`. The production
+frontend build runs the same check before bundling. Visual Studio IntelliSense
+uses the TypeScript project settings, which target ES2022 for compatibility
+with its bundled language service.
+
 ## Production deployment
 
 Install Docker Engine (or Docker Desktop) with Docker Compose. From the repository
@@ -100,6 +106,8 @@ For troubleshooting, inspect Agent logs, Aspire Web logs, upload receipts and an
 ## Draft historical reports
 
 The authenticated GET /api/reports/matches?skip=0 endpoint pages through visible tournaments (follow nextSkip until null). Each row represents one completed map and its latest successful draft analysis; pending or failed retries do not duplicate or erase that revision. Reports use frozen roster identities, with nullable metrics for incomplete evidence. Period filters use the original capture receipt date because gameplay timestamps are not yet persisted. CT/T filters select per-round combat; map wins remain whole-map outcomes.
+
+Player profiles derive flash throws and average spending per round from live game-server telemetry. Spending capture uses the SourceMod DHooks extension and matching CS:S gamedata for the purchase hook. The profile shows covered-map counts when only part of a player's history has verified telemetry.
 
 Apply the pending PlayerCombatBreakdown PostgreSQL migration through the normal approved deployment procedure before using the updated application. Existing evidence is retained: use administrator reprocessing to create v3 weapon/side breakdowns for old captures. The migration has not been applied or verified against a database in this development checkpoint. SQLite migration/provider acceptance remains pending.
 

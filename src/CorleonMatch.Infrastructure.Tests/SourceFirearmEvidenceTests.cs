@@ -16,6 +16,11 @@ public sealed class SourceFirearmEvidenceTests
     [InlineData("candidate", "IncompleteEvidence")]
     [InlineData("nativeMismatch", "IncompleteEvidence")]
     [InlineData("unmatchedImpact", "IncompleteEvidence")]
+    [InlineData("flash", "Complete")]
+    [InlineData("activity", "NoShots")]
+    [InlineData("invalidDebit", "NoShots")]
+    [InlineData("noDebits", "NoShots")]
+    [InlineData("lostBuyHook", "NoShots")]
     public void ReconcileUniqueOfficialFirearmDischarges(string scenario, string expected)
     {
         var run = Guid.NewGuid();
@@ -37,14 +42,15 @@ public sealed class SourceFirearmEvidenceTests
             return sequence;
         }
 
-        Row("begin", 0, "accuracy=Unsupported", 0, "Warmup");
+        var trackedActivity = scenario is "activity" or "invalidDebit" or "noDebits" or "lostBuyHook";
+        Row("begin", 0, trackedActivity ? "accuracy=Unsupported flashThrows=1 purchaseDebits=1" : "accuracy=Unsupported", 0, "Warmup");
         for (var i = 1; i <= 4; i++)
             Row("identity", 0, $"uid={i} slot={i} serial={100+i} player=p{i} team={(i <= 2 ? 3 : 2)} bot=1", 0, "Warmup");
         lines.Add($"CORLEON run={run} map=0 seq=1 phase=Live");
         Row("round_start", 10, "");
         lines.Add("World triggered \"Round_Start\"");
 
-        if (scenario != "noShots")
+        if (scenario != "noShots" && !trackedActivity)
         {
             var shot = Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=m3");
             Row("bullet_impact", 20, "uid=1 serial=101 team=3 x=0 y=0 z=0");
@@ -62,11 +68,24 @@ public sealed class SourceFirearmEvidenceTests
             if (scenario == "unmatchedImpact") Row("bullet_impact", 22, "uid=1 serial=101 team=3 x=0 y=0 z=0");
             Row("weapon_fire", 22, "uid=1 serial=101 team=3 weapon=m3", phase: "Paused");
             Row("weapon_fire", 23, "uid=1 serial=101 team=3 weapon=hegrenade");
+            if (scenario == "flash")
+            {
+                Row("weapon_fire", 24, "uid=2 serial=102 team=3 weapon=flashbang");
+                Row("flashbang_detonate", 26, "uid=2 serial=102 team=3 x=0 y=0 z=0");
+                Row("weapon_fire", 27, "uid=1 serial=101 team=3 weapon=flashbang", phase: "Paused");
+            }
+        }
+        if (scenario is "activity" or "invalidDebit" or "lostBuyHook")
+        {
+            Row("purchase_debit", 18, $"uid=1 serial=101 team=3 before=800 after=600 debit={(scenario == "invalidDebit" ? 201 : 200)} result=0");
+            Row("purchase_debit", 19, "uid=1 serial=101 team=3 before=600 after=600 debit=0 result=2");
+            Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=flashbang");
         }
         lines.Add("World triggered \"Round_End\"");
         Row("round_end", 30, "", points: 1);
         lines.Add($"CORLEON_ROUND run={run} map=0 seq=2 alpha=1 bravo=0");
-        Row("end", 31, $"outcome=complete events={sequence + 1}", phase: "Finalizing", points: 1);
+        var activityCoverage = trackedActivity ? $" flashThrows=1 purchaseDebits={(scenario == "lostBuyHook" ? 0 : 1)}" : "";
+        Row("end", 31, $"outcome=complete events={sequence + 1}{activityCoverage}", phase: "Finalizing", points: 1);
 
         var combat = new SourceServerCombatDecoder();
         combat.Read(string.Join('\n', lines), run, 0);
@@ -74,12 +93,25 @@ public sealed class SourceFirearmEvidenceTests
             [new ExtractedRound(1, 0, 10, 30, true, "Alpha", "Alpha", null, "{}")], combat.Rounds, true, false);
 
         Assert.Equal(expected, accuracy.Status);
-        if (scenario == "valid")
+        if (scenario is "valid" or "flash")
         {
             Assert.Equal(((int?)2, (int?)1), accuracy.Players[players[0].Id]);
             Assert.All(players.Skip(1), p => Assert.Equal(((int?)0, (int?)0), accuracy.Players[p.Id]));
         }
-        else if (scenario == "noShots") Assert.All(players, p => Assert.Equal(((int?)0, (int?)0), accuracy.Players[p.Id]));
+        else if (scenario == "noShots" || trackedActivity) Assert.All(players, p => Assert.Equal(((int?)0, (int?)0), accuracy.Players[p.Id]));
         else Assert.Empty(accuracy.Players);
+
+        var activity = combat.FirearmEvidence.ReadPlayerActivity(players, sessions, teams, [new(2, 1, 0)],
+            [new ExtractedRound(1, 0, 10, 30, true, "Alpha", "Alpha", null, "{}")], combat.Rounds, true, false);
+        if (scenario == "flash")
+            Assert.Equal(new[] { 0, 1, 0, 0 }, players.Select(p => activity.FlashThrows![p.Id]));
+        else if (trackedActivity)
+            Assert.Equal(new[] { scenario == "noDebits" ? 0 : 1, 0, 0, 0 }, players.Select(p => activity.FlashThrows![p.Id]));
+        else
+            Assert.Null(activity.FlashThrows);
+        if (scenario is "activity" or "noDebits")
+            Assert.Equal(new[] { scenario == "activity" ? 200 : 0, 0, 0, 0 }, players.Select(p => activity.PurchaseSpending![p.Id]));
+        else
+            Assert.Null(activity.PurchaseSpending);
     }
 }

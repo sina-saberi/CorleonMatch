@@ -42,7 +42,7 @@ const {PlayerMapsPage}=await import('../src/features/players/player-maps-page.ts
 const {PlayerHistoryPage}=await import('../src/features/players/player-history-page.tsx')
 const {reportMatches,rankPlayers}=await import('../src/features/reports/report-data.ts')
 const {mapCatalog,weaponCatalog}=await import('../src/features/tournaments/tournament-catalog.ts')
-const {playerWeaponReport}=await import('../src/features/players/player-report-data.ts')
+const {playerSpending,playerWeaponReport}=await import('../src/features/players/player-report-data.ts')
 const {getGetTournamentPlayerCatalogQueryKey}=await import('../src/api/generated/tournament-administration/tournament-administration.ts')
 const {getGetPlayerProfileQueryKey}=await import('../src/api/generated/players/players.ts')
 const {getGetCurrentUserQueryKey}=await import('../src/api/generated/authentication/authentication.ts')
@@ -131,3 +131,35 @@ test('stored historical analyses populate career ratings and all profile report 
   assert.ok(profile('weapons').includes(weaponCatalog.find(w=>w.id===weapons[0].id)?.name??weapons[0].id))
   cache.clear()
 })
+
+const telemetryFixture=process.env.PLAYER_TELEMETRY_REPORT
+test('Tom’s profile renders verified flash throws and spending with covered-map counts',
+  {skip:!telemetryFixture||!careerFixture},async()=>{
+    const id='corleon-bot-05'
+    const oldMaps=JSON.parse(readFileSync(careerFixture,'utf8'))
+    const capture=JSON.parse(readFileSync(telemetryFixture,'utf8'))
+    const matches=reportMatches([...oldMaps,...capture.maps.map(result=>({
+      tournamentId:capture.tournamentId,tournamentName:'Controlled Flash and Spending Acceptance',result,
+    }))])
+    const playerMaps=matches.flatMap(match=>{
+      const player=match.players.find(entry=>entry.player.id===id)
+      return player?[{...match,players:[player]}]:[]
+    })
+    assert.deepEqual(playerSpending(playerMaps,id),{average:100,coveredMaps:1})
+    assert.deepEqual(playerMaps.flatMap(match=>match.players.map(player=>player.flashThrows)),[1,null,null])
+    const instance=i18next.createInstance()
+    await instance.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
+    const cache=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}})
+    cache.setQueryData(getGetCurrentUserQueryKey(),{id:'viewer',name:'Viewer',roles:['Administrator']})
+    cache.setQueryData([...getGetHistoricalResultsQueryKey(),'all-pages'],matches)
+    cache.setQueryData(getGetPlayerProfileQueryKey(id),{id,displayName:'Tom',isBot:true,account:null})
+    const routes=React.createElement(Routes,null,
+      React.createElement(Route,{path:'players/:id',element:React.createElement(PlayerDetailsPage)},
+        React.createElement(Route,{path:'performance',element:React.createElement(PlayerPerformancePage)})))
+    const html=renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},
+      React.createElement(QueryClientProvider,{client:cache},
+        React.createElement(MemoryRouter,{initialEntries:[`/players/${id}/performance`]},routes))))
+    assert.ok(html.includes('>1 (1 of 3 maps)<'))
+    assert.ok(html.includes('>$100.00 (1 of 3 maps)<'))
+    cache.clear()
+  })

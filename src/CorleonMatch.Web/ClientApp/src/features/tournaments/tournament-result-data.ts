@@ -33,7 +33,7 @@ export function tournamentPlayerRows(maps: TournamentMapResult[], roster: AgentR
       adr: ratio(sum('effectiveEnemyDamage'), sum('rounds')), accuracy: ratio(sum('hits'), sum('shots')),
       // TODO(BACKEND_REPORT): no agreed rating algorithm or persisted rating evidence exists.
       rating: null as number | null,
-      coverage: stats.filter(row => row != null).map(row => row.coverageJson).join('\n'),
+      coverage: stats.filter((row): row is TournamentPlayerResult => row != null).map(row => row.coverageJson).join('\n'),
     }
   })
 }

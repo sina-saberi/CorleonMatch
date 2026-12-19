@@ -62,14 +62,11 @@ public sealed class SourceFirearmEvidence
 
     public sealed record Result(string Status, IReadOnlyDictionary<Guid, (int? Shots, int? Hits)> Players);
 
-    public Result Calculate(IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> sessions,
-        IReadOnlyDictionary<Guid, TeamSide> teams, IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
-        IReadOnlyList<ExtractedRound> official, IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds,
-        bool reconciled, bool startupRestart)
+    private Row[]? VerifiedRows(IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
+        IReadOnlyList<ExtractedRound> official, bool reconciled)
     {
-        var unavailable = new Result("IncompleteEvidence", new Dictionary<Guid, (int?, int?)>());
-        if (_rows.Count == 0) return new("NotRecorded", unavailable.Players);
-        if (!reconciled || _invalid || scores.Count == 0 || scores.Count != official.Count || official.Any(r => !r.Eligible)) return unavailable;
+        if (!reconciled || _invalid || _rows.Count == 0 || scores.Count == 0 || scores.Count != official.Count ||
+            official.Any(r => !r.Eligible)) return null;
 
         var rows = _rows.Values.ToArray();
         var begin = rows[0];
@@ -79,8 +76,93 @@ public sealed class SourceFirearmEvidence
             rows.Count(r => r.Kind == "begin") != 1 || rows.Count(r => r.Kind == "end") != 1 ||
             end.Number("alpha") != scores[^1].Alpha || end.Number("bravo") != scores[^1].Bravo ||
             rows.Where((r, i) => r.Sequence != i + 1 || r.Text("session") != session || (i > 0 && r.Tick < rows[i - 1].Tick)).Any())
-            return unavailable;
+            return null;
 
+        return rows;
+    }
+
+    public sealed record PlayerActivity(IReadOnlyDictionary<Guid, int>? FlashThrows, IReadOnlyDictionary<Guid, int>? PurchaseSpending);
+
+    public PlayerActivity ReadPlayerActivity(IReadOnlyList<MatchPlayer> players,
+        IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams,
+        IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores, IReadOnlyList<ExtractedRound> official,
+        IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds, bool reconciled, bool startupRestart)
+    {
+        var rows = VerifiedRows(scores, official, reconciled);
+        if (rows is null) return new(null, null);
+        bool Covered(string key) => rows[0].Text(key) == "1" && rows[^1].Text(key) == "1";
+        var legacyFlash = rows[0].Text("flashThrows") == "" && rows[^1].Text("flashThrows") == "";
+        var flashCovered = Covered("flashThrows");
+        var spendingCovered = Covered("purchaseDebits");
+        var throws = rows.Where(r => r.Kind == "weapon_fire" && r.Weapon == "flashbang" && r.Text("phase") == "Live").ToArray();
+        var purchases = rows.Where(r => r.Kind == "purchase_debit" && r.Text("phase") == "Live").ToArray();
+        var ends = rows.Where(r => r.Kind == "round_end").ToArray();
+        if (ends.Length != scores.Count || (!flashCovered && !legacyFlash && !spendingCovered)) return new(null, null);
+        var identityRows = rows.Where(r => r.Kind == "identity").ToLookup(r => (r.Number("uid"), r.Number("serial")));
+        var flashTotals = players.ToDictionary(p => p.Id, _ => 0);
+        var spendingTotals = players.ToDictionary(p => p.Id, _ => 0);
+        for (var index = 0; index < scores.Count; index++)
+        {
+            var score = scores[index];
+            var previousEnd = index == 0 ? 0 : ends[index - 1].Sequence;
+            var end = ends[index];
+            var alpha = index == 0 ? 0 : scores[index - 1].Alpha;
+            var bravo = index == 0 ? 0 : scores[index - 1].Bravo;
+            var starts = rows.Where(r => r.Sequence > previousEnd && r.Sequence < end.Sequence &&
+                r.Kind == "round_start" && r.Text("phase") == "Live").ToArray();
+            if (end.Number("round") != index + 1 || end.Number("alpha") != score.Alpha || end.Number("bravo") != score.Bravo ||
+                starts.Length == 0 || (starts.Length != 1 && !(index == 0 && startupRestart && starts.Length == 2)) ||
+                starts.Any(r => r.Number("round") != index + 1 || r.Number("alpha") != alpha || r.Number("bravo") != bravo) ||
+                !nativeRounds.TryGetValue(score.Sequence, out var native)) return new(null, null);
+
+            bool Accumulate(Row[] activity, Dictionary<Guid, int> totals, bool debit)
+            {
+                var rounds = activity.Where(r => r.Sequence > starts[^1].Sequence && r.Sequence < end.Sequence).ToArray();
+                var saved = native.CaptureSequences.ToHashSet();
+                if (!rounds.All(r => saved.Contains(r.Sequence))) return false;
+                foreach (var row in rounds)
+                {
+                    var user = row.Number("uid");
+                    var serial = row.Number("serial");
+                    var identities = identityRows[(user, serial)];
+                    if (row.Number("round") != index + 1 || row.Number("alpha") != alpha || row.Number("bravo") != bravo ||
+                        !sessions.TryGetValue(user, out var player) || !teams.TryGetValue(player.Id, out var side) ||
+                        row.Number("team") != (side.ToString() == official[index].CounterTerroristTeam ? 3 : 2) ||
+                        serial <= 0 || !identities.Any(r => r.Sequence < row.Sequence) ||
+                        identities.Any(r => r.Text("player") != player.UserId)) return false;
+                    var amount = 1;
+                    if (debit)
+                    {
+                        var before = row.Number("before");
+                        var after = row.Number("after");
+                        amount = row.Number("debit");
+                        if (before < 0 || after < 0 || amount < 0 || amount != before - after ||
+                            amount > int.MaxValue - totals[player.Id]) return false;
+                    }
+                    totals[player.Id] += amount;
+                }
+                return true;
+            }
+            if ((flashCovered || legacyFlash) && !Accumulate(throws, flashTotals, false))
+                flashCovered = legacyFlash = false;
+            if (spendingCovered && !Accumulate(purchases, spendingTotals, true))
+                spendingCovered = false;
+        }
+        return new(flashCovered || (legacyFlash && flashTotals.Values.Any(count => count > 0)) ? flashTotals : null,
+            spendingCovered ? spendingTotals : null);
+    }
+
+    public Result Calculate(IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> sessions,
+        IReadOnlyDictionary<Guid, TeamSide> teams, IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
+        IReadOnlyList<ExtractedRound> official, IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds,
+        bool reconciled, bool startupRestart)
+    {
+        var unavailable = new Result("IncompleteEvidence", new Dictionary<Guid, (int?, int?)>());
+        if (_rows.Count == 0) return new("NotRecorded", unavailable.Players);
+        var rows = VerifiedRows(scores, official, reconciled);
+        if (rows is null) return unavailable;
+        var begin = rows[0];
+        var session = begin.Text("session");
         var identities = new Dictionary<(int User, int Serial), string>();
         foreach (var row in rows.Where(r => r.Kind == "identity"))
         {

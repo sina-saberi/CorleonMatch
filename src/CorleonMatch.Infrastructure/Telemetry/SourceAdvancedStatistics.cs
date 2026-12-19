@@ -13,7 +13,8 @@ public static class SourceAdvancedStatistics
         IReadOnlyList<SourceRound> rounds, IReadOnlyList<ExtractedRound> official,
         IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> authoritative, SourceServerCombatDecoder combat,
         IReadOnlyList<ExtractedPlayerResult> totals, bool combatComplete, bool damageComplete,
-        SourceEntityStatisticsCollector entities, IReadOnlyList<SourceGameEvent> events)
+        SourceEntityStatisticsCollector entities, IReadOnlyList<SourceGameEvent> events,
+        double? demoSecondsPerTick = null, SourceFirearmEvidence.PlayerActivity? activity = null)
     {
         var completed = rounds.Where(r => official.Any(o => o.Sequence == r.Sequence && o.Eligible)).ToArray();
         var stable = !completed.Any(r => events.Any(e => e.Tick > r.StartTick && e.Tick < r.EndTick &&
@@ -27,21 +28,43 @@ public static class SourceAdvancedStatistics
         var best = players.ToDictionary(p => p.Id, _ => 0);
         var openingKills = players.ToDictionary(p => p.Id, _ => 0);
         var openingDeaths = players.ToDictionary(p => p.Id, _ => 0);
+        var tradeKills = players.ToDictionary(p => p.Id, _ => 0);
+        var defuses = players.ToDictionary(p => p.Id, _ => 0);
+        var friendlyDamage = players.ToDictionary(p => p.Id, _ => (int?)0);
+        var defusesComplete = combatComplete && combat.UnparsedDefuses == 0;
+        var tradeWindowTicks = demoSecondsPerTick is >= 0.001 and <= 0.1 ? 5 / demoSecondsPerTick : null;
         var clutches = new List<ClutchEvidence>();
         var plants = new List<PlantEvidence>();
         var plantComplete = combatComplete && combat.UnparsedPlants == 0;
-        foreach (var round in completed)
+        for (var index = 0; index < completed.Length; index++)
         {
+            var round = completed[index];
             var boundary = official.Single(o => o.Sequence == round.Sequence);
             string Side(Guid id) => teams[id].ToString() == boundary.CounterTerroristTeam ? "CT" : "T";
+            if (defusesComplete)
+            {
+                var native = combat.Rounds[authoritative[index].Sequence].Defusers;
+                var demo = round.CombatEvents.Where(e => e.Name == "bomb_defused").ToArray();
+                if (round.Reason == 6 && native.Count == 1 && demo.Length == 1 &&
+                    demo[0].Fields.TryGetValue("userid", out var user) && user is int uid && uid == native[0] &&
+                    sessions.TryGetValue(uid, out var defuser) && Side(defuser.Id) == "CT")
+                    defuses[defuser.Id]++;
+                else if (round.Reason == 6 || native.Count != 0 || demo.Length != 0)
+                    defusesComplete = false;
+            }
             if (orderedDeaths)
             {
                 var openingRecorded = false;
+                var latestEnemyKill = new Dictionary<Guid, int>();
                 foreach (var e in round.CombatEvents.Where(e => e.Name == "player_death"))
                 {
                     var victim = sessions[(int)e.Fields["userid"]];
                     if (sessions.TryGetValue((int)e.Fields["attacker"], out var attacker) && teams[attacker.Id] != teams[victim.Id])
                     {
+                        if (tradeWindowTicks is double window && latestEnemyKill.TryGetValue(victim.Id, out var precedingTick) &&
+                            e.Tick - precedingTick <= window)
+                            tradeKills[attacker.Id]++;
+                        latestEnemyKill[attacker.Id] = e.Tick;
                         best[attacker.Id] = Math.Max(best[attacker.Id], ++streak[attacker.Id]);
                         if (!openingRecorded)
                         {
@@ -96,6 +119,16 @@ public static class SourceAdvancedStatistics
                 plants.Any(p => p.RoundSequence == completed[x.i].Sequence && sessions.TryGetValue(g.Single().UserId, out var owner) && owner.Id == p.MatchPlayerId)));
         var he = players.ToDictionary(p => p.Id, _ => 0);
         var heKnown = damageComplete;
+        if (damageComplete)
+        {
+            foreach (var attack in authoritative.SelectMany(score => combat.Rounds[score.Sequence].Attacks))
+            {
+                var attacker = sessions[attack.AttackerUserId].Id;
+                var victim = sessions[attack.VictimUserId].Id;
+                if (attacker != victim && teams[attacker] == teams[victim])
+                    friendlyDamage[attacker] += attack.EffectiveDamage;
+            }
+        }
         foreach (var attack in combat.Rounds.Values.Where(r => authoritative.Any(a => a.Sequence == r.Sequence))
                      .SelectMany(r => r.Attacks).Where(a => damageComplete && SourceCombatBreakdown.NormalizeWeapon(a.Weapon) == "hegrenade"))
         {
@@ -110,7 +143,10 @@ public static class SourceAdvancedStatistics
             int? survival = ordered ? survived[p.Id] : null;
             return new AdvancedPlayerStatistics(p.Id, survival, orderedDeaths ? best[p.Id] : null,
                 heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version,
-                orderedDeaths ? openingKills[p.Id] : null, orderedDeaths ? openingDeaths[p.Id] : null);
+                orderedDeaths ? openingKills[p.Id] : null, orderedDeaths ? openingDeaths[p.Id] : null,
+                defusesComplete ? defuses[p.Id] : null, damageComplete ? friendlyDamage[p.Id] : null,
+                orderedDeaths && tradeWindowTicks.HasValue ? tradeKills[p.Id] : null, activity?.FlashThrows?[p.Id],
+                activity?.PurchaseSpending?[p.Id]);
         }).ToArray();
         var utility = new List<UtilityEvidence>();
         (ExtractedRound? Round, string? Side) Locate(int tick, Guid? id)

@@ -1,7 +1,9 @@
 namespace CorleonMatch.Application.Matches.Processing;
 
 public sealed record AdvancedPlayerStatistics(Guid MatchPlayerId, int? RoundsSurvived, int? LongestStreak,
-    int? EnemyHeDamage, decimal? Rating, string FormulaVersion, int? OpeningKills = null, int? OpeningDeaths = null);
+    int? EnemyHeDamage, decimal? Rating, string FormulaVersion, int? OpeningKills = null, int? OpeningDeaths = null,
+    int? BombDefuses = null, int? FriendlyFireDamage = null, int? TradeKills = null, int? FlashThrows = null,
+    int? PurchaseSpending = null);
 public sealed record ClutchEvidence(Guid MatchPlayerId, Guid TournamentTeamId, string Team, string Side,
     int RoundSequence, int StartTick, int Opponents, string Outcome);
 public sealed record PlantEvidence(Guid MatchPlayerId, Guid TournamentTeamId, string Team, string Side,

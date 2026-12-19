@@ -8,7 +8,8 @@ export type ReportEntry = {
     player: ReportPlayer; team: string; wins: number; kills: number | null; deaths: number | null; rounds: number | null
     assists: number | null; headshots: number | null; damage: number | null; shots: number | null; hits: number | null
     survived: number | null; heDamage: number | null; streak: number | null; clutchWins: number | null; clutchAttempts: number | null
-    plants: number | null; rating: number | null; formulaVersion: string | null; mvp: number | null; change: number | null
+    openingKills: number | null; openingDeaths: number | null; plants: number | null; rating: number | null; formulaVersion: string | null; mvp: number | null; change: number | null
+    bombDefuses: number | null; friendlyFireDamage: number | null; tradeKills: number | null; flashThrows: number | null; purchaseSpending: number | null
     weapons: PlayerWeaponResult[] | null; breakdown: PlayerCombatBreakdown | null
 }
 export type ReportMatch = {
@@ -44,8 +45,11 @@ export function reportMatches(rows: HistoricalMapResult[]): ReportMatch[] {
                 assists: numeric(p.assists), headshots: numeric(p.headshots), damage: numeric(p.effectiveEnemyDamage),
                 shots: accuracyKnown ? numeric(p.shots) : null, hits: accuracyKnown ? numeric(p.hits) : null,
                 survived: numeric(advanced?.roundsSurvived), heDamage: numeric(advanced?.enemyHeDamage), streak: numeric(advanced?.longestStreak),
-                clutchWins: clutches?.filter(c => c.outcome === 'Won').length ?? null, clutchAttempts: clutches?.length ?? null,
+                openingKills: numeric(advanced?.openingKills), openingDeaths: numeric(advanced?.openingDeaths), clutchWins: clutches?.filter(c => c.outcome === 'Won').length ?? null, clutchAttempts: clutches?.length ?? null,
                 plants: statistics?.plantsComplete ? statistics.plants.filter(plant => plant.matchPlayerId === p.matchPlayerId).length : null,
+                bombDefuses: numeric(advanced?.bombDefuses), friendlyFireDamage: numeric(advanced?.friendlyFireDamage), tradeKills: numeric(advanced?.tradeKills),
+                flashThrows: numeric(advanced?.flashThrows),
+                purchaseSpending: numeric(advanced?.purchaseSpending),
                 rating: formulaVersion ? numeric(advanced?.rating) : null, formulaVersion, mvp: null, change: null,
                 weapons: p.combatBreakdown?.weapons ?? null, breakdown: p.combatBreakdown ?? null,
             }
@@ -74,7 +78,8 @@ export function filterMatches(matches: ReportMatch[], filters: ReportFilters, pe
             return [{
                 ...p, kills: slice ? Number(slice.kills) : null, deaths: slice ? Number(slice.deaths) : null, rounds: slice ? Number(slice.rounds) : null,
                 headshots: slice ? Number(slice.headshots) : null, weapons: slice?.weapons ?? null, breakdown: p.breakdown ? { ...p.breakdown, sides: slice ? [slice] : [] } : null,
-                assists: null, damage: null, shots: null, hits: null, survived: null, heDamage: null, streak: null, clutchWins: null, clutchAttempts: null, plants: null, rating: null, formulaVersion: null, mvp: null
+                assists: null, damage: null, shots: null, hits: null, survived: null, heDamage: null, streak: null, clutchWins: null, clutchAttempts: null, openingKills: null, openingDeaths: null, plants: null, rating: null, formulaVersion: null, mvp: null,
+                bombDefuses: null, friendlyFireDamage: null, tradeKills: null, flashThrows: null, purchaseSpending: null,
             }]
         })
     })
@@ -120,13 +125,15 @@ export function rankPlayers(matches: ReportMatch[]) {
         const headshots = sumKnown(entries.map(e => e.headshots)), damage = sumKnown(entries.map(e => e.damage))
         const shots = sumKnown(entries.map(e => e.shots)), hits = sumKnown(entries.map(e => e.hits))
         const survived = sumKnown(entries.map(e => e.survived)), clutchWins = sumKnown(entries.map(e => e.clutchWins)), clutchAttempts = sumKnown(entries.map(e => e.clutchAttempts))
-        const heDamage = sumKnown(entries.map(e => e.heDamage))
+        const heDamage = sumKnown(entries.map(e => e.heDamage)); const openingKills = sumKnown(entries.map(e => e.openingKills)), openingDeaths = sumKnown(entries.map(e => e.openingDeaths))
         return {
             player: entries.at(-1)!.player, matches: entries.length, kills, deaths, wins, rounds, assists, rating: careerRating(entries),
             change: null as number | null, kd: reportRatio(kills, deaths), winRate: wins / entries.length, name: entries.at(-1)!.player.name,
             adr: reportRatio(damage, rounds), headshots: reportRatio(headshots, kills), accuracy: reportRatio(hits, shots),
-            survival: reportRatio(survived, rounds), clutchRate: reportRatio(clutchWins, clutchAttempts), clutchWins, clutchAttempts,
+            openingKills, openingDeaths, opening: reportRatio(openingKills, openingKills == null || openingDeaths == null ? null : openingKills + openingDeaths), survival: reportRatio(survived, rounds), clutchRate: reportRatio(clutchWins, clutchAttempts), clutchWins, clutchAttempts,
             utilityDamage: heDamage, plants: sumKnown(entries.map(e => e.plants)), streak: maxKnown(entries.map(e => e.streak)),
+            bombDefuses: sumKnown(entries.map(e => e.bombDefuses)), friendlyFireDamage: sumKnown(entries.map(e => e.friendlyFireDamage)), tradeKills: sumKnown(entries.map(e => e.tradeKills)),
+            flashThrows: sumKnown(entries.map(e => e.flashThrows)),
             bestKills: maxKnown(entries.map(e => e.kills)), mvps: sumKnown(entries.map(e => e.mvp)), cups: cupsWon(matches, id),
             killsPerRound: reportRatio(kills, rounds), assistsPerRound: reportRatio(assists, rounds),
         }

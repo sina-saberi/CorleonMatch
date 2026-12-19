@@ -11,7 +11,7 @@ registerHooks({
 })
 const { reportMatches, rankPlayers, filterMatches, defaultFilters, compareMetric } = await import('../src/features/reports/report-data.ts')
 const { withinReportPeriod } = await import('../src/lib/date-time.ts')
-const { playerWeaponReport } = await import('../src/features/players/player-report-data.ts')
+const { playerSpending, playerWeaponReport } = await import('../src/features/players/player-report-data.ts')
 
 function capture(id='map-one', overrides={}) {
   return { tournamentId:'tournament',tournamentName:'Cup',evidenceReceivedDate:'2026-12-10',evidenceReceivedTime:'12:00:00',
@@ -111,4 +111,46 @@ test('side-filtered reports never reuse whole-map ratings or accuracy',()=>{
   assert.equal(player.accuracy,null)
   assert.equal(player.rounds,2)
   assert.equal(player.kills,2)
+})
+
+test('opening duel rate uses total attempts and preserves unknown and zero evidence',()=>{
+  const first=ratedCapture('opening-one',4,1,4,300,1,20,10)
+  const second=ratedCapture('opening-two',8,1,8,400,2,40,12)
+  Object.assign(first.result.statistics.players[0],{openingKills:1,openingDeaths:0})
+  Object.assign(second.result.statistics.players[0],{openingKills:'1',openingDeaths:'3'})
+  const career=()=>rankPlayers(reportMatches([first,second]))[0]
+  assert.equal(career().opening,2/5)
+  assert.equal(career().openingKills,2)
+  assert.equal(career().openingDeaths,3)
+  delete second.result.statistics.players[0].openingDeaths
+  assert.equal(career().opening,null)
+  Object.assign(first.result.statistics.players[0],{openingKills:0,openingDeaths:0})
+  assert.equal(rankPlayers(reportMatches([first]))[0].opening,null)
+  first.result.statistics.players[0].openingDeaths=1
+  assert.equal(rankPlayers(reportMatches([first]))[0].opening,0)
+})
+
+test('new profile counts preserve observed zeros and do not infer missing map totals',()=>{
+  const first=ratedCapture('profile-one',4,1,4,300,1,20,10)
+  const second=ratedCapture('profile-two',8,1,8,400,2,40,12)
+  Object.assign(first.result.statistics.players[0],{bombDefuses:1,friendlyFireDamage:7,tradeKills:0,flashThrows:0})
+  Object.assign(second.result.statistics.players[0],{bombDefuses:0,friendlyFireDamage:5,tradeKills:2})
+  const ranking=rankPlayers(reportMatches([first,second]))[0]
+  assert.equal(ranking.bombDefuses,1)
+  assert.equal(ranking.friendlyFireDamage,12)
+  assert.equal(ranking.tradeKills,2)
+  assert.equal(ranking.flashThrows,null)
+  assert.equal(rankPlayers(reportMatches([first]))[0].flashThrows,0)
+})
+
+test('spending divides proven debits by all covered rounds, including zero-spend rounds',()=>{
+  const paid=ratedCapture('paid-map',4,1,4,300,1,20,10)
+  const noSpend=ratedCapture('zero-map',8,1,8,400,2,40,12)
+  const unknown=ratedCapture('unknown-map',20,1,8,400,2,40,12)
+  paid.result.statistics.players[0].purchaseSpending=600
+  noSpend.result.statistics.players[0].purchaseSpending=0
+  const playerId=paid.result.players[0].userId
+  assert.deepEqual(playerSpending(reportMatches([paid,noSpend,unknown]),playerId),{average:50,coveredMaps:2})
+  assert.deepEqual(playerSpending(reportMatches([noSpend]),playerId),{average:0,coveredMaps:1})
+  assert.deepEqual(playerSpending(reportMatches([unknown]),playerId),{average:null,coveredMaps:0})
 })

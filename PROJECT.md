@@ -590,3 +590,22 @@ Verification:
 - Live API confirms Dust II's four eligible rounds and all ten basic combat rows, matching offline checks. Human Dust II row: 8 kills, 1 death, 4 headshots, 904 effective enemy damage. Inferno remains unavailable because the terminal demo event gap is unresolved. Full tournament statistics correctly stay incomplete rather than summing only the recovered map.
 - Signed-in browser acceptance: v5 visible in Matches, Dust II official round outcomes available, Inferno outcomes unavailable; Statistics performance-by-map now has Dust II data, while complete tournament totals/awards stay incomplete. Returned to Statistics. Updated the existing MatchAnalyses.http contract notes.
 - No automatic game/server start, Agent/plugin input, pause/timing change, data reset, original revision/capture overwrite, commit or push. User performed Web restart; final code verification remains Release build plus 68 passing focused tests and whitespace check. See research/report-audit-35b77156.md for precise evidence and remaining limits.
+
+### 2026-12-19 — Controlled four-bot reporting acceptance
+
+- On Dust II, four scored rounds finished 3–1 to Bravo. Independently compared the retained demo and native logs with the live report API. Four scored rounds, both official plants, the ordered opening kill/death, and enemy HP damage reconciled. The explosion and Fredo's official defuse were captured as round outcomes. Per-player defuse, friendly damage and trade counts remain absent.
+- One tournament reprocess created one new successful v8 revision while retaining the original. The report statistics matched across revisions and the source revision list referenced only the new revision. Browser rendering was not checked.
+- Native pre-match crash recovered after setting aside unrelated practice plugins. The run required probe adjustment, and the structured capture remains incomplete at its startup and trailing round boundaries. The test plugin was removed from the game installation and the practice plugins restored. See research/controlled-bot-tournament-2026-12-19.md for evidence and limits.
+
+### 2026-12-19 — Player defuses, teammate damage, trades and flash throws
+
+- Added evidence-backed nullable profile counts under analysis policy v9. Trade kills use a five-second same-round window. Profile totals with partial coverage show how many maps contributed.
+- A second controlled four-bot match verified Michael's one official defuse, Barzini's 5 teammate HP damage, and the inside/outside trade-window cases. Fredo has one defuse, 7 teammate HP damage and three trades across four maps after the two targeted historical backfills and the new capture replay.
+- The flash-throw counter passed the event-level regression. The controlled match recorded no verified throw. Both purchase attempts had zero debit and production spending remains unreported. The scripted damage did not verify firearm accuracy.
+- Release solution build, focused backend tests, frontend build and lint, report tests, contract drift and saved-result checks passed. Debug build was blocked by the active Web, Agent and Visual Studio output locks. Browser verification awaits loading the new Web build. See research/controlled-bot-reporting-2026-12-19.md.
+
+### 2026-12-19 — Live flash and spending statistics
+
+- The game plugin advertises flash and purchase coverage in both ends of a capture. Optional DHooks pre/post observation records actual balances and debit for the native buy operation. Analysis v10 uses official telemetry rounds and calculates known zeros for covered captures. Profile spending is total verified debit divided by covered player-rounds.
+- Controlled Dust II tournament `61dcbd91-7364-4a5f-9b77-b49e3428c597` completed 1–1. Tom's flashbang cost $200, his rejected AWP purchase cost $0, and the flash throw and detonation were captured. The v10 revision `f3b3cef6-1fee-4012-854e-23b90144860a` stored 1 throw and $200 in 2 rounds for Tom and zero for the other three bots. Replay retained the original analysis. Existing Mirage and Nuke maps remain uncovered for these two metrics.
+- The actual profile component rendered 1 throw and $100.00 per round with 1 of 3 maps covered. SourcePawn compile, Release build, 34 focused backend tests, 10 report tests, frontend build and lint, and API drift check passed. The active debugging session locked Debug build outputs and was left running. The updated Web build is required for browser acceptance. The test game server stopped and the practice plugins were restored.
