@@ -23,7 +23,13 @@ public sealed class SourceFirearmEvidenceTests
     [InlineData("lostBuyHook", "NoShots")]
     [InlineData("spatial", "NoShots")]
     [InlineData("badSpatial", "NoShots")]
-    public void ReconcileUniqueOfficialFirearmDischarges(string scenario, string expected)
+    [InlineData("activity", "NoShots", true)]
+    [InlineData("spatial", "NoShots", true)]
+    [InlineData("activity", "NoShots", false, "fn57", "secondary")]
+    [InlineData("activity", "NoShots", false, "fiveseven", "secondary")]
+    [InlineData("activity", "NoShots", false, "weapon_fn57", "secondary")]
+    public void ReconcileUniqueOfficialFirearmDischarges(string scenario, string expected, bool endedWarmup = false,
+        string purchaseItem = "flashbang", string expectedPurchaseCategory = "grenades")
     {
         var run = Guid.NewGuid();
         var alpha = Guid.NewGuid();
@@ -50,7 +56,13 @@ public sealed class SourceFirearmEvidenceTests
         Row("begin", 0, "accuracy=Unsupported" + capabilities, 0, "Warmup");
         for (var i = 1; i <= 4; i++)
             Row("identity", 0, $"uid={i} slot={i} serial={100+i} player=p{i} team={(i <= 2 ? 3 : 2)} bot=1", 0, "Warmup");
-        if (spatial) lines.Add("World triggered \"Round_Start\"");
+        if (spatial || endedWarmup) lines.Add("World triggered \"Round_Start\"");
+        if (endedWarmup)
+        {
+            Row("purchase_debit", 1, "uid=1 serial=101 team=3 before=16000 after=14000 debit=2000 result=0 item=ak47", 0, "Warmup");
+            Row("position", 2, "uid=1 serial=101 team=3 x=4096 y=4096 z=0", 0, "Warmup");
+            lines.Add("World triggered \"Round_End\"");
+        }
         lines.Add($"CORLEON run={run} map=0 seq=1 phase=Live");
         Row("round_start", 10, "");
         var freezeActivity = scenario == "activity" || spatial;
@@ -83,7 +95,7 @@ public sealed class SourceFirearmEvidenceTests
         }
         if (scenario is "activity" or "invalidDebit" or "lostBuyHook")
         {
-            Row("purchase_debit", 18, $"uid=1 serial=101 team=3 before=800 after=600 debit={(scenario == "invalidDebit" ? 201 : 200)} result=0 item=flashbang");
+            Row("purchase_debit", 18, $"uid=1 serial=101 team=3 before=800 after=600 debit={(scenario == "invalidDebit" ? 201 : 200)} result=0 item={purchaseItem}");
             Row("purchase_debit", 19, "uid=1 serial=101 team=3 before=600 after=600 debit=0 result=2 item=awp");
             if (freezeActivity) lines.Add("World triggered \"Round_Start\"");
             Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=flashbang");
@@ -130,7 +142,7 @@ public sealed class SourceFirearmEvidenceTests
             Assert.Equal(new[] { scenario == "activity" ? 200 : 0, 0, 0, 0 }, players.Select(p => activity.PurchaseSpending![p.Id]));
             var purchase = Assert.Single(activity.RoundPurchases![players[0].Id]);
             Assert.True(purchase.Won);
-            if (scenario == "activity") Assert.Equal(new PurchaseCategoryEvidence("grenades", 200), Assert.Single(purchase.Categories!));
+            if (scenario == "activity") Assert.Equal(new PurchaseCategoryEvidence(expectedPurchaseCategory, 200), Assert.Single(purchase.Categories!));
             else Assert.Empty(purchase.Categories!);
             Assert.False(Assert.Single(activity.RoundPurchases[players[2].Id]).Won);
         }

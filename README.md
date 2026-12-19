@@ -25,6 +25,20 @@ Keep port 5173 free before starting AppHost. Vite proxies
 API calls to Web and provides hot reload. Production Docker builds are not part
 of the development startup path.
 
+For command-line development or live acceptance, build and launch the Debug
+configuration together:
+
+    dotnet build CorleonMatch.slnx -c Debug
+    dotnet run --project src/CorleonMatch.AppHost --configuration Debug --no-build --launch-profile http
+
+The bundled Aspire CLI can select existing Debug project resources even when
+the outer `dotnet run` command selected Release. A Release build alone does not
+prove that the running Web application contains the changes. Build the actual
+resource configuration before an authorized restart; compare a completed map's
+`analysis.policyVersion` with `ExtractedAnalysisPolicy.CurrentVersion` when
+checking which analysis implementation produced it. Never restart an active
+match or debugging session merely to load a build.
+
 For a full frontend type check, run `npm run typecheck` from
 `src/CorleonMatch.Web/ClientApp`. The production
 frontend build runs the same check before bundling. Visual Studio IntelliSense
@@ -84,6 +98,26 @@ Launch & Join initializes a closed client through the selected installation's `C
 Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 
 To distribute the Agent on Windows, run `./scripts/agent/Publish-Agent.ps1` with the installed SourceMod compiler when required (`-SourceModCompiler`). Copy the complete published folder and run `./Install-Agent.ps1 -ApiUrl https://your-tournament-host`. Exit before updating; preserve LocalAppData/CorleonMatch. Use matching Web/Agent releases and trusted certificates.
+
+## Bot difficulty presets
+
+The Agent assigns a fixed CS:S difficulty by bot player ID on every map and
+replacement spawn. Renaming a bot or changing its team does not change its tier:
+
+| Difficulty | Bots |
+| --- | --- |
+| Easy | Fredo, Tessio |
+| Normal | Tom, Tattaglia |
+| Hard | Sonny, Barzini, Sollozzo |
+| Expert | Vito, Michael, Clemenza |
+
+Presets are defined in `TournamentBotDifficulty.cs`; additional bot IDs default
+to Normal. The Agent writes each tier into the per-map roster configuration,
+and the plugin passes it explicitly to `bot_add_t`/`bot_add_ct`.
+`cm_roster` includes `requestedDifficulty` (0–3 for bots, -1 for humans) as
+configuration evidence, not a measurement of observed playing strength.
+Use the rebuilt Agent and plugin together. These presets require no database
+migration and do not alter historical reports or the installation's BotProfile.db.
 
 ## Enable development reports
 

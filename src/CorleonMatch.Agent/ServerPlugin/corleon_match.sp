@@ -6,13 +6,15 @@
 #include <cstrike>
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.6" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.7" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
 int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
+int botDifficulties[32];
+static const char botDifficultyNames[][] = { "easy", "normal", "hard", "expert" };
 int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastFireTick[MAXPLAYERS+1];
 bool captureOpen;
 bool captureRoundActive;
@@ -91,7 +93,12 @@ public Action Load(int args) {
         steamAccounts[count] = 0;
         if (strlen(gameId) == 17 && StringToInt64(gameId, steamId) == 17 && steamId[1] == 0x01100001)
             steamAccounts[count] = steamId[0];
-        teams[count]=cfg.GetNum("team"); bots[count]=cfg.GetNum("bot")!=0; count++;
+        teams[count]=cfg.GetNum("team"); bots[count]=cfg.GetNum("bot")!=0;
+        botDifficulties[count]=cfg.GetNum("difficulty",1);
+        if(bots[count] && (botDifficulties[count]<0 || botDifficulties[count]>3)) {
+            PrintToServer("CM_ERROR invalid bot difficulty");return Plugin_Handled;
+        }
+        count++;
     } while(cfg.GotoNextKey()); }
     cfg.Rewind(); loaded=true; recording=false;switchPending=false; pending=-1;
     IntCvar("mp_forcecamera",1); IntCvar("mp_fadetoblack",0); IntCvar("mp_allowspectators",1);
@@ -112,7 +119,7 @@ public Action Status(int args) {
 }
 public Action Roster(int args) {
     for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0)
-        PrintToServer("CM_PLAYER {\"playerId\":\"%s\",\"userId\":%d,\"slot\":%d,\"team\":%d,\"bot\":%s}",rosterId[slots[i]],GetClientUserId(i),i,GetClientTeam(i),IsFakeClient(i)?"true":"false");
+        PrintToServer("CM_PLAYER {\"playerId\":\"%s\",\"userId\":%d,\"slot\":%d,\"team\":%d,\"bot\":%s,\"requestedDifficulty\":%d}",rosterId[slots[i]],GetClientUserId(i),i,GetClientTeam(i),IsFakeClient(i)?"true":"false",IsFakeClient(i)?botDifficulties[slots[i]]:-1);
     return Plugin_Handled;
 }
 public Action Warmup(int args) {
@@ -464,7 +471,7 @@ public Action Tick(Handle timer) {
     if(waitForHuman)return Plugin_Continue;
     if(pending>=0) { if(++pendingTicks<10)return Plugin_Continue;pending=-1; }
     for(int s=0;s<count;s++)if(bots[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
-        if(!present) { pending=s;pendingTicks=0;ServerCommand(Side(s)==3?"bot_add_ct":"bot_add_t");ServerExecute();break; } }
+        if(!present) { pending=s;pendingTicks=0;ServerCommand("%s %s",Side(s)==3?"bot_add_ct":"bot_add_t",botDifficultyNames[botDifficulties[s]]);ServerExecute();break; } }
     if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);
     return Plugin_Continue;
 }

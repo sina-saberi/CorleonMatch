@@ -100,6 +100,10 @@ public sealed class SourceServerCombatDecoder
                 if (!Guid.TryParse(phase.Groups["run"].Value, out var phaseRun) || phaseRun != runId ||
                     !int.TryParse(phase.Groups["map"].Value, out var phaseMap) || phaseMap != mapIndex) continue;
                 _live = phase.Groups["phase"].Value == "Live";
+                // A completed warmup round has no official score marker to release it.
+                // Detach it before collecting the new official round's freeze events;
+                // otherwise they fall between an ended round and native Round_Start.
+                if (_live && _current is { Live: false, Ended: true }) _current = null;
                 if (!_live) _beforeNativeStart.Clear();
                 if (_current is not null && _live) _current.Live = true;
                 if (!_live && _current is not null && _current.Ended) _current = null;

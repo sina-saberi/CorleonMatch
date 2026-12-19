@@ -236,7 +236,7 @@ public sealed class SourceFirearmEvidence
     private static string PurchaseCategory(string item)
     {
         var weapon = SourceCombatBreakdown.NormalizeWeapon(item);
-        if (weapon is "glock" or "usp" or "p228" or "deagle" or "elite" or "elites" or "fiveseven") return "secondary";
+        if (weapon is "glock" or "usp" or "p228" or "deagle" or "elite" or "elites" or "fiveseven" or "fn57") return "secondary";
         if (Firearms.Contains(weapon)) return "primary";
         return weapon switch
         {

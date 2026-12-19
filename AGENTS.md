@@ -384,6 +384,11 @@ empty folders or artificial wrappers.
   do not commit generated build artifacts.
 ## 8. Styling and UI — strict rules
 
+- Do not display internal implementation notes, reporting-pipeline explanations,
+  development status or engineering disclaimers as routine product UI copy.
+  Keep such details in project documentation. User-facing help must be concise
+  and relevant to interpreting a metric or taking an action; preserve useful
+  loading, empty and error states.
 - Tailwind utility classes and reusable shadcn/ui components ONLY.
 - Do not create custom CSS files, CSS modules, Sass, styled-components,
   CSS-in-JS, inline style objects, custom global selectors or handwritten

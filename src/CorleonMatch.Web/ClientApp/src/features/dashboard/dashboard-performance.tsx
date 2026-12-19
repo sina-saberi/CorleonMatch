@@ -48,7 +48,9 @@ export function DashboardPerformance() {
             <Line yAxisId="rate" dataKey="winRate" type="monotone" stroke="var(--color-winRate)" strokeWidth={2} dot={{ r: 2, fill: 'var(--color-winRate)' }} activeDot={{ r: 4 }} />
           </ComposedChart>
         </ChartContainer>
-        <p className="text-xs text-muted-foreground" role="status">{t(query.isPending?'common.loading':query.isError?'common.connectionError':'reportEvidence.personalScope')}</p>
+        {(query.isPending || query.isError) && (
+          <p className="text-xs text-muted-foreground" role="status">{t(query.isPending ? 'common.loading' : 'common.connectionError')}</p>
+        )}
       </CardContent>
     </Card>
   )

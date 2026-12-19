@@ -467,7 +467,15 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var weapons=detail.WarmupWeapons.Except(detail.RestrictedWeapons).ToArray();if(w.Enabled&&weapons.Length==0)throw new InvalidOperationException("Warmup has no unrestricted weapons.");
         Field("allowed",string.Join(',',weapons));Field("banned",string.Join(',',detail.RestrictedWeapons));
         text.AppendLine("\"roster\"\n{");
-        for(int i=0;i<detail.Roster.Count;i++) { var p=detail.Roster[i];text.AppendLine(Quote(i.ToString(CultureInfo.InvariantCulture))+"\n{");Field("id",p.UserId);Field("name",p.DisplayName);Field("gameId",p.GameId??"");Field("bot",p.IsBot?1:0);Field("team",p.Team=="Alpha"?3:2);text.AppendLine("}"); }
+        for(int i=0;i<detail.Roster.Count;i++)
+        {
+            var p=detail.Roster[i];
+            text.AppendLine(Quote(i.ToString(CultureInfo.InvariantCulture))+"\n{");
+            Field("id",p.UserId);Field("name",p.DisplayName);Field("gameId",p.GameId??"");
+            Field("bot",p.IsBot?1:0);Field("team",p.Team=="Alpha"?3:2);
+            if(p.IsBot)Field("difficulty",TournamentBotDifficulty.ForPlayer(p.UserId));
+            text.AppendLine("}");
+        }
         text.AppendLine("}\n}");
         var key=$"{_saved.RunId:N}_{index}";
         var path=Path.Combine(_saved.Installation,"cstrike","addons","sourcemod","configs","corleon",key+".cfg");Directory.CreateDirectory(Path.GetDirectoryName(path)!);

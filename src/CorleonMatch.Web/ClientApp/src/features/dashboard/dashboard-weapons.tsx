@@ -43,7 +43,9 @@ export function DashboardWeapons() {
             </div>
           </div>
         ))}
-        <p className="text-xs text-muted-foreground" role="status">{t(query.isPending?'common.loading':query.isError?'common.connectionError':'reportEvidence.personalScope')}</p>
+        {(query.isPending || query.isError) && (
+          <p className="text-xs text-muted-foreground" role="status">{t(query.isPending ? 'common.loading' : 'common.connectionError')}</p>
+        )}
       </CardContent>
     </Card>
   )
