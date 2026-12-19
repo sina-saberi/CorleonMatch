@@ -1,20 +1,44 @@
-import type { ReportMatch } from './report-data'
-import type { PlayerAccount } from '@/features/players/player-preview-store'
+import { reportRatio, sumKnown, type ReportEntry, type ReportMatch } from '@/features/reports/report-data'
 
-export const purchaseCategories=['primaryWeapons','secondaryWeapons','armor','grenades','equipment'] as const
-export const buyTypes=['eco','force','full'] as const
-type Category=typeof purchaseCategories[number]
-type BuyType=typeof buyTypes[number]
-type Round={player:PlayerAccount;match:string;map:string;type:BuyType;spent:number;kills:number;won:number;purchases:Record<Category,number>}
-const sum=(values:number[])=>values.reduce((a,b)=>a+b,0)
+type CoveredEntry = ReportEntry & { purchaseSpending: number; rounds: number }
 
-// TODO(BACKEND_REPORT): purchases and economic rounds are unavailable; never generate sample rounds.
-export function economyReport(_matches:ReportMatch[]){
-  const matches:ReportMatch[]=[]
-  const rounds:Round[]=[]
-  const totals=(data:Round[])=>{
-    const spending=sum(data.map(r=>r.spent)),kills=sum(data.map(r=>r.kills)),wins=sum(data.map(r=>r.won))
-    return {rounds:data.length,spending,kills,wins,averagePurchase:data.length?spending/data.length:0,costPerKill:kills?spending/kills:null,roundWinRate:data.length?wins/data.length:0}
+function summarize(entries: CoveredEntry[]) {
+  const spending = sumKnown(entries.map(entry => entry.purchaseSpending))
+  const rounds = entries.reduce((sum, entry) => sum + entry.rounds, 0)
+  const kills = sumKnown(entries.map(entry => entry.kills))
+  return {
+    spending,
+    rounds,
+    kills,
+    averagePurchase: reportRatio(spending, rounds),
+    costPerKill: reportRatio(spending, kills),
   }
-  return {total:totals(rounds),categories:purchaseCategories.map(key=>({key,spending:sum(rounds.map(r=>r.purchases[key]))})),types:buyTypes.map(key=>({key,...totals(rounds.filter(r=>r.type===key))})),matches:matches.map(m=>({id:m.id,map:m.map,...totals(rounds.filter(r=>r.match===m.id))})),players:[...new Map(rounds.map(r=>[r.player.id,r.player])).values()].map(player=>({player,name:player.name,...totals(rounds.filter(r=>r.player.id===player.id))}))}
+}
+
+export function economyReport(matches: ReportMatch[]) {
+  const covered = matches.map(match => ({
+    match,
+    entries: match.players.filter((entry): entry is CoveredEntry =>
+      entry.purchaseSpending != null && entry.rounds != null && entry.rounds > 0),
+  })).filter(({ entries }) => entries.length > 0)
+
+  const entries = covered.flatMap(item => item.entries)
+  const byPlayer = new Map<string, CoveredEntry[]>()
+  for (const entry of entries) {
+    const history = byPlayer.get(entry.player.id)
+    if (history) history.push(entry)
+    else byPlayer.set(entry.player.id, [entry])
+  }
+
+  return {
+    total: summarize(entries),
+    coveredPlayers: entries.length,
+    totalPlayers: matches.reduce((sum, match) => sum + match.players.length, 0),
+    matches: covered.map(({ match, entries }) => ({
+      id: match.id, map: match.map, tournamentName: match.tournamentName, ...summarize(entries),
+    })),
+    players: [...byPlayer.values()].map(history => ({
+      player: history[0].player, ...summarize(history),
+    })),
+  }
 }

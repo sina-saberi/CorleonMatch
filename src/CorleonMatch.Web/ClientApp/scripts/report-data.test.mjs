@@ -12,6 +12,8 @@ registerHooks({
 const { reportMatches, rankPlayers, filterMatches, defaultFilters, compareMetric } = await import('../src/features/reports/report-data.ts')
 const { withinReportPeriod } = await import('../src/lib/date-time.ts')
 const { playerSpending, playerWeaponReport } = await import('../src/features/players/player-report-data.ts')
+const { economyReport } = await import('../src/features/reports/report-economy-data.ts')
+const { comparisonAccuracy } = await import('../src/features/reports/report-comparison-data.ts')
 
 function capture(id='map-one', overrides={}) {
   return { tournamentId:'tournament',tournamentName:'Cup',evidenceReceivedDate:'2026-12-10',evidenceReceivedTime:'12:00:00',
@@ -153,4 +155,36 @@ test('spending divides proven debits by all covered rounds, including zero-spend
   assert.deepEqual(playerSpending(reportMatches([paid,noSpend,unknown]),playerId),{average:50,coveredMaps:2})
   assert.deepEqual(playerSpending(reportMatches([noSpend]),playerId),{average:0,coveredMaps:1})
   assert.deepEqual(playerSpending(reportMatches([unknown]),playerId),{average:null,coveredMaps:0})
+})
+
+test('economy aggregates only covered rounds and kills and retains recorded zero spending',()=>{
+  const paid=ratedCapture('paid-map',4,1,4,300,1,20,10)
+  const noSpend=ratedCapture('zero-map',8,1,8,400,2,40,12)
+  const unknown=ratedCapture('unknown-map',20,1,8,400,2,40,12)
+  paid.result.statistics.players[0].purchaseSpending=600
+  noSpend.result.statistics.players[0].purchaseSpending=0
+  const matches=reportMatches([paid,noSpend,unknown])
+  const report=economyReport(matches)
+  assert.deepEqual(report.total,{spending:600,rounds:12,kills:12,averagePurchase:50,costPerKill:50})
+  assert.deepEqual(report.players[0].rounds,12)
+  assert.deepEqual(report.matches.map(map=>[map.id,map.spending]),[['paid-map',600],['zero-map',0]])
+  assert.equal(report.coveredPlayers,2)
+  assert.equal(report.totalPlayers,3)
+  assert.equal(economyReport(reportMatches([unknown])).total.spending,null)
+  assert.equal(economyReport(filterMatches(matches,{...defaultFilters,period:'allTime',side:'ct'},false)).matches.length,0)
+  paid.result.players[0].kills=null
+  assert.equal(economyReport(reportMatches([paid])).total.costPerKill,null)
+})
+
+test('comparison accuracy is weighted by verified shots and shows how many maps contributed',()=>{
+  const mirage=ratedCapture('mirage',4,1,4,300,1,53,7)
+  const nuke=ratedCapture('nuke',8,1,8,400,2,64,29)
+  const dust=ratedCapture('dust',4,1,4,300,1,10,5)
+  dust.result.statistics.accuracyStatus='IncompleteEvidence'
+  const playerId=mirage.result.players[0].userId
+  assert.deepEqual(comparisonAccuracy(reportMatches([mirage,nuke,dust]),playerId),{value:36/117,coveredMaps:2})
+  const noShots=ratedCapture('no-shots',4,1,4,300,1,0,0)
+  noShots.result.statistics.accuracyStatus='NoShots'
+  assert.deepEqual(comparisonAccuracy(reportMatches([noShots]),playerId),{value:null,coveredMaps:1})
+  assert.deepEqual(comparisonAccuracy(reportMatches([dust]),playerId),{value:null,coveredMaps:0})
 })

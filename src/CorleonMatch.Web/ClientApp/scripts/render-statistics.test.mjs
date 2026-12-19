@@ -40,6 +40,8 @@ const {PlayerPerformancePage}=await import('../src/features/players/player-perfo
 const {PlayerWeaponsPage}=await import('../src/features/players/player-weapons-page.tsx')
 const {PlayerMapsPage}=await import('../src/features/players/player-maps-page.tsx')
 const {PlayerHistoryPage}=await import('../src/features/players/player-history-page.tsx')
+const {ReportEconomyPage}=await import('../src/features/reports/report-economy-page.tsx')
+const {ReportComparisonPage}=await import('../src/features/reports/report-comparison-page.tsx')
 const {reportMatches,rankPlayers}=await import('../src/features/reports/report-data.ts')
 const {mapCatalog,weaponCatalog}=await import('../src/features/tournaments/tournament-catalog.ts')
 const {playerSpending,playerWeaponReport}=await import('../src/features/players/player-report-data.ts')
@@ -133,6 +135,52 @@ test('stored historical analyses populate career ratings and all profile report 
 })
 
 const telemetryFixture=process.env.PLAYER_TELEMETRY_REPORT
+test('Comparison renders real performance metrics and Tom’s verified-map accuracy',
+  {skip:!telemetryFixture||!careerFixture},async()=>{
+    const oldMaps=JSON.parse(readFileSync(careerFixture,'utf8'))
+    const capture=JSON.parse(readFileSync(telemetryFixture,'utf8'))
+    const matches=reportMatches([...oldMaps,...capture.maps.map(result=>({
+      tournamentId:capture.tournamentId,tournamentName:'Controlled Flash and Spending Acceptance',
+      result:{...result,players:result.players.filter(player=>['Tom','Michael'].includes(player.name))},
+    }))])
+    const instance=i18next.createInstance()
+    await instance.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
+    const {Outlet}=await import('react-router-dom')
+    const routes=React.createElement(Routes,null,
+      React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:matches})},
+        React.createElement(Route,{path:'comparison',element:React.createElement(ReportComparisonPage)})))
+    const html=renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},
+      React.createElement(MemoryRouter,{initialEntries:['/reports/comparison']},routes)))
+    assert.ok(html.includes('30.8% (2 of 3 maps)'))
+    for (const key of ['adr','headshots','opening','clutchRate','accuracy']) assert.ok(html.includes(en.profile[key]))
+    assert.equal(html.includes(en.reports.skillComparison),false)
+    assert.equal(html.includes(en.reports.consistency),false)
+  })
+
+test('the Economy tab renders stored purchase telemetry and preserves coverage gaps',
+  {skip:!telemetryFixture||!careerFixture},async()=>{
+    const oldMaps=JSON.parse(readFileSync(careerFixture,'utf8'))
+    const capture=JSON.parse(readFileSync(telemetryFixture,'utf8'))
+    const matches=reportMatches([...oldMaps,...capture.maps.map(result=>({
+      tournamentId:capture.tournamentId,tournamentName:'Controlled Flash and Spending Acceptance',result,
+    }))])
+    const instance=i18next.createInstance()
+    await instance.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
+    const {Outlet}=await import('react-router-dom')
+    const render=filtered=>renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},
+      React.createElement(MemoryRouter,{initialEntries:['/reports/economy']},
+        React.createElement(Routes,null,
+          React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:filtered})},
+            React.createElement(Route,{path:'economy',element:React.createElement(ReportEconomyPage)}))))))
+    const html=render(matches)
+    assert.ok(html.includes('Verified spending covers 1 of 3 maps.'))
+    assert.ok(html.includes('>$200.00<'))
+    assert.ok(html.includes('>$25.00<'))
+    assert.ok(html.includes('>$100.00<'))
+    assert.ok(html.includes('>Tom<'))
+    assert.ok(render(matches.filter(match=>match.tournament!==capture.tournamentId)).includes(en.reports.spendingEvidenceUnavailable))
+  })
+
 test('Tom’s profile renders verified flash throws and spending with covered-map counts',
   {skip:!telemetryFixture||!careerFixture},async()=>{
     const id='corleon-bot-05'
