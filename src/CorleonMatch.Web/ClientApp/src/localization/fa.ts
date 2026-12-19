@@ -225,6 +225,7 @@ export const fa = {
     "weaponSearch": "جستجوی سلاح",
     "mostPopular": "بیشترین کشتار",
     "mostAccurate": "بیشترین دقت",
+    "mostPlayersWithKills": "بیشترین تعداد بازیکن با کشتار",
     "highestHeadshots": "بیشترین نرخ هدشات",
     "weaponVariety": "سلاح‌های استفاده‌شده",
     "killDistribution": "کشتار بر اساس سلاح",

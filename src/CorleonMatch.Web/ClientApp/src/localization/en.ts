@@ -221,6 +221,7 @@ export const en = {
     "weaponSearch": "Search weapons",
     "mostPopular": "Most kills",
     "mostAccurate": "Highest accuracy",
+    "mostPlayersWithKills": "Most players with a kill",
     "highestHeadshots": "Highest headshot rate",
     "weaponVariety": "Weapons used",
     "killDistribution": "Kills by weapon",

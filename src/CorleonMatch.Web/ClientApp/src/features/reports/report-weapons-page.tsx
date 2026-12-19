@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Crosshair, Target, TrendingUp, Search, Trophy } from 'lucide-react'
+import { Crosshair, Target, TrendingUp, Search, Trophy, UsersRound } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, PieChart, Pie, Cell } from 'recharts'
@@ -45,7 +45,15 @@ export function ReportWeaponsPage(){
   })
   const total=all.reduce((sum,w)=>sum+w.kills,0)
   const categories=weaponCategories.map((key,i)=>({key,name:t(`weapons.${key}`),kills:all.filter(w=>w.category===key).reduce((sum,w)=>sum+w.kills,0),color:colors[i],dot:dotClasses[i]})).filter(c=>c.kills>0)
-  const leaders=[{key:'mostPopular',weapon:all[0],metric:'kills',icon:Crosshair},{key:'mostAccurate',weapon:[...all].filter(w=>w.accuracy!=null).sort((a,b)=>compareMetric(a.accuracy,b.accuracy,false))[0],metric:'accuracy',icon:Target},{key:'highestHeadshots',weapon:[...all].sort((a,b)=>compareMetric(a.headshots,b.headshots,false))[0],metric:'headshots',icon:TrendingUp}] as const
+  const mostAccurate = all.filter(weapon => weapon.accuracy != null)
+    .sort((a, b) => compareMetric(a.accuracy, b.accuracy, false))[0]
+  const leaders = [
+    { key: 'mostPopular', weapon: all[0], metric: 'kills', icon: Crosshair },
+    mostAccurate
+      ? { key: 'mostAccurate', weapon: mostAccurate, metric: 'accuracy', icon: Target } as const
+      : { key: 'mostPlayersWithKills', weapon: [...all].sort((a, b) => b.users - a.users)[0], metric: 'users', icon: UsersRound } as const,
+    { key: 'highestHeadshots', weapon: [...all].sort((a, b) => compareMetric(a.headshots, b.headshots, false))[0], metric: 'headshots', icon: TrendingUp },
+  ] as const
   const config={kills:{label:t('reports.kills'),color:'var(--primary)'}} satisfies ChartConfig
   const selected=all.find(w=>w.id===selectedId)??all[0]
   const specialists=selected?[...selected.players].sort((a,b)=>{

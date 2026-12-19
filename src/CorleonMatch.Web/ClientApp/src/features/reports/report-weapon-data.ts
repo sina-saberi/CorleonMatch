@@ -14,10 +14,11 @@ export function weaponReport(matches:ReportMatch[]){
   const buckets=new Map(catalog.map(weapon=>[weapon.id,{weapon,total:empty(),players:new Map<string,PlayerCounters>()}]))
   for(const entry of matches.flatMap(m=>m.players))for(const event of entry.weapons??[]){
     const bucket=buckets.get(event.weapon)
-    if(!bucket)continue
-    bucket.total.kills+=Number(event.kills);bucket.total.headshotKills+=Number(event.headshots)
+    const kills=Number(event.kills)
+    if(!bucket||kills===0)continue
+    bucket.total.kills+=kills;bucket.total.headshotKills+=Number(event.headshots)
     const player=bucket.players.get(entry.player.id)??{...empty(),player:entry.player}
-    player.kills+=Number(event.kills);player.headshotKills+=Number(event.headshots)
+    player.kills+=kills;player.headshotKills+=Number(event.headshots)
     bucket.players.set(entry.player.id,player)
   }
   const totalKills=[...buckets.values()].reduce((sum,b)=>sum+b.total.kills,0)
