@@ -3855,6 +3855,33 @@
               "string"
             ],
             "format": "int32"
+          },
+          "weaponAccuracy": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/WeaponAccuracyEvidence"
+            }
+          },
+          "roundPurchases": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RoundPurchaseEvidence"
+            }
+          },
+          "locations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SpatialEvidence"
+            }
           }
         }
       },
@@ -5539,6 +5566,26 @@
           }
         }
       },
+      "PurchaseCategoryEvidence": {
+        "required": [
+          "category",
+          "spending"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "spending": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RegisterTournamentBotsCommand": {
         "required": [
           "id",
@@ -5629,6 +5676,109 @@
           "expectedVersion": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "RoundPurchaseEvidence": {
+        "required": [
+          "roundSequence",
+          "side",
+          "spending",
+          "won",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "roundSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "side": {
+            "type": "string"
+          },
+          "spending": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "won": {
+            "type": "boolean"
+          },
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PurchaseCategoryEvidence"
+            }
+          }
+        }
+      },
+      "SpatialEvidence": {
+        "required": [
+          "kind",
+          "roundSequence",
+          "side",
+          "x",
+          "y",
+          "z",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "roundSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "side": {
+            "type": "string"
+          },
+          "x": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "y": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "z": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -6451,6 +6601,39 @@
           },
           "rawJson": {
             "type": "string"
+          }
+        }
+      },
+      "WeaponAccuracyEvidence": {
+        "required": [
+          "weapon",
+          "side",
+          "shots",
+          "hits"
+        ],
+        "type": "object",
+        "properties": {
+          "weapon": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "shots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       }

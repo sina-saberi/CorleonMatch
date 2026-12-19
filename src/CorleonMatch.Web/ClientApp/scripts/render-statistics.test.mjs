@@ -42,6 +42,8 @@ const {PlayerMapsPage}=await import('../src/features/players/player-maps-page.ts
 const {PlayerHistoryPage}=await import('../src/features/players/player-history-page.tsx')
 const {ReportEconomyPage}=await import('../src/features/reports/report-economy-page.tsx')
 const {ReportComparisonPage}=await import('../src/features/reports/report-comparison-page.tsx')
+const {ReportMapsPage}=await import('../src/features/reports/report-maps-page.tsx')
+const {spatialReport}=await import('../src/features/reports/report-map-data.ts')
 const {reportMatches,rankPlayers}=await import('../src/features/reports/report-data.ts')
 const {mapCatalog,weaponCatalog}=await import('../src/features/tournaments/tournament-catalog.ts')
 const {playerSpending,playerWeaponReport}=await import('../src/features/players/player-report-data.ts')
@@ -50,6 +52,28 @@ const {getGetPlayerProfileQueryKey}=await import('../src/api/generated/players/p
 const {getGetCurrentUserQueryKey}=await import('../src/api/generated/authentication/authentication.ts')
 const {getGetHistoricalResultsQueryKey}=await import('../src/api/generated/reports/reports.ts')
 const fixture=process.env.STATISTICS_RENDER_REPORT
+
+test('heatmap aggregates measured cells and renders coverage from the selected map', async()=>{
+  const entries=[{player:{id:'one',name:'One'},team:'Alpha',locations:[
+    {kind:'movement',roundSequence:1,side:'ct',x:-2,y:1,z:0,count:2},
+    {kind:'movement',roundSequence:2,side:'t',x:-2,y:1,z:1,count:3},
+    {kind:'killLocations',roundSequence:1,side:'ct',x:0,y:0,z:0,count:1},
+  ],breakdown:null}, {player:{id:'two',name:'Two'},team:'Bravo',locations:null,breakdown:null}]
+  const matches=[{id:'map',map:'de_dust2',players:entries,alpha:2,bravo:0,tournament:'tournament',tournamentCompleted:false,date:''}]
+  const heatmap=spatialReport(matches,'de_dust2','movement')
+  assert.deepEqual(heatmap.cells,[{x:-2,y:-1,count:5}])
+  assert.equal(heatmap.covered,1)
+  assert.equal(heatmap.total,2)
+  const instance=i18next.createInstance()
+  await instance.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
+  const {Outlet}=await import('react-router-dom')
+  // Use normalized report rows so unrelated map statistics have explicit unknown values.
+  const normalized=reportMatches([{tournamentId:'tournament',tournamentName:'Test',result:{name:'de_dust2',mapMatchId:'map',alphaScore:2,bravoScore:0,players:entries.map(p=>({matchPlayerId:p.player.id,userId:p.player.id,name:p.player.name,team:p.team})),statistics:{players:entries.map(p=>({matchPlayerId:p.player.id,locations:p.locations}))}}}])
+  const html=renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,{initialEntries:['/reports/maps']},React.createElement(Routes,null,
+    React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:normalized})},React.createElement(Route,{path:'maps', element:React.createElement(ReportMapsPage)}))))))
+  assert.ok(html.includes('Position telemetry covers 1 of 2 player-map records.'))
+  assert.ok(html.includes('<title>5</title>'))
+})
 
 test('real acceptance report renders in English and Persian without blank award or metric placeholders',async()=>{
   assert.ok(fixture,'Set STATISTICS_RENDER_REPORT to the supported acceptance command output.')

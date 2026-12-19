@@ -90,6 +90,7 @@ test('career rating uses eligible-round weights and career totals use all comple
   const maps=reportMatches([first,second,second])
   const player=rankPlayers(maps)[0]
   assert.equal(player.rating,1)
+  assert.equal(player.change,-0.75)
   assert.equal(player.matches,2)
   assert.equal(player.assists,3)
   assert.equal(player.adr,700/12)
@@ -102,6 +103,35 @@ test('career rating uses eligible-round weights and career totals use all comple
   assert.equal(playerWeaponReport(maps)[0].kills,12)
   const unavailable=ratedCapture('map-three',4,null,0,0,0,0,0)
   assert.equal(rankPlayers(reportMatches([first,unavailable]))[0].rating,null)
+})
+
+test('weapon accuracy and efficiency use the same verified player-map records',()=>{
+  const first=ratedCapture('map-one',4,1,4,300,1,20,10)
+  const second=ratedCapture('map-two',8,1,8,400,2,40,12)
+  first.result.statistics.players[0].weaponAccuracy=[{weapon:'ak47',side:'ct',shots:12,hits:6},{weapon:'ak47',side:'t',shots:8,hits:4}]
+  const weapon=playerWeaponReport(reportMatches([first,second]))[0]
+  assert.equal(weapon.kills,12)
+  assert.equal(weapon.shots,20)
+  assert.equal(weapon.hits,10)
+  assert.equal(weapon.accuracy,0.5)
+  assert.equal(weapon.killsPer100Shots,20)
+  assert.equal(weapon.covered,1)
+  assert.equal(weapon.total,2)
+})
+
+test('economy uses actual round debits and preserves missing item coverage',()=>{
+  const row=ratedCapture('rounds',4,1,4,300,1,20,10)
+  Object.assign(row.result.statistics.players[0],{purchaseSpending:6200,roundPurchases:[
+    {roundSequence:1,side:'ct',spending:0,won:true,categories:[]},
+    {roundSequence:2,side:'ct',spending:200,won:false,categories:[{category:'grenades',spending:200}]},
+    {roundSequence:3,side:'t',spending:2000,won:false,categories:null},
+    {roundSequence:4,side:'t',spending:4000,won:true,categories:[{category:'primary',spending:4000}]},
+  ]})
+  const report=economyReport(reportMatches([row]))
+  assert.equal(report.purchaseRounds,4)
+  assert.equal(report.categorizedRounds,3)
+  assert.deepEqual(report.buyTypes.map(type=>type.winRate),[0.5,0,1])
+  assert.equal(report.categories.find(category=>category.category==='grenades').spending,200)
 })
 
 test('side-filtered reports never reuse whole-map ratings or accuracy',()=>{

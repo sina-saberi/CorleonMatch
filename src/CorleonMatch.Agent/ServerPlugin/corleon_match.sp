@@ -6,7 +6,7 @@
 #include <cstrike>
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.5" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.6" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -15,9 +15,12 @@ int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendin
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastFireTick[MAXPLAYERS+1];
 bool captureOpen;
+bool captureRoundActive;
 bool flashHookReady, purchaseCaptureComplete;
 DynamicDetour purchaseHook;
 int purchaseDepth[MAXPLAYERS+1], purchaseBalance[MAXPLAYERS+1], purchaseSerial[MAXPLAYERS+1];
+char purchaseItem[MAXPLAYERS+1][64];
+bool purchaseItemAmbiguous[MAXPLAYERS+1];
 int roundSerial;
 bool halftimeComplete;
 int finalizationGeneration, finalizationTick, finalizationDrainTicks, finalizationChecks;
@@ -150,7 +153,7 @@ public Action Stop(int args) {
 public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     roundSerial++;
     if(StrEqual(phase,"Restarting")) ChangePhase("Live");
-    if(captureOpen) { if(StrEqual(phase,"Live"))captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
+    if(captureOpen) { captureRoundActive=StrEqual(phase,"Live"); if(captureRoundActive)captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
     if(switchPending) SwitchHalftime();
 }
 void SwitchHalftime() {
@@ -186,6 +189,7 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     bool firstHalf=alpha+bravo<switchAfter;
     if((winner==3)==firstHalf)alpha++;else bravo++;
     CaptureRow("round_end", "");
+    captureRoundActive=false;
     seq++; LogToGame("CORLEON_ROUND run=%s map=%d seq=%d alpha=%d bravo=%d",run,mapIndex,seq,alpha,bravo);
     if(alpha+bravo==switchAfter) switchPending=true;
     if(alpha+bravo>=rounds) {
@@ -434,12 +438,27 @@ bool Listed(const char[] csv,const char[] weapon) { char list[550],entry[64];For
 public Action CS_OnBuyCommand(int client,const char[] weapon) {
     if(!loaded)return Plugin_Continue;
     if(FinalCombatLocked()||Listed(banned,weapon)||(StrEqual(phase,"Warmup")&&!Listed(allowed,weapon)))return Plugin_Handled;
-    if(ObservePurchaseFor(client)&&purchaseDepth[client]==0)purchaseCaptureComplete=false;
+    if(ObservePurchaseFor(client)) {
+        if(purchaseDepth[client]==0)purchaseCaptureComplete=false;
+        else if(purchaseItem[client][0]==0) {
+            strcopy(purchaseItem[client],sizeof(purchaseItem[]),weapon);
+            for(int i=0;i<strlen(purchaseItem[client]);i++)if(!IsCharAlpha(purchaseItem[client][i])&&!IsCharNumeric(purchaseItem[client][i])&&purchaseItem[client][i]!='_')purchaseItem[client][i]='_';
+        }
+        else if(!StrEqual(purchaseItem[client],weapon))purchaseItemAmbiguous[client]=true;
+    }
     return Plugin_Continue;
 }
 public Action CanUse(int client,int weapon) { if(!loaded)return Plugin_Continue;if(FinalCombatLocked())return Plugin_Handled;char name[64];GetEntityClassname(weapon,name,sizeof(name));ReplaceString(name,sizeof(name),"weapon_","");if(Listed(banned,name)||(StrEqual(phase,"Warmup")&&!StrEqual(name,"knife")&&!Listed(allowed,name)))return Plugin_Handled;return Plugin_Continue; }
 public Action Tick(Handle timer) {
     if(!loaded)return Plugin_Continue;
+    if(captureOpen&&captureRoundActive&&StrEqual(phase,"Live")&&!SDKCall(isPaused)) {
+        for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&IsPlayerAlive(i)&&GetClientTeam(i)>1) {
+            float origin[3]; GetClientAbsOrigin(i,origin);
+            char location[160];
+            Format(location,sizeof(location),"uid=%d serial=%d team=%d x=%.5f y=%.5f z=%.5f",GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),origin[0],origin[1],origin[2]);
+            CaptureRow("position",location);
+        }
+    }
     if(StrEqual(phase,"Warmup"))CleanWarmupFloor();
     EnsureSpectators();
     if(waitForHuman)return Plugin_Continue;
@@ -462,11 +481,11 @@ void CaptureRow(const char[] kind,const char[] details) {
     LogToGame("CMCAP v=1 run=%s map=%d session=%d seq=%d tick=%d kind=%s round=%d phase=%s alpha=%d bravo=%d %s",run,mapIndex,captureSession,captureSequence,GetGameTickCount(),kind,captureRound,phase,alpha,bravo,details);
 }
 void CaptureBegin() {
-    captureSession=GetURandomInt();captureSequence=0;captureRound=0;captureOpen=true;
+    captureSession=GetURandomInt();captureSequence=0;captureRound=0;captureOpen=true;captureRoundActive=false;
     purchaseCaptureComplete=purchaseHook!=null;
     for(int i=1;i<=MaxClients;i++){lastFire[i]=0;lastFireTick[i]=-1;purchaseDepth[i]=0;}
-    char details[96];
-    Format(details,sizeof(details),"accuracy=Unsupported flashThrows=%d purchaseDebits=%d",flashHookReady,purchaseCaptureComplete);
+    char details[128];
+    Format(details,sizeof(details),"accuracy=Unsupported flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1",flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
     CaptureRow("begin",details);
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0)CaptureIdentity(i);
 }
@@ -479,8 +498,8 @@ void CaptureIdentity(int client) {
 void CaptureClose(const char[] outcome) {
     if(!captureOpen)return;
     for(int i=1;i<=MaxClients;i++)if(purchaseDepth[i]>0)purchaseCaptureComplete=false;
-    char text[128];
-    Format(text,sizeof(text),"outcome=%s events=%d flashThrows=%d purchaseDebits=%d",outcome,captureSequence+1,flashHookReady,purchaseCaptureComplete);
+    char text[160];
+    Format(text,sizeof(text),"outcome=%s events=%d flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1",outcome,captureSequence+1,flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
     CaptureRow("end",text);captureOpen=false;
 }
 public void OnPluginEnd() { CaptureClose("plugin_unload"); }
@@ -511,6 +530,8 @@ public MRESReturn PurchaseBefore(int client,DHookReturn result,DHookParam params
     if(purchaseDepth[client]++==0) {
         purchaseBalance[client]=GetEntProp(client,Prop_Send,"m_iAccount");
         purchaseSerial[client]=GetClientSerial(client);
+        purchaseItem[client][0]=0;
+        purchaseItemAmbiguous[client]=false;
     }
     return MRES_Ignored;
 }
@@ -526,9 +547,10 @@ public MRESReturn PurchaseAfter(int client,DHookReturn result,DHookParam params)
         purchaseCaptureComplete=false;
         return MRES_Ignored;
     }
-    char details[160];
-    Format(details,sizeof(details),"uid=%d serial=%d team=%d before=%d after=%d debit=%d result=%d",
-        GetClientUserId(client),purchaseSerial[client],GetClientTeam(client),before,after,before-after,result.Value);
+    if(purchaseItemAmbiguous[client])purchaseItem[client][0]=0;
+    char details[240];
+    Format(details,sizeof(details),"uid=%d serial=%d team=%d before=%d after=%d debit=%d result=%d item=%s",
+        GetClientUserId(client),purchaseSerial[client],GetClientTeam(client),before,after,before-after,result.Value,purchaseItem[client]);
     CaptureRow("purchase_debit",details);
     return MRES_Ignored;
 }
@@ -553,7 +575,14 @@ public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
     char extra[384];extra[0]=0;
     if(StrEqual(name,"weapon_fire")||StrEqual(name,"weapon_reload"))Format(extra,sizeof(extra)," weapon=%s",weapon);
     else if(StrEqual(name,"player_hurt"))Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s damage=%d armorDamage=%d health=%d armor=%d hitgroup=%d candidate=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetInt("dmg_health"),event.GetInt("dmg_armor"),event.GetInt("health"),event.GetInt("armor"),event.GetInt("hitgroup"),candidate);
-    else if(StrEqual(name,"player_death"))Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s headshot=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetBool("headshot"));
+    else if(StrEqual(name,"player_death")) {
+        Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s headshot=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetBool("headshot"));
+        if(client>0&&owner>0&&IsClientInGame(client)&&IsClientInGame(owner)) {
+            float death[3],kill[3];GetClientAbsOrigin(client,death);GetClientAbsOrigin(owner,kill);
+            char coords[160];Format(coords,sizeof(coords)," dx=%.5f dy=%.5f dz=%.5f kx=%.5f ky=%.5f kz=%.5f",death[0],death[1],death[2],kill[0],kill[1],kill[2]);
+            StrCat(extra,sizeof(extra),coords);
+        }
+    }
     else if(StrEqual(name,"bullet_impact")||StrEqual(name,"hegrenade_detonate")||StrEqual(name,"flashbang_detonate")||StrEqual(name,"smokegrenade_detonate"))Format(extra,sizeof(extra)," x=%.5f y=%.5f z=%.5f",event.GetFloat("x"),event.GetFloat("y"),event.GetFloat("z"));
     else if(StrEqual(name,"player_team"))Format(extra,sizeof(extra)," newTeam=%d oldTeam=%d",event.GetInt("team"),event.GetInt("oldteam"));
     StrCat(text,sizeof(text),extra);

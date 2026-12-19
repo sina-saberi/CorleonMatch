@@ -42,6 +42,7 @@ public sealed class SourceServerCombatDecoder
     public sealed record Round(int Sequence, IReadOnlyList<CombatLogEvent> Events)
     {
         public IReadOnlyList<int> CaptureSequences { get; init; } = [];
+        public IReadOnlyList<int> CaptureSequencesBeforeNativeStart { get; init; } = [];
         public IReadOnlyList<int> Defusers { get; init; } = [];
         public IReadOnlyList<Attack> Attacks => Events.OfType<DamageEvent>().Select(x => x.Value).ToArray();
         public IReadOnlyList<Kill> Kills => Events.OfType<KillEvent>().Select(x => x.Value).ToArray();
@@ -57,6 +58,7 @@ public sealed class SourceServerCombatDecoder
         public List<int> Plants { get; } = [];
         public List<int> Defusers { get; } = [];
         public List<int> CaptureSequences { get; } = [];
+        public List<int> CaptureSequencesBeforeNativeStart { get; } = [];
 
         public int? ObserveDamage(int victim, int raw, int health)
         {
@@ -70,6 +72,7 @@ public sealed class SourceServerCombatDecoder
 
     private OpenRound? _current;
     private bool _live;
+    private readonly List<int> _beforeNativeStart = [];
     public Dictionary<int, Round> Rounds { get; } = [];
     public SourceFirearmEvidence FirearmEvidence { get; } = new();
     public int UnparsedAttacks { get; private set; }
@@ -86,14 +89,18 @@ public sealed class SourceServerCombatDecoder
         foreach (var line in text.Split('\n'))
         {
             var captureSequence = FirearmEvidence.Observe(line, runId, mapIndex);
-            if (captureSequence is int capture && _current is { Live: true, Ended: false })
-                _current.CaptureSequences.Add(capture);
+            if (captureSequence is int capture)
+            {
+                if (_current is { Live: true, Ended: false }) _current.CaptureSequences.Add(capture);
+                else if (_live && _current is null) _beforeNativeStart.Add(capture);
+            }
             var phase = Phase.Match(line);
             if (phase.Success)
             {
                 if (!Guid.TryParse(phase.Groups["run"].Value, out var phaseRun) || phaseRun != runId ||
                     !int.TryParse(phase.Groups["map"].Value, out var phaseMap) || phaseMap != mapIndex) continue;
                 _live = phase.Groups["phase"].Value == "Live";
+                if (!_live) _beforeNativeStart.Clear();
                 if (_current is not null && _live) _current.Live = true;
                 if (!_live && _current is not null && _current.Ended) _current = null;
                 continue;
@@ -101,7 +108,18 @@ public sealed class SourceServerCombatDecoder
 
             if (line.Contains("World triggered \"Round_Start\"", StringComparison.Ordinal))
             {
+                var previous = _current;
                 _current = new OpenRound { Live = _live };
+                // The startup restart can replace a preliminary native round before
+                // its score marker exists. Retain its observations for the validated
+                // structured freeze window, without adding them to native combat.
+                if (previous is { Live: true })
+                {
+                    _current.CaptureSequencesBeforeNativeStart.AddRange(previous.CaptureSequencesBeforeNativeStart);
+                    _current.CaptureSequencesBeforeNativeStart.AddRange(previous.CaptureSequences);
+                }
+                _current.CaptureSequencesBeforeNativeStart.AddRange(_beforeNativeStart);
+                _beforeNativeStart.Clear();
                 continue;
             }
             if (line.Contains("World triggered \"Round_End\"", StringComparison.Ordinal))
@@ -120,6 +138,7 @@ public sealed class SourceServerCombatDecoder
                 var round = new Round(sequence, _current.Events.ToArray())
                 {
                     CaptureSequences = _current.CaptureSequences.ToArray(),
+                    CaptureSequencesBeforeNativeStart = _current.CaptureSequencesBeforeNativeStart.ToArray(),
                     Defusers = _current.Defusers.ToArray()
                 };
                 if (Rounds.TryGetValue(sequence, out var existing))
@@ -127,6 +146,8 @@ public sealed class SourceServerCombatDecoder
                     if (!existing.Events.SequenceEqual(round.Events)) InvalidRoundMarkers++;
                     if (!existing.Defusers.SequenceEqual(round.Defusers)) UnparsedDefuses++;
                     if (!existing.CaptureSequences.SequenceEqual(round.CaptureSequences)) FirearmEvidence.Invalidate();
+                    Rounds[sequence] = existing with { CaptureSequencesBeforeNativeStart = existing.CaptureSequencesBeforeNativeStart
+                        .Concat(round.CaptureSequencesBeforeNativeStart).Distinct().ToArray() };
                 }
                 else
                 {

@@ -30,6 +30,16 @@ export function economyReport(matches: ReportMatch[]) {
     else byPlayer.set(entry.player.id, [entry])
   }
 
+  const purchaseRounds = entries.flatMap(entry => entry.roundPurchases ?? [])
+  const categories = (['primary', 'secondary', 'armor', 'grenades', 'equipment', 'other'] as const).map(category => ({
+    category, spending: purchaseRounds.reduce((sum, round) => sum + Number(round.categories?.find(c => c.category === category)?.spending ?? 0), 0),
+  }))
+  const categorizedRounds = purchaseRounds.filter(round => round.categories != null).length
+  const uncategorizedSpending = purchaseRounds.filter(round => round.categories == null).reduce((sum, round) => sum + Number(round.spending), 0)
+  const buyTypes = (['eco', 'force', 'full'] as const).map((type, index) => {
+    const rounds = purchaseRounds.filter(round => Number(round.spending) < 1500 ? index === 0 : Number(round.spending) < 4000 ? index === 1 : index === 2)
+    return { type, rounds: rounds.length, wins: rounds.filter(round => round.won).length, winRate: reportRatio(rounds.filter(round => round.won).length, rounds.length) }
+  })
   return {
     total: summarize(entries),
     coveredPlayers: entries.length,
@@ -40,5 +50,6 @@ export function economyReport(matches: ReportMatch[]) {
     players: [...byPlayer.values()].map(history => ({
       player: history[0].player, ...summarize(history),
     })),
+    purchaseRounds: purchaseRounds.length, categorizedRounds, uncategorizedSpending, categories, buyTypes,
   }
 }

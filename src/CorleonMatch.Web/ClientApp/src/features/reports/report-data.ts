@@ -1,5 +1,5 @@
 import { withinReportPeriod } from '@/lib/date-time'
-import type { HistoricalMapResult, PlayerCombatBreakdown, PlayerWeaponResult } from '@/api/generated/models'
+import type { HistoricalMapResult, PlayerCombatBreakdown, PlayerWeaponResult, WeaponAccuracyEvidence, RoundPurchaseEvidence, SpatialEvidence } from '@/api/generated/models'
 
 export type ReportFilters = { period: 'thisMonth' | 'lastMonth' | 'allTime' | 'custom'; from: string; to: string; tournament: string; map: string; side: string }
 export const defaultFilters: ReportFilters = { period: 'thisMonth', from: '', to: '', tournament: 'all', map: 'all', side: 'all' }
@@ -11,6 +11,7 @@ export type ReportEntry = {
     openingKills: number | null; openingDeaths: number | null; plants: number | null; rating: number | null; formulaVersion: string | null; mvp: number | null; change: number | null
     bombDefuses: number | null; friendlyFireDamage: number | null; tradeKills: number | null; flashThrows: number | null; purchaseSpending: number | null
     weapons: PlayerWeaponResult[] | null; breakdown: PlayerCombatBreakdown | null
+    weaponAccuracy: WeaponAccuracyEvidence[] | null; roundPurchases: RoundPurchaseEvidence[] | null; locations: SpatialEvidence[] | null
 }
 export type ReportMatch = {
     id: string; date: string; tournament: string; tournamentName: string; map: string; alpha: number; bravo: number;
@@ -52,6 +53,7 @@ export function reportMatches(rows: HistoricalMapResult[]): ReportMatch[] {
                 purchaseSpending: numeric(advanced?.purchaseSpending),
                 rating: formulaVersion ? numeric(advanced?.rating) : null, formulaVersion, mvp: null, change: null,
                 weapons: p.combatBreakdown?.weapons ?? null, breakdown: p.combatBreakdown ?? null,
+                weaponAccuracy: advanced?.weaponAccuracy ?? null, roundPurchases: advanced?.roundPurchases ?? null, locations: advanced?.locations ?? null,
             }
         })
         const bestRating = maxKnown(players.map(p => p.rating))
@@ -75,11 +77,16 @@ export function filterMatches(matches: ReportMatch[], filters: ReportFilters, pe
         ...match, tournamentCompleted: null, tournamentWinner: null, players: match.players.flatMap(p => {
             const slice = p.breakdown?.sides.find(s => s.side === filters.side)
             if (slice && Number(slice.rounds) === 0) return []
+            const weaponAccuracy = p.weaponAccuracy?.filter(w => w.side === filters.side) ?? null
+            const roundPurchases = p.roundPurchases?.filter(r => r.side === filters.side) ?? null
             return [{
                 ...p, kills: slice ? Number(slice.kills) : null, deaths: slice ? Number(slice.deaths) : null, rounds: slice ? Number(slice.rounds) : null,
                 headshots: slice ? Number(slice.headshots) : null, weapons: slice?.weapons ?? null, breakdown: p.breakdown ? { ...p.breakdown, sides: slice ? [slice] : [] } : null,
-                assists: null, damage: null, shots: null, hits: null, survived: null, heDamage: null, streak: null, clutchWins: null, clutchAttempts: null, openingKills: null, openingDeaths: null, plants: null, rating: null, formulaVersion: null, mvp: null,
-                bombDefuses: null, friendlyFireDamage: null, tradeKills: null, flashThrows: null, purchaseSpending: null,
+                assists: null, damage: null, shots: weaponAccuracy?.reduce((sum, row) => sum + Number(row.shots), 0) ?? null,
+                hits: weaponAccuracy?.reduce((sum, row) => sum + Number(row.hits), 0) ?? null, survived: null, heDamage: null, streak: null, clutchWins: null, clutchAttempts: null, openingKills: null, openingDeaths: null, plants: null, rating: null, formulaVersion: null, mvp: null,
+                bombDefuses: null, friendlyFireDamage: null, tradeKills: null, flashThrows: null,
+                purchaseSpending: roundPurchases?.reduce((sum, round) => sum + Number(round.spending), 0) ?? null,
+                weaponAccuracy, roundPurchases, locations: p.locations?.filter(location => location.side === filters.side) ?? null,
             }]
         })
     })
@@ -122,13 +129,16 @@ export function rankPlayers(matches: ReportMatch[]) {
         const kills = sumKnown(entries.map(e => e.kills)), deaths = sumKnown(entries.map(e => e.deaths))
         const rounds = sumKnown(entries.map(e => e.rounds)), assists = sumKnown(entries.map(e => e.assists))
         const wins = entries.reduce((s, e) => s + e.wins, 0)
+        const latest = entries.at(-1), previous = entries.at(-2)
+        const change = latest?.rating != null && previous?.rating != null && latest.formulaVersion === previous.formulaVersion
+            ? latest.rating - previous.rating : null
         const headshots = sumKnown(entries.map(e => e.headshots)), damage = sumKnown(entries.map(e => e.damage))
         const shots = sumKnown(entries.map(e => e.shots)), hits = sumKnown(entries.map(e => e.hits))
         const survived = sumKnown(entries.map(e => e.survived)), clutchWins = sumKnown(entries.map(e => e.clutchWins)), clutchAttempts = sumKnown(entries.map(e => e.clutchAttempts))
         const heDamage = sumKnown(entries.map(e => e.heDamage)); const openingKills = sumKnown(entries.map(e => e.openingKills)), openingDeaths = sumKnown(entries.map(e => e.openingDeaths))
         return {
             player: entries.at(-1)!.player, matches: entries.length, kills, deaths, wins, rounds, assists, rating: careerRating(entries),
-            change: null as number | null, kd: reportRatio(kills, deaths), winRate: wins / entries.length, name: entries.at(-1)!.player.name,
+            change, kd: reportRatio(kills, deaths), winRate: wins / entries.length, name: entries.at(-1)!.player.name,
             adr: reportRatio(damage, rounds), headshots: reportRatio(headshots, kills), accuracy: reportRatio(hits, shots),
             openingKills, openingDeaths, opening: reportRatio(openingKills, openingKills == null || openingDeaths == null ? null : openingKills + openingDeaths), survival: reportRatio(survived, rounds), clutchRate: reportRatio(clutchWins, clutchAttempts), clutchWins, clutchAttempts,
             utilityDamage: heDamage, plants: sumKnown(entries.map(e => e.plants)), streak: maxKnown(entries.map(e => e.streak)),
@@ -138,4 +148,15 @@ export function rankPlayers(matches: ReportMatch[]) {
             killsPerRound: reportRatio(kills, rounds), assistsPerRound: reportRatio(assists, rounds),
         }
     }).sort((a, b) => compareMetric(a.kills, b.kills, false) || a.player.id.localeCompare(b.player.id)).map((p, i) => ({ ...p, rank: p.kills == null ? null : i + 1 }))
+}
+export function weaponMetrics(entries: ReportEntry[], weapon: string) {
+  const kills = entries.reduce((sum, entry) => sum + Number(entry.weapons?.find(w => w.weapon === weapon)?.kills ?? 0), 0)
+  const headshotKills = entries.reduce((sum, entry) => sum + Number(entry.weapons?.find(w => w.weapon === weapon)?.headshots ?? 0), 0)
+  const covered = entries.filter(entry => entry.weaponAccuracy != null)
+  const firearmRows = covered.flatMap(entry => entry.weaponAccuracy ?? []).filter(row => row.weapon === weapon)
+  const shots = covered.length ? firearmRows.reduce((sum, row) => sum + Number(row.shots), 0) : null
+  const hits = covered.length ? firearmRows.reduce((sum, row) => sum + Number(row.hits), 0) : null
+  const coveredKills = covered.reduce((sum, entry) => sum + Number(entry.weapons?.find(w => w.weapon === weapon)?.kills ?? 0), 0)
+  return { kills, headshotKills, shots, hits, accuracy: reportRatio(hits, shots), headshots: reportRatio(headshotKills, kills),
+    killsPer100Shots: reportRatio(coveredKills * 100, shots), covered: covered.length, total: entries.length }
 }

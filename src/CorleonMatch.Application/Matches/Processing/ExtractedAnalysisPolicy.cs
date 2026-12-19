@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v10";
+    public const string CurrentVersion = "tournament-statistics-v12";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -30,6 +30,20 @@ public static class ExtractedAnalysisPolicy
             foreach (var p in advanced.Players)
             {
                 var totals = result.PlayerResults.Single(t => t.MatchPlayerId == p.MatchPlayerId);
+                if (p.WeaponAccuracy is { } weaponAccuracy && (weaponAccuracy.Any(w => string.IsNullOrWhiteSpace(w.Weapon) || w.Side is not ("ct" or "t") || w.Shots < 0 || w.Hits < 0 || w.Hits > w.Shots) ||
+                    weaponAccuracy.Select(w => (w.Weapon, w.Side)).Distinct().Count() != weaponAccuracy.Count ||
+                    weaponAccuracy.Sum(w => w.Shots) != totals.EligibleShots || weaponAccuracy.Sum(w => w.Hits) != totals.EnemyHitShots))
+                    throw new InvalidDataException("Invalid weapon accuracy totals.");
+                if (p.RoundPurchases is { } purchases && (purchases.Count != totals.EligibleRounds || purchases.Sum(r => r.Spending) != p.PurchaseSpending ||
+                    purchases.Select(r => r.RoundSequence).Distinct().Count() != purchases.Count || purchases.Any(r => r.Side is not ("ct" or "t") || r.Spending < 0 ||
+                        !result.Rounds.Any(round => round.Eligible && round.Sequence == r.RoundSequence &&
+                            r.Won == ((r.Side == "ct") == (round.Winner == round.CounterTerroristTeam))) ||
+                        (r.Categories is { } categories && (categories.Any(c => c.Spending < 0) || categories.Sum(c => c.Spending) != r.Spending)))))
+                    throw new InvalidDataException("Invalid round purchase evidence.");
+                if (p.Locations is { } locations && locations.Any(l => l.Kind is not ("movement" or "killLocations" or "deathLocations") ||
+                    l.Side is not ("ct" or "t") || l.Count <= 0 || Math.Abs((long)l.X) > 256 || Math.Abs((long)l.Y) > 256 || Math.Abs((long)l.Z) > 256 ||
+                    !result.Rounds.Any(r => r.Eligible && r.Sequence == l.RoundSequence)))
+                    throw new InvalidDataException("Invalid spatial evidence.");
                 if (p.FormulaVersion != CorleonRating.Version || p.RoundsSurvived > totals.EligibleRounds ||
                     p.LongestStreak > totals.Kills || p.EnemyHeDamage > totals.EffectiveEnemyDamage ||
                     (p.OpeningKills is null) != (p.OpeningDeaths is null) || p.OpeningKills < 0 || p.OpeningDeaths < 0 ||

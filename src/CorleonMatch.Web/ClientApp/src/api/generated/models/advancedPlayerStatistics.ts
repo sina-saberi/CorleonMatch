@@ -4,6 +4,9 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { RoundPurchaseEvidence } from './roundPurchaseEvidence';
+import type { SpatialEvidence } from './spatialEvidence';
+import type { WeaponAccuracyEvidence } from './weaponAccuracyEvidence';
 
 export interface AdvancedPlayerStatistics {
   matchPlayerId: string;
@@ -63,4 +66,10 @@ export interface AdvancedPlayerStatistics {
      * @pattern ^-?(?:0|[1-9]\d*)$
      */
   purchaseSpending?: number | string | null;
+  /** @nullable */
+  weaponAccuracy?: WeaponAccuracyEvidence[] | null;
+  /** @nullable */
+  roundPurchases?: RoundPurchaseEvidence[] | null;
+  /** @nullable */
+  locations?: SpatialEvidence[] | null;
 }

@@ -189,9 +189,15 @@ public sealed class TournamentOperationalCoordinator : IDisposable
 
     public async Task<bool> ExecuteAsync(AgentTournamentDetail selected,string action, Guid? expectedVersion = null)
     {
-        if(!await _gate.WaitAsync(0))return false;
+        if(Busy)return false;
         Busy=true;Changed?.Invoke();
+        var acquired = false;
         try {
+            // A status poll can briefly own the same gate while the operator
+            // controls are enabled. Wait for synchronization instead of dropping
+            // an otherwise valid command at that timing boundary.
+            acquired = await _gate.WaitAsync(TimeSpan.FromSeconds(10), _lifetime.Token);
+            if(!acquired)throw new InvalidOperationException("Server synchronization is still in progress. Try the operation again.");
             if(_saved==null&&File.Exists(CheckpointPath))await RecoverAsync();
             if(_saved!=null&&!OwnsCheckpoint)throw new InvalidOperationException("Sign in with the active tournament operator account before controlling this server.");
             var detail=selected;
@@ -270,7 +276,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             return false;
         }
-        finally { Busy=false;_gate.Release();Changed?.Invoke(); }
+        finally { if(acquired)_gate.Release();Busy=false;Changed?.Invoke(); }
     }
 
     private async Task StartClaimedServerAsync()

@@ -409,6 +409,7 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
         {
             ["Telemetry:EnableTrustedDevelopmentExtraction"] = "true",
             ["Telemetry:ExtractorRuntime"] = "wsl",
+            ["Telemetry:WslDistribution"] = Environment.GetEnvironmentVariable("CORLEONMATCH_TEST_WSL_DISTRIBUTION") ?? "Ubuntu",
             ["Telemetry:ExtractorPath"] = extractorPath,
             ["Telemetry:ExtractorSha256"] = extractorHash,
             ["Minio:Endpoint"] = RequiredEnvironment("CORLEONMATCH_TEST_MINIO_ENDPOINT"),

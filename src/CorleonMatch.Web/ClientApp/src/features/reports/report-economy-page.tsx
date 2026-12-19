@@ -78,6 +78,21 @@ export function ReportEconomyPage() {
         </ChartContainer>
       </CardContent>
     </Card>
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card className="border ring-0"><CardHeader><CardTitle>{t('reports.spendingDistribution')}</CardTitle></CardHeader><CardContent className="space-y-3">
+        {report.categorizedRounds > 0 ? <>
+          <p className="text-xs text-muted-foreground">{t('reports.purchaseCategoryCoverage', { covered: n(report.categorizedRounds), total: n(report.purchaseRounds) })}</p>
+          {report.categories.map(category => <div key={category.category} className="flex justify-between gap-3 text-sm"><span>{t(`reports.purchaseCategory.${category.category}`)}</span><strong>{money(category.spending)}</strong></div>)}
+        </> : <p className="text-sm text-muted-foreground">{t('reports.purchaseCategoriesUnavailable')}</p>}
+        {report.uncategorizedSpending > 0 && <div className="flex justify-between gap-3 text-sm"><span>{t('reports.uncategorizedSpending')}</span><strong>{money(report.uncategorizedSpending)}</strong></div>}
+      </CardContent></Card>
+      <Card className="border ring-0"><CardHeader><CardTitle>{t('reports.purchaseHabits')}</CardTitle></CardHeader><CardContent className="space-y-3">
+        {report.purchaseRounds > 0 ? <>
+          <p className="text-xs text-muted-foreground">{t('reports.purchaseBandDefinition')}</p>
+          {report.buyTypes.map(buy => <div key={buy.type} className="flex justify-between gap-3 text-sm"><span>{t(`reports.${buy.type}`)} ({n(buy.rounds)})</span><strong>{buy.winRate == null ? '—' : formatNumber(buy.winRate, language, { style: 'percent', maximumFractionDigits: 1 })}</strong></div>)}
+        </> : <p className="text-sm text-muted-foreground">{t('reports.spendingEvidenceUnavailable')}</p>}
+      </CardContent></Card>
+    </div>
     <Card className="min-w-0 border ring-0">
       <CardHeader><CardTitle>{t('reports.economyLeaderboard')}</CardTitle></CardHeader>
       <CardContent className="overflow-x-auto">

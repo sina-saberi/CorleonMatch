@@ -146,7 +146,7 @@ public static class SourceAdvancedStatistics
                 orderedDeaths ? openingKills[p.Id] : null, orderedDeaths ? openingDeaths[p.Id] : null,
                 defusesComplete ? defuses[p.Id] : null, damageComplete ? friendlyDamage[p.Id] : null,
                 orderedDeaths && tradeWindowTicks.HasValue ? tradeKills[p.Id] : null, activity?.FlashThrows?[p.Id],
-                activity?.PurchaseSpending?[p.Id]);
+                activity?.PurchaseSpending?[p.Id], RoundPurchases: activity?.RoundPurchases?[p.Id], Locations: activity?.Locations?[p.Id]);
         }).ToArray();
         var utility = new List<UtilityEvidence>();
         (ExtractedRound? Round, string? Side) Locate(int tick, Guid? id)

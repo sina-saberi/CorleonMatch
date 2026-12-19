@@ -229,6 +229,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 damageEventsReconciled, entityStatistics, gameEvents,
                 header.GetProperty("duration").GetDouble() / header.GetProperty("ticks").GetInt32(),
                 activity) with { AccuracyStatus = accuracy.Status };
+            statistics = statistics with { Players = statistics.Players.Select(p => p with
+                { WeaponAccuracy = accuracy.Weapons?.GetValueOrDefault(p.MatchPlayerId) }).ToArray() };
             var diagnostics = JsonSerializer.Serialize(new
             {
                 runId,

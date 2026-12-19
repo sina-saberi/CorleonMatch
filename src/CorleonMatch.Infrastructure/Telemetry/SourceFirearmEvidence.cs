@@ -60,7 +60,8 @@ public sealed class SourceFirearmEvidence
         return row.Sequence;
     }
 
-    public sealed record Result(string Status, IReadOnlyDictionary<Guid, (int? Shots, int? Hits)> Players);
+    public sealed record Result(string Status, IReadOnlyDictionary<Guid, (int? Shots, int? Hits)> Players,
+        IReadOnlyDictionary<Guid, IReadOnlyList<WeaponAccuracyEvidence>>? Weapons = null);
 
     private Row[]? VerifiedRows(IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
         IReadOnlyList<ExtractedRound> official, bool reconciled)
@@ -81,7 +82,9 @@ public sealed class SourceFirearmEvidence
         return rows;
     }
 
-    public sealed record PlayerActivity(IReadOnlyDictionary<Guid, int>? FlashThrows, IReadOnlyDictionary<Guid, int>? PurchaseSpending);
+    public sealed record PlayerActivity(IReadOnlyDictionary<Guid, int>? FlashThrows, IReadOnlyDictionary<Guid, int>? PurchaseSpending,
+        IReadOnlyDictionary<Guid, IReadOnlyList<RoundPurchaseEvidence>>? RoundPurchases = null,
+        IReadOnlyDictionary<Guid, IReadOnlyList<SpatialEvidence>>? Locations = null);
 
     public PlayerActivity ReadPlayerActivity(IReadOnlyList<MatchPlayer> players,
         IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams,
@@ -94,13 +97,17 @@ public sealed class SourceFirearmEvidence
         var legacyFlash = rows[0].Text("flashThrows") == "" && rows[^1].Text("flashThrows") == "";
         var flashCovered = Covered("flashThrows");
         var spendingCovered = Covered("purchaseDebits");
+        var categoriesCovered = Covered("purchaseItems");
+        var spatialCovered = Covered("spatial");
         var throws = rows.Where(r => r.Kind == "weapon_fire" && r.Weapon == "flashbang" && r.Text("phase") == "Live").ToArray();
         var purchases = rows.Where(r => r.Kind == "purchase_debit" && r.Text("phase") == "Live").ToArray();
         var ends = rows.Where(r => r.Kind == "round_end").ToArray();
-        if (ends.Length != scores.Count || (!flashCovered && !legacyFlash && !spendingCovered)) return new(null, null);
+        if (ends.Length != scores.Count || (!flashCovered && !legacyFlash && !spendingCovered && !spatialCovered)) return new(null, null);
         var identityRows = rows.Where(r => r.Kind == "identity").ToLookup(r => (r.Number("uid"), r.Number("serial")));
         var flashTotals = players.ToDictionary(p => p.Id, _ => 0);
         var spendingTotals = players.ToDictionary(p => p.Id, _ => 0);
+        var purchaseRounds = players.ToDictionary(p => p.Id, _ => new List<RoundPurchaseEvidence>());
+        var locations = players.ToDictionary(p => p.Id, _ => new List<SpatialEvidence>());
         for (var index = 0; index < scores.Count; index++)
         {
             var score = scores[index];
@@ -115,21 +122,33 @@ public sealed class SourceFirearmEvidence
                 starts.Any(r => r.Number("round") != index + 1 || r.Number("alpha") != alpha || r.Number("bravo") != bravo) ||
                 !nativeRounds.TryGetValue(score.Sequence, out var native)) return new(null, null);
 
+            var roundSpending = players.ToDictionary(p => p.Id, _ => 0);
+            var roundCategories = players.ToDictionary(p => p.Id, _ => new Dictionary<string, int>());
+            var categoryKnown = players.ToDictionary(p => p.Id, _ => categoriesCovered);
+            bool Resolve(Row row, string userKey, string serialKey, string teamKey, out MatchPlayer player)
+            {
+                player = null!;
+                var user = row.Number(userKey);
+                var serial = row.Number(serialKey);
+                var identities = identityRows[(user, serial)];
+                if (!sessions.TryGetValue(user, out var owner)) return false;
+                player = owner;
+                return row.Number("round") == index + 1 && row.Number("alpha") == alpha && row.Number("bravo") == bravo &&
+                    teams.TryGetValue(owner.Id, out var side) &&
+                    row.Number(teamKey) == (side.ToString() == official[index].CounterTerroristTeam ? 3 : 2) &&
+                    serial > 0 && identities.Any(r => r.Sequence < row.Sequence) && identities.All(r => r.Text("player") == owner.UserId);
+            }
             bool Accumulate(Row[] activity, Dictionary<Guid, int> totals, bool debit)
             {
                 var rounds = activity.Where(r => r.Sequence > starts[^1].Sequence && r.Sequence < end.Sequence).ToArray();
-                var saved = native.CaptureSequences.ToHashSet();
+                // Native Round_Start is written at freeze end. Purchases during the
+                // preceding freeze are in the structured official round as well.
+                var saved = (debit ? native.CaptureSequences.Concat(native.CaptureSequencesBeforeNativeStart)
+                    : native.CaptureSequences).ToHashSet();
                 if (!rounds.All(r => saved.Contains(r.Sequence))) return false;
                 foreach (var row in rounds)
                 {
-                    var user = row.Number("uid");
-                    var serial = row.Number("serial");
-                    var identities = identityRows[(user, serial)];
-                    if (row.Number("round") != index + 1 || row.Number("alpha") != alpha || row.Number("bravo") != bravo ||
-                        !sessions.TryGetValue(user, out var player) || !teams.TryGetValue(player.Id, out var side) ||
-                        row.Number("team") != (side.ToString() == official[index].CounterTerroristTeam ? 3 : 2) ||
-                        serial <= 0 || !identities.Any(r => r.Sequence < row.Sequence) ||
-                        identities.Any(r => r.Text("player") != player.UserId)) return false;
+                    if (!Resolve(row, "uid", "serial", "team", out var player)) return false;
                     var amount = 1;
                     if (debit)
                     {
@@ -138,6 +157,10 @@ public sealed class SourceFirearmEvidence
                         amount = row.Number("debit");
                         if (before < 0 || after < 0 || amount < 0 || amount != before - after ||
                             amount > int.MaxValue - totals[player.Id]) return false;
+                        roundSpending[player.Id] += amount;
+                        var category = PurchaseCategory(row.Text("item"));
+                        if (amount > 0 && row.Text("item").Length == 0) categoryKnown[player.Id] = false;
+                        roundCategories[player.Id][category] = roundCategories[player.Id].GetValueOrDefault(category) + amount;
                     }
                     totals[player.Id] += amount;
                 }
@@ -147,9 +170,81 @@ public sealed class SourceFirearmEvidence
                 flashCovered = legacyFlash = false;
             if (spendingCovered && !Accumulate(purchases, spendingTotals, true))
                 spendingCovered = false;
+            if (spendingCovered)
+                foreach (var player in players)
+                    purchaseRounds[player.Id].Add(new(official[index].Sequence,
+                        teams[player.Id].ToString() == official[index].CounterTerroristTeam ? "ct" : "t", roundSpending[player.Id],
+                        teams[player.Id].ToString() == official[index].Winner,
+                        categoryKnown[player.Id] || roundSpending[player.Id] == 0 ? roundCategories[player.Id].Where(c => c.Value > 0)
+                            .Select(c => new PurchaseCategoryEvidence(c.Key, c.Value)).ToArray() : null));
+
+            if (spatialCovered)
+            {
+                var spatialRows = rows.Where(r => r.Sequence > starts[^1].Sequence && r.Sequence < end.Sequence &&
+                    r.Text("phase") == "Live" && r.Kind is "position" or "player_death").ToArray();
+                var nativeSequences = native.CaptureSequences.ToHashSet();
+                var freezeSequences = native.CaptureSequencesBeforeNativeStart.ToHashSet();
+                bool AddLocation(Row row, MatchPlayer player, string kind, string prefix)
+                {
+                    if (!TryCell(row.Text(prefix + "x"), out var x) || !TryCell(row.Text(prefix + "y"), out var y) ||
+                        !TryCell(row.Text(prefix + "z"), out var z)) return false;
+                    locations[player.Id].Add(new(kind, official[index].Sequence,
+                        teams[player.Id].ToString() == official[index].CounterTerroristTeam ? "ct" : "t", x, y, z, 1));
+                    return true;
+                }
+                foreach (var row in spatialRows)
+                {
+                    if (!nativeSequences.Contains(row.Sequence) && !(row.Kind == "position" && freezeSequences.Contains(row.Sequence)))
+                    { spatialCovered = false; break; }
+                    if (row.Kind == "position")
+                    {
+                        if (!Resolve(row, "uid", "serial", "team", out var player) || !AddLocation(row, player, "movement", ""))
+                        { spatialCovered = false; break; }
+                    }
+                    else if (row.Number("attackerTeam") is 2 or 3 && row.Number("team") is 2 or 3 && row.Number("attackerTeam") != row.Number("team"))
+                    {
+                        if (!Resolve(row, "uid", "serial", "team", out var victim) ||
+                            !Resolve(row, "attacker", "attackerSerial", "attackerTeam", out var attacker) ||
+                            !AddLocation(row, victim, "deathLocations", "d") || !AddLocation(row, attacker, "killLocations", "k"))
+                        { spatialCovered = false; break; }
+                    }
+                }
+                var enemyKills = native.Kills.Where(k => k.AttackerTeam != k.VictimTeam && k.AttackerUserId != k.VictimUserId)
+                    .Select(k => (k.AttackerUserId, k.VictimUserId, Weapon: SourceCombatBreakdown.NormalizeWeapon(k.Weapon)));
+                var observedKills = spatialRows.Where(r => r.Kind == "player_death" && r.Number("attackerTeam") is 2 or 3 &&
+                    r.Number("team") is 2 or 3 && r.Number("attackerTeam") != r.Number("team"))
+                    .Select(r => (r.Number("attacker"), r.Number("uid"), Weapon: r.Weapon));
+                if (!enemyKills.SequenceEqual(observedKills)) spatialCovered = false;
+            }
         }
         return new(flashCovered || (legacyFlash && flashTotals.Values.Any(count => count > 0)) ? flashTotals : null,
-            spendingCovered ? spendingTotals : null);
+            spendingCovered ? spendingTotals : null,
+            spendingCovered ? purchaseRounds.ToDictionary(p => p.Key, p => (IReadOnlyList<RoundPurchaseEvidence>)p.Value.ToArray()) : null,
+            spatialCovered ? locations.ToDictionary(p => p.Key, p => (IReadOnlyList<SpatialEvidence>)p.Value
+                .GroupBy(l => l).Select(g => g.Key with { Count = g.Count() }).ToArray()) : null);
+    }
+
+    private static bool TryCell(string value, out int cell)
+    {
+        cell = 0;
+        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var coordinate) ||
+            !double.IsFinite(coordinate) || Math.Abs(coordinate) > 32768) return false;
+        cell = (int)Math.Floor(coordinate / 128);
+        return true;
+    }
+
+    private static string PurchaseCategory(string item)
+    {
+        var weapon = SourceCombatBreakdown.NormalizeWeapon(item);
+        if (weapon is "glock" or "usp" or "p228" or "deagle" or "elite" or "elites" or "fiveseven") return "secondary";
+        if (Firearms.Contains(weapon)) return "primary";
+        return weapon switch
+        {
+            "hegrenade" or "flashbang" or "smokegrenade" => "grenades",
+            "vest" or "vesthelm" or "kevlar" or "assaultsuit" => "armor",
+            "defuser" or "nvgs" or "primammo" or "secammo" => "equipment",
+            _ => "other"
+        };
     }
 
     public Result Calculate(IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> sessions,
@@ -185,6 +280,7 @@ public sealed class SourceFirearmEvidence
         var ends = rows.Where(r => r.Kind == "round_end").ToArray();
         if (ends.Length != scores.Count) return unavailable;
         var discharges = players.ToDictionary(p => p.Id, _ => new List<FirearmDischarge>());
+        var weaponCounts = players.ToDictionary(p => p.Id, _ => new Dictionary<(string Weapon, string Side), (int Shots, int Hits)>());
         for (var index = 0; index < scores.Count; index++)
         {
             var score = scores[index];
@@ -246,11 +342,20 @@ public sealed class SourceFirearmEvidence
                 if (hurt.Number("damage") > 0 || hurt.Number("armorDamage") > 0) hit.Add(shot.Sequence);
             }
             foreach (var shot in shots)
-                discharges[shotOwners[shot.Sequence].Id].Add(new($"{begin.Text("run")}:{begin.Text("map")}:{session}:{shot.Sequence}", true, hit.Contains(shot.Sequence)));
+            {
+                var owner = shotOwners[shot.Sequence].Id;
+                var enemyHit = hit.Contains(shot.Sequence);
+                discharges[owner].Add(new($"{begin.Text("run")}:{begin.Text("map")}:{session}:{shot.Sequence}", true, enemyHit));
+                var key = (shot.Weapon, teams[owner].ToString() == official[index].CounterTerroristTeam ? "ct" : "t");
+                var counts = weaponCounts[owner].GetValueOrDefault(key);
+                weaponCounts[owner][key] = (counts.Shots + 1, counts.Hits + (enemyHit ? 1 : 0));
+            }
         }
 
         var totals = discharges.ToDictionary(p => p.Key, p => FirearmAccuracy.Calculate(p.Value, true, true));
         return new(totals.Values.Any(p => p.Shots > 0) ? "Complete" : "NoShots",
-            totals.ToDictionary(p => p.Key, p => (p.Value.Shots, p.Value.Hits)));
+            totals.ToDictionary(p => p.Key, p => (p.Value.Shots, p.Value.Hits)),
+            weaponCounts.ToDictionary(p => p.Key, p => (IReadOnlyList<WeaponAccuracyEvidence>)p.Value
+                .OrderBy(w => w.Key).Select(w => new WeaponAccuracyEvidence(w.Key.Weapon, w.Key.Side, w.Value.Shots, w.Value.Hits)).ToArray()));
     }
 }

@@ -3,7 +3,12 @@ namespace CorleonMatch.Application.Matches.Processing;
 public sealed record AdvancedPlayerStatistics(Guid MatchPlayerId, int? RoundsSurvived, int? LongestStreak,
     int? EnemyHeDamage, decimal? Rating, string FormulaVersion, int? OpeningKills = null, int? OpeningDeaths = null,
     int? BombDefuses = null, int? FriendlyFireDamage = null, int? TradeKills = null, int? FlashThrows = null,
-    int? PurchaseSpending = null);
+    int? PurchaseSpending = null, IReadOnlyList<WeaponAccuracyEvidence>? WeaponAccuracy = null,
+    IReadOnlyList<RoundPurchaseEvidence>? RoundPurchases = null, IReadOnlyList<SpatialEvidence>? Locations = null);
+public sealed record WeaponAccuracyEvidence(string Weapon, string Side, int Shots, int Hits);
+public sealed record RoundPurchaseEvidence(int RoundSequence, string Side, int Spending, bool Won, IReadOnlyList<PurchaseCategoryEvidence>? Categories);
+public sealed record PurchaseCategoryEvidence(string Category, int Spending);
+public sealed record SpatialEvidence(string Kind, int RoundSequence, string Side, int X, int Y, int Z, int Count);
 public sealed record ClutchEvidence(Guid MatchPlayerId, Guid TournamentTeamId, string Team, string Side,
     int RoundSequence, int StartTick, int Opponents, string Outcome);
 public sealed record PlantEvidence(Guid MatchPlayerId, Guid TournamentTeamId, string Team, string Side,
