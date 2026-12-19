@@ -14,11 +14,12 @@ test('all evidence states have matching English and Persian explanations',()=>{
   for(const resource of [en,fa])for(const value of Object.values(resource.help))assert.ok(value.trim())
 })
 
-test('zero, no deaths, no kills, no shots and missing evidence never become the same label',()=>{
+test('known zero is numeric, undefined ratios and unavailable measurements use a dash, and errors retain their labels',()=>{
   const text=(m,percent=false)=>statisticText(m,'en',s=>en.states[s],0,percent)
   assert.equal(text(metric(0)),'0')
   assert.equal(text(metric(0),true),'0%')
-  for(const status of ['NoDeaths','NoKills','NoShots','NotRecorded','IncompleteEvidence','PendingAnalysis'])assert.equal(text(metric(null,status)),en.states[status])
+  for(const status of ['NoDeaths','NoKills','NoShots','NotRecorded','NoWinner'])assert.equal(text(metric(null,status)),'—')
+  for(const status of ['IncompleteEvidence','PendingAnalysis'])assert.equal(text(metric(null,status)),en.states[status])
   assert.equal(statisticText(metric(1.6656666666666666),'en',s=>en.states[s],2),'1.67')
   assert.equal(statisticText(metric(0),'fa',s=>fa.states[s]),'۰')
 })

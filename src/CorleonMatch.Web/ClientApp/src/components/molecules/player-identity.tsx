@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 type PlayerIdentityProps = {
   name: string
-  playerId?: string
+  playerId: string
   avatar?: string
   variant?: 'compact' | 'row'
   trailing?: ReactNode
@@ -19,5 +19,5 @@ export function PlayerIdentity({ name, playerId, avatar, variant = 'compact', tr
     <span dir="auto" className="min-w-0 flex-1 truncate">{name}</span>
     {trailing && <span className="ms-auto shrink-0">{trailing}</span>}
   </>
-  return playerId ? <Link to={'/players/' + encodeURIComponent(playerId)} draggable={false} className={classes}>{content}</Link> : <div className={classes}>{content}</div>
+  return <Link to={'/players/' + encodeURIComponent(playerId)} draggable={false} className={classes}>{content}</Link>
 }

@@ -213,14 +213,17 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 ReconcileKills(roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray(),
                     authoritative, combatLog, userIds, teamByPlayer);
             var combatStatsReconciled = reconciled && killEventsReconciled;
-            var demoHasDamageEvents = roundDecoder.Rounds.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt");
+            var demoHasDamageEvents = candidates.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt");
             var damageEventsReconciled = combatStatsReconciled && decoder.ErrorCount == 0 &&
                 SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds, teamByPlayer, demoHasDamageEvents);
+            var accuracy = combatLog.FirearmEvidence.Calculate(players, userIds, teamByPlayer, authoritative,
+                extractedRounds.Where(r => r.Eligible).ToArray(), combatLog.Rounds, combatStatsReconciled && combatLogsComplete,
+                server.RestartTargetSavedEnds > 0 || roundDecoder.Rounds.TakeWhile(r => r.Status != "Completed").Any(r => r.Status == "Restart"));
             var extractedPlayers = BuildPlayerResults(players, userIds, roundDecoder.Rounds, decoder,
-                combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer, extractedRounds);
+                combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer, extractedRounds, accuracy);
             var statistics = SourceAdvancedStatistics.Build(players, userIds, teamByPlayer, roundDecoder.Rounds,
                 extractedRounds, authoritative, combatLog, extractedPlayers, combatStatsReconciled,
-                damageEventsReconciled, entityStatistics, gameEvents);
+                damageEventsReconciled, entityStatistics, gameEvents) with { AccuracyStatus = accuracy.Status };
             var diagnostics = JsonSerializer.Serialize(new
             {
                 runId,
@@ -250,6 +253,10 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 combatStatsReconciled,
                 damageEventsReconciled,
                 damageEvidenceSource = damageEventsReconciled ? (demoHasDamageEvents ? "ServerLog+SourceTV" : "ServerLog" ) : "Unavailable",
+                worldDamageEvents = combatLog.Rounds.Values.Sum(r => r.Events.OfType<SourceServerCombatDecoder.WorldDamageEvent>().Count()),
+                assistCoverageComplete = combatLog.AssistCoverageComplete,
+                orderedCombatComplete = statistics.OrderedCombatComplete,
+                firearmAccuracy = accuracy.Status,
                 demoKills = roundDecoder.Rounds.SelectMany(x => x.CombatEvents).Count(x => x.Name == "player_death"),
                 finalScore = new { finalAlpha, finalBravo },
                 stats = new
@@ -264,7 +271,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 {
                     assists = damageEventsReconciled && combatLog.AssistCoverageComplete ? $"Server damage ledger at {combatLog.AssistThreshold} HP threshold" : "Unavailable: complete server combat logs required",
                     damage = damageEventsReconciled ? "Server log health-delta reconstruction" : "Unavailable: complete server combat logs required",
-                    shots = "No stable shot identifier in captured event schema",
+                    shots = accuracy.Status is "Complete" or "NoShots" ? "Reconciled official firearm events and matching native damage" : accuracy.Status,
                     publication = "Draft"
                 }
             }, Json);
@@ -334,7 +341,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> userIds,
         IReadOnlyList<SourceRound> rounds, SourceEventDecoder decoder, SourceServerCombatDecoder combatLog,
         bool combatLogsComplete, bool roundsReconciled, bool combatStatsReconciled, bool damageEventsReconciled,
-        IReadOnlyDictionary<Guid, TeamSide> teamByPlayer, IReadOnlyList<ExtractedRound> official)
+        IReadOnlyDictionary<Guid, TeamSide> teamByPlayer, IReadOnlyList<ExtractedRound> official, SourceFirearmEvidence.Result accuracy)
     {
         var deaths = players.ToDictionary(x => x.Id, _ => 0);
         var kills = players.ToDictionary(x => x.Id, _ => 0);
@@ -373,6 +380,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var unknownDamage = sessionIds.Any(unknownDamageUsers.Contains);
             var assists = sessionIds.Sum(id => assistsByUserId.GetValueOrDefault(id));
             var enemyDamage = sessionIds.Sum(id => damageByUserId.GetValueOrDefault(id));
+            var (shots, hits) = accuracy.Players.GetValueOrDefault(player.Id);
             var coverage = JsonSerializer.Serialize(new
             {
                 policyVersion = ExtractedAnalysisPolicy.CurrentVersion,
@@ -383,20 +391,20 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 roundsReconciled,
                 combatStatsReconciled,
                 damageEventsReconciled,
-                damageEvidenceSource = damageEventsReconciled ? (rounds.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt") ? "ServerLog+SourceTV" : "ServerLog" ) : "Unavailable",
+                damageEvidenceSource = damageEventsReconciled ? (rounds.Where(x => x.Status == "Completed").SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt") ? "ServerLog+SourceTV" : "ServerLog" ) : "Unavailable",
                 combatLogsComplete,
                 teamKillsExcluded = teamKills,
                 assistThreshold = combatLog.AssistThreshold,
                 assistCoverageComplete = combatLog.AssistCoverageComplete,
                 assists = validLogStats && combatLog.AssistCoverageComplete ? "Server log damage ledger; all qualifying contributors" : "Unavailable: complete server combat log required",
                 damage = validLogStats && !unknownDamage ? "Effective enemy HP damage from server log health deltas" : "Unavailable: one or more damage observations were incomplete",
-                shots = "Unavailable: no stable shot identifier"
+                shots = shots is not null ? "Reconciled official firearm events and matching native damage" : accuracy.Status
             }, Json);
             return new ExtractedPlayerResult(player.Id,
                 validCombat ? rounds.Count(x => x.Status == "Completed") : null,
                 validCombat ? kills[player.Id] : null, validCombat ? deaths[player.Id] : null,
                 validLogStats && combatLog.AssistCoverageComplete ? assists : null, validCombat ? headshots[player.Id] : null,
-                validLogStats && !unknownDamage ? enemyDamage : null, null, null, coverage, validCombat ? SourceCombatBreakdown.Build(player.Id, rounds, official, userIds, teamByPlayer) : null);
+                validLogStats && !unknownDamage ? enemyDamage : null, shots, hits, coverage, validCombat ? SourceCombatBreakdown.Build(player.Id, rounds, official, userIds, teamByPlayer) : null);
         }).ToArray();
     }
 

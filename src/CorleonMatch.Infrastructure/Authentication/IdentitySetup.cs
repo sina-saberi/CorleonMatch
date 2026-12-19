@@ -32,6 +32,7 @@ public static class IdentitySetup
         }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthenticationService, IdentityService>();
+        services.AddScoped<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService, PlayerAccountService>();
         return services;
     }
 

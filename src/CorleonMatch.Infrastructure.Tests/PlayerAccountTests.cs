@@ -1,0 +1,106 @@
+using CorleonMatch.Application;
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Authentication.Models;
+using CorleonMatch.Application.Players.Commands;
+using CorleonMatch.Application.Players.Models;
+using CorleonMatch.Application.Players.Queries;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Wolverine;
+using Xunit;
+
+namespace CorleonMatch.Infrastructure.Tests;
+
+public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
+{
+    [Fact]
+    public async Task ProfileAndAccountOperationsUseStoredIdentitiesAndEnforcePermissions()
+    {
+        var administrator = new AuthenticatedUser("test-administrator", "Administrator", [SystemRoles.Administrator]);
+        var authentication = new TestAuthentication { Actor = administrator };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = fixture.ConnectionString
+        }).Build();
+        using var host = Host.CreateDefaultBuilder().AddApplication().ConfigureServices(services =>
+        {
+            services.AddInfrastructure(configuration);
+            services.AddSingleton<IAuthenticationService>(authentication);
+        }).Build();
+        await IdentitySetup.InitializeAsync(host.Services, configuration);
+        await host.StartAsync();
+        try
+        {
+            async Task<T> Read<T>(object command)
+            {
+                using var scope = host.Services.CreateScope();
+                return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<T>(command);
+            }
+            async Task Send(object command)
+            {
+                using var scope = host.Services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(command);
+            }
+            var userName = $"profile-test-{Guid.NewGuid():N}";
+            var created = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Initial player", userName, null, SystemRoles.Player));
+            var bot = await Read<PlayerProfile>(new GetPlayerProfileQuery("corleon-bot-01"));
+            Assert.True(bot.IsBot);
+            Assert.Null(bot.Account);
+            Assert.Equal(userName, (await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id))).Account!.UserName);
+
+            authentication.Actor = new("other-player", "Other", [SystemRoles.Player]);
+            Assert.Null((await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id))).Account);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<PlayerPasswordReceipt>(new ResetPlayerPasswordCommand(created.Id)));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(new DeletePlayerCommand(created.Id)));
+
+            authentication.Actor = new(created.Id, "Initial player", [SystemRoles.Player]);
+            Assert.Equal(created.Id, (await Read<PlayerProfile>(new GetPlayerProfileQuery("me"))).Id);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(new UpdatePlayerCommand(created.Id, "Escalation", userName, null, SystemRoles.Administrator, null)));
+            await Send(new UpdatePlayerCommand(created.Id, "Renamed player", userName, "test@example.invalid", null, null));
+            Assert.Equal("Renamed player", (await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id))).DisplayName);
+
+            authentication.Actor = administrator;
+            var reset = await Read<PlayerPasswordReceipt>(new ResetPlayerPasswordCommand(created.Id));
+            using (var scope = host.Services.CreateScope())
+            {
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                var account = (await users.FindByIdAsync(created.Id))!;
+                Assert.True(await users.CheckPasswordAsync(account, reset.Password));
+                Assert.False(await users.CheckPasswordAsync(account, created.Password));
+            }
+            await Send(new UpdatePlayerCommand(created.Id, "Renamed player", userName, "test@example.invalid", SystemRoles.Administrator, true));
+            var updated = (await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id))).Account!;
+            Assert.True(updated.IsDisabled);
+            Assert.Contains(SystemRoles.Administrator, updated.Roles);
+            authentication.Actor = new(created.Id, "Renamed player", [SystemRoles.Administrator]);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(new DeletePlayerCommand(created.Id)));
+            authentication.Actor = administrator;
+            await Send(new DeletePlayerCommand(created.Id));
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id)));
+
+            var referenced = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Host player", userName + "-host", null, SystemRoles.Player));
+            using (var scope = host.Services.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                context.Add(Tournament.Create(referenced.Id, "Profile history", "Test", DateOnly.FromDateTime(DateTime.UtcNow), new TimeOnly(12, 0), ["de_dust2"]));
+                await context.SaveChangesAsync();
+            }
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Send(new DeletePlayerCommand(referenced.Id)));
+            Assert.Equal(referenced.Id, (await Read<PlayerProfile>(new GetPlayerProfileQuery(referenced.Id))).Id);
+        }
+        finally { await host.StopAsync(); }
+    }
+
+    private sealed class TestAuthentication : IAuthenticationService
+    {
+        public AuthenticatedUser? Actor { get; set; }
+        public Task<AuthenticatedUser?> CurrentUserAsync() => Task.FromResult(Actor);
+        public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
+        public Task LogoutAsync() => throw new NotSupportedException();
+    }
+}

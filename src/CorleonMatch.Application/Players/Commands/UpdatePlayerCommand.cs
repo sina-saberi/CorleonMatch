@@ -1,0 +1,25 @@
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Players.Interfaces;
+using CorleonMatch.Domain.Identity.Constants;
+
+namespace CorleonMatch.Application.Players.Commands;
+
+public sealed record UpdatePlayerCommand(string Id, string DisplayName, string UserName, string? Email, string? Role, bool? IsDisabled);
+
+public static class UpdatePlayerHandler
+{
+    public static async Task Handle(UpdatePlayerCommand command, IAuthenticationService authentication,
+        IPlayerAccountService accounts, CancellationToken token)
+    {
+        var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        var administrator = actor.Roles.Contains(SystemRoles.Administrator);
+        if (command.Id != actor.Id && !administrator) throw new UnauthorizedAccessException();
+        if (command.Id == actor.Id && (command.Role is not null || command.IsDisabled is not null)) throw new UnauthorizedAccessException();
+        if (!administrator)
+        {
+            var account = await accounts.GetAsync(command.Id, token) ?? throw new KeyNotFoundException();
+            if (command.UserName != account.UserName) throw new UnauthorizedAccessException();
+        }
+        await accounts.UpdateAsync(command.Id, command.DisplayName, command.UserName, command.Email, command.Role, command.IsDisabled, token);
+    }
+}

@@ -184,6 +184,53 @@ public sealed class TournamentStatisticsPolicyTests
         Assert.DoesNotContain(43,collector.AliveAtStart[4]);
     }
 
+    [Fact]
+    public void OpeningRosterIncludesRespawnUpdatesDeliveredAfterRoundStartButBeforeCombat()
+    {
+        var collector = new SourceEntityStatisticsCollector();
+        var bytes = new byte[132];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(32, 4), 28);
+        using var identity = JsonDocument.Parse(JsonSerializer.Serialize(new { kind = "identitySnapshot", slot = 6, hasUserData = true, hex = Convert.ToHexString(bytes) }));
+        using var marker = JsonDocument.Parse("""{"kind":"gameEvent"}""");
+        using var alive = JsonDocument.Parse("""{"kind":"entityUpdate","class":"DT_CSPlayerResource","properties":[{"name":"m_bAlive.007","value":1}]}""");
+        collector.Observe(identity.RootElement, null);
+        collector.Observe(marker.RootElement, new(6880, 0, "round_start", new Dictionary<string, object>()));
+        Assert.DoesNotContain(28, collector.AliveAtStart[6880]);
+        collector.Observe(alive.RootElement, null);
+        Assert.Contains(28, collector.AliveAtStart[6880]);
+
+        var late = new SourceEntityStatisticsCollector();
+        late.Observe(identity.RootElement, null);
+        late.Observe(marker.RootElement, new(6880, 0, "round_start", new Dictionary<string, object>()));
+        late.Observe(marker.RootElement, new(6900, 0, "weapon_fire", new Dictionary<string, object>()));
+        late.Observe(alive.RootElement, null);
+        Assert.DoesNotContain(28, late.AliveAtStart[6880]);
+    }
+
+    [Fact]
+    public void WorldDamageUpdatesHealthWithoutCreditingAPlayerOrInvalidatingAssists()
+    {
+        var run = Guid.NewGuid();
+        var decoder = new SourceServerCombatDecoder();
+        decoder.Read($"""
+            CORLEON run={run} map=1 seq=1 phase=Live
+            World triggered "Round_Start"
+            CMCAP v=1 run={run} map=1 session=1 seq=2 tick=10 kind=player_hurt round=1 phase=Live alpha=0 bravo=0 uid=23 serial=5634 team=3 attacker=0 attackerSerial=0 attackerTeam=0 weapon= damage=3 armorDamage=0 health=97 armor=0 hitgroup=1 candidate=0
+            "A<25><BOT><TERRORIST>" attacked "C<23><BOT><CT>" with "galil" (damage "40") (damage_armor "0") (health "57") (armor "0")
+            "B<26><BOT><TERRORIST>" attacked "C<23><BOT><CT>" with "galil" (damage "100") (damage_armor "0") (health "0") (armor "0")
+            "B<26><BOT><TERRORIST>" killed "C<23><BOT><CT>" with "galil"
+            World triggered "Round_End"
+            CORLEON_ROUND run={run} map=1 seq=3 alpha=1 bravo=0
+            """, run, 1);
+        Assert.True(decoder.AssistCoverageComplete);
+        Assert.Equal(1, decoder.CalculateAssists().GetValueOrDefault(25));
+        var (damage, unknown) = decoder.CalculateEnemyDamage();
+        Assert.Empty(unknown);
+        Assert.Equal(40, damage[25]);
+        Assert.Equal(57, damage[26]);
+        Assert.Equal(97, damage.Values.Sum());
+    }
+
     [Theory]
     [InlineData(39, false)]
     [InlineData(40, true)]

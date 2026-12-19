@@ -22,6 +22,9 @@ public sealed class SourceServerCombatDecoder
     private static readonly Regex RoundMarker = new(
         """CORLEON_ROUND\s+run=(?<run>\S+)\s+map=(?<map>\d+)\s+seq=(?<seq>\d+)\s+alpha=\d+\s+bravo=\d+""",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex WorldDamageLine = new(
+        @"\bCMCAP v=1 run=(?<run>\S+) map=(?<map>\d+) session=\d+ seq=\d+ tick=\d+ kind=player_hurt round=\d+ phase=Live alpha=\d+ bravo=\d+ uid=(?<victim>\d+) serial=\d+ team=[23] attacker=0 attackerSerial=0 attackerTeam=0 weapon=\S* damage=(?<damage>\d+) armorDamage=\d+ health=(?<health>\d+) armor=\d+ hitgroup=\d+ candidate=0\b",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public sealed record Attack(int AttackerUserId, int VictimUserId, string AttackerTeam,
         string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage);
@@ -32,10 +35,12 @@ public sealed class SourceServerCombatDecoder
     public sealed record Kill(int AttackerUserId, int VictimUserId, string AttackerTeam, string VictimTeam, string Weapon, bool Headshot = false);
     public abstract record CombatLogEvent;
     public sealed record DamageEvent(Attack Value) : CombatLogEvent;
+    public sealed record WorldDamageEvent(int VictimUserId, int RawDamage, int HealthAfter, int? EffectiveDamage) : CombatLogEvent;
     public sealed record KillEvent(Kill Value) : CombatLogEvent;
     public sealed record SessionEvent(int UserId) : CombatLogEvent;
     public sealed record Round(int Sequence, IReadOnlyList<CombatLogEvent> Events)
     {
+        public IReadOnlyList<int> CaptureSequences { get; init; } = [];
         public IReadOnlyList<Attack> Attacks => Events.OfType<DamageEvent>().Select(x => x.Value).ToArray();
         public IReadOnlyList<Kill> Kills => Events.OfType<KillEvent>().Select(x => x.Value).ToArray();
     }
@@ -48,15 +53,27 @@ public sealed class SourceServerCombatDecoder
         public Dictionary<int, int> Health { get; } = [];
         public List<CombatLogEvent> Events { get; } = [];
         public List<int> Plants { get; } = [];
+        public List<int> CaptureSequences { get; } = [];
+
+        public int? ObserveDamage(int victim, int raw, int health)
+        {
+            var before = Health.GetValueOrDefault(victim, 100);
+            int? effective = !UncertainHealth.Contains(victim) && before > 0 &&
+                health == Math.Max(0, before - raw) ? before - health : null;
+            Health[victim] = health;
+            return effective;
+        }
     }
 
     private OpenRound? _current;
     private bool _live;
     public Dictionary<int, Round> Rounds { get; } = [];
+    public SourceFirearmEvidence FirearmEvidence { get; } = new();
     public int UnparsedAttacks { get; private set; }
     public int UnparsedDeaths { get; private set; }
     public bool AssistCoverageComplete => Rounds.Values.SelectMany(x => x.Events).All(x =>
-        x is not SessionEvent && (x is not DamageEvent d || d.Value.EffectiveDamage is not null));
+        x is not SessionEvent && (x is not DamageEvent d || d.Value.EffectiveDamage is not null) &&
+        (x is not WorldDamageEvent world || world.EffectiveDamage is not null));
     public int InvalidRoundMarkers { get; private set; }
     public int AssistThreshold { get; init; } = 40;
 
@@ -64,6 +81,9 @@ public sealed class SourceServerCombatDecoder
     {
         foreach (var line in text.Split('\n'))
         {
+            var captureSequence = FirearmEvidence.Observe(line, runId, mapIndex);
+            if (captureSequence is int capture && _current is { Live: true, Ended: false })
+                _current.CaptureSequences.Add(capture);
             var phase = Phase.Match(line);
             if (phase.Success)
             {
@@ -93,10 +113,11 @@ public sealed class SourceServerCombatDecoder
                     !int.TryParse(marker.Groups["map"].Value, out var markerMap) || markerMap != mapIndex) continue;
                 if (!int.TryParse(marker.Groups["seq"].Value, out var sequence) || _current is not { Live: true, Ended: true })
                 { InvalidRoundMarkers++; _current = null; continue; }
-                var round = new Round(sequence, _current.Events.ToArray());
+                var round = new Round(sequence, _current.Events.ToArray()) { CaptureSequences = _current.CaptureSequences.ToArray() };
                 if (Rounds.TryGetValue(sequence, out var existing))
                 {
                     if (!existing.Events.SequenceEqual(round.Events)) InvalidRoundMarkers++;
+                    if (!existing.CaptureSequences.SequenceEqual(round.CaptureSequences)) FirearmEvidence.Invalidate();
                 }
                 else
                 {
@@ -108,6 +129,18 @@ public sealed class SourceServerCombatDecoder
             }
 
             if (_current is null || !_current.Live || _current.Ended) continue;
+            var world = WorldDamageLine.Match(line);
+            if (world.Success)
+            {
+                if (!Guid.TryParse(world.Groups["run"].Value, out var worldRun) || worldRun != runId ||
+                    !int.TryParse(world.Groups["map"].Value, out var worldMap) || worldMap != mapIndex) continue;
+                var victim = int.Parse(world.Groups["victim"].Value);
+                var raw = int.Parse(world.Groups["damage"].Value);
+                var health = int.Parse(world.Groups["health"].Value);
+                var effective = _current.ObserveDamage(victim, raw, health);
+                _current.Events.Add(new WorldDamageEvent(victim, raw, health, effective));
+                continue;
+            }
             if (line.Contains("Planted_The_Bomb", StringComparison.Ordinal))
             {
                 var plant = PlantLine.Match(line);
@@ -133,13 +166,10 @@ public sealed class SourceServerCombatDecoder
                 var raw = int.Parse(match.Groups["damage"].Value);
                 var health = int.Parse(match.Groups["health"].Value);
                 var armor = int.Parse(match.Groups["armor"].Value);
-                var before = _current.Health.TryGetValue(victim, out var previous) ? previous : 100;
-                int? effective = !_current.UncertainHealth.Contains(victim) && before > 0 &&
-                    health == Math.Max(0, before - raw) ? before - health : null;
+                var effective = _current.ObserveDamage(victim, raw, health);
                 _current.Events.Add(new DamageEvent(new Attack(attacker, victim,
                     match.Groups["at"].Value, match.Groups["vt"].Value, match.Groups["weapon"].Value,
                     raw, health, armor, effective)));
-                _current.Health[victim] = health;
                 continue;
             }
 

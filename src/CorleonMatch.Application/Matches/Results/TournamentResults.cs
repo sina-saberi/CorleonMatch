@@ -68,6 +68,8 @@ public static class GetTournamentResultsHandler
             {
                 revision = (await revisions.ListAsync(x => x.MapMatchId == match.Id && x.Status == AnalysisStatus.Succeeded, x => x,
                     q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.CreatedTime).ThenByDescending(x => x.Id), 0, 1, token)).FirstOrDefault();
+                revision ??= (await revisions.ListAsync(x => x.MapMatchId == match.Id, x => x,
+                    q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.CreatedTime).ThenByDescending(x => x.Id), 0, 1, token)).FirstOrDefault();
                 var roster = await players.ListAsync(x => x.MapMatchId == match.Id, x => x,
                     q => q.OrderBy(x => x.Id), 0, 64, token);
                 var revisionId = revision?.Status == AnalysisStatus.Succeeded ? revision.Id : Guid.Empty;

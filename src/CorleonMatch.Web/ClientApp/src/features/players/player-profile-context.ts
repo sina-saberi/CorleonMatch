@@ -1,9 +1,12 @@
 import { useOutletContext } from 'react-router-dom'
-import type { PlayerAccount } from './player-preview-store'
+import type { PlayerProfile } from '@/api/generated/models'
+import type { rankPlayers } from '@/features/reports/report-data'
 
-export type PlayerProfileContext = { player: PlayerAccount; self: boolean; administrator: boolean }
-export function usePlayerProfile() { return useOutletContext<PlayerProfileContext>() }
-
-export function isOwnPlayer(player: PlayerAccount, user?: {id:string;name:string;roles:string[]}) {
-  return !!user && (player.id === user.id || (player.id === 'sina-corleon' && user.roles.includes('Administrator') && ['sina corleon','scorleon'].includes(user.name.toLowerCase())))
+export type PlayerProfileContext = {
+  player: PlayerProfile
+  career?: ReturnType<typeof rankPlayers>[number]
+  reportsAvailable: boolean
+  self: boolean
+  administrator: boolean
 }
+export function usePlayerProfile() { return useOutletContext<PlayerProfileContext>() }

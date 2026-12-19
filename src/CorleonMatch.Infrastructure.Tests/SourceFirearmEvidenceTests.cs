@@ -1,0 +1,85 @@
+using CorleonMatch.Application.Matches.Processing;
+using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
+using CorleonMatch.Infrastructure.Telemetry;
+using Xunit;
+
+namespace CorleonMatch.Infrastructure.Tests;
+
+public sealed class SourceFirearmEvidenceTests
+{
+    [Theory]
+    [InlineData("valid", "Complete")]
+    [InlineData("noShots", "NoShots")]
+    [InlineData("gap", "IncompleteEvidence")]
+    [InlineData("ambiguous", "IncompleteEvidence")]
+    [InlineData("candidate", "IncompleteEvidence")]
+    [InlineData("nativeMismatch", "IncompleteEvidence")]
+    [InlineData("unmatchedImpact", "IncompleteEvidence")]
+    public void ReconcileUniqueOfficialFirearmDischarges(string scenario, string expected)
+    {
+        var run = Guid.NewGuid();
+        var alpha = Guid.NewGuid();
+        var bravo = Guid.NewGuid();
+        var players = Enumerable.Range(1, 4).Select(i => new MatchPlayer
+        {
+            MapMatchId = Guid.NewGuid(), TournamentId = Guid.NewGuid(), TournamentParticipantId = Guid.NewGuid(),
+            TournamentTeamId = i <= 2 ? alpha : bravo, UserId = $"p{i}", DisplayName = $"Player {i}", IsBot = true
+        }).ToArray();
+        var sessions = players.Select((p, i) => (p, i)).ToDictionary(x => x.i + 1, x => x.p);
+        var teams = players.ToDictionary(p => p.Id, p => p.TournamentTeamId == alpha ? TeamSide.Alpha : TeamSide.Bravo);
+        var lines = new List<string>();
+        var sequence = 0;
+        int Row(string kind, int tick, string fields, int round = 1, string phase = "Live", int points = 0)
+        {
+            sequence++;
+            lines.Add($"CMCAP v=1 run={run} map=0 session=1 seq={sequence} tick={tick} kind={kind} round={round} phase={phase} alpha={points} bravo=0 {fields}");
+            return sequence;
+        }
+
+        Row("begin", 0, "accuracy=Unsupported", 0, "Warmup");
+        for (var i = 1; i <= 4; i++)
+            Row("identity", 0, $"uid={i} slot={i} serial={100+i} player=p{i} team={(i <= 2 ? 3 : 2)} bot=1", 0, "Warmup");
+        lines.Add($"CORLEON run={run} map=0 seq=1 phase=Live");
+        Row("round_start", 10, "");
+        lines.Add("World triggered \"Round_Start\"");
+
+        if (scenario != "noShots")
+        {
+            var shot = Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=m3");
+            Row("bullet_impact", 20, "uid=1 serial=101 team=3 x=0 y=0 z=0");
+            if (scenario == "gap") lines.RemoveAt(lines.Count - 1);
+            if (scenario == "ambiguous") Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=m3");
+            foreach (var victim in new[] { 3, 4 })
+            {
+                lines.Add($"\"A<1><BOT><CT>\" attacked \"C<{victim}><BOT><TERRORIST>\" with \"m3\" (damage \"25\") (damage_armor \"0\") (health \"75\") (armor \"0\")");
+                Row("player_hurt", 20, $"uid={victim} serial={100+victim} team=2 attacker=1 attackerSerial=101 attackerTeam=3 weapon=m3 damage={(scenario == "nativeMismatch" ? 20 : 25)} armorDamage=0 health=75 armor=0 hitgroup=2 candidate={(scenario == "candidate" ? 0 : shot)}");
+            }
+            // A second shell hits only a teammate and remains an unsuccessful shot.
+            var friendlyShot = Row("weapon_fire", 21, "uid=1 serial=101 team=3 weapon=m3");
+            lines.Add("\"A<1><BOT><CT>\" attacked \"B<2><BOT><CT>\" with \"m3\" (damage \"10\") (damage_armor \"0\") (health \"90\") (armor \"0\")");
+            Row("player_hurt", 21, $"uid=2 serial=102 team=3 attacker=1 attackerSerial=101 attackerTeam=3 weapon=m3 damage=10 armorDamage=0 health=90 armor=0 hitgroup=2 candidate={friendlyShot}");
+            if (scenario == "unmatchedImpact") Row("bullet_impact", 22, "uid=1 serial=101 team=3 x=0 y=0 z=0");
+            Row("weapon_fire", 22, "uid=1 serial=101 team=3 weapon=m3", phase: "Paused");
+            Row("weapon_fire", 23, "uid=1 serial=101 team=3 weapon=hegrenade");
+        }
+        lines.Add("World triggered \"Round_End\"");
+        Row("round_end", 30, "", points: 1);
+        lines.Add($"CORLEON_ROUND run={run} map=0 seq=2 alpha=1 bravo=0");
+        Row("end", 31, $"outcome=complete events={sequence + 1}", phase: "Finalizing", points: 1);
+
+        var combat = new SourceServerCombatDecoder();
+        combat.Read(string.Join('\n', lines), run, 0);
+        var accuracy = combat.FirearmEvidence.Calculate(players, sessions, teams, [new(2, 1, 0)],
+            [new ExtractedRound(1, 0, 10, 30, true, "Alpha", "Alpha", null, "{}")], combat.Rounds, true, false);
+
+        Assert.Equal(expected, accuracy.Status);
+        if (scenario == "valid")
+        {
+            Assert.Equal(((int?)2, (int?)1), accuracy.Players[players[0].Id]);
+            Assert.All(players.Skip(1), p => Assert.Equal(((int?)0, (int?)0), accuracy.Players[p.Id]));
+        }
+        else if (scenario == "noShots") Assert.All(players, p => Assert.Equal(((int?)0, (int?)0), accuracy.Players[p.Id]));
+        else Assert.Empty(accuracy.Players);
+    }
+}

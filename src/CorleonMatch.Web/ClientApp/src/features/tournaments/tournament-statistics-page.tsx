@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Trophy, Crosshair, Target, Shield, Flame, Bomb, ArrowDownUp, ChartNoAxesColumn } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
@@ -50,14 +51,14 @@ export function TournamentStatisticsPage() {
       const label=key==='utility'?t('statisticsPage.utilityTitle'):t(`tournamentStats.${key}`)
       return <Card key={key} size="sm" className="min-w-0 gap-2 border p-3 ring-0">
         <div className="flex items-center gap-1 text-xs text-muted-foreground"><Icon className="me-1 size-4 shrink-0 text-primary"/><span>{label}</span>{titleHelp(label,t(`statisticsPage.help.${key}`))}</div>
-        {award?.winners.length?<p className="break-words text-sm font-medium" dir="auto">{award.winners.map(w=>w.name).join(' / ')}</p>:<p className="text-xs text-muted-foreground">{t('statisticsPage.noEligiblePlayer')}</p>}
+        {award?.winners.length?<p className="break-words text-sm font-medium" dir="auto">{award.winners.map((w,index)=><span key={w.userId}>{index>0&&' / '}<Link to={'/players/'+encodeURIComponent(w.userId)} className="hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">{w.name}</Link></span>)}</p>:<p className="text-xs text-muted-foreground">{t('statisticsPage.noEligiblePlayer')}</p>}
         <strong className="text-sm font-bold text-primary tabular-nums">{key==='clutch'&&award?.metric.status==='Complete'&&award.metric.value!=null?t('statisticsPage.clutchSize',{countText:number(award.metric.value)}):display(award?.metric,key==='mvp'?2:0,key==='accuracy')}</strong>
       </Card>
     })}</div>
     <Card className="min-w-0 border ring-0"><CardHeader><CardTitle className="flex items-center gap-1">{t('tournamentStats.leaderboard')}{titleHelp(t('tournamentStats.leaderboard'),t('statisticsPage.help.leaderboard'))}</CardTitle></CardHeader><CardContent className="overflow-x-auto [scrollbar-width:thin]">
       <table className="w-full min-w-[540px] text-sm"><thead><tr className="border-b text-muted-foreground"><th scope="col" className="p-2 text-start">{t('tournamentStats.player')}</th>{columns.map(key=><th scope="col" key={key} aria-sort={sort===key?(ascending?'ascending':'descending'):'none'}>
         <StatisticExplanation label={t(`tournamentStats.${key}`)} explanation={t(`statisticsPage.help.${key}`)} trigger={<Button type="button" variant="ghost" size="sm" onClick={()=>{setAscending(sort===key?!ascending:false);setSort(key)}} className="gap-1 px-2 text-xs">{t(`tournamentStats.${key}`)}<ArrowDownUp className="size-3"/></Button>}/>
-      </th>)}</tr></thead><tbody>{sorted.map((p,index)=><tr key={p.userId} className="border-b last:border-0"><td className="whitespace-nowrap p-3"><div className="flex items-center gap-2"><span className="w-5 shrink-0 text-center tabular-nums text-primary">{number(index+1)}</span><PlayerIdentity name={p.name}/></div></td>{columns.map(key=><td key={key} className="p-2 text-center text-xs tabular-nums">{display(p.metrics[key],key==='kd'||key==='rating'?2:0,key==='hs')}</td>)}</tr>)}</tbody></table>
+      </th>)}</tr></thead><tbody>{sorted.map((p,index)=><tr key={p.userId} className="border-b last:border-0"><td className="whitespace-nowrap p-3"><div className="flex items-center gap-2"><span className="w-5 shrink-0 text-center tabular-nums text-primary">{number(index+1)}</span><PlayerIdentity name={p.name} playerId={p.userId}/></div></td>{columns.map(key=><td key={key} className="p-2 text-center text-xs tabular-nums">{display(p.metrics[key],key==='kd'||key==='rating'?2:0,key==='hs')}</td>)}</tr>)}</tbody></table>
       {!sorted.length&&<p role="status" className="p-4 text-center text-sm text-muted-foreground">{t('statisticsPage.states.PendingAnalysis')}</p>}
     </CardContent></Card>
     <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">

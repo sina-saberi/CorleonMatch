@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v5";
+    public const string CurrentVersion = "tournament-statistics-v7";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -35,6 +35,12 @@ public static class ExtractedAnalysisPolicy
                     p.Rating != CorleonRating.Calculate(totals.Kills, totals.EligibleRounds, totals.Assists, totals.EffectiveEnemyDamage, p.RoundsSurvived))
                     throw new InvalidDataException("Advanced totals or formula do not match their source inputs.");
             }
+            if (advanced.AccuracyStatus is not ("Complete" or "NoShots" or "NotRecorded" or "IncompleteEvidence") ||
+                (advanced.AccuracyStatus is "Complete" or "NoShots" && result.PlayerResults.Any(p => p.EligibleShots is null || p.EnemyHitShots is null)) ||
+                (advanced.AccuracyStatus == "NoShots" && result.PlayerResults.Any(p => p.EligibleShots != 0 || p.EnemyHitShots != 0)) ||
+                (advanced.AccuracyStatus is "NotRecorded" or "IncompleteEvidence" && result.PlayerResults.Any(p => p.EligibleShots is not null || p.EnemyHitShots is not null)) ||
+                (advanced.AccuracyStatus == "Complete" && !result.PlayerResults.Any(p => p.EligibleShots > 0)))
+                throw new InvalidDataException("Invalid firearm accuracy coverage.");
         }
         using var diagnostics = JsonDocument.Parse(result.DiagnosticsJson);
         foreach (var round in result.Rounds)

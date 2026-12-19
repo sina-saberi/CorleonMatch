@@ -20,7 +20,8 @@ public static class SourceAdvancedStatistics
             e.Name is "player_disconnect" or "player_team" or "player_spawn" &&
             e.Fields.TryGetValue("userid", out var user) && user is int uid && sessions.ContainsKey(uid))) && completed.All(r =>
             entities.AliveAtStart.TryGetValue(r.StartTick, out var alive) && players.All(p => sessions.Any(s => s.Value.Id == p.Id && alive.Contains(s.Key))));
-        var ordered = combatComplete && stable && SourceKillReconciliation.Ordered(completed, authoritative, combat, sessions, teams);
+        var orderedDeaths = combatComplete && SourceKillReconciliation.Ordered(completed, authoritative, combat, sessions, teams);
+        var ordered = orderedDeaths && stable;
         var survived = players.ToDictionary(p => p.Id, _ => 0);
         var streak = players.ToDictionary(p => p.Id, _ => 0);
         var best = players.ToDictionary(p => p.Id, _ => 0);
@@ -31,6 +32,16 @@ public static class SourceAdvancedStatistics
         {
             var boundary = official.Single(o => o.Sequence == round.Sequence);
             string Side(Guid id) => teams[id].ToString() == boundary.CounterTerroristTeam ? "CT" : "T";
+            if (orderedDeaths)
+            {
+                foreach (var e in round.CombatEvents.Where(e => e.Name == "player_death"))
+                {
+                    var victim = sessions[(int)e.Fields["userid"]];
+                    if (sessions.TryGetValue((int)e.Fields["attacker"], out var attacker) && teams[attacker.Id] != teams[victim.Id])
+                        best[attacker.Id] = Math.Max(best[attacker.Id], ++streak[attacker.Id]);
+                    streak[victim.Id] = 0;
+                }
+            }
             if (ordered)
             {
                 var alive = players.Select(p => p.Id).ToHashSet();
@@ -48,12 +59,6 @@ public static class SourceAdvancedStatistics
                 foreach (var e in round.CombatEvents.Where(e => e.Name == "player_death"))
                 {
                     var victim = sessions[(int)e.Fields["userid"]];
-                    var attackerId = (int)e.Fields["attacker"];
-                    if (sessions.TryGetValue(attackerId, out var attacker) && teams[attacker.Id] != teams[victim.Id])
-                    {
-                        best[attacker.Id] = Math.Max(best[attacker.Id], ++streak[attacker.Id]);
-                    }
-                    streak[victim.Id] = 0;
                     alive.Remove(victim.Id);
                     ObserveClutch(e.Tick);
                 }
@@ -92,7 +97,7 @@ public static class SourceAdvancedStatistics
         {
             var t = totals.Single(t => t.MatchPlayerId == p.Id);
             int? survival = ordered ? survived[p.Id] : null;
-            return new AdvancedPlayerStatistics(p.Id, survival, ordered ? best[p.Id] : null,
+            return new AdvancedPlayerStatistics(p.Id, survival, orderedDeaths ? best[p.Id] : null,
                 heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version);
         }).ToArray();
         var utility = new List<UtilityEvidence>();
@@ -120,7 +125,7 @@ public static class SourceAdvancedStatistics
                 e.Tick, e.MessageIndex, Number("x"), Number("y"), Number("z"), null, null,
                 e.Name != "player_blind" && owner != null ? "VerifiedEventIdentity" : "Unresolved", "RecordedEvent", JsonSerializer.Serialize(e.Fields)));
         }
-        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility,
-            events.Any(e => e.Name == "weapon_fire") ? "IncompleteEvidence" : "NotRecorded");
+        // Raw weapon-fire events alone do not measure eligible shots or matched hits.
+        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility);
     }
 }

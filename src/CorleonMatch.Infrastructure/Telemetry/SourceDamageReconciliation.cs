@@ -18,6 +18,7 @@ public static class SourceDamageReconciliation
         for (var i = 0; i < rounds.Count; i++)
         {
             if (!combat.Rounds.TryGetValue(authoritative[i].Sequence, out var server)) return false;
+            if (server.Events.OfType<SourceServerCombatDecoder.WorldDamageEvent>().Any(e => !Known(e.VictimUserId))) return false;
             foreach (var attack in server.Attacks)
             {
                 if (!Known(attack.AttackerUserId) || !Known(attack.VictimUserId) ||

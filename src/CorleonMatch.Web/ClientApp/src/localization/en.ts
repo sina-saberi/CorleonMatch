@@ -550,7 +550,9 @@ export const en = {
     "administration": "Administration",
     "enable": "Enable account",
     "disable": "Disable account",
-    "disableConfirm": "Change account availability for {{name}}?"
+    "disableConfirm": "Change account availability for {{name}}?",
+    "connectedManaged": "Connected accounts are managed through verified account linking.",
+    "passwordChangeUnavailable": "Password changes from this section are unavailable."
   },
   "players": {
     "description": "Explore community players and manage accounts.",
@@ -569,9 +571,13 @@ export const en = {
     "delete": "Delete player",
     "adminRequired": "Administrator privileges required",
     "noSelfDelete": "You cannot delete your own account",
-    "deleteConfirm": "Remove {{name}} from the player directory? Historical results will be preserved.",
+    "deleteConfirm": "Delete {{name}} and their login account? Players referenced by tournament history cannot be deleted.",
     "resetConfirm": "Generate a temporary password for {{name}}?",
     "temporaryPreview": "Temporary password for this demonstration only. No account credentials have changed.",
+    "temporaryPassword": "Copy this new password. It will only be displayed here once.",
+    "botAccountUnavailable": "Bots have no login account.",
+    "deleteReferenced": "This player is referenced by tournament history and cannot be deleted. You can disable their account instead.",
+    "operationFailed": "The account operation could not be completed.",
     "password": "Temporary password",
     "empty": "No players found",
     "count": "{{countText}} players",

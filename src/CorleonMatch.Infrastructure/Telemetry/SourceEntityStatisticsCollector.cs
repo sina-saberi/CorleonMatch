@@ -8,6 +8,7 @@ public sealed class SourceEntityStatisticsCollector
     private readonly Dictionary<int, int> _users = [];
     private readonly Dictionary<int, int> _life = [];
     private readonly Dictionary<int, int> _serials = [];
+    private int? _startingRound;
     public Dictionary<int, HashSet<int>> AliveAtStart { get; } = [];
     public List<(int Tick, int Sequence, int? UserId, double? Duration, double? Alpha, string Raw)> Flash { get; } = [];
     private int _sequence;
@@ -77,6 +78,16 @@ public sealed class SourceEntityStatisticsCollector
                     duration, alpha, record.GetRawText()));
         }
         if (gameEvent?.Name == "round_start")
-            AliveAtStart[gameEvent.Tick] = _life.Where(x => x.Value == 0 && _users.ContainsKey(x.Key)).Select(x => _users[x.Key]).ToHashSet();
+        {
+            _startingRound = gameEvent.Tick;
+            AliveAtStart[gameEvent.Tick] = [];
+        }
+        else if (gameEvent?.Name is "round_end" or "player_death" or "player_hurt" or "weapon_fire")
+            _startingRound = null;
+
+        // SourceTV can send respawn entity updates after the round-start event.
+        // Establish the opening roster from observations before combat begins.
+        if (_startingRound is int tick)
+            AliveAtStart[tick].UnionWith(_life.Where(x => x.Value == 0 && _users.ContainsKey(x.Key)).Select(x => _users[x.Key]));
     }
 }

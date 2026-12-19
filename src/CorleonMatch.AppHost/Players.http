@@ -1,0 +1,56 @@
+@host = http://localhost:5072
+# Use the existing authenticated cookie session from Authentication.http.
+# Only run the write requests against a disposable player account.
+@botId = corleon-bot-01
+@testUserName = profile-test-replace-with-unique-name
+
+### Public profile when authenticated (200, account is null for a bot)
+GET {{host}}/api/players/{{botId}}
+
+### Own profile (200, account details for the signed-in user)
+GET {{host}}/api/players/me
+
+### Unknown player (404)
+GET {{host}}/api/players/nonexistent-player
+
+### Fresh CSRF token (200)
+# @name playerCsrf
+GET {{host}}/api/auth/csrf
+
+### Create disposable human account (201 for administrators, 403 for other players)
+# @name createdPlayer
+POST {{host}}/api/players
+Content-Type: application/json
+X-CSRF-TOKEN: {{playerCsrf.response.body.$.token}}
+
+{
+  "displayName": "Profile acceptance player",
+  "userName": "{{testUserName}}",
+  "email": null,
+  "role": "Player"
+}
+
+### Details of newly created player (200)
+GET {{host}}/api/players/{{createdPlayer.response.body.$.id}}
+
+### Update disposable account (204)
+PUT {{host}}/api/players/{{createdPlayer.response.body.$.id}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{playerCsrf.response.body.$.token}}
+
+{
+  "id": "{{createdPlayer.response.body.$.id}}",
+  "displayName": "Updated acceptance player",
+  "userName": "{{testUserName}}",
+  "email": null,
+  "role": null,
+  "isDisabled": null
+}
+
+### Reset disposable password (200)
+POST {{host}}/api/players/{{createdPlayer.response.body.$.id}}/reset-password
+X-CSRF-TOKEN: {{playerCsrf.response.body.$.token}}
+
+### Delete disposable account (204; a referenced player must return 409)
+DELETE {{host}}/api/players/{{createdPlayer.response.body.$.id}}
+X-CSRF-TOKEN: {{playerCsrf.response.body.$.token}}

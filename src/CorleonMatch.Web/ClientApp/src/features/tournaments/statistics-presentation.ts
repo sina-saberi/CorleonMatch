@@ -9,6 +9,7 @@ export function statisticText(metric:StatisticMetric|undefined,language:AppLangu
   if(metric?.status==='Complete'&&metric.value!=null)return formatNumber(Number(metric.value),language,
     percent?{style:'percent',maximumFractionDigits:1}:{minimumFractionDigits:digits,maximumFractionDigits:digits})
   const status=metricStatuses.find(s=>s===metric?.status)??'PendingAnalysis'
+  if(status==='NotRecorded'||status==='NoDeaths'||status==='NoKills'||status==='NoShots'||status==='NoWinner')return '—'
   return state(status)
 }
 
