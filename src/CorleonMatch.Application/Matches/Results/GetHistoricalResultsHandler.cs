@@ -11,7 +11,8 @@ namespace CorleonMatch.Application.Matches.Results;
 public sealed record GetHistoricalResults(int Skip = 0);
 public sealed record HistoricalResultPage(IReadOnlyList<HistoricalMapResult> Matches, int? NextSkip);
 public sealed record HistoricalMapResult(Guid TournamentId, string TournamentName,
-    DateOnly? EvidenceReceivedDate, TimeOnly? EvidenceReceivedTime, TournamentMapResult Result);
+    DateOnly? EvidenceReceivedDate, TimeOnly? EvidenceReceivedTime, TournamentMapResult Result,
+    bool TournamentCompleted, string? TournamentWinner);
 
 public static class GetHistoricalResultsHandler
 {
@@ -27,7 +28,7 @@ public static class GetHistoricalResultsHandler
         const int pageSize = 20;
         var page = await tournaments.ListAsync(t => admin || t.HostUserId == user.Id ||
             t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn),
-            t => new { t.Id, t.Name }, q => q.OrderBy(t => t.Id), query.Skip, pageSize + 1, token);
+            t => new { t.Id, t.Name, t.Status }, q => q.OrderBy(t => t.Id), query.Skip, pageSize + 1, token);
         var output = new List<HistoricalMapResult>();
         foreach (var tournament in page.Take(pageSize))
         {
@@ -35,11 +36,20 @@ public static class GetHistoricalResultsHandler
             // A pending/failed reprocess cannot erase the last successful draft revision.
             var report = await GetTournamentResultsHandler.Handle(new(tournament.Id, Historical: true), authentication,
                 tournaments, runs, matches, revisions, players, results, rounds, extraction, token);
+            var completed = tournament.Status == TournamentStatus.Completed && report.Maps.Count > 0 &&
+                report.Maps.All(m => m.Completed && m.AlphaScore != null && m.BravoScore != null);
+            string? winner = null;
+            if (completed)
+            {
+                var alphaWins = report.Maps.Count(m => m.AlphaScore > m.BravoScore);
+                var bravoWins = report.Maps.Count(m => m.BravoScore > m.AlphaScore);
+                winner = alphaWins == bravoWins ? "Draw" : alphaWins > bravoWins ? "Alpha" : "Bravo";
+            }
             foreach (var map in report.Maps.Where(m => m.Completed && m.MapMatchId != null))
             {
                 var capture = (await captures.ListAsync(c => c.MapMatchId == map.MapMatchId, c => c,
                     q => q.OrderBy(c => c.CreatedDate).ThenBy(c => c.CreatedTime).ThenBy(c => c.Id), 0, 1, token)).FirstOrDefault();
-                output.Add(new(tournament.Id, tournament.Name, capture?.CreatedDate, capture?.CreatedTime, map));
+                output.Add(new(tournament.Id, tournament.Name, capture?.CreatedDate, capture?.CreatedTime, map, completed, winner));
             }
         }
         return new(output, page.Count > pageSize ? checked(query.Skip + pageSize) : null);

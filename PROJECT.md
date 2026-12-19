@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## 2026-12-19 — Career profiles bound to historical results
+
+- The player directory and profile pages now consume the same completed-map history. Career Corleon Rating v1 is the eligible-round-weighted combination of saved v1 map ratings (equivalent to the aggregate formula); unsupported inputs remain unavailable. Profiles show actual map history and K/D/A, map rating progression, per-map performance, weapon kills/headshot percentages, direct career attributes, and supported combat, survival, clutch and HE statistics. Career comparisons use the known metrics of players visible in the same report. Map MVPs count shared top map ratings; cups count completed, non-drawn tournament wins once for a player who participated for the winning team. Historical result metadata now includes the confirmed tournament outcome.
+- No Elo/rating-change or six-axis composite formula is inferred. Per-weapon accuracy, opening/trade, flash/defuse, friendly-damage and economy career measures remain unavailable where the current normalized evidence does not establish them. The history shows the actual per-map rating and the original evidence receipt date.
+- Read-only replay through the historical-result handler against the existing database returned two completed maps, 20 roster rows, and all 10 bot careers rated (e.g. Tattaglia 1.43). Each player has two map history rows; both map scores resolve to a tournament draw. Release solution build, focused backend tests, frontend build/lint, historical aggregation and actual-fixture profile rendering checks passed. OpenAPI generation/check passed. No tournament data or analysis revision was modified. Live browser verification remains for the owner after restarting Aspire; no reprocessing is required.
+
 ## 2026-12-19 — Player profile navigation and account management
 
 - Resolved the D08 navigation blocker: all shared player identities require their real player ID, tournament participants/team rows/statistics and directory/award links navigate to the corresponding profile. Profile details read the server identity and available basic historical totals; career metric definitions and further bot-specific settings remain separate work.

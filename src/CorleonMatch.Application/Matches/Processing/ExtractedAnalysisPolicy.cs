@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v7";
+    public const string CurrentVersion = "tournament-statistics-v8";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -32,9 +32,17 @@ public static class ExtractedAnalysisPolicy
                 var totals = result.PlayerResults.Single(t => t.MatchPlayerId == p.MatchPlayerId);
                 if (p.FormulaVersion != CorleonRating.Version || p.RoundsSurvived > totals.EligibleRounds ||
                     p.LongestStreak > totals.Kills || p.EnemyHeDamage > totals.EffectiveEnemyDamage ||
+                    (p.OpeningKills is null) != (p.OpeningDeaths is null) || p.OpeningKills < 0 || p.OpeningDeaths < 0 ||
+                    (p.OpeningKills is not null && (totals.Kills is null || totals.Deaths is null || totals.EligibleRounds is null ||
+                        p.OpeningKills > totals.Kills || p.OpeningDeaths > totals.Deaths || p.OpeningKills + p.OpeningDeaths > totals.EligibleRounds)) ||
                     p.Rating != CorleonRating.Calculate(totals.Kills, totals.EligibleRounds, totals.Assists, totals.EffectiveEnemyDamage, p.RoundsSurvived))
                     throw new InvalidDataException("Advanced totals or formula do not match their source inputs.");
             }
+            if (advanced.Players.Any(p => p.OpeningKills is not null) &&
+                (advanced.Players.Any(p => p.OpeningKills is null) ||
+                 advanced.Players.Sum(p => p.OpeningKills) != advanced.Players.Sum(p => p.OpeningDeaths) ||
+                 advanced.Players.Sum(p => p.OpeningKills) > result.Rounds.Count(r => r.Eligible)))
+                throw new InvalidDataException("Invalid opening duel coverage.");
             if (advanced.AccuracyStatus is not ("Complete" or "NoShots" or "NotRecorded" or "IncompleteEvidence") ||
                 (advanced.AccuracyStatus is "Complete" or "NoShots" && result.PlayerResults.Any(p => p.EligibleShots is null || p.EnemyHitShots is null)) ||
                 (advanced.AccuracyStatus == "NoShots" && result.PlayerResults.Any(p => p.EligibleShots != 0 || p.EnemyHitShots != 0)) ||

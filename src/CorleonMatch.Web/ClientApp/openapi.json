@@ -5026,7 +5026,9 @@
           "tournamentName",
           "evidenceReceivedDate",
           "evidenceReceivedTime",
-          "result"
+          "result",
+          "tournamentCompleted",
+          "tournamentWinner"
         ],
         "type": "object",
         "properties": {
@@ -5053,6 +5055,15 @@
           },
           "result": {
             "$ref": "#/components/schemas/TournamentMapResult"
+          },
+          "tournamentCompleted": {
+            "type": "boolean"
+          },
+          "tournamentWinner": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

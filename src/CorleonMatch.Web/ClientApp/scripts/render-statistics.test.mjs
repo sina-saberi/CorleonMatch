@@ -35,6 +35,14 @@ const {fa}=await import('../src/localization/fa.ts')
 const {TournamentStatisticsPage}=await import('../src/features/tournaments/tournament-statistics-page.tsx')
 const {PlayersPage}=await import('../src/features/players/players-page.tsx')
 const {PlayerDetailsPage}=await import('../src/features/players/player-details-page.tsx')
+const {PlayerOverviewPage}=await import('../src/features/players/player-overview-page.tsx')
+const {PlayerPerformancePage}=await import('../src/features/players/player-performance-page.tsx')
+const {PlayerWeaponsPage}=await import('../src/features/players/player-weapons-page.tsx')
+const {PlayerMapsPage}=await import('../src/features/players/player-maps-page.tsx')
+const {PlayerHistoryPage}=await import('../src/features/players/player-history-page.tsx')
+const {reportMatches,rankPlayers}=await import('../src/features/reports/report-data.ts')
+const {mapCatalog,weaponCatalog}=await import('../src/features/tournaments/tournament-catalog.ts')
+const {playerWeaponReport}=await import('../src/features/players/player-report-data.ts')
 const {getGetTournamentPlayerCatalogQueryKey}=await import('../src/api/generated/tournament-administration/tournament-administration.ts')
 const {getGetPlayerProfileQueryKey}=await import('../src/api/generated/players/players.ts')
 const {getGetCurrentUserQueryKey}=await import('../src/api/generated/authentication/authentication.ts')
@@ -80,5 +88,46 @@ test('directory identities and canonical profile routes resolve real human and b
   assert.ok(profile(human.id).includes('href="/players/human-1/settings"'))
   assert.ok(profile(bot.id).includes(bot.displayName))
   assert.equal(profile(bot.id).includes('href="/players/'+bot.id+'/settings"'),false)
+  cache.clear()
+})
+
+const careerFixture=process.env.PLAYER_CAREER_REPORT
+test('stored historical analyses populate career ratings and all profile report tabs',{skip:!careerFixture},async()=>{
+  const raw=JSON.parse(readFileSync(careerFixture,'utf8'))
+  const matches=reportMatches(raw)
+  const ranked=rankPlayers(matches)
+  const candidate=ranked.filter(p=>p.rating!=null&&p.accuracy!=null&&p.kills>0).sort((a,b)=>b.name.localeCompare(a.name))[0]
+  assert.ok(candidate,'The acceptance fixture must contain a complete player career.')
+  const id=candidate.player.id
+  const history=matches.flatMap(m=>{
+    const entry=m.players.find(p=>p.player.id===id)
+    return entry?[{...m,players:[entry]}]:[]
+  })
+  const instance=i18next.createInstance()
+  await instance.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
+  const cache=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}})
+  cache.setQueryData(getGetCurrentUserQueryKey(),{id:'viewer',name:'Viewer',roles:['Administrator']})
+  cache.setQueryData(getGetTournamentPlayerCatalogQueryKey(),ranked.map(p=>({id:p.player.id,displayName:p.name,isBot:true})))
+  cache.setQueryData([...getGetHistoricalResultsQueryKey(),'all-pages'],matches)
+  cache.setQueryData(getGetPlayerProfileQueryKey(id),{id,displayName:candidate.name,isBot:true,account:null})
+  const render=(url,component)=>renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},React.createElement(QueryClientProvider,{client:cache},React.createElement(MemoryRouter,{initialEntries:[url]},component))))
+  const tabs={overview:PlayerOverviewPage,performance:PlayerPerformancePage,weapons:PlayerWeaponsPage,maps:PlayerMapsPage,history:PlayerHistoryPage}
+  const profile=tab=>render('/players/'+id+'/'+tab,React.createElement(Routes,null,React.createElement(Route,{path:'players/:id',element:React.createElement(PlayerDetailsPage)},React.createElement(Route,{path:tab,element:React.createElement(tabs[tab])}))))
+  const rating=new Intl.NumberFormat('en',{minimumFractionDigits:2,maximumFractionDigits:2}).format(candidate.rating)
+  const directory=render('/players',React.createElement(PlayersPage))
+  assert.ok(directory.includes('href="/players/'+id+'"'))
+  assert.ok(directory.includes(rating))
+  assert.ok(profile('overview').includes(rating))
+  assert.ok(profile('overview').includes(en.profile.achievements))
+  assert.ok(profile('performance').includes(new Intl.NumberFormat('en',{style:'percent',maximumFractionDigits:1}).format(candidate.accuracy)))
+  for(const match of history){
+    const name=mapCatalog.find(m=>m.id===match.map)?.name??match.map
+    assert.ok(profile('maps').includes(name))
+    assert.ok(profile('history').includes(name))
+    assert.ok(profile('history').includes('href="/tournaments/'+match.tournament+'/matches"'))
+  }
+  const weapons=playerWeaponReport(history)
+  assert.ok(weapons.length)
+  assert.ok(profile('weapons').includes(weaponCatalog.find(w=>w.id===weapons[0].id)?.name??weapons[0].id))
   cache.clear()
 })

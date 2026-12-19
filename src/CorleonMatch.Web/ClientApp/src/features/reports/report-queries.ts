@@ -18,5 +18,6 @@ export function useHistoricalReports() {
       return reportMatches(rows)
     },
     staleTime: 30_000,
+    refetchOnMount: 'always',
   })
 }

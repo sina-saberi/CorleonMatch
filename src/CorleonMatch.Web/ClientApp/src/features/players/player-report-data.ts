@@ -1,6 +1,14 @@
-import type { PlayerAccount } from './player-preview-store'
+import { reportRatio, type ReportMatch } from '@/features/reports/report-data'
 
-// TODO(BACKEND_REPORT): no career metric report is bound. Empty counters never generate player history.
-export function playerReport(_player:PlayerAccount) {
-  return { aim:0, firepower:0, utility:0, support:0, survival:0, clutch:0, accuracy:0, headshots:0, adr:0, opening:0, clutchRate:0, assists:0, plants:0, defuses:0, flashes:0, utilityDamage:0, trades:0, friendlyFire:0, spending:0, mvps:0, streak:0, bestKills:0, cups:0 }
+export function playerWeaponReport(matches:ReportMatch[]) {
+  const entries=matches.flatMap(m=>m.players)
+  if(!entries.length||entries.some(p=>p.weapons==null))return null
+  const weapons=new Map<string,{kills:number;headshotKills:number}>()
+  for(const entry of entries)for(const weapon of entry.weapons??[]){
+    const counts=weapons.get(weapon.weapon)??{kills:0,headshotKills:0}
+    counts.kills+=Number(weapon.kills)
+    counts.headshotKills+=Number(weapon.headshots)
+    weapons.set(weapon.weapon,counts)
+  }
+  return [...weapons.entries()].map(([id,counts])=>({id,kills:counts.kills,headshots:reportRatio(counts.headshotKills,counts.kills),accuracy:null as number|null}))
 }

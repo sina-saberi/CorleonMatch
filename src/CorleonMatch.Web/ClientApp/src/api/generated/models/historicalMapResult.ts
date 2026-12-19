@@ -14,4 +14,7 @@ export interface HistoricalMapResult {
   /** @nullable */
   evidenceReceivedTime: string | null;
   result: TournamentMapResult;
+  tournamentCompleted: boolean;
+  /** @nullable */
+  tournamentWinner: string | null;
 }

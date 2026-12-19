@@ -25,6 +25,8 @@ public static class SourceAdvancedStatistics
         var survived = players.ToDictionary(p => p.Id, _ => 0);
         var streak = players.ToDictionary(p => p.Id, _ => 0);
         var best = players.ToDictionary(p => p.Id, _ => 0);
+        var openingKills = players.ToDictionary(p => p.Id, _ => 0);
+        var openingDeaths = players.ToDictionary(p => p.Id, _ => 0);
         var clutches = new List<ClutchEvidence>();
         var plants = new List<PlantEvidence>();
         var plantComplete = combatComplete && combat.UnparsedPlants == 0;
@@ -34,11 +36,20 @@ public static class SourceAdvancedStatistics
             string Side(Guid id) => teams[id].ToString() == boundary.CounterTerroristTeam ? "CT" : "T";
             if (orderedDeaths)
             {
+                var openingRecorded = false;
                 foreach (var e in round.CombatEvents.Where(e => e.Name == "player_death"))
                 {
                     var victim = sessions[(int)e.Fields["userid"]];
                     if (sessions.TryGetValue((int)e.Fields["attacker"], out var attacker) && teams[attacker.Id] != teams[victim.Id])
+                    {
                         best[attacker.Id] = Math.Max(best[attacker.Id], ++streak[attacker.Id]);
+                        if (!openingRecorded)
+                        {
+                            openingKills[attacker.Id]++;
+                            openingDeaths[victim.Id]++;
+                            openingRecorded = true;
+                        }
+                    }
                     streak[victim.Id] = 0;
                 }
             }
@@ -98,7 +109,8 @@ public static class SourceAdvancedStatistics
             var t = totals.Single(t => t.MatchPlayerId == p.Id);
             int? survival = ordered ? survived[p.Id] : null;
             return new AdvancedPlayerStatistics(p.Id, survival, orderedDeaths ? best[p.Id] : null,
-                heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version);
+                heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version,
+                orderedDeaths ? openingKills[p.Id] : null, orderedDeaths ? openingDeaths[p.Id] : null);
         }).ToArray();
         var utility = new List<UtilityEvidence>();
         (ExtractedRound? Round, string? Side) Locate(int tick, Guid? id)
