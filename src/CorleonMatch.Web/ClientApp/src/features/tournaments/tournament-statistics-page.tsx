@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trophy, Crosshair, Target, Shield, Flame, Bomb, ArrowDownUp, ChartNoAxesColumn } from 'lucide-react'
+import { Trophy, Crosshair, Target, Shield, Flame, Bomb, ArrowDownUp, ChartNoAxesColumn, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import type { StatisticMetric } from '@/api/generated/models'
@@ -27,7 +27,7 @@ const highlights = [
 
 export function TournamentStatisticsPage() {
   const { t,i18n } = useTranslation()
-  const { results,resultsPending,resultsError } = useTournamentDetails()
+  const { results,resultsPending,resultsError,detail } = useTournamentDetails()
   const report=results?.statistics
   const language=resolveLanguage(i18n.resolvedLanguage)
   const [sort,setSort]=useState<Column>('rating')
@@ -44,7 +44,15 @@ export function TournamentStatisticsPage() {
   const chart=(report?.maps??[]).map(map=>({map:mapCatalog.find(m=>m.id===map.name)?.name??map.name,
     ...Object.fromEntries(leaders.map((p,index)=>{const v=map.players.find(row=>row.userId===p.userId)?.metrics[metric];return ['p'+index,v?.status==='Complete'&&v.value!=null?Number(v.value):null]}))}))
   if(resultsError)return <Card className="border p-8 ring-0"><p role="alert">{t('common.connectionError')}</p></Card>
-  if(!report)return <Card className="items-center gap-3 border p-8 text-center ring-0"><ChartNoAxesColumn className="size-9 text-primary"/><CardTitle>{t('tournamentDetails.statistics')}</CardTitle><p role="status">{t(resultsPending?'common.loading':'statisticsPage.states.PendingAnalysis')}</p></Card>
+  const hasAnalysis = results?.maps.some(map => map.analysisStatus === 'Succeeded' || map.players.some(player => player.kills != null))
+  if (!report || !hasAnalysis) {
+    const processing = results?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')
+    const played = results?.maps.some(map => map.completed || map.mapMatchId != null || Number(map.alphaScore ?? 0) + Number(map.bravoScore ?? 0) > 0) || detail.run?.phase === 'Completed'
+    const state = resultsPending ? 'common.loading' : processing ? 'tournamentReportState.processing'
+      : results?.maps.some(map => map.analysisStatus === 'Failed') ? 'tournamentReportState.failed'
+      : !played ? 'tournamentReportState.unplayed' : results && !results.analysisEnabled ? 'tournamentReportState.disabled' : 'tournamentReportState.missing'
+    return <Card className="items-center gap-3 border p-8 text-center ring-0">{resultsPending || processing ? <LoaderCircle aria-hidden="true" className="size-9 animate-spin text-primary"/> : <ChartNoAxesColumn aria-hidden="true" className="size-9 text-primary"/>}<CardTitle>{t('tournamentDetails.statistics')}</CardTitle><p role="status">{t(state)}</p></Card>
+  }
   return <TooltipProvider><div className="flex min-w-0 flex-col gap-3">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">{highlights.map(({icon:Icon,key})=>{
       const award=report.awards.find(a=>a.key===key)

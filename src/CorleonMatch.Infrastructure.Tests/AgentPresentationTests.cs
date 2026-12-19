@@ -226,6 +226,20 @@ public sealed class AgentPresentationTests
     }
 
     [Fact]
+    public void OfficialStartRequiresEveryRosterPlayerAliveOnTheAssignedTeam()
+    {
+        var roster = Detail().Roster;
+        var state = State();
+        var ready = LivePlayerSnapshot.Parse(Rows(state, true), state, roster);
+        Assert.True(LivePlayerSnapshot.RosterReady(roster, ready));
+        Assert.False(LivePlayerSnapshot.RosterReady([], []));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, ready.Take(1).ToArray()));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Alive = false }, ready[1]]));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Team = 2 }, ready[1]]));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0], ready[0]]));
+    }
+
+    [Fact]
     public void MissingMalformedDuplicateOrWrongContextSnapshotsFailClosed()
     {
         var state = State();

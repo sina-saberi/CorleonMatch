@@ -1,16 +1,24 @@
-// TODO(BACKEND_REPORT): Cross-period team comparison has no accepted backend aggregate; this panel remains empty until real report data is bound.
 import { UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from 'recharts'
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart, PolarRadiusAxis } from 'recharts'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
+import { useHistoricalReports } from '@/features/reports/report-queries'
+import { useSession } from '@/features/auth/auth-queries'
+import { filterMatches, defaultFilters } from '@/features/reports/report-data'
+import { ratingLeaderboard, skillComparison } from './dashboard-report-data'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 
 export function DashboardComparison() {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const data: { skill: string; self: number; average: number }[] = []
+  const query = useHistoricalReports()
+  const { user } = useSession()
+  const matches = query.data ?? []
+  const data = skillComparison(matches, user?.id).map(row => ({ ...row, skill: t(`profile.${row.skill}`) }))
+  const rating = ratingLeaderboard(matches).find(p => p.player.id === user?.id)?.rating
+  const rank = ratingLeaderboard(filterMatches(matches, defaultFilters, language === 'fa')).find(p => p.player.id === user?.id)?.rank
   const config = {
     self: { label: t('dashboard.you'), color: 'var(--primary)' },
     average: { label: t('dashboard.playerAverage'), color: 'var(--muted-foreground)' },
@@ -28,9 +36,10 @@ export function DashboardComparison() {
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" />{t('dashboard.you')}</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-muted-foreground" />{t('dashboard.playerAverage')}</span>
         </div>
+        {(query.isPending || query.isError || !data.length) && <p role="status" className="text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p>}
         <ChartContainer config={config} className="h-44 w-full aspect-auto" dir="ltr">
           <RadarChart data={data} outerRadius="70%" accessibilityLayer>
-            <PolarGrid stroke="var(--border)" />
+            <PolarRadiusAxis domain={[0,100]} tick={false} axisLine={false}/><PolarGrid stroke="var(--border)" />
             <PolarAngleAxis dataKey="skill" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} />
             <ChartTooltip content={<ChartTooltipContent formatter={(value, name) => (
               <div className="flex w-full justify-between gap-3"><span>{t(name === 'self' ? 'dashboard.you' : 'dashboard.playerAverage')}</span><span className="tabular-nums">{formatNumber(Number(value), language)}</span></div>
@@ -42,11 +51,11 @@ export function DashboardComparison() {
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border bg-background/30 p-2 text-center">
             <p className="text-xs text-muted-foreground">{t('dashboard.overallRating')}</p>
-            <p className="text-lg font-bold text-primary tabular-nums">—</p>
+            <p className="text-lg font-bold text-primary tabular-nums">{rating == null ? '—' : formatNumber(rating, language, { maximumFractionDigits: 2 })}</p>
           </div>
           <div className="rounded-lg border bg-background/30 p-2 text-center">
             <p className="text-xs text-muted-foreground">{t('dashboard.monthlyRank')}</p>
-            <p className="text-lg font-bold text-primary tabular-nums">—</p>
+            <p className="text-lg font-bold text-primary tabular-nums">{rank == null ? '—' : formatNumber(rank, language)}</p>
           </div>
         </div>
       </CardContent>

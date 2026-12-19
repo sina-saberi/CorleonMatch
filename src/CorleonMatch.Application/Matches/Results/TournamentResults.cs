@@ -62,10 +62,16 @@ public static class GetTournamentResultsHandler
                 x.Alpha + x.Bravo == tournament.Configuration.Rounds);
             var current = run?.MapIndex == mapIndex && run.Phase is "Live" or "Paused" or "MapComplete" or "Completed";
             MatchAnalysisRevision? revision = null;
+            string? processingStatus = null;
             IReadOnlyList<TournamentPlayerResult> stats = [];
             IReadOnlyList<AnalysisRound> roundRows = [];
             if (match is not null)
             {
+                // Keep the last successful report available while exposing an active retry.
+                var latest = (await revisions.ListAsync(x => x.MapMatchId == match.Id, x => x,
+                    q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.CreatedTime).ThenByDescending(x => x.Id), 0, 1, token)).FirstOrDefault();
+                if (latest?.Status is AnalysisStatus.Pending or AnalysisStatus.Processing)
+                    processingStatus = latest.Status.ToString();
                 revision = (await revisions.ListAsync(x => x.MapMatchId == match.Id && x.Status == AnalysisStatus.Succeeded, x => x,
                     q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.CreatedTime).ThenByDescending(x => x.Id), 0, 1, token)).FirstOrDefault();
                 revision ??= (await revisions.ListAsync(x => x.MapMatchId == match.Id, x => x,
@@ -94,7 +100,7 @@ public static class GetTournamentResultsHandler
                 revision.ExtractorVersion, revision.PolicyVersion, revision.AttemptCount, revision.CreatedDate, revision.CreatedTime);
             output.Add(new(map.Id, match?.Id, map.MapName, mapIndex, score is not null,
                 score?.Alpha ?? (current ? run!.Alpha : null), score?.Bravo ?? (current ? run!.Bravo : null),
-                revision?.Status.ToString() ?? (score is not null ? "AwaitingUpload" : "NotCaptured"), summary, stats, roundRows, ReadStatistics(revision?.StatisticsJson)));
+                processingStatus ?? revision?.Status.ToString() ?? (score is not null ? "AwaitingUpload" : "NotCaptured"), summary, stats, roundRows, ReadStatistics(revision?.StatisticsJson)));
         }
         // Server scores are operational results. Extraction is always draft, never ranking publication.
         return new(tournament.Id, extraction.Enabled, "Draft", output, TournamentStatisticsCalculator.Build(output));

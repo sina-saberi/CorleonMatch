@@ -39,7 +39,6 @@ export function ReportsPage(){
       </div>
       {filters.period==='custom'&&<div className="grid gap-3 sm:grid-cols-2"><div className="flex flex-col gap-2"><Label htmlFor="report-from">{t('reports.from')}</Label><LocalizedDatePicker id="report-from" value={filters.from} onChange={v=>change('from',v)}/></div><div className="flex flex-col gap-2"><Label htmlFor="report-to">{t('reports.to')}</Label><LocalizedDatePicker id="report-to" value={filters.to} min={filters.from} onChange={v=>change('to',v)} invalid={invalid}/></div>{invalid&&<p className="text-sm text-destructive">{t('reports.invalidRange')}</p>}</div>}
     </CardContent></Card>
-    <p className="text-xs text-muted-foreground" role="status">{t('reportEvidence.scope')}</p>
     {query.isPending?<p role="status">{t('common.loading')}</p>:query.isError?<p role="alert">{t('common.connectionError')}</p>:<Outlet context={matches}/>}
   </div>
 }

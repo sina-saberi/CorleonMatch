@@ -8,7 +8,7 @@ export type ReportEntry = {
     player: ReportPlayer; team: string; wins: number; kills: number | null; deaths: number | null; rounds: number | null
     assists: number | null; headshots: number | null; damage: number | null; shots: number | null; hits: number | null
     survived: number | null; heDamage: number | null; streak: number | null; clutchWins: number | null; clutchAttempts: number | null
-    openingKills: number | null; openingDeaths: number | null; plants: number | null; rating: number | null; formulaVersion: string | null; mvp: number | null; change: number | null
+    bestClutch?: number | null; openingKills: number | null; openingDeaths: number | null; plants: number | null; rating: number | null; formulaVersion: string | null; mvp: number | null; change: number | null
     bombDefuses: number | null; friendlyFireDamage: number | null; tradeKills: number | null; flashThrows: number | null; purchaseSpending: number | null
     weapons: PlayerWeaponResult[] | null; breakdown: PlayerCombatBreakdown | null
     weaponAccuracy: WeaponAccuracyEvidence[] | null; roundPurchases: RoundPurchaseEvidence[] | null; locations: SpatialEvidence[] | null
@@ -46,6 +46,7 @@ export function reportMatches(rows: HistoricalMapResult[]): ReportMatch[] {
                 assists: numeric(p.assists), headshots: numeric(p.headshots), damage: numeric(p.effectiveEnemyDamage),
                 shots: accuracyKnown ? numeric(p.shots) : null, hits: accuracyKnown ? numeric(p.hits) : null,
                 survived: numeric(advanced?.roundsSurvived), heDamage: numeric(advanced?.enemyHeDamage), streak: numeric(advanced?.longestStreak),
+                bestClutch: clutches == null ? null : Math.max(0, ...clutches.filter(c => c.outcome === 'Won').map(c => Number(c.opponents))),
                 openingKills: numeric(advanced?.openingKills), openingDeaths: numeric(advanced?.openingDeaths), clutchWins: clutches?.filter(c => c.outcome === 'Won').length ?? null, clutchAttempts: clutches?.length ?? null,
                 plants: statistics?.plantsComplete ? statistics.plants.filter(plant => plant.matchPlayerId === p.matchPlayerId).length : null,
                 bombDefuses: numeric(advanced?.bombDefuses), friendlyFireDamage: numeric(advanced?.friendlyFireDamage), tradeKills: numeric(advanced?.tradeKills),

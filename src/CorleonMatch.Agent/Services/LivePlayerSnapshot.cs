@@ -32,6 +32,12 @@ public static class LivePlayerSnapshot
             players.Select(p => p.Serial).Distinct().Count() == players.Count ? players.ToArray() : [];
     }
 
+    public static bool RosterReady(IReadOnlyList<AgentRosterMember> roster, IReadOnlyList<LivePlayerState> players) =>
+        roster.Count > 0 && players.Count == roster.Count &&
+        roster.Select(p => p.UserId).Distinct().Count() == roster.Count &&
+        roster.All(required => players.Count(p => p.PlayerId == required.UserId && p.Alive == true &&
+            p.Team == (required.Team == "Alpha" ? 3 : required.Team == "Bravo" ? 2 : -1)) == 1);
+
     public static bool IsCurrent(ServerEvidence? current, ServerEvidence? snapshot, DateTime receivedUtc, DateTime nowUtc) =>
         current is not null && snapshot is not null && nowUtc >= receivedUtc && nowUtc - receivedUtc <= TimeSpan.FromSeconds(5) &&
         current.RunId == snapshot.RunId && current.MapIndex == snapshot.MapIndex && current.RoundSerial == snapshot.RoundSerial &&

@@ -4,8 +4,9 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  tournamentReportState: { unplayed: 'تورنمنت هنوز برگزار نشده است.', processing: 'در حال تحلیل.', missing: 'شواهد مسابقه موجود نیست.', failed: 'تحلیل ناموفق بود.', disabled: 'تحلیل غیرفعال است.' },
   statisticsPage: statisticsPersian,
-  reportEvidence: { personalWinRate: 'درصد برد نقشه\u200cهای شما', scope: 'گزارش شواهد پیش\u200cنویس با ترتیب کشتن\u200cها. هر مسابقه یک نقشهٔ تکمیل\u200cشده است. بازه\u200cها بر اساس تاریخ دریافت اولیهٔ شواهد هستند؛ زمان بازی در دسترس نیست. فیلتر سمت نیازمند شواهد هر راند است. معیارهای نامعلوم خالی می\u200cمانند.' },
+  reportEvidence: { personalWinRate: 'درصد برد نقشه\u200cهای شما' },
   reprocessTournament: {"title":"\u067e\u0631\u062f\u0627\u0632\u0634 \u0645\u062c\u062f\u062f","confirm":"\u062a\u0645\u0627\u0645 \u06af\u0632\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0627\u06cc\u0646 \u062a\u0648\u0631\u0646\u0645\u0646\u062a \u062f\u0648\u0628\u0627\u0631\u0647 \u067e\u0631\u062f\u0627\u0632\u0634 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f. \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc \u0627\u0635\u0644\u06cc \u0648 \u062a\u0627\u0631\u06cc\u062e\u0686\u0647 \u062d\u0641\u0638 \u062e\u0648\u0627\u0647\u0646\u062f \u0634\u062f.","queued":"\u067e\u0631\u062f\u0627\u0632\u0634 \u0645\u062c\u062f\u062f \u062f\u0631 \u0635\u0641 \u0642\u0631\u0627\u0631 \u06af\u0631\u0641\u062a.","error":"\u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f. \u0648\u0636\u0639\u06cc\u062a \u067e\u0631\u062f\u0627\u0632\u0634 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f \u0648 \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f."},
   "matchResults": {
     "join": "اجرای بازی و اتصال",
@@ -34,7 +35,6 @@ export const fa = {
     "Succeeded": "تحلیل موفق (پیش‌نویس)",
     "Failed": "تحلیل ناموفق",
     "analysisDisabled": "تحلیل دمو غیرفعال است یا تنظیم نشده است. امتیاز سرور در دسترس می‌ماند.",
-    "draft": "آمار پیش‌نویس؛ معیارهای نامشخص با — نمایش داده می‌شوند.",
     "retry": "تلاش دوباره برای تحلیل ناموفق",
     "retryError": "تلاش دوباره تأیید نشد. ابتدا وضعیت را تازه کنید.",
     "coverage": "پوشش و منشأ داده‌ها",
@@ -334,7 +334,7 @@ export const fa = {
     "comingSoon": "{{name}} – به‌زودی",
     "changeLanguage": "تغییر زبان به انگلیسی"
   },
-  "dashboard": {
+  "dashboard": { noReports: "مسابقه‌ای ثبت نشده است", mapRecorded: "{{tournament}} · {{map}} ثبت شد",
     "monthlyHighlights": "بهترین عملکردهای ماه",
     "mostKills": "بیشترین کیل",
     "bestClutch": "بهترین کلاچ",
@@ -631,7 +631,7 @@ export const fa = {
     "full": "ظرفیت تکمیل است",
     "failed": "به‌روزرسانی وضعیت حضور انجام نشد. دوباره تلاش کنید."
   },
-  "tournamentTeams": {
+  "tournamentTeams": { ratingsRequired: "برای تعادل خودکار، همهٔ بازیکنان باید امتیاز ثبت‌شده داشته باشند.",
     "swapPlayer": "جابه‌جایی {{name}}",
     "autoBalance": "تعادل خودکار",
     "addBots": "مدیریت ربات‌ها",

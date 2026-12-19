@@ -1,4 +1,3 @@
-// TODO(BACKEND_REPORT): Rating totals and rating-based balancing have no backend rating source. Display totals remain unknown; automatic assignment only balances slot counts.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GripVertical, Shuffle, LockKeyhole } from 'lucide-react'
@@ -6,6 +5,9 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 
+import { useHistoricalReports } from '@/features/reports/report-queries'
+import { rankPlayers } from '@/features/reports/report-data'
+import { balanceTeams } from './tournament-team-balance'
 import { useSession } from '@/features/auth/auth-queries'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -33,9 +35,11 @@ export function TournamentTeamsPage() {
   const canEdit = administrator && tournament.status === 'upcoming' && !tournament.archived
   const editable = canEdit && !mutation.isPending
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const number = (value: number) => formatNumber(value, language)
-  if (!teams) return null
-  const ratings = [0,0]
+  const number = (value: number) => formatNumber(value, language, { maximumFractionDigits: 2 })
+  const history = useHistoricalReports()
+  const playerRatings = new Map(rankPlayers(history.data ?? []).flatMap(p=>p.rating==null?[]:[[p.player.id,p.rating] as const]))
+  const completeRatings = history.isSuccess && teams.flat().length > 0 && teams.flat().every(id=>playerRatings.has(id))
+  const ratings = teams.map(team=>team.reduce((sum,id)=>sum+(playerRatings.get(id)??0),0))
   const total = ratings[0] + ratings[1]
   const share = total ? ratings[0] / total : .5
 
@@ -56,7 +60,8 @@ export function TournamentTeamsPage() {
 
   function autoBalance() {
     if (!editable) return
-    const ids=teams.flat().sort(); mutation.mutate([ids.filter((_,i)=>i%2===0),ids.filter((_,i)=>i%2===1)])
+    if (!completeRatings) return
+    mutation.mutate(balanceTeams(teams.flat(), playerRatings))
     setChanged(teams.flat())
     setSelected(null)
     setDragging(null)
@@ -65,12 +70,13 @@ export function TournamentTeamsPage() {
 
   return <div className="flex flex-col gap-3">
     <Card className="border ring-0">
-      <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>{administrator && tournament.status === 'upcoming' && !tournament.archived && <div className="flex flex-wrap items-center gap-2"><TournamentBotsDialog detail={detail} disabled={!editable} /><Button size="sm" disabled={!editable} onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button></div>}</div></CardHeader>
+      <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>{administrator && tournament.status === 'upcoming' && !tournament.archived && <div className="flex flex-wrap items-center gap-2"><TournamentBotsDialog detail={detail} disabled={!editable} /><Button size="sm" disabled={!editable || !completeRatings} onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button></div>}</div></CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{mutation.isError ? t('common.connectionError') : t(canEdit ? 'tournamentTeams.instructions' : 'tournamentTeams.readOnly')}</p>
-        <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">—</span><span className="text-primary">—</span></div>
+        {!completeRatings && <p role="status" className="text-xs text-muted-foreground">{t(history.isPending ? 'common.loading' : history.isError ? 'common.connectionError' : 'tournamentTeams.ratingsRequired')}</p>}
+        <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">{completeRatings ? number(ratings[0]) : '—'}</span><span className="text-primary">{completeRatings ? number(ratings[1]) : '—'}</span></div>
         <div className="h-2 overflow-hidden rounded-full bg-muted"><svg viewBox="0 0 100 8" preserveAspectRatio="none" className="size-full"><rect width="100" height="8" fill="var(--primary)" /><rect width={share*100} height="8" fill="#60A5FA" className="transition-all duration-500" /></svg></div>
-        <div className="flex justify-between text-xs text-muted-foreground"><span>—</span><span>{t('tournamentTeams.ratingTotal')}</span><span>—</span></div>
+        <div className="flex justify-between text-xs text-muted-foreground"><span>{completeRatings ? number(ratings[0]) : '—'}</span><span>{t('tournamentTeams.ratingTotal')}</span><span>{completeRatings ? number(ratings[1]) : '—'}</span></div>
       </CardContent>
     </Card>
     <div className="grid gap-3 sm:grid-cols-2">

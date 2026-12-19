@@ -82,7 +82,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var canJoin = !Joining && ((!stale && detail.Tournament.CanJoin &&
             !string.IsNullOrWhiteSpace(detail.ServerEndpoint) && phase is "Prepared" or "Warmup" or "Live" or "Paused") ||
             (selected && phase is "Prepared" or "Warmup" or "Live" or "Paused"));
-        return new(action, canOperate && AgentWarmupFlow.IsConfigured(detail) && action is not null,
+        return new(action, canOperate && AgentWarmupFlow.IsConfigured(detail) && action is not null &&
+                (action != "start" || (selected && LivePlayerSnapshot.RosterReady(_saved!.Detail.Roster, LivePlayers))),
             canOperate && phase == "Live", canOperate && phase == "Paused", canJoin,
             canOperate && selected && CanRecoverServer);
     }
@@ -230,6 +231,9 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             // Official play requires the actual server warmup phase, including delayed bot starts.
             if(action=="start" && before.Phase!="Live" && !AgentWarmupFlow.CanStartOfficial(before.Phase))
                 throw new InvalidOperationException("Start warmup before starting the official match.");
+            if (action == "start" && before.Phase != "Live" &&
+                !LivePlayerSnapshot.RosterReady(_saved.Detail.Roster, _livePlayers))
+                throw new InvalidOperationException("Every roster player must be connected, on the assigned team and spawned before official start.");
             if (action == "warmup")
             {
                 _saved = _saved with { RequestedStartMapIndex = null };
@@ -533,13 +537,11 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var saved = _saved!;
         if (saved.RequestedStartMapIndex != state.MapIndex ||
             !AgentWarmupFlow.CanStartOfficial(state.Phase) || saved.OfficialStartMapIndex == state.MapIndex) return;
-        var roster = await _server!.CommandAsync("cm_roster", _lifetime.Token);
-        if (roster.Split('\n').Count(line => line.TrimStart().StartsWith("CM_PLAYER ", StringComparison.Ordinal)) != saved.Detail.Roster.Count)
-            return;
+        if (!LivePlayerSnapshot.RosterReady(saved.Detail.Roster, _livePlayers)) return;
         // Persist the explicit request as consumed before sending RCON. Lost acknowledgements must not replay a start.
         _saved = saved with { OfficialStartMapIndex = state.MapIndex, RequestedStartMapIndex = null };
         Save();
-        var reply = await _server.CommandAsync("cm_start", _lifetime.Token);
+        var reply = await _server!.CommandAsync("cm_start", _lifetime.Token);
         if (reply.Contains("CM_ERROR", StringComparison.Ordinal))
         {
             _saved = _saved with { OfficialStartMapIndex = null };

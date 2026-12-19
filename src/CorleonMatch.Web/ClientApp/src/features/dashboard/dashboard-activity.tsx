@@ -1,11 +1,18 @@
-// TODO(BACKEND_REPORT): Audit/activity reporting is not exposed by the backend; this panel remains empty until real report data is bound.
-import { Megaphone, type LucideIcon } from 'lucide-react'
+import { Megaphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useHistoricalReports } from '@/features/reports/report-queries'
+import { formatDateTime } from '@/lib/date-time'
+import { resolveLanguage } from '@/localization/i18n'
+import { mapCatalog } from '@/features/tournaments/tournament-catalog'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 
 export function DashboardActivity() {
-  const { t } = useTranslation()
-  const entries: { icon: LucideIcon; message: string; time: string }[] = []
+  const { t, i18n } = useTranslation()
+  const query = useHistoricalReports()
+  const entries = [...(query.data ?? [])].filter(m => !!m.date).reverse().slice(0,5).map(m => ({
+    id: m.id, icon: Megaphone, message: t('dashboard.mapRecorded', { tournament: m.tournamentName, map: mapCatalog.find(map => map.id === m.map)?.name ?? m.map }),
+    time: formatDateTime(m.date, resolveLanguage(i18n.resolvedLanguage), 'shortDate'),
+  }))
 
   return (
     <Card size="sm" className="min-w-0 border ring-0">
@@ -15,8 +22,9 @@ export function DashboardActivity() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
-        {entries.map(({ icon: Icon, message, time }) => (
-          <div key={message} className="flex min-w-0 items-center gap-2 py-2">
+        {(query.isPending || query.isError || !entries.length) && <p role="status" className="text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p>}
+        {entries.map(({ id, icon: Icon, message, time }) => (
+          <div key={id} className="flex min-w-0 items-center gap-2 py-2">
             <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
             <p className="min-w-0 flex-1 truncate text-xs leading-relaxed" title={message}>{message}</p>
             <span className="max-w-20 shrink-0 text-end text-xs text-muted-foreground">{time}</span>

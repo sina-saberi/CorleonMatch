@@ -1,37 +1,43 @@
-import { previewPlayers } from '@/features/players/player-preview-data'
-
 export type TeamAssignments = [string[], string[]]
-export const playerRating = (name: string) => previewPlayers.find(player => player.name === name)?.rating ?? 0
-export const teamRating = (team: string[]) => team.reduce((total, name) => total + playerRating(name), 0)
-
 export function initialTeams(players: string[]): TeamAssignments {
   return [players.filter((_, i) => i % 2 === 0), players.filter((_, i) => i % 2 === 1)]
 }
 
-// Exhaustive balance of the small preview roster, preserving equal team sizes.
-export function balanceTeams(players: string[]): TeamAssignments {
-  let best = initialTeams(players)
-  let difference = Math.abs(teamRating(best[0]) - teamRating(best[1]))
-  const size = Math.ceil(players.length / 2)
-  const total = teamRating(players)
-  function search(index: number, selected: string[], rating: number) {
-    if (selected.length === size) {
-      const delta = Math.abs(total - 2 * rating)
-      if (delta < difference) {
-        difference = delta
-        best = [[...selected], players.filter(name => !selected.includes(name))]
-      }
-      return
+// Meet in the middle keeps exact equal-size balancing bounded for the 32-slot roster.
+export function balanceTeams(players: string[], ratings?: ReadonlyMap<string, number>): TeamAssignments {
+  if (!ratings) return initialTeams(players)
+  if (players.length > 32 || new Set(players).size !== players.length || players.some(id => !Number.isFinite(ratings.get(id))))
+    throw new Error('Complete ratings and a valid roster are required.')
+  const ids = [...players].sort()
+  const middle = Math.floor(ids.length / 2), size = Math.ceil(ids.length / 2)
+  type Subset = { mask: number; sum: number; size: number }
+  function subsets(part: string[]): Subset[] {
+    const result: Subset[] = [{ mask: 0, sum: 0, size: 0 }]
+    for (let i=0; i<part.length; i++) {
+      const length = result.length
+      for (let j=0; j<length; j++) result.push({ mask: result[j].mask | (1 << i), sum: result[j].sum + ratings!.get(part[i])!, size: result[j].size + 1 })
     }
-    if (players.length - index < size - selected.length || index >= players.length) return
-    search(index + 1, [...selected, players[index]], rating + playerRating(players[index]))
-    search(index + 1, selected, rating)
+    return result
   }
-  search(0, [], 0)
-  return best
+  const left = subsets(ids.slice(0,middle)), right = subsets(ids.slice(middle))
+  const groups = Array.from({ length: size+1 }, (_, count) => right.filter(s => s.size === count).sort((a,b) => a.sum-b.sum || a.mask-b.mask))
+  const total = ids.reduce((sum,id) => sum + ratings.get(id)!,0)
+  let best: [number,number] = [0,0], difference = Infinity
+  for (const a of left) {
+    const group = groups[size-a.size] ?? []
+    let low=0, high=group.length
+    while(low<high) { const mid=(low+high)>>>1; if(group[mid].sum < total/2-a.sum)low=mid+1; else high=mid }
+    for(const b of [group[low-1],group[low]]) if(b) {
+      const delta=Math.abs(total-2*(a.sum+b.sum))
+      if(delta<difference) { difference=delta;best=[a.mask,b.mask] }
+    }
+  }
+  const first=ids.filter((_,i) => i<middle ? (best[0] & (1<<i)) !== 0 : (best[1] & (1<<(i-middle))) !== 0)
+  const chosen=new Set(first)
+  return [first,ids.filter(id=>!chosen.has(id))]
 }
 
 export function swapPlayers(teams: TeamAssignments, first: string, second: string): TeamAssignments {
   if (first === second || !teams.flat().includes(first) || !teams.flat().includes(second)) return teams
-  return teams.map(team => team.map(name => name === first ? second : name === second ? first : name)) as TeamAssignments
+  return [teams[0].map(id=>id===first?second:id===second?first:id),teams[1].map(id=>id===first?second:id===second?first:id)]
 }

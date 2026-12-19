@@ -1,6 +1,7 @@
 import { useSession } from '@/features/auth/auth-queries'
 import { useHistoricalReports } from '@/features/reports/report-queries'
 import type { ReportMatch } from '@/features/reports/report-data'
+import { rankPlayers } from '@/features/reports/report-data'
 import { recentEvidenceDay } from '@/lib/date-time'
 
 export function usePersonalReports() {
@@ -25,4 +26,22 @@ export function personalPerformance(matches: ReportMatch[]) {
     days.set(date,row)
   }
   return [...days.values()].sort((a,b) => a.date.localeCompare(b.date)).map(row => ({ ...row, winRate:100*row.wins/row.matches }))
+}
+
+// Dashboard ranking follows the approved v1 performance rating, including bots.
+export function ratingLeaderboard(matches: ReportMatch[]) {
+  const ranked = rankPlayers(matches).filter(p => p.rating != null).sort((a,b) => b.rating! - a.rating! || a.player.id.localeCompare(b.player.id))
+  return ranked.map(p => ({ ...p, rank: 1 + ranked.filter(other => other.rating! > p.rating!).length }))
+}
+
+export const skillAxes = ['adr','headshots','opening','clutchRate','accuracy'] as const
+export function skillComparison(matches: ReportMatch[], userId: string | undefined) {
+  const players = rankPlayers(matches)
+  const self = players.find(p => p.player.id === userId)
+  return skillAxes.flatMap(skill => {
+    const values = players.flatMap(p => p[skill] == null ? [] : [p[skill]!])
+    const best = Math.max(...values)
+    if (self?.[skill] == null || !values.length) return []
+    return [{ skill, self: best > 0 ? 100*self[skill]!/best : 0, average: best > 0 ? 100*values.reduce((a,b)=>a+b,0)/values.length/best : 0 }]
+  })
 }

@@ -1,14 +1,34 @@
-// TODO(BACKEND_REPORT): MVP, streak, clutch and utility highlights have no persisted backend evidence; this panel remains empty until real report data is bound.
 import { Crosshair, Crown, Flame, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useHistoricalReports } from '@/features/reports/report-queries'
+import { filterMatches, defaultFilters, rankPlayers } from '@/features/reports/report-data'
+import { formatNumber } from '@/lib/number-format'
+import { resolveLanguage } from '@/localization/i18n'
+import { PlayerIdentity } from '@/components/molecules/player-identity'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 
 export function DashboardHighlights() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const query = useHistoricalReports()
+  const language = resolveLanguage(i18n.resolvedLanguage)
+  const matches = filterMatches(query.data ?? [], defaultFilters, language === 'fa')
+  const players = rankPlayers(matches)
+  const clutches = players.map(p => {
+    const entries = matches.flatMap(m => m.players.filter(e => e.player.id === p.player.id))
+    return { ...p, bestClutch: entries.some(e => e.bestClutch == null) ? null : Math.max(0, ...entries.map(e => e.bestClutch!)) }
+  })
+  const leader = (key: 'kills'|'streak'|'bestClutch') => {
+    const rows = clutches
+    if (!rows.length || rows.some(p => p[key] == null)) return { value: '—', winners: [] }
+    const maximum = Math.max(...rows.map(p => p[key]!))
+    const eligible = rows.filter(p => p[key] === maximum)
+    const wins = Math.max(...eligible.map(p => p.clutchWins ?? 0))
+    return { value: formatNumber(maximum, language), winners: maximum > 0 ? eligible.filter(p => key !== 'bestClutch' || p.clutchWins === wins) : [] }
+  }
   const records = [
-    { label: t('dashboard.mostKills'), icon: Crosshair, value: '—' },
-    { label: t('dashboard.bestClutch'), icon: Crown, value: '—' },
-    { label: t('dashboard.longestStreak'), icon: Zap, value: '—' },
+    { label: t('dashboard.mostKills'), icon: Crosshair, ...leader('kills') },
+    { label: t('dashboard.bestClutch'), icon: Crown, ...leader('bestClutch') },
+    { label: t('dashboard.longestStreak'), icon: Zap, ...leader('streak') },
   ]
 
   return (
@@ -19,11 +39,12 @@ export function DashboardHighlights() {
         </CardTitle>
       </CardHeader>
       <CardContent className="grid flex-1 grid-cols-3 content-center gap-2">
-        {records.map(({ label, icon: Icon, value }) => (
+        {(query.isPending || query.isError) && <p role="status" className="col-span-3 text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : 'common.connectionError')}</p>}
+        {records.map(({ label, icon: Icon, value, winners }) => (
           <div key={label} className="flex min-w-0 flex-col items-center justify-center gap-3 rounded-lg border bg-background/30 px-1 py-4 text-center">
             <Icon className="size-7 text-primary" aria-hidden="true" />
             <span className="text-lg font-bold tabular-nums">{value}</span>
-            <span className="text-xs text-muted-foreground">{label}</span>
+            <span className="text-xs text-muted-foreground">{label}</span>{winners.map(p => <PlayerIdentity key={p.player.id} playerId={p.player.id} name={p.name} className="text-xs"/>)}
           </div>
         ))}
       </CardContent>

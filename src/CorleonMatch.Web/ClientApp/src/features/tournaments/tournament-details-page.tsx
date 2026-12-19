@@ -58,7 +58,7 @@ export function TournamentDetailsPage() {
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/75 to-background/20" />
       <div className="mb-auto flex flex-wrap items-center justify-end gap-2">
         {user && <TournamentParticipationButton detail={detail} />}
-        {administrator && <TournamentReprocessButton id={tournament.id} disabled={!resultQuery.data?.analysisEnabled || !resultQuery.data.maps.some(map => !!map.analysis) || resultQuery.data.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')} />}
+        {administrator && <TournamentReprocessButton id={tournament.id} disabled={!resultQuery.data?.analysisEnabled || !resultQuery.data.maps.some(map => !!map.analysis)} processing={!!resultQuery.data?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')} />}
         <TournamentActions tournament={tournament} administrator={administrator} version={detail.tournament.version} />
       </div>
       <span className="w-fit rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{t(`tournaments.${tournament.status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</span>

@@ -132,8 +132,8 @@ public Action Start(int args) {
     if(!loaded||!StrEqual(phase,"Warmup")) { PrintToServer("CM_ERROR Start warmup before starting the official match"); return Plugin_Handled; }
     bool sourceTv=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&IsClientSourceTV(i))sourceTv=true;
     if(!sourceTv) { PrintToServer("CM_ERROR SourceTV is not connected");return Plugin_Handled; }
-    for(int s=0;s<count;s++) { bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
-        if(!present) { PrintToServer("CM_ERROR roster is not fully connected"); return Plugin_Handled; } }
+    for(int s=0;s<count;s++) { bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&GetClientTeam(i)==Side(s)&&IsPlayerAlive(i))present=true;
+        if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and spawned"); return Plugin_Handled; } }
     IntCvar("mp_friendlyfire",cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",cfg.GetNum("freezeTime"));
     FloatCvar("mp_roundtime",float(cfg.GetNum("roundTime"))/60.0); FloatCvar("mp_buytime",float(cfg.GetNum("buyTime"))/60.0);
     IntCvar("mp_c4timer",cfg.GetNum("bombTime")); IntCvar("mp_startmoney",cfg.GetNum("startMoney"));

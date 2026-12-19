@@ -218,3 +218,17 @@ test('comparison accuracy is weighted by verified shots and shows how many maps 
   assert.deepEqual(comparisonAccuracy(reportMatches([noShots]),playerId),{value:null,coveredMaps:1})
   assert.deepEqual(comparisonAccuracy(reportMatches([dust]),playerId),{value:null,coveredMaps:0})
 })
+
+const { balanceTeams } = await import('../src/features/tournaments/tournament-team-balance.ts')
+test('rating balance minimizes the equal-size gap and preserves identities through 32 slots',()=>{
+  const ratings=new Map([['a',10],['b',9],['c',2],['d',1]])
+  const balanced=balanceTeams([...ratings.keys()],ratings)
+  const totals=balanced.map(team=>team.reduce((sum,id)=>sum+ratings.get(id),0))
+  assert.deepEqual(totals,[11,11])
+  assert.deepEqual(balanced.flat().sort(),[...ratings.keys()])
+  assert.throws(()=>balanceTeams(['a','missing'],ratings))
+  const many=new Map(Array.from({length:32},(_,i)=>['player-'+i,1]))
+  const full=balanceTeams([...many.keys()],many)
+  assert.deepEqual(full.map(team=>team.length),[16,16])
+  assert.equal(new Set(full.flat()).size,32)
+})
