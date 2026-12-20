@@ -1,10 +1,11 @@
+import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { useState } from 'react'
 import { Coins, Wallet, Target } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
+import { ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { ChartTooltipContent } from '@/components/molecules/chart-tooltip-content'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 import { SortableColumnHeader } from '@/components/molecules/sortable-column-header'
@@ -65,18 +66,18 @@ export function ReportEconomyPage() {
     <Card className="min-w-0 border ring-0">
       <CardHeader><CardTitle>{t('reports.spendingByMatch')}</CardTitle></CardHeader>
       <CardContent>
-        <ChartContainer config={config} className="h-56 w-full aspect-auto" dir="ltr">
+        <ScrollableChartContainer categoryCount={history.length} config={config} className="h-56 w-full aspect-auto" dir="ltr">
           <BarChart accessibilityLayer data={history}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis width={72} tickFormatter={value => money(value)} axisLine={false} tickLine={false} />
+            <YAxis width="auto" tickFormatter={value => money(value)} axisLine={false} tickLine={false} />
             <ChartTooltip content={<ChartTooltipContent
               labelFormatter={(_, payload) => payload[0]?.payload.tournamentName}
               formatter={value => [money(Number(value)), t('reports.spending')]}
             />} />
             <Bar dataKey="spending" fill="var(--color-spending)" radius={[4, 4, 0, 0]} maxBarSize={64} />
           </BarChart>
-        </ChartContainer>
+        </ScrollableChartContainer>
       </CardContent>
     </Card>
     <div className="grid gap-3 lg:grid-cols-2">

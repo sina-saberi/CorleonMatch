@@ -1,8 +1,9 @@
+import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { ChartNoAxesColumn } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
+import { ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { ChartTooltipContent } from '@/components/molecules/chart-tooltip-content'
 import { formatNumber } from '@/lib/number-format'
 import { formatDateTime } from '@/lib/date-time'
@@ -33,12 +34,12 @@ export function DashboardPerformance() {
         </div>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={config} className="h-48 w-full aspect-auto md:h-56 xl:h-48" dir="ltr">
+        <ScrollableChartContainer categoryCount={data.length} config={config} className="h-48 w-full aspect-auto md:h-56 xl:h-48" dir="ltr">
           <ComposedChart accessibilityLayer data={data} margin={{ left: 0, right: 0, top: 8, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={value => formatDateTime(value, language, 'shortDate').slice(5)} />
-            <YAxis yAxisId="rate" domain={[0, 100]} width={42} tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value / 100, language, { style: 'percent' })} />
-            <YAxis yAxisId="count" allowDecimals={false} orientation="right" width={24} tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value, language)} />
+            <YAxis width="auto" yAxisId="rate" domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value / 100, language, { style: 'percent' })} />
+            <YAxis width="auto" yAxisId="count" allowDecimals={false} orientation="right" tickLine={false} axisLine={false} tickFormatter={value => formatNumber(value, language)} />
             <ChartTooltip content={<ChartTooltipContent labelFormatter={value => formatDateTime(String(value), language, 'shortDate')} formatter={(value, name) => (
               <div className="flex w-full items-center justify-between gap-3">
                 <span className="text-muted-foreground">{name === 'winRate' ? t('dashboard.winRate') : t('dashboard.matchCount')}</span>
@@ -48,7 +49,7 @@ export function DashboardPerformance() {
             <Bar maxBarSize={48} yAxisId="count" dataKey="matches" fill="var(--color-matches)" fillOpacity={0.28} radius={[3, 3, 0, 0]} />
             <Line yAxisId="rate" dataKey="winRate" type="monotone" stroke="var(--color-winRate)" strokeWidth={2} dot={{ r: 2, fill: 'var(--color-winRate)' }} activeDot={{ r: 4 }} />
           </ComposedChart>
-        </ChartContainer>
+        </ScrollableChartContainer>
         {(query.isPending || query.isError) && (
           <p className="text-xs text-muted-foreground" role="status">{t(query.isPending ? 'common.loading' : 'common.connectionError')}</p>
         )}

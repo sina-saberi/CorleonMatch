@@ -4,12 +4,13 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  chartScroll: { region: 'نمودار با پیمایش افقی', hint: 'برای دیدن ادامه نمودار، به چپ و راست بکشید.' },
   participantPicker: { title: 'انتخاب بازیکنان — {{team}}', hint: 'برای افزودن بازیکن تیک بزنید و برای حذف، تیک را بردارید. بازیکنان تیم دیگر قابل انتخاب نیستند.', noPlayers: 'بازیکنی پیدا نشد.' },
   gameAdmission: { connectCommand: 'فرمان اتصال در کنسول بازی', connectHint: 'این فرمان را در کنسول Counter-Strike: Source اجرا کنید. در گرم‌کردن، بازیکنان بدون اتصال حساب می‌توانند از پنل داخل بازی وارد حساب شوند.' },
   participantWithdrawal: { confirm: 'این بازیکن برای همیشه از تورنمنت حذف شود؟', remove: 'حذف بازیکن', error: 'حذف انجام نشد. بررسی کنید مسابقه در گرم‌کردن باشد و تیم بازیکن دیگری داشته باشد.' },
   tournamentReportState: { unplayed: 'تورنمنت هنوز برگزار نشده است.', inProgress: 'مسابقه در حال برگزاری است.', interrupted: 'مسابقه قطع شده است.', processing: 'در حال تحلیل.', missing: 'شواهد مسابقه موجود نیست.', failed: 'تحلیل ناموفق بود.', disabled: 'تحلیل غیرفعال است.' },
   statisticsPage: statisticsPersian,
-  reportEvidence: { personalWinRate: 'درصد برد نقشه\u200cهای شما' },
+  reportEvidence: { personalWinRate: 'درصد برد نقشه ها' },
   reprocessTournament: {"title":"\u067e\u0631\u062f\u0627\u0632\u0634 \u0645\u062c\u062f\u062f","confirm":"\u062a\u0645\u0627\u0645 \u06af\u0632\u0627\u0631\u0634\u200c\u0647\u0627\u06cc \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0627\u06cc\u0646 \u062a\u0648\u0631\u0646\u0645\u0646\u062a \u062f\u0648\u0628\u0627\u0631\u0647 \u067e\u0631\u062f\u0627\u0632\u0634 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f. \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc \u0627\u0635\u0644\u06cc \u0648 \u062a\u0627\u0631\u06cc\u062e\u0686\u0647 \u062d\u0641\u0638 \u062e\u0648\u0627\u0647\u0646\u062f \u0634\u062f.","queued":"\u067e\u0631\u062f\u0627\u0632\u0634 \u0645\u062c\u062f\u062f \u062f\u0631 \u0635\u0641 \u0642\u0631\u0627\u0631 \u06af\u0631\u0641\u062a.","error":"\u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f. \u0648\u0636\u0639\u06cc\u062a \u067e\u0631\u062f\u0627\u0632\u0634 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f \u0648 \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f."},
   "matchResults": {
     "join": "اجرای بازی و اتصال",
@@ -338,7 +339,7 @@ export const fa = {
     "wins": "برد",
     "deaths": "مرگ",
     "kills": "کشتار",
-    "kd": "نسبت کشتار به مرگ",
+    "kd": "K/D",
     "winRate": "نرخ برد",
     "rating": "امتیاز",
     "player": "بازیکن",

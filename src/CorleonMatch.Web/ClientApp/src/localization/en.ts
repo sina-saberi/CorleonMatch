@@ -1,6 +1,7 @@
 import { statisticsEnglish } from './statistics'
 
 export const en = {
+  chartScroll: { region: 'Scrollable chart', hint: 'Swipe sideways to see the full chart.' },
   participantPicker: { title: 'Select players — {{team}}', hint: 'Check to add a player, uncheck to remove. Players assigned to the other team are unavailable.', noPlayers: 'No players found.' },
 
   gameAdmission: { connectCommand: 'Game console connection command', connectHint: 'Run this command in Counter-Strike: Source. During warmup, unlinked players can sign in from the in-game account panel.' },

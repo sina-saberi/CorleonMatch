@@ -1137,3 +1137,26 @@ Verification:
 - Owner found mobile inputs still oversized. Replaced the earlier 16px input/textarea exception with the shared mobile text-sm size (12px at the normal root size), including tournament search and profile forms. This supersedes the earlier input-size decision; browser zoom behavior has not been independently retested.
 - Reduced the profile-banner avatar from 80px to 48px on mobile, with smaller initials and spacing; preserved the desktop 96px avatar and original desktop typography/spacing.
 - Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Mobile visual acceptance remains pending. Changes remain uncommitted.
+
+### 2026-12-21 — Compact chart axis gutters and Persian K/D
+
+- Owner reported excessive chart space on the left on mobile. Numeric Y axes previously reserved Recharts' default 60px or fixed 24–72px regardless of the labels. Switched numeric axes in player progression, rankings/comparison/maps/economy reports, dashboard performance and tournament statistics to Recharts' supported automatic measured width. Removed redundant 4px left margins in report progression charts. Kept intentional weapon-name category-axis spacing, localized numbers and LTR plotting coordinates unchanged.
+- Shortened the Persian reports.kd label from نسبت کشتار به مرگ to K/D, matching the existing profile/report labels.
+- Frontend production build/typecheck and lint passed (existing bundle-size warning). Existing retained-report rendering suite passed four tests, with three telemetry-fixture-specific tests skipped. git diff --check passed. Actual phone/desktop axis-label clipping and plot-width visual acceptance remain pending. No commit/push.
+
+### 2026-12-21 — Scroll crowded mobile bar charts within their cards
+
+- Owner approved horizontal scrolling rather than shorter lists or a chart-orientation change. Added a shared ScrollableChartContainer molecule for vertical/grouped bars and the dashboard's mixed bar/line chart. Applied it to ranking performance, player combat comparison, map activity/side kills, spending history and dashboard performance. Category count and grouped-series count determine the minimum mobile plot width; the desktop layout remains fluid. Horizontal weapon bars retain their existing category layout because their categories run down the Y axis rather than crowding the X axis.
+- Cards stay within the viewport, with themed horizontal scrollbars, keyboard-focusable scroll regions and localized swipe help only when the chart overflows. Width responds to filtering and resizing; fixed a stale swipe hint found when dense data was filtered to one category. Uses Tailwind utilities and an intrinsic SVG sizing spacer, preserving the generated ChartContainer primitive and avoiding inline styling/new dependencies.
+- Browser smoke verification used an isolated temporary chart fixture because the in-app browser had no authenticated application session. At a 390px viewport, ten two-series categories produced a 952px chart inside a 324px scroller while document width remained 390px; horizontal scrolling reached 628px. One category returned to 324px with no hint or page overflow. At 1280px, the chart fit the 1214px card without a scrolling region. Restored browser sizing, closed the temporary tab and removed the fixture. Actual phone gestures/tooltips and authenticated-page visual acceptance remain pending.
+- Frontend production build/typecheck and lint passed (existing bundle-size warning). Existing retained-report rendering suite passed four tests; three telemetry-fixture-specific tests skipped. No API/data changes, commit or push.
+
+### 2026-12-21 — Simplify dashboard empty-readiness and win-rate copy
+
+- Per owner request, the readiness summary shows only its existing dash when no upcoming tournament supplies a value; removed the redundant empty-state footer while preserving actual loading/error messages. Changed the Persian personal map win-rate label to درصد برد نقشه ها.
+- Frontend production build/typecheck and lint passed; existing bundle-size warning remains. No commit/push.
+
+### 2026-12-21 — Stack monthly-highlight cards on mobile
+
+- Dashboard monthly-highlight cards now use one column below the sm breakpoint and retain three columns on larger screens. Loading/error text spans the available grid without creating implicit mobile columns.
+- Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Mobile visual acceptance remains pending. No commit/push.
