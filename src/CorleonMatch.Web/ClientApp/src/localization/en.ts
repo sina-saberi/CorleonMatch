@@ -2,6 +2,8 @@ import { statisticsEnglish } from './statistics'
 
 export const en = {
 
+  participantWithdrawal: { confirm: 'Remove this player from the tournament permanently?', remove: 'Remove player', error: 'Removal failed. Check the match is in warmup and the team retains a player.' },
+
   tournamentReportState: { unplayed: 'Tournament not played yet.', processing: 'Analysis processing.', missing: 'Match evidence missing.', failed: 'Analysis failed.', disabled: 'Analysis is disabled.' },
 
   statisticsPage: statisticsEnglish,

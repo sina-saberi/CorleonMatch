@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CorleonMatch.Agent.Services;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Realtime.Contracts.Models;
 using Xunit;
 
@@ -25,6 +26,23 @@ public sealed class AgentPresentationTests
         Assert.Equal(0, run.Alpha);
         Assert.Equal(1, run.MapIndex);
         Assert.Equal(previous, run.ResultsJson);
+    }
+
+    [Fact]
+    public void WarmupWithdrawalPreservesOtherLogicalAssignmentsAndRejectsAnEmptyTeam()
+    {
+        var tournament = Tournament.Create("host", "Office match", "", new(2026, 12, 20), new(12, 0), ["de_dust2"], capacity: 4);
+        foreach (var id in new[] { "a1", "a2", "b1", "b2" })
+        { tournament.Join(id); tournament.SetReady(id, true); }
+        tournament.AssignTeams("host", true, ["a1", "a2"], ["b1", "b2"]);
+        tournament.Start("host", true);
+        var a2 = tournament.Participants.Single(p => p.UserId == "a2");
+        var alpha = tournament.TeamMembers.Single(m => m.ParticipantId == a2.Id).TeamId;
+        tournament.WithdrawDuringWarmup("host", true, "a1");
+        Assert.Equal(ParticipantStatus.Withdrawn, tournament.Participants.Single(p => p.UserId == "a1").Status);
+        Assert.Equal(alpha, tournament.TeamMembers.Single(m => m.ParticipantId == a2.Id).TeamId);
+        Assert.Throws<InvalidOperationException>(() => tournament.WithdrawDuringWarmup("host", true, "a2"));
+        Assert.Equal(ParticipantStatus.Ready, a2.Status);
     }
 
     private static AgentTournamentDetail Detail() => new(

@@ -79,3 +79,4 @@ export * from './uploadAgentDemoBody';
 export * from './uploadAgentEvidenceBody';
 export * from './utilityEvidence';
 export * from './weaponAccuracyEvidence';
+export * from './withdrawTournamentParticipantCommand';

@@ -167,6 +167,12 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             var detail = await _api.GetTournamentAsync(operation.TournamentId, _lifetime.Token);
             if (!detail.Tournament.CanManage || detail.Tournament.Version != operation.ExpectedVersion)
                 return new(false, "TournamentChanged");
+            if (operation.Action == "withdraw")
+            {
+                var withdrawn = operation.PlayerId is { } playerId &&
+                    await SetAttendanceAsync(detail, playerId, true, requireWarmup: true);
+                return new(withdrawn, withdrawn ? "OperationFinished" : "AgentOperationFailed");
+            }
             if (operation.Action == "stop")
             {
                 if (TournamentId != operation.TournamentId || !OwnsCheckpoint) return new(false, "NotOwned");
@@ -241,6 +247,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             if(_server==null)throw new InvalidOperationException("Owned server is interrupted. Use tray Exit to reconcile and terminate this tournament.");
             var before=await ReadStateAsync();
+            if (action == "start") before = await SynchronizeWithdrawalsAsync(detail, before);
             if (action == "reset")
             {
                 await ResetMapAsync(before);
@@ -301,9 +308,9 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         finally { if(acquired)_gate.Release();Busy=false;Changed?.Invoke(); }
     }
 
-    public async Task SetAttendanceAsync(AgentTournamentDetail detail, string playerId, bool absent)
+    public async Task<bool> SetAttendanceAsync(AgentTournamentDetail detail, string playerId, bool absent, bool requireWarmup = false)
     {
-        if (!CanChangeAttendance(detail)) return;
+        if (!CanChangeAttendance(detail)) return false;
         Busy = true; Changed?.Invoke();
         var acquired = false;
         try
@@ -312,11 +319,15 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if (!acquired) throw new InvalidOperationException("Server synchronization is still in progress.");
             var fresh = await _realtime.GetTournamentAsync(detail.Tournament.Id, _lifetime.Token);
             if (!fresh.Tournament.CanManage || !OwnsCheckpoint || TournamentId != fresh.Tournament.Id ||
-                !Regex.IsMatch(playerId, "^[A-Za-z0-9_-]{1,128}$") || !_saved!.Detail.Roster.Any(p => p.UserId == playerId))
+                !Regex.IsMatch(playerId, "^[A-Za-z0-9_-]{1,128}$") || !_saved!.Detail.Roster.Any(p => p.UserId == playerId) ||
+                (!absent && !fresh.Roster.Any(p => p.UserId == playerId)) ||
+                (requireWarmup && (fresh.Tournament.Version != detail.Tournament.Version || fresh.Run?.Phase != "Warmup")))
                 throw new InvalidOperationException("Operator permission and a frozen roster identity are required.");
             Evidence = await ReadStateAsync();
             if (_attendance is null || Evidence.Phase is not ("Warmup" or "Live" or "Paused"))
                 throw new InvalidOperationException("Attendance changes require warmup or an active map.");
+            if (requireWarmup && Evidence.Phase != "Warmup")
+                throw new InvalidOperationException("Permanent withdrawal requires actual game server warmup.");
             var reply = await _server!.CommandAsync($"cm_attendance {playerId} {(absent ? 1 : 0)}", _lifetime.Token);
             if (reply.Contains("CM_ERROR", StringComparison.Ordinal) || reply.Contains("Unknown command", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(reply.Trim());
@@ -325,10 +336,31 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 throw new InvalidOperationException("Server attendance change was not confirmed.");
             Save();
             _log.Info(absent ? "Player marked temporarily absent." : "Player restored to the assigned team.");
+            return true;
         }
         catch (Exception error) when (IsOperationalError(error))
-        { _log.Error("Attendance change requires attention: " + error.Message); }
+        { _log.Error("Attendance change requires attention: " + error.Message); return false; }
         finally { if (acquired) _gate.Release(); Busy = false; Changed?.Invoke(); }
+    }
+
+    private async Task<ServerEvidence> SynchronizeWithdrawalsAsync(AgentTournamentDetail detail, ServerEvidence state)
+    {
+        if (state.Phase is not ("Warmup" or "Live" or "Paused")) return state;
+        var withdrawn = _saved!.Detail.Roster.Where(player => !detail.Roster.Any(current => current.UserId == player.UserId)).ToArray();
+        foreach (var player in withdrawn)
+        {
+            if (_attendance?.Any(a => a.PlayerId == player.UserId && a.RequestedAbsent) == true) continue;
+            if (_attendance is null || !Regex.IsMatch(player.UserId, "^[A-Za-z0-9_-]{1,128}$"))
+                throw new InvalidOperationException("A withdrawn participant requires confirmed server attendance support.");
+            var reply = await _server!.CommandAsync($"cm_attendance {player.UserId} 1", _lifetime.Token);
+            if (reply.Contains("CM_ERROR", StringComparison.Ordinal) || reply.Contains("Unknown command", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(reply.Trim());
+            state = await ReadStateAsync();
+            if (_attendance?.Any(a => a.PlayerId == player.UserId && a.RequestedAbsent &&
+                (state.Phase != "Warmup" || a.Absent)) != true)
+                throw new InvalidOperationException("Withdrawn participant exclusion was not confirmed.");
+        }
+        return state;
     }
 
     private async Task StartClaimedServerAsync()
@@ -739,12 +771,13 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 await ReconcileResetAsync();
                 return;
             }
+            AgentTournamentDetail? fresh = null;
             if (_realtime.CanInvoke && (_checkBackendState || DateTime.UtcNow >= _nextBackendCheckUtc))
             {
-                var detail = await _realtime.GetTournamentAsync(_saved.Detail.Tournament.Id, _lifetime.Token);
+                fresh = await _realtime.GetTournamentAsync(_saved.Detail.Tournament.Id, _lifetime.Token);
                 _checkBackendState = false;
                 _nextBackendCheckUtc = DateTime.UtcNow.AddSeconds(5);
-                if (detail.Tournament.Status == "Aborted") { await StopCoreAsync("Stopped"); return; }
+                if (fresh.Tournament.Status == "Aborted") { await StopCoreAsync("Stopped"); return; }
             }
             if (_server is null || _server.HasExited)
             {
@@ -767,6 +800,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             if(_saved.PendingMapIndex!=null) { await ReconcileMapAsync();return; }
             var observed=await ReadStateAsync();if(observed.Phase=="Paused"&&!observed.Paused)return;Evidence=observed;
+            if (fresh is not null) Evidence = await SynchronizeWithdrawalsAsync(fresh, observed);
             if(Evidence.Phase is "Idle" or "Restarting" or "Finalizing")return;
             await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
             if (_saved.RequestedStartMapIndex is not null) await StartRequestedBotsAsync(Evidence);

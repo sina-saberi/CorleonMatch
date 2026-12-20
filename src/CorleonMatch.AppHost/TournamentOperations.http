@@ -4,6 +4,7 @@
 @tournamentId = 00000000-0000-0000-0000-000000000000
 @runId = 00000000-0000-0000-0000-000000000000
 @expectedVersion = 00000000-0000-0000-0000-000000000000
+@participantUserId = replace-with-participant-id
 
 ### Fresh CSRF (200)
 # @name operationCsrf
@@ -74,7 +75,7 @@ GET {{host}}/api/auth/csrf
 
 ### Start bots-only tournament (200 receipt; 400 invalid/missing CSRF; 409 stale/owned run)
 # Set expectedVersion from detail. Never automatically repeat an unconfirmed operation.
-# Other actions: warmup, pause, resume, stop, recover, join. Refresh version and state before each.
+# Other actions: warmup, pause, resume, stop, recover, reset, join. Refresh version and state before each.
 # join launches/connects the game on the signed-in Agent computer; it does not run a browser protocol handler.
 # Succeeded means the Agent handled the command; read results to confirm actual match progression.
 POST {{host}}/api/tournaments/{{tournamentId}}/operations
@@ -90,3 +91,15 @@ X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
 ### Scores, analysis states, nullable human/bot metrics and coverage (200 visible; 403; 404)
 # Completed server scores remain visible if analysis is disabled or evidence is still uploading.
 GET {{host}}/api/tournaments/{{tournamentId}}/results
+
+### Withdraw participant (200 administrator in upcoming/warmup; 400 invalid/missing CSRF; 403 non-admin; 409 stale or unavailable)
+# Use an isolated acceptance tournament. Warmup removal requires acknowledgement from its owning Agent.
+POST {{host}}/api/tournaments/{{tournamentId}}/participants/withdraw
+Content-Type: application/json
+X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
+
+{
+  "id": "{{tournamentId}}",
+  "expectedVersion": "{{expectedVersion}}",
+  "userId": "{{participantUserId}}"
+}

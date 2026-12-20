@@ -17,7 +17,8 @@ import type {
 import type {
   ChangeMyParticipationCommand,
   ProblemDetails,
-  RegisterTournamentBotsCommand
+  RegisterTournamentBotsCommand,
+  WithdrawTournamentParticipantCommand
 } from '../models';
 
 import { apiFetch } from '../../../lib/api';
@@ -182,4 +183,72 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRegisterTournamentBotsMutationOptions(options), queryClient);
+    }
+    export const getWithdrawTournamentParticipantUrl = (id: string,) => {
+
+
+
+
+  return `/api/tournaments/${id}/participants/withdraw`
+}
+
+export const withdrawTournamentParticipant = async (id: string,
+    withdrawTournamentParticipantCommand: WithdrawTournamentParticipantCommand, options?: Parameters<typeof apiFetch>[1]): Promise<string> => {
+
+  return apiFetch<string>(getWithdrawTournamentParticipantUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(withdrawTournamentParticipantCommand)
+  }
+);}
+
+
+
+
+
+export const getWithdrawTournamentParticipantMutationKey = () => ['withdrawTournamentParticipant'] as const;
+
+export const getWithdrawTournamentParticipantMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawTournamentParticipant>>, TError,WithdrawTournamentParticipantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawTournamentParticipant>>, TError,WithdrawTournamentParticipantMutationVariables, TContext> => {
+
+const mutationKey = getWithdrawTournamentParticipantMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawTournamentParticipant>>, WithdrawTournamentParticipantMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  withdrawTournamentParticipant(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawTournamentParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawTournamentParticipant>>>
+    export type WithdrawTournamentParticipantMutationBody = WithdrawTournamentParticipantCommand
+    export type WithdrawTournamentParticipantMutationError = ProblemDetails
+    export type WithdrawTournamentParticipantMutationVariables = {id: string;data: WithdrawTournamentParticipantCommand}
+
+    export const useWithdrawTournamentParticipant = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawTournamentParticipant>>, TError,WithdrawTournamentParticipantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawTournamentParticipant>>,
+        TError,
+        WithdrawTournamentParticipantMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWithdrawTournamentParticipantMutationOptions(options), queryClient);
     }

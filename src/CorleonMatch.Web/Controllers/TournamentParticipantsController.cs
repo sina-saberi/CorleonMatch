@@ -44,4 +44,21 @@ public sealed class TournamentParticipantsController(IMessageBus bus, Tournament
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Tournament changed."); }
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
+
+    [Authorize(Roles = SystemRoles.Administrator)]
+    [HttpPost("withdraw", Name = "WithdrawTournamentParticipant")]
+    [ProducesResponseType<Guid>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<ActionResult<Guid>> Withdraw(Guid id, WithdrawTournamentParticipantCommand request, CancellationToken token)
+    {
+        if (id != request.Id) return BadRequest();
+        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid participant."); }
+        catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or withdrawal is unavailable."); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Tournament changed."); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
 }

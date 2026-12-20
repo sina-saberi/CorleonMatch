@@ -4,6 +4,7 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  participantWithdrawal: { confirm: 'این بازیکن برای همیشه از تورنمنت حذف شود؟', remove: 'حذف بازیکن', error: 'حذف انجام نشد. بررسی کنید مسابقه در گرم‌کردن باشد و تیم بازیکن دیگری داشته باشد.' },
   tournamentReportState: { unplayed: 'تورنمنت هنوز برگزار نشده است.', processing: 'در حال تحلیل.', missing: 'شواهد مسابقه موجود نیست.', failed: 'تحلیل ناموفق بود.', disabled: 'تحلیل غیرفعال است.' },
   statisticsPage: statisticsPersian,
   reportEvidence: { personalWinRate: 'درصد برد نقشه\u200cهای شما' },

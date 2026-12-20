@@ -166,6 +166,24 @@ public sealed class Tournament
     public void Withdraw(string userId)
     {
         DemandUpcoming();
+        WithdrawCore(userId);
+    }
+
+    public void WithdrawDuringWarmup(string actorId, bool isAdministrator, string userId)
+    {
+        DemandManagement(actorId, isAdministrator);
+        if (IsArchived || Status != TournamentStatus.Ongoing) throw new InvalidOperationException("An active tournament is required.");
+        var participant = ActiveParticipants().SingleOrDefault(p => p.UserId == userId);
+        if (participant is null) return;
+        var assignment = _teamMembers.SingleOrDefault(m => m.ParticipantId == participant.Id);
+        if (assignment is not null && !_teamMembers.Any(m => m.TeamId == assignment.TeamId &&
+            m.ParticipantId != participant.Id && ActiveParticipants().Any(p => p.Id == m.ParticipantId && p.Status == ParticipantStatus.Ready)))
+            throw new InvalidOperationException("Each team must retain a participant.");
+        WithdrawCore(userId);
+    }
+
+    private void WithdrawCore(string userId)
+    {
         var participant = ActiveParticipants().SingleOrDefault(p => p.UserId == userId);
         if (participant is null) return;
         participant.SetStatus(ParticipantStatus.Withdrawn);
