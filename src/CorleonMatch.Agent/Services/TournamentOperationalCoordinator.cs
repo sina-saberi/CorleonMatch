@@ -617,7 +617,12 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         installation ??= _game();
         if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(_storage(),installation).IsValid)throw new InvalidOperationException("Validate installation and storage first.");
         if(!File.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","plugins")))throw new InvalidOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
-        foreach(var map in detail.Maps)if(!Regex.IsMatch(map.Name,"^[A-Za-z0-9_-]{1,128}$")||!File.Exists(Path.Combine(installation,"cstrike","maps",map.Name+".bsp")))throw new InvalidOperationException("Missing tournament map: "+map.Name);
+        foreach (var map in detail.Maps)
+        {
+            if (!Regex.IsMatch(map.Name, "^[A-Za-z0-9_-]{1,128}$")) throw new InvalidOperationException("Invalid tournament map name.");
+            var file = Path.Combine(installation, "cstrike", "maps", map.Name + ".bsp");
+            if (!File.Exists(file)) throw new InvalidOperationException($"Missing tournament map on the host: {file}. The host needs this map before clients can download it.");
+        }
     }
     private async Task InstallPluginAsync()
     {
