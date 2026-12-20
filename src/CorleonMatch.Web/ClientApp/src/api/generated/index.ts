@@ -9,6 +9,7 @@ export * from './match-analyses/match-analyses';
 export * from './players/players';
 export * from './reports/reports';
 export * from './roles/roles';
+export * from './telegram-link/telegram-link';
 export * from './telegram-settings/telegram-settings';
 export * from './tournament-administration/tournament-administration';
 export * from './tournament-operations/tournament-operations';

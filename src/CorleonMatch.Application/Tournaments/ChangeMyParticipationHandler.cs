@@ -1,4 +1,5 @@
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Players;
@@ -15,6 +16,12 @@ public static class ChangeMyParticipationHandler
         IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        return await ApplyAsync(request, user, players, tournaments, audit, unitOfWork, token);
+    }
+
+    public static async Task<Guid> ApplyAsync(ChangeMyParticipationCommand request, AuthenticatedUser user,
+        IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
+    {
         if (!user.HasPermission(Permissions.Tournaments.Participate)) throw new UnauthorizedAccessException();
         if (await players.CountAsync(p => p.Id == user.Id && !p.IsBot, token) != 1)
             throw new UnauthorizedAccessException();

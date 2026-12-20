@@ -7,7 +7,14 @@ using Microsoft.AspNetCore.DataProtection;
 
 namespace CorleonMatch.Infrastructure.Telegram;
 
-internal sealed class TelegramBotClient(IDataProtectionProvider protection)
+internal interface ITelegramBotClient
+{
+    string ProtectToken(string token);
+    Task<JsonElement?> CallAsync(TelegramConfiguration configuration, string method, object arguments, CancellationToken token);
+    Task<JsonElement?> SendAsync(TelegramConfiguration configuration, string text, CancellationToken token);
+}
+
+internal sealed class TelegramBotClient(IDataProtectionProvider protection) : ITelegramBotClient
 {
     private readonly IDataProtector protector = protection.CreateProtector("CorleonMatch.Telegram.BotToken.v1");
 

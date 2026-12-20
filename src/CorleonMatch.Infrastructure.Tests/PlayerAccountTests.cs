@@ -10,6 +10,12 @@ using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Telegram.Entities;
 using CorleonMatch.Infrastructure.Authentication;
+using CorleonMatch.Infrastructure.Telegram;
+using CorleonMatch.Domain.Tournaments.Enums;
+using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Application.Matches.Results;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +27,152 @@ namespace CorleonMatch.Infrastructure.Tests;
 
 public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
+    [Fact]
+    public async Task TelegramPollsUseVerifiedAccountAndExistingParticipationRules()
+    {
+        var administrator = new AuthenticatedUser("test-administrator", "Administrator", [SystemRoles.Administrator]);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = fixture.ConnectionString
+        }).Build();
+        var bot = new OfflineTelegramBot();
+        using var host = Host.CreateDefaultBuilder().ConfigureServices(services =>
+        {
+            services.AddInfrastructure(configuration);
+            services.AddSingleton<ITelegramBotClient>(bot);
+        }).Build();
+        await IdentitySetup.InitializeAsync(host.Services, configuration);
+        string userId;
+        Guid tournamentId;
+        string code;
+        TelegramConfiguration config;
+        using (var scope = host.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider;
+            var account = await service.GetRequiredService<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService>()
+                .CreateAsync("Telegram player", $"telegram-{Guid.NewGuid():N}", null, SystemRoles.Player, administrator, default);
+            userId = account.Id;
+            await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, "12345:offline_test_token_1234567890", false, "-100123456", null,
+                false, null, false, true, false, false), administrator, default);
+            var db = service.GetRequiredService<ApplicationDbContext>();
+            var tournament = Tournament.Create(userId, "Telegram readiness", "", DateOnly.FromDateTime(DateTime.UtcNow), new(12, 0), ["de_dust2"]);
+            db.Add(tournament);
+            await db.SaveChangesAsync();
+            tournamentId = tournament.Id;
+            config = (await db.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))!;
+            var receipt = await service.GetRequiredService<ITelegramLinkService>().BeginAsync(userId, default);
+            code = new Uri(receipt.Url).Query.Split('=')[1];
+            Assert.Equal(48, code.Length);
+            var ticket = await db.Set<TelegramLinkTicket>().FindAsync(userId);
+            Assert.NotNull(ticket);
+            Assert.DoesNotContain(code, ticket!.CodeHash);
+        }
+        try
+        {
+            async Task Process(object update)
+            {
+                using var scope = host.Services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(config, JsonSerializer.SerializeToElement(update), default);
+            }
+            using (var scope = host.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<TelegramTournamentPublisher>().PublishAsync(config, default);
+            string pollId;
+            using (var scope = host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var poll = await db.Set<TelegramTournamentMessage>().SingleAsync(x => x.TournamentId == tournamentId);
+                Assert.NotNull(poll.PollId);
+                pollId = poll.PollId!;
+                Assert.Null(poll.MessageId);
+            }
+            var telegramId = DateTime.UtcNow.Ticks % 1_000_000_000L + 1_000_000_000L;
+            var offset = config.NextUpdateId + 100;
+            await Process(new { update_id = offset, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 0 } } });
+            using (var scope = host.Services.CreateScope())
+                Assert.Empty((await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Set<Tournament>().SingleAsync(t => t.Id == tournamentId)).Participants);
+            await Process(new { update_id = offset + 1, message = new { chat = new { id = telegramId, type = "private" }, from = new { id = telegramId, username = "player" }, text = "/start " + code } });
+            await Process(new { update_id = offset + 2, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 0 } } });
+            using (var scope = host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                Assert.Equal(ParticipantStatus.Ready, (await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId)).Participants.Single().Status);
+                Assert.Null(await db.Set<TelegramLinkTicket>().FindAsync(userId));
+            }
+            await Process(new { update_id = offset + 3, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 1 } } });
+            await Process(new { update_id = offset + 2, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 0 } } });
+            using (var scope = host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                Assert.Equal(ParticipantStatus.Withdrawn, (await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId)).Participants.Single().Status);
+                await scope.ServiceProvider.GetRequiredService<ITelegramLinkService>().UnlinkAsync(userId, default);
+                Assert.Empty(await db.ConnectedAccounts.Where(a => a.UserId == userId).ToArrayAsync());
+            }
+            using (var scope = host.Services.CreateScope())
+            {
+                var service = scope.ServiceProvider;
+                await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, null, false, "-100123456", null,
+                    false, null, true, true, true, true), administrator, default);
+                var db = service.GetRequiredService<ApplicationDbContext>();
+                var tournament = await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId);
+                tournament.Join(userId); tournament.ConfirmParticipation(userId);
+                tournament.Join("corleon-bot-01"); tournament.ConfirmParticipation("corleon-bot-01");
+                tournament.Start(userId, false);
+                var run = TournamentRun.Claim(Guid.NewGuid(), tournamentId, userId);
+                run.Observe("Warmup", 0, 1, 0, 0, "", "[]");
+                run.Observe("Live", 0, 2, 0, 0, "", "[]");
+                var rounds = tournament.Configuration.Rounds;
+                var scores = JsonSerializer.Serialize(new[] { new { MapIndex = 0, Alpha = rounds, Bravo = 0 } });
+                run.Observe("MapComplete", 0, 3, rounds, 0, "", scores);
+                run.Observe("Completed", 0, 4, rounds, 0, "", scores);
+                tournament.Complete(userId, false);
+                db.Add(run);
+                var now = DateTime.UtcNow;
+                var report = new TournamentStatisticsReport("test", [Guid.NewGuid()], [], [],
+                    [new("mvp", [new(userId, "Telegram player")], new(1, "Complete", "Complete"))], [], new(1, "Complete", "Complete"),
+                    [new(tournament.Maps.Single().Id, "de_dust2", [])]);
+                db.Add(new TournamentStatisticsSnapshot { Id = Guid.NewGuid().ToString("N"), TournamentId = tournamentId, FormulaVersion = "test",
+                    ReportJson = JsonSerializer.Serialize(report), CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) });
+                await db.SaveChangesAsync();
+                config = (await db.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))!;
+            }
+            using (var scope = host.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<TelegramTournamentPublisher>().PublishAsync(config, default);
+            using (var scope = host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var message = await db.Set<TelegramTournamentMessage>().SingleAsync(m => m.TournamentId == tournamentId);
+                Assert.True(message.PollClosed);
+                Assert.NotNull(message.MessageId);
+                Assert.NotNull(message.ResultsMessageId);
+                Assert.NotNull(message.HighlightsMessageId);
+            }
+        }
+        finally
+        {
+            using var scope = host.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(false, null, true, null, null,
+                false, null, true, true, true, true), administrator, default);
+        }
+    }
+
+    private sealed class OfflineTelegramBot : ITelegramBotClient
+    {
+        private int messageId = Random.Shared.Next(10_000_000, 1_000_000_000);
+        public string ProtectToken(string token) => "offline-protected";
+        public Task<JsonElement?> SendAsync(TelegramConfiguration config, string text, CancellationToken token) => CallAsync(config, "sendMessage", new { text }, token);
+        public Task<JsonElement?> CallAsync(TelegramConfiguration config, string method, object arguments, CancellationToken token)
+        {
+            var id = Interlocked.Increment(ref messageId);
+            object result = method switch
+            {
+                "getMe" => new { username = "offline_bot" },
+                "sendPoll" => new { message_id = id, poll = new { id = Guid.NewGuid().ToString("N") } },
+                _ => new { message_id = id }
+            };
+            return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(result));
+        }
+    }
+
     [Fact]
     public async Task ProfileAndAccountOperationsUseStoredIdentitiesAndEnforcePermissions()
     {

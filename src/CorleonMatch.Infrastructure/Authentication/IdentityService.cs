@@ -23,6 +23,11 @@ public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserM
         if (http.HttpContext?.User is not { } principal) return null;
         var user = await users.GetUserAsync(principal);
         if (user is null || user.IsDisabled) return null;
+        return await DescribeAsync(user, users, db);
+    }
+
+    internal static async Task<AuthenticatedUser> DescribeAsync(ApplicationUser user, UserManager<ApplicationUser> users, ApplicationDbContext db)
+    {
         var roles = (await users.GetRolesAsync(user)).ToArray();
         var permissions = roles.Contains(SystemRoles.Administrator) ? Permissions.All : await db.RolePermissions
             .Where(p => db.UserRoles.Any(r => r.UserId == user.Id && r.RoleId == p.RoleId))

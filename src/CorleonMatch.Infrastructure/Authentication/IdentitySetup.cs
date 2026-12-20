@@ -34,8 +34,13 @@ public static class IdentitySetup
         services.AddScoped<IAuthenticationService, IdentityService>();
         services.AddScoped<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService, PlayerAccountService>();
         services.AddScoped<CorleonMatch.Application.Settings.IRoleSettingsService, RoleSettingsService>();
-        services.AddSingleton<CorleonMatch.Infrastructure.Telegram.TelegramBotClient>();
+        services.AddSingleton<CorleonMatch.Infrastructure.Telegram.ITelegramBotClient, CorleonMatch.Infrastructure.Telegram.TelegramBotClient>();
         services.AddScoped<CorleonMatch.Application.Settings.ITelegramSettingsService, CorleonMatch.Infrastructure.Telegram.TelegramSettingsService>();
+        services.AddScoped<CorleonMatch.Infrastructure.Telegram.TelegramLinkService>();
+        services.AddScoped<CorleonMatch.Application.Settings.ITelegramLinkService>(sp => sp.GetRequiredService<CorleonMatch.Infrastructure.Telegram.TelegramLinkService>());
+        services.AddScoped<CorleonMatch.Infrastructure.Telegram.TelegramTournamentPublisher>();
+        services.AddScoped<CorleonMatch.Infrastructure.Telegram.TelegramUpdateProcessor>();
+        services.AddHostedService<CorleonMatch.Infrastructure.Telegram.TelegramSynchronizationWorker>();
         return services;
     }
 

@@ -11,7 +11,7 @@ using CorleonMatch.Domain.Telegram.Entities;
 namespace CorleonMatch.Infrastructure.Telegram;
 
 internal sealed class TelegramSettingsService(IRepository<TelegramConfiguration> configurations, IRepository<AuditLog> audit,
-    IUnitOfWork work, TelegramBotClient bot) : ITelegramSettingsService
+    IUnitOfWork work, ITelegramBotClient bot) : ITelegramSettingsService
 {
     public async Task<TelegramSettingsView> GetAsync(CancellationToken token) => View(await FindAsync(token) ?? TelegramConfiguration.Create());
 
@@ -25,13 +25,13 @@ internal sealed class TelegramSettingsService(IRepository<TelegramConfiguration>
         if (topic is < 1 or > int.MaxValue || request.ClearToken && !string.IsNullOrWhiteSpace(request.BotToken))
             throw new ArgumentException("Invalid Telegram settings.");
         var newToken = request.BotToken?.Trim();
-        if (!string.IsNullOrEmpty(newToken) && (newToken.Length > 150 || !Regex.IsMatch(newToken, @"\A[0-9]+:[A-Za-z0-9_-]{20,128}\z")))
+        if (!string.IsNullOrEmpty(newToken) && (newToken.Length > 150 || !Regex.IsMatch(newToken, @"\A[0-9]{1,20}:[A-Za-z0-9_-]{20,128}\z")))
             throw new ArgumentException("Invalid bot token format.");
         config.SetEnabled(false);
         config.ConfigureDestination(chat, (int?)topic);
         config.ConfigureProxy(request.ProxyEnabled, request.ProxyAddress);
         if (request.ClearToken) config.ClearBotToken();
-        else if (!string.IsNullOrEmpty(newToken)) config.SetProtectedBotToken(bot.ProtectToken(newToken));
+        else if (!string.IsNullOrEmpty(newToken)) config.SetProtectedBotToken(bot.ProtectToken(newToken), newToken.Split(':', 2)[0]);
         config.ConfigureNotifications(request.Announce, request.Polls, request.Results, request.Highlights);
         config.SetEnabled(request.Enabled);
         if (existing is null) configurations.Add(config);

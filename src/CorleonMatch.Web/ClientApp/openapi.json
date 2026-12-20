@@ -2962,6 +2962,79 @@
         ]
       }
     },
+    "/api/players/me/telegram": {
+      "post": {
+        "tags": [
+          "TelegramLink"
+        ],
+        "operationId": "BeginTelegramLink",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramLinkReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramLinkReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramLinkReceipt"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "TelegramLink"
+        ],
+        "operationId": "UnlinkTelegram",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
     "/api/settings/telegram": {
       "get": {
         "tags": [
@@ -6930,6 +7003,17 @@
           }
         }
       },
+      "TelegramLinkReceipt": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "TelegramSettingsRequest": {
         "required": [
           "enabled",
@@ -7831,6 +7915,9 @@
     },
     {
       "name": "Roles"
+    },
+    {
+      "name": "TelegramLink"
     },
     {
       "name": "TelegramSettings"

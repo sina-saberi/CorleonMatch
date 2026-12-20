@@ -14,6 +14,7 @@ import type { PlayerAccountDetails, UpdatePlayerCommand } from '@/api/generated/
 import { usePlayerProfile, type PlayerProfileContext } from './player-profile-context'
 import { useUpdateAccount } from './player-queries'
 import { PlayerActionDialog } from './player-action-dialog'
+import { TelegramAccountLink } from './telegram-account-link'
 
 function SettingsSection({ value, title, icon: Icon, children }: { value:string; title:string; icon:LucideIcon; children:ReactNode }) {
   return <AccordionItem value={value} className="w-full rounded-xl border bg-card not-last:border-b">
@@ -57,7 +58,7 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
       <SettingsSection value="connected" title={t('profile.connected')} icon={Gamepad2}>
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-3"><Gamepad2 className="mt-7 size-5 text-primary"/><div className="min-w-0 flex-1"><Label htmlFor="gameIdentity">{t('profile.gameIdentity')}</Label><Input id="gameIdentity" className="mt-2" value={account.gameIdentity??''} readOnly/></div></div>
-          <div className="flex items-start gap-3"><Send className="mt-7 size-5 text-primary"/><div className="min-w-0 flex-1"><Label htmlFor="telegram">{t('profile.telegram')}</Label><Input id="telegram" className="mt-2" value={account.telegram??''} readOnly/></div></div>
+          <div className="flex items-start gap-3"><Send className="mt-7 size-5 text-primary"/><div className="min-w-0 flex-1 space-y-2"><Label htmlFor="telegram">{t('profile.telegram')}</Label><Input id="telegram" value={account.telegram??''} readOnly/>{self&&<TelegramAccountLink playerId={player.id} linked={!!account.telegram}/>}</div></div>
           <p className="text-xs text-muted-foreground">{t('profile.connectedManaged')}</p>
         </div>
       </SettingsSection>

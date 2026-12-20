@@ -1,0 +1,27 @@
+@host = http://localhost:5072
+
+### Administrator configuration (200, no bot token in response)
+GET {{host}}/api/settings/telegram
+
+### Fresh antiforgery token
+# @name telegramCsrf
+GET {{host}}/api/auth/csrf
+
+### Test saved bot connectivity (200, success reflects Bot API result)
+POST {{host}}/api/settings/telegram/test-connection
+X-CSRF-TOKEN: {{telegramCsrf.response.body.$.token}}
+
+### Send a real test message to the saved destination only when intended (200)
+POST {{host}}/api/settings/telegram/test-message
+X-CSRF-TOKEN: {{telegramCsrf.response.body.$.token}}
+
+### Generate a private, expiring link for the signed-in player (200 when enabled and unlinked)
+POST {{host}}/api/players/me/telegram
+X-CSRF-TOKEN: {{telegramCsrf.response.body.$.token}}
+
+### Confirm linked identity after opening the returned URL and starting the bot
+GET {{host}}/api/players/me
+
+### Unlink the signed-in test player's Telegram account (204)
+DELETE {{host}}/api/players/me/telegram
+X-CSRF-TOKEN: {{telegramCsrf.response.body.$.token}}

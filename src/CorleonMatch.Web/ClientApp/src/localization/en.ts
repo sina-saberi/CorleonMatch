@@ -1166,6 +1166,12 @@ export const en = {
     "gameIdentity": "Counter-Strike: Source identity",
 
     "telegram": "Telegram identity",
+    "linkTelegram": "Link Telegram",
+    "unlinkTelegram": "Unlink Telegram",
+    "openTelegram": "Open Telegram",
+    "refreshTelegram": "Refresh account",
+    "telegramLinkHint": "Start the bot in Telegram within 10 minutes, then refresh your account.",
+    "telegramLinkFailed": "Could not link or unlink Telegram. Check that the integration is enabled.",
 
     "saved": "Changes saved",
 

@@ -12,6 +12,7 @@ public static class DependencyInjection
     {
         services.AddSignalR(options => options.AddFilter<RealtimeSessionFilter>());
         services.AddSingleton<TournamentNotifications>();
+        services.AddSingleton<CorleonMatch.Application.Tournaments.ITournamentChangeNotification>(sp => sp.GetRequiredService<TournamentNotifications>());
         services.AddSingleton<RemoteAgentOperations>();
         services.AddSingleton<CorleonMatch.Application.Agent.Operations.IRemoteAgentOperations>(
             provider => provider.GetRequiredService<RemoteAgentOperations>());

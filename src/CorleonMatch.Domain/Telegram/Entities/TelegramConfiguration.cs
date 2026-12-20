@@ -10,6 +10,8 @@ public sealed class TelegramConfiguration
     public bool IsEnabled { get; private set; }
     // Only protected ciphertext supplied by Infrastructure belongs here.
     public string? ProtectedBotToken { get; private set; }
+    public string? BotIdentity { get; private set; }
+    public long NextUpdateId { get; private set; }
     public long? ChatId { get; private set; }
     public int? TopicId { get; private set; }
     public bool ProxyEnabled { get; private set; }
@@ -32,16 +34,26 @@ public sealed class TelegramConfiguration
         TopicId = topicId;
     }
 
-    public void SetProtectedBotToken(string protectedToken)
+    public void SetProtectedBotToken(string protectedToken, string? botIdentity = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(protectedToken);
+        if (BotIdentity != botIdentity) NextUpdateId = 0;
         ProtectedBotToken = protectedToken;
+        BotIdentity = botIdentity;
     }
 
     public void ClearBotToken()
     {
         if (IsEnabled) throw new InvalidOperationException("Disable Telegram before removing its token.");
         ProtectedBotToken = null;
+        BotIdentity = null;
+        NextUpdateId = 0;
+    }
+
+    public void AcknowledgeUpdate(long updateId)
+    {
+        if (updateId < 0 || updateId == long.MaxValue) throw new ArgumentOutOfRangeException(nameof(updateId));
+        NextUpdateId = Math.Max(NextUpdateId, updateId + 1);
     }
 
     public void ConfigureProxy(bool enabled, string? address)

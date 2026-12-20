@@ -1,13 +1,14 @@
 using CorleonMatch.Realtime.Contracts.Protocol;
 using CorleonMatch.Web.Realtime.Hubs;
 using Microsoft.AspNetCore.SignalR;
+using CorleonMatch.Application.Tournaments;
 
 namespace CorleonMatch.Web.Realtime.Services;
 
 public sealed class TournamentNotifications(
     IHubContext<TournamentsHub, ITournamentEvents> tournaments,
     IHubContext<AgentHub, ITournamentEvents> agents,
-    ILogger<TournamentNotifications> logger)
+    ILogger<TournamentNotifications> logger) : ITournamentChangeNotification
 {
     public async Task ChangedAsync(Guid tournamentId, bool operational = false, bool catalog = true)
     {

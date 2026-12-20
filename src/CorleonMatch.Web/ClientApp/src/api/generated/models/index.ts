@@ -72,6 +72,7 @@ export * from './statisticsTeam';
 export * from './statisticsTeamMetrics';
 export * from './statisticsWeapon';
 export * from './statisticsWinner';
+export * from './telegramLinkReceipt';
 export * from './telegramSettingsRequest';
 export * from './telegramSettingsView';
 export * from './telegramTestResult';
