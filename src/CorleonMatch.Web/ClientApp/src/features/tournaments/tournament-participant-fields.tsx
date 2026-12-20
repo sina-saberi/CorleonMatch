@@ -1,9 +1,9 @@
 import { BotBadge } from '@/components/atoms/bot-badge'
-import { UsersRound, Plus, X } from 'lucide-react'
+import { UsersRound, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { TournamentParticipantPicker } from './tournament-participant-picker'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -17,7 +17,7 @@ export function TournamentParticipantFields({players,teams,onChange,disabled}:Pr
       <PlayerIdentity playerId={p.id} name={p.displayName} className="flex-1" trailing={p.isBot?<BotBadge />:undefined}/>
       {!disabled&&<Button type="button" variant="ghost" size="icon-sm" aria-label={t('operations.removeParticipant',{name:p.displayName})} onClick={()=>onChange({...teams,[p.id]:''})}><X className="size-4"/></Button>}
     </div>)}
-    {!disabled&&<Popover><PopoverTrigger asChild><Button type="button" variant="outline" size="sm"><Plus/>{t('operations.addParticipant')}</Button></PopoverTrigger><PopoverContent className="dark max-h-80 overflow-y-auto p-1.5">{players.filter(p=>!teams[p.id]).map(p=><Button key={p.id} type="button" variant="ghost" className="w-full justify-start" onClick={()=>onChange({...teams,[p.id]:side})}>{p.displayName}{p.isBot&&<BotBadge className="ms-auto" />}</Button>)}</PopoverContent></Popover>}
+    {!disabled&&<TournamentParticipantPicker players={players} teams={teams} side={side} onChange={onChange}/>}
     </CardContent>
   </Card>)}</div>
 }

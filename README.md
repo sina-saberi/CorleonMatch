@@ -20,10 +20,20 @@ Engineering rules: [AGENTS.md](AGENTS.md). Business decisions, history and remai
 
 Set CorleonMatch.AppHost as the startup project in Visual Studio and press F5.
 Aspire runs ASP.NET Core and Vite as native processes, with PostgreSQL and MinIO
-as containers. The frontend uses the fixed address http://localhost:5173 when launched through Aspire.
+as containers. The frontend listens on all network interfaces at port 5173 when launched through Aspire.
 Keep port 5173 free before starting AppHost. Vite proxies
 API calls to Web and provides hot reload. Production Docker builds are not part
 of the development startup path.
+
+On the PC, use http://localhost:5173. On a phone connected to the same LAN, use
+`http://<PC-LAN-IP>:5173`. Browser API, realtime and avatar URLs use that same
+origin through Vite's proxy; internal Web/database/storage addresses stay local.
+The frontend endpoint is proxyless so Aspire does not restrict it to loopback.
+Restart AppHost after changing its endpoint configuration. Keep Windows Firewall
+access to TCP 5173 scoped to Private networks and the local subnet; no router
+port forwarding is needed. A router DHCP reservation for the PC keeps its LAN
+address stable. If its address changes, use the new address without editing the
+project. To inspect the current address, run `Get-NetIPConfiguration` in PowerShell.
 
 For command-line development or live acceptance, build and launch the Debug
 configuration together:

@@ -65,7 +65,7 @@ export function TournamentDetailsPage() {
         <TournamentActions tournament={tournament} administrator={administrator} version={detail.tournament.version} />
       </div>
       <span className="w-fit rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{t(`tournaments.${tournament.status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</span>
-      <h1 dir="auto" className="text-start text-2xl font-bold sm:text-3xl">{tournament.name}</h1>
+      <h1 className="text-start text-2xl font-bold sm:text-3xl"><bdi dir="auto">{tournament.name}</bdi></h1>
       <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
         <span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" />{formatDateTime(tournament.date, language, 'dateTime')}</span>
         <span className="flex items-center gap-2"><Map className="size-4 text-primary" />{number(config.maps.length)} {t('tournamentDetails.mapCount')}</span>

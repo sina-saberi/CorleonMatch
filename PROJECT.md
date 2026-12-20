@@ -1097,3 +1097,31 @@ Verification:
 - Shared player identities now display saved profile pictures in the directory, tournament participants/teams/statistics, dashboard leaders and reports. The signed-in account header also uses the saved picture, and profile/settings retain their saved-image behavior. Existing two-letter initials remain the fallback for absent or failed images; no unrelated icons were replaced.
 - Added optional avatar URLs to the existing player catalog using one bulk Identity lookup. The authenticated layout loads that authorized catalog once; shared rows observe its React Query cache without individual profile requests. The current user's header reads the existing self-profile query. Existing save invalidation refreshes both catalog and profile metadata. Preserved permissions, private storage, theme and unrelated changes.
 - Verification: frontend production build/typecheck and lint passed; explicit api:check passed after generation. Release solution build passed with zero warnings/errors. Seven focused avatar validation/persistence tests passed against the current local PostgreSQL test database and MinIO, including catalog URLs following replacement and bots retaining no picture. Rendering suite passed four tests (directory/profile/header images and initials included), with three unavailable telemetry-fixture tests skipped. Initial integration invocation used stale Aspire container addresses; refreshed discovery and reran successfully. Existing frontend bundle-size and offline-export missing-wwwroot warnings remain. Browser visual/save/refresh acceptance remains pending; running Web/debug sessions were preserved. No commit/push.
+
+### 2026-12-21 — Tournament detail title follows locale alignment
+
+- Moved automatic content direction from the tournament heading onto an isolated bdi around its name. The heading now inherits Persian RTL/English LTR alignment while preserving the name's original reading order.
+- Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Browser visual confirmation remains pending.
+
+### 2026-12-21 — Owner passed profile-picture and tournament-title acceptance
+
+- Owner reports the supplied acceptance checklist works: avatar selection previews immediately, Save persists through refresh, the saved image appears in the account header, player directory and tournament participant/team lists, and players without images retain initials. Persian tournament title alignment also passed the checklist. This is owner-reported browser acceptance, not an independent runtime inspection.
+- Remaining follow-ups include live plugin 1.3.12 quota/native-score verification, next-round spawning after return from absence, independent disrupted-run capture/report reconciliation, and investigation of the native server crashes. These are not closed by the avatar/layout acceptance.
+
+### 2026-12-21 — Phone access over the development LAN
+
+- Owner requested phone access despite a changing PC IP. Kept relative browser API/realtime/avatar URLs and local infrastructure connections. Vite now binds to 0.0.0.0; Aspire's frontend endpoint is proxyless with matching public/target port 5173 and wildcard target host. No machine IP is embedded in configuration. A router DHCP reservation is recommended for a stable bookmark; changing IP otherwise only changes the browser address.
+- README documents same-LAN phone access, AppHost restart, and Private/local-subnet firewall scope for TCP 5173. No firewall/router changes, data changes or process termination were performed.
+- Release solution build passed with zero warnings/errors; frontend production build/typecheck and lint passed (existing bundle-size warning). An attempted separate Vite smoke instance was refused by its existing-project lock; preserved the active process. After the Vite config reload, requests via the PC's current LAN address to the existing Vite target port returned HTTP 200 for / and /api/auth/csrf. Fixed 5173 Aspire routing requires an AppHost restart; phone login, realtime and avatar acceptance remain unverified. No commit/push.
+
+### 2026-12-21 — Mobile tournament-name controls
+
+- Moved the EN/FA name-generation buttons into a shared row below the full-width name input on mobile. At the sm breakpoint and above, the input and buttons retain their inline layout; logical flow preserves English/Persian order.
+- Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Phone visual confirmation remains pending.
+
+### 2026-12-21 — Responsive checkbox participant picker
+
+- Replaced tournament editor team-card participant popovers with a centered desktop dialog and the existing shared bottom sheet below the sm breakpoint. Each player's checkbox adds/removes them from the current team while keeping the picker open. Existing other-team assignments are visible and disabled, preserving the previous rule that adding a participant does not silently move them between teams. Existing card removal controls remain available; read-only mode has no picker.
+- Added player search, persisted avatars/initials, bot badges, an empty-search state, themed scrolling, keyboard-accessible native checkboxes and localized English/Persian titles/help. Team selection remains in the existing form state and is persisted by the existing tournament Save/Create operation.
+- Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Desktop/mobile browser selection, scrolling, focus and final Save/Create acceptance remain pending. No new dependency, API or data mutation. No commit/push.
+- Also changed Persian friendly-fire copy to تیر به خودی, including the warmup label, per owner preference; build and lint passed for that wording change.

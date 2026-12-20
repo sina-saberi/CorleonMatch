@@ -26,10 +26,12 @@ export function TournamentGeneralFields({ children }: { children?: ReactNode }) 
     <CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="size-5 text-primary" />{t('createTournament.general')}</CardTitle></CardHeader>
     <CardContent className="flex flex-col gap-4">
       <FormField id="name" label={t('createTournament.name')} error={error('name')}>
-        <div className="flex flex-wrap gap-2">
-          <Input id="name" className="h-9 min-w-32 flex-1" dir="auto" aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input id="name" className="h-9 min-w-0 sm:flex-1" dir="auto" aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
+          <div className="flex shrink-0 gap-2">
           <Button type="button" variant="outline" onClick={() => generate('en')} title={t('createTournament.generateEnglish')}><Shuffle />EN</Button>
           <Button type="button" variant="outline" onClick={() => generate('fa')} title={t('createTournament.generatePersian')}><Shuffle />FA</Button>
+          </div>
         </div>
       </FormField>
       <FormField id="description" label={t('createTournament.description')} error={error('description')}>

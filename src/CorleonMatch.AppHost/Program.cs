@@ -49,7 +49,13 @@ foreach (var setting in new[] { "EnableTrustedDevelopmentExtraction", "Extractor
 }
 
 builder.AddViteApp("frontend", "../CorleonMatch.Web/ClientApp")
-    .WithEndpoint("http", endpoint => endpoint.Port = 5173)
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.Port = 5173;
+        endpoint.TargetPort = 5173;
+        endpoint.TargetHost = "0.0.0.0";
+        endpoint.IsProxied = false;
+    })
     .WithReference(web)
     .WithEnvironment("API_BASE_URL", web.GetEndpoint("http"))
     .WaitFor(web);

@@ -4,6 +4,7 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  participantPicker: { title: 'انتخاب بازیکنان — {{team}}', hint: 'برای افزودن بازیکن تیک بزنید و برای حذف، تیک را بردارید. بازیکنان تیم دیگر قابل انتخاب نیستند.', noPlayers: 'بازیکنی پیدا نشد.' },
   gameAdmission: { connectCommand: 'فرمان اتصال در کنسول بازی', connectHint: 'این فرمان را در کنسول Counter-Strike: Source اجرا کنید. در گرم‌کردن، بازیکنان بدون اتصال حساب می‌توانند از پنل داخل بازی وارد حساب شوند.' },
   participantWithdrawal: { confirm: 'این بازیکن برای همیشه از تورنمنت حذف شود؟', remove: 'حذف بازیکن', error: 'حذف انجام نشد. بررسی کنید مسابقه در گرم‌کردن باشد و تیم بازیکن دیگری داشته باشد.' },
   tournamentReportState: { unplayed: 'تورنمنت هنوز برگزار نشده است.', inProgress: 'مسابقه در حال برگزاری است.', interrupted: 'مسابقه قطع شده است.', processing: 'در حال تحلیل.', missing: 'شواهد مسابقه موجود نیست.', failed: 'تحلیل ناموفق بود.', disabled: 'تحلیل غیرفعال است.' },
@@ -487,7 +488,7 @@ export const fa = {
     "freezeTime": "زمان توقف (ثانیه)",
     "bombTime": "زمان بمب (ثانیه)",
     "startMoney": "پول اولیه (دلار)",
-    "friendlyFire": "آتش خودی",
+    "friendlyFire": "تیر به خودی",
     "weaponRestrictions": "محدودیت سلاح‌ها",
     "weaponHint": "سلاح‌های ممنوع در مسابقه را انتخاب کنید. سلاح G3SG1 به‌طور پیش‌فرض ممنوع است.",
     "restrictedCount": "{{countText}} سلاح ممنوع",
@@ -738,7 +739,7 @@ export const fa = {
     "beforeEveryMap": "گرم‌کردن پیش از هر نقشه",
     "unlimitedMoney": "پول نامحدود",
     "instantRespawn": "بازگشت فوری به بازی",
-    "friendlyFire": "آتش خودی در گرم‌کردن",
+    "friendlyFire": "تیر به خودی در گرم‌کردن",
     "allowedWeapons": "سلاح‌های مجاز",
     "weaponPickerHint": "سلاح‌های مجاز در گرم‌کردن را انتخاب کنید. محدودیت‌های مسابقه مستقل هستند.",
     "pistolsOnly": "فقط کلت‌ها",

@@ -23,7 +23,7 @@ export const statisticsEnglish = {
 }
 
 export const statisticsPersian = {
-  weaponPerformance:'عملکرد سلاح‌ها',headshotCount:'هدشات',utilityTitle:'برترین کاربرد ابزار · آسیب نارنجک انفجاری',utilityDamageTitle:'آسیب نارنجک انفجاری به دشمن',noEligiblePlayer:'بازیکن واجد شرایطی نیست',clutchSize:'۱ در برابر {{countText}}',helpLabel:'دربارهٔ {{statistic}}',
+  weaponPerformance:'عملکرد سلاح‌ها',headshotCount:'هدشات',utilityTitle:'برترین کاربرد ابزار',utilityDamageTitle:'آسیب نارنجک انفجاری به دشمن',noEligiblePlayer:'بازیکن واجد شرایطی نیست',clutchSize:'۱ در برابر {{countText}}',helpLabel:'دربارهٔ {{statistic}}',
   states:{Complete:'شواهد کامل',PendingAnalysis:'در انتظار تحلیل',NotRecorded:'ثبت نشده',IncompleteEvidence:'شواهد ناقص',NoDeaths:'بدون مرگ',NoKills:'بدون کشتن',NoShots:'بدون شلیک',NoWinner:'بدون برنده'},
   help:{
     kills:'تعداد دشمنان کشته‌شده در راندهای رسمی.',deaths:'تعداد مرگ‌های بازیکن، با هر علتی.',kd:'تعداد کشتن دشمن تقسیم بر تعداد مرگ‌ها.',
