@@ -23,6 +23,8 @@
 
 - [ ] Owner requests full completion of the settings page. Record as remaining work for later review and implementation; specific unfinished controls, expected behavior and acceptance details have not yet been enumerated. Preserve the approved layout and existing configuration/data; do not infer new settings or speculative features from this request.
 - Owner confirmed that all three existing settings tabs are in scope: roles and permissions, Telegram integration, and audit logs. The controls must be fully functional.
+- Owner confirmed administrative permissions remain reserved for Administrator. Custom roles should control only the supported non-administrative permissions.
+- Implemented the Audit Logs tab against persisted audit records, with server-side paging, search, resource/action/date filters, and ordering. Player account changes and tournament creation, updates, participation changes, start, completion and cancellation/abort/archive actions write safe records. Passwords and credentials are excluded. All 198 backend tests passed against the isolated PostgreSQL test database, temporary MinIO and retained demo fixture. Frontend build and lint passed. Live browser verification remains pending.
 - Session-only reporting mode applies: no investigation, implementation or validation performed in this update.
 
 ## 2026-12-20 — Requested UI-copy removal: players-page evidence description

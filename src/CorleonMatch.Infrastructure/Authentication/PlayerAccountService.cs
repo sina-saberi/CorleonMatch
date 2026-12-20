@@ -1,9 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
+using System.Text.Json;
+using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Application.Players.Interfaces;
 using CorleonMatch.Application.Players.Models;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Identity.Enums;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Players;
@@ -14,7 +18,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CorleonMatch.Infrastructure.Authentication;
 
 public sealed class PlayerAccountService(UserManager<ApplicationUser> users, ApplicationDbContext context,
-    IRepository<Player> players) : IPlayerAccountService
+    IRepository<Player> players, IRepository<AuditLog> audit) : IPlayerAccountService
 {
     public async Task<PlayerAccountDetails?> GetAsync(string id, CancellationToken token)
     {
@@ -26,7 +30,7 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
             accounts.FirstOrDefault(a => a.Provider == ConnectedAccountProvider.Telegram)?.DisplayName);
     }
 
-    public async Task<PlayerPasswordReceipt> CreateAsync(string displayName, string userName, string? email, string role, CancellationToken token)
+    public async Task<PlayerPasswordReceipt> CreateAsync(string displayName, string userName, string? email, string role, AuthenticatedUser actor, CancellationToken token)
     {
         Validate(displayName, userName, email, role);
         var password = GeneratePassword();
@@ -35,16 +39,19 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
         Ensure(await users.CreateAsync(user, password));
         Ensure(await users.AddToRoleAsync(user, role));
         players.Add(Player.Human(user.Id, user.DisplayName));
+        audit.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Created, AuditResource.Player, user.Id, user.DisplayName,
+            safeAfterJson: await AuditSnapshotAsync(user)));
         await context.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return new(user.Id, password);
     }
 
-    public async Task UpdateAsync(string id, string displayName, string userName, string? email, string? role, bool? isDisabled, CancellationToken token)
+    public async Task UpdateAsync(string id, string displayName, string userName, string? email, string? role, bool? isDisabled, AuthenticatedUser actor, CancellationToken token)
     {
         Validate(displayName, userName, email, role);
         var (player, user) = await FindHumanAsync(id, token);
         await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var before = await AuditSnapshotAsync(user);
         var now = DateTime.UtcNow;
         player.Rename(displayName);
         user.DisplayName = player.DisplayName;
@@ -64,22 +71,30 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
             if (!oldRoles.Contains(role)) Ensure(await users.AddToRoleAsync(user, role));
         }
         if (credentialsChanged || role is not null || isDisabled is not null) Ensure(await users.UpdateSecurityStampAsync(user));
+        audit.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Updated, AuditResource.Player, user.Id, user.DisplayName,
+            before, await AuditSnapshotAsync(user)));
         await context.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
     }
 
-    public async Task<PlayerPasswordReceipt> ResetPasswordAsync(string id, CancellationToken token)
+    public async Task<PlayerPasswordReceipt> ResetPasswordAsync(string id, AuthenticatedUser actor, CancellationToken token)
     {
         var (_, user) = await FindHumanAsync(id, token);
         var password = GeneratePassword();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
         Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), password));
+        audit.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Updated, AuditResource.Player, user.Id, user.DisplayName,
+            safeAfterJson: JsonSerializer.Serialize(new { PasswordChanged = true })));
+        await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
         return new(id, password);
     }
 
-    public async Task DeleteAsync(string id, CancellationToken token)
+    public async Task DeleteAsync(string id, AuthenticatedUser actor, CancellationToken token)
     {
         var (player, user) = await FindHumanAsync(id, token);
         await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var before = await AuditSnapshotAsync(user);
         if (await context.Set<TournamentParticipant>().AnyAsync(p => p.UserId == id, token) ||
             await context.Set<Tournament>().AnyAsync(t => t.HostUserId == id, token) ||
             await context.Set<TournamentRun>().AnyAsync(r => r.OwnerUserId == id, token) ||
@@ -87,9 +102,15 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
             throw new InvalidOperationException("Player is referenced by tournament history.");
         players.Remove(player);
         Ensure(await users.DeleteAsync(user));
+        audit.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Deleted, AuditResource.Player, id, player.DisplayName, before));
         await context.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
     }
+
+    private async Task<string> AuditSnapshotAsync(ApplicationUser user) => JsonSerializer.Serialize(new
+    {
+        user.DisplayName, user.IsDisabled, Roles = (await users.GetRolesAsync(user)).Order(StringComparer.Ordinal)
+    });
 
     private async Task<(Player Player, ApplicationUser User)> FindHumanAsync(string id, CancellationToken token)
     {

@@ -45,3 +45,12 @@ export function recentEvidenceDay(value: string, days: number): string | null {
   if (!date.isValid() || date.isBefore(now.clone().subtract(days-1, 'days').startOf('day')) || date.isAfter(now)) return null
   return date.locale('en').format('YYYY-MM-DD')
 }
+
+export function utcDayBoundary(value: string, nextDay = false): { date: string; time: string } | undefined {
+  const day = moment(value, 'YYYY-MM-DD', 'en', true)
+  if (!day.isValid()) return undefined
+  const boundary = day.startOf('day')
+  if (nextDay) boundary.add(1, 'day')
+  boundary.utc()
+  return { date: boundary.format('YYYY-MM-DD'), time: boundary.format('HH:mm:ss') }
+}

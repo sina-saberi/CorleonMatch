@@ -6,12 +6,15 @@ using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Domain.Tournaments.Policies;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
+using CorleonMatch.Application.Tournaments;
 using System.Text.Json;
 namespace CorleonMatch.Application.Agent.Operations;
 public static class TournamentRunHandler
 {
     public static TournamentRunState State(TournamentRun r) => new(r.Id,r.TournamentId,r.Phase,r.MapIndex,r.Sequence,r.Alpha,r.Bravo,r.Endpoint,r.ActiveSlot!=null,r.ResultsJson);
-    public static async Task<TournamentRunState> Handle(ClaimTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IUnitOfWork work,MatchRosterSnapshot snapshot,CancellationToken token)
+    public static async Task<TournamentRunState> Handle(ClaimTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IRepository<AuditLog> audit,IUnitOfWork work,MatchRosterSnapshot snapshot,CancellationToken token)
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
@@ -22,7 +25,9 @@ public static class TournamentRunHandler
         if(previous!=null) { if(previous.TournamentId!=t.Id || previous.OwnerUserId!=user.Id) throw new UnauthorizedAccessException(); return State(previous); }
         if(await runs.CountAsync(r=>r.ActiveSlot==1,token)>0) throw new InvalidOperationException("Another tournament is active. Complete or explicitly stop its owned server first.");
         if(t.Version!=c.ExpectedVersion) throw new InvalidOperationException("Tournament configuration changed; refresh it.");
+        var before = TournamentAudit.Snapshot(t);
         t.Start(user.Id,admin);
+        audit.Add(TournamentAudit.Record(user,t,AuditAction.Started,before));
         await snapshot.FreezeAsync(t,token);
         var run=TournamentRun.Claim(c.RunId,t.Id,user.Id); runs.Add(run);
         await work.SaveChangesAsync(token); return State(run);
@@ -35,7 +40,7 @@ public static class TournamentRunHandler
         var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,token)).FirstOrDefault();
         return run==null?null:State(run);
     }
-    public static async Task<TournamentRunState> Handle(ObserveTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IUnitOfWork work,CancellationToken token)
+    public static async Task<TournamentRunState> Handle(ObserveTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IRepository<AuditLog> audit,IUnitOfWork work,CancellationToken token)
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var r=await runs.FindAsync([c.RunId],token) ?? throw new KeyNotFoundException();
@@ -58,8 +63,8 @@ public static class TournamentRunHandler
             throw new InvalidOperationException("Every map requires a completed score.");
         if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo)); }
         r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint ?? "",JsonSerializer.Serialize(results));
-        if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) t.Abort(user.Id,user.Roles.Contains(SystemRoles.Administrator));
-        if(c.Phase=="Completed") t.Complete(user.Id,user.Roles.Contains(SystemRoles.Administrator));
+        if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) { var before=TournamentAudit.Snapshot(t); t.Abort(user.Id,user.Roles.Contains(SystemRoles.Administrator)); audit.Add(TournamentAudit.Record(user,t,AuditAction.Aborted,before)); }
+        if(c.Phase=="Completed") { var before=TournamentAudit.Snapshot(t); t.Complete(user.Id,user.Roles.Contains(SystemRoles.Administrator)); audit.Add(TournamentAudit.Record(user,t,AuditAction.Completed,before)); }
         await work.SaveChangesAsync(token); return State(r);
     }
     private sealed record MapScore(int MapIndex,int Alpha,int Bravo);

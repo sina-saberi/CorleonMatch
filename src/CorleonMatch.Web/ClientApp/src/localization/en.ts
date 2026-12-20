@@ -247,6 +247,14 @@ export const en = {
     "deleted": "Deleted",
 
     "configured": "Configured",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "started": "Started",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "aborted": "Aborted",
+    "archived": "Archived",
+    "restored": "Restored",
 
     "noLogs": "No matching audit entries",
 

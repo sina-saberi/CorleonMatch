@@ -20,6 +20,6 @@ public static class UpdatePlayerHandler
             var account = await accounts.GetAsync(command.Id, token) ?? throw new KeyNotFoundException();
             if (command.UserName != account.UserName) throw new UnauthorizedAccessException();
         }
-        await accounts.UpdateAsync(command.Id, command.DisplayName, command.UserName, command.Email, command.Role, command.IsDisabled, token);
+        await accounts.UpdateAsync(command.Id, command.DisplayName, command.UserName, command.Email, command.Role, command.IsDisabled, actor, token);
     }
 }

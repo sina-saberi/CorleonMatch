@@ -1,17 +1,20 @@
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Tournaments.Entities;
 namespace CorleonMatch.Application.Tournaments;
 public static class ApplyTournamentActionHandler
 {
     public static async Task<Guid> Handle(ApplyTournamentActionCommand command, IAuthenticationService authentication,
-        IRepository<Tournament> tournaments, IUnitOfWork unitOfWork, CancellationToken token)
+        IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.Id], token) ?? throw new KeyNotFoundException();
         if (tournament.Version != command.ExpectedVersion) throw new InvalidOperationException("Tournament changed.");
+        var before = TournamentAudit.Snapshot(tournament);
         switch(command.Action)
         {
             case "archive": tournament.Archive(user.Id, true); break;
@@ -20,6 +23,9 @@ public static class ApplyTournamentActionHandler
             case "abort": tournament.Abort(user.Id, true); break;
             default: throw new ArgumentException("Unknown tournament action.");
         }
+        var action = command.Action switch
+        { "archive" => AuditAction.Archived, "restore" => AuditAction.Restored, "cancel" => AuditAction.Cancelled, _ => AuditAction.Aborted };
+        if (tournament.Version != command.ExpectedVersion) audit.Add(TournamentAudit.Record(user, tournament, action, before));
         await unitOfWork.SaveChangesAsync(token);
         return tournament.Id;
     }

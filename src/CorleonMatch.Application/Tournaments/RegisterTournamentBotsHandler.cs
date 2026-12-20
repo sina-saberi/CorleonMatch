@@ -1,6 +1,8 @@
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Players;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
@@ -10,13 +12,14 @@ namespace CorleonMatch.Application.Tournaments;
 public static class RegisterTournamentBotsHandler
 {
     public static async Task<Guid> Handle(RegisterTournamentBotsCommand request, IAuthenticationService authentication,
-        IRepository<Player> players, IRepository<Tournament> tournaments, IUnitOfWork unitOfWork, CancellationToken token)
+        IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([request.Id], token) ?? throw new KeyNotFoundException();
         if (tournament.Version != request.ExpectedVersion || tournament.IsArchived || tournament.Status != TournamentStatus.Upcoming)
             throw new InvalidOperationException("Tournament changed or is not editable.");
+        var before = TournamentAudit.Snapshot(tournament);
         var ids = request.BotIds;
         if (ids is null || ids.Length > tournament.Capacity ||
             ids.Any(string.IsNullOrWhiteSpace) || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length ||
@@ -49,6 +52,7 @@ public static class RegisterTournamentBotsHandler
             target.Add(id);
         }
         tournament.AssignTeams(user.Id, true, alpha, bravo);
+        audit.Add(TournamentAudit.Record(user, tournament, AuditAction.Updated, before));
         await unitOfWork.SaveChangesAsync(token);
         return tournament.Id;
     }

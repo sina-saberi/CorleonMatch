@@ -13,6 +13,6 @@ public static class DeletePlayerHandler
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (actor.Id == command.Id || !actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
-        await accounts.DeleteAsync(command.Id, token);
+        await accounts.DeleteAsync(command.Id, actor, token);
     }
 }

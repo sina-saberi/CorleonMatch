@@ -4,6 +4,7 @@ using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Application.Players.Commands;
 using CorleonMatch.Application.Players.Models;
 using CorleonMatch.Application.Players.Queries;
+using CorleonMatch.Application.Settings;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Infrastructure.Authentication;
@@ -82,6 +83,17 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             authentication.Actor = administrator;
             await Send(new DeletePlayerCommand(created.Id));
             await Assert.ThrowsAsync<KeyNotFoundException>(() => Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id)));
+            var log = await Read<AuditLogPage>(new GetAuditLogsQuery(PageSize: 5, Search: "Renamed player", Action: "deleted", Resource: "player"));
+            Assert.NotEmpty(log.Items);
+            Assert.All(log.Items, entry =>
+            {
+                Assert.Equal("deleted", entry.Action);
+                Assert.DoesNotContain(created.Password, entry.Before ?? "");
+                Assert.DoesNotContain(reset.Password, entry.Before ?? "");
+            });
+            authentication.Actor = new("other-player", "Other", [SystemRoles.Player]);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<AuditLogPage>(new GetAuditLogsQuery()));
+            authentication.Actor = administrator;
 
             var referenced = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Host player", userName + "-host", null, SystemRoles.Player));
             using (var scope = host.Services.CreateScope())

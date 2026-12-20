@@ -14,6 +14,6 @@ public static class ResetPlayerPasswordHandler
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
-        return await accounts.ResetPasswordAsync(command.Id, token);
+        return await accounts.ResetPasswordAsync(command.Id, actor, token);
     }
 }

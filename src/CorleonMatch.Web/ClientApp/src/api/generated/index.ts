@@ -2,6 +2,7 @@ export * from './agent-demos/agent-demos';
 export * from './agent-identity/agent-identity';
 export * from './agent-runs/agent-runs';
 export * from './agent-tournament/agent-tournament';
+export * from './audit-logs/audit-logs';
 export * from './authentication/authentication';
 export * from './dashboard/dashboard';
 export * from './match-analyses/match-analyses';

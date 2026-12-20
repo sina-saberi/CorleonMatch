@@ -1,6 +1,8 @@
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Players;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.ValueObjects;
@@ -8,7 +10,7 @@ namespace CorleonMatch.Application.Tournaments;
 public static class CreateTournamentHandler
 {
     public static async Task<Guid> Handle(CreateTournamentCommand command, IAuthenticationService authentication,
-        IRepository<Player> players, IRepository<Tournament> tournaments, IUnitOfWork unitOfWork, CancellationToken token)
+        IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
@@ -27,6 +29,7 @@ public static class CreateTournamentHandler
         foreach (var id in ids) { tournament.Join(id); tournament.SetReady(id, true); }
         tournament.AssignTeams(user.Id, true, command.Alpha, command.Bravo);
         tournaments.Add(tournament);
+        audit.Add(TournamentAudit.Record(user, tournament, AuditAction.Created));
         await unitOfWork.SaveChangesAsync(token);
         return tournament.Id;
     }

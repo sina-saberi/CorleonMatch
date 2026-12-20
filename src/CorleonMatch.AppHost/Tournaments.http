@@ -42,6 +42,9 @@ GET {{host}}/api/agent/tournaments
 ### Persisted catalog, including historical/archived records visible to current user (200)
 GET {{host}}/api/tournaments
 
+### Audit logs (200 administrator; 403 other users; 400 invalid filters)
+GET {{host}}/api/settings/audit-logs?Page=0&PageSize=10&Sort=timestamp&Ascending=false&Resource=tournament
+
 # Actions: POST /api/tournaments/{id}/actions with fresh CSRF and
 # { "id": "<id>", "expectedVersion": "<detail.tournament.version>", "action": "cancel" }
 # Admin 200; anonymous 401; non-admin 403; missing CSRF 400; stale version/invalid phase 409.

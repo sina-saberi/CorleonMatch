@@ -2,6 +2,8 @@ using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
 
@@ -11,7 +13,7 @@ public static class WithdrawTournamentParticipantHandler
 {
     public static async Task<Guid> Handle(WithdrawTournamentParticipantCommand command,
         IAuthenticationService authentication, IRepository<Tournament> tournaments, IRepository<TournamentRun> runs,
-        IRemoteAgentOperations agents, IUnitOfWork work, CancellationToken token)
+        IRemoteAgentOperations agents, IRepository<AuditLog> audit, IUnitOfWork work, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
@@ -21,6 +23,7 @@ public static class WithdrawTournamentParticipantHandler
         ArgumentException.ThrowIfNullOrWhiteSpace(command.UserId);
         var participant = tournament.Participants.SingleOrDefault(p => p.UserId == command.UserId && p.Status != ParticipantStatus.Withdrawn)
             ?? throw new KeyNotFoundException();
+        var before = TournamentAudit.Snapshot(tournament);
         if (tournament.Status == TournamentStatus.Upcoming)
             tournament.Withdraw(participant.UserId);
         else
@@ -39,6 +42,7 @@ public static class WithdrawTournamentParticipantHandler
                     throw new InvalidOperationException("The owning game server did not confirm the withdrawal.");
             }
         }
+        audit.Add(TournamentAudit.Record(user, tournament, AuditAction.Updated, before));
         await work.SaveChangesAsync(token);
         return tournament.Id;
     }

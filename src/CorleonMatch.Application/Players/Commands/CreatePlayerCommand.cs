@@ -14,6 +14,6 @@ public static class CreatePlayerHandler
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
-        return await accounts.CreateAsync(command.DisplayName, command.UserName, command.Email, command.Role, token);
+        return await accounts.CreateAsync(command.DisplayName, command.UserName, command.Email, command.Role, actor, token);
     }
 }
