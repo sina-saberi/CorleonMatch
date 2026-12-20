@@ -1125,3 +1125,15 @@ Verification:
 - Added player search, persisted avatars/initials, bot badges, an empty-search state, themed scrolling, keyboard-accessible native checkboxes and localized English/Persian titles/help. Team selection remains in the existing form state and is persisted by the existing tournament Save/Create operation.
 - Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Desktop/mobile browser selection, scrolling, focus and final Save/Create acceptance remain pending. No new dependency, API or data mutation. No commit/push.
 - Also changed Persian friendly-fire copy to تیر به خودی, including the warmup label, per owner preference; build and lint passed for that wording change.
+
+### 2026-12-21 — Separate mobile typography change after checkpoint commit
+
+- Per owner instruction, committed the prior LAN/tournament-editor/localization work as 11be242 before any font-size changes. No push was requested or performed for that checkpoint.
+- Applied mobile-only Tailwind font-token overrides at the HTML root below 640px, covering authenticated/anonymous pages, shared components and portaled dialogs/sheets in both languages. Standard xs/sm/base sizes become 11/12/14px and lg/xl/2xl/3xl/4xl become 16/18/20/24/28px at the normal browser root size. Small buttons follow the mobile text-sm token. Already-small fixed 10px chart/navigation/avatar labels remain unchanged. Kept the root rem unit/layout dimensions and desktop typography unchanged; text inputs/areas retain 16px on mobile to avoid iOS focus zoom.
+- Uses only Tailwind utilities in index.html, without custom CSS, generated primitive edits or runtime viewport state. Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Mobile visual/readability acceptance remains pending. Typography changes remain uncommitted for review.
+
+### 2026-12-21 — Follow-up mobile inputs and profile banner
+
+- Owner found mobile inputs still oversized. Replaced the earlier 16px input/textarea exception with the shared mobile text-sm size (12px at the normal root size), including tournament search and profile forms. This supersedes the earlier input-size decision; browser zoom behavior has not been independently retested.
+- Reduced the profile-banner avatar from 80px to 48px on mobile, with smaller initials and spacing; preserved the desktop 96px avatar and original desktop typography/spacing.
+- Frontend production build/typecheck and lint passed; existing bundle-size warning remains. Mobile visual acceptance remains pending. Changes remain uncommitted.
