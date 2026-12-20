@@ -97,6 +97,14 @@ public sealed class TournamentViewModel : ViewModelBase
         },()=>Controls.CanStart);
         PauseCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"pause"),()=>Controls.CanPause);
         ResumeCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"resume"),()=>Controls.CanResume);
+        ResetMapCommand = new RelayCommand(async () =>
+        {
+            var localization = AgentLocalization.Instance;
+            if (System.Windows.MessageBox.Show(localization.Translate("Discard this map attempt and return to warmup?"),
+                localization.Translate("Reset map"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) ==
+                System.Windows.MessageBoxResult.Yes)
+                await operations.ExecuteAsync(Detail!, "reset");
+        }, () => Controls.CanReset);
         RecoverServerCommand = new RelayCommand(async () => await operations.ExecuteAsync(Detail!, "recover"),
             () => Controls.CanRecover);
         LaunchJoinCommand = new RelayCommand(async()=>await operations.LaunchJoinAsync(Detail!),()=>CanJoin);
@@ -115,6 +123,7 @@ public sealed class TournamentViewModel : ViewModelBase
     public RelayCommand StartActionCommand { get; }
     public RelayCommand PauseCommand { get; }
     public RelayCommand ResumeCommand { get; }
+    public RelayCommand ResetMapCommand { get; }
     public RelayCommand RecoverServerCommand { get; }
 
     public void Load(AgentTournamentDetail detail, DateTimeOffset fetchedAt, bool stale)
@@ -221,6 +230,7 @@ public sealed class TournamentViewModel : ViewModelBase
         ManageAttendanceCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
+        ResetMapCommand.NotifyCanExecuteChanged();
         RecoverServerCommand.NotifyCanExecuteChanged();
         LaunchJoinCommand.NotifyCanExecuteChanged();
         CopyJoinCommand.NotifyCanExecuteChanged();

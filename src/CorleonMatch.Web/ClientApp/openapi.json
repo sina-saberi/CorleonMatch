@@ -4037,6 +4037,10 @@
           },
           "canRecover": {
             "type": "boolean"
+          },
+          "canReset": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

@@ -43,7 +43,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private PlayerAbsence[]? _attendance;
     public IReadOnlyList<PlayerAbsence> Attendance => _attendance ?? [];
     public bool CanChangeAttendance(AgentTournamentDetail? detail) => detail?.Tournament.CanManage == true &&
-        OwnsCheckpoint && TournamentId == detail.Tournament.Id && !Busy &&
+        OwnsCheckpoint && TournamentId == detail.Tournament.Id && !Busy && _saved?.PendingReset is null &&
         _server is { HasExited: false } && _attendance is not null &&
         Evidence?.Phase is "Warmup" or "Live" or "Paused";
     private bool ReadyToStart(IReadOnlyList<LivePlayerState> players) =>
@@ -85,7 +85,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var selected = TournamentId == detail.Tournament.Id;
         var phase = selected ? Evidence?.Phase ?? "Starting" : detail.Run?.Phase ?? detail.Tournament.Status;
         var canOperate = detail.Tournament.CanManage && !Busy && (!stale || selected) &&
-            (!HasActive || (OwnsCheckpoint && selected)) &&
+            (!HasActive || (OwnsCheckpoint && selected && _saved?.PendingReset is null)) &&
             (detail.Run?.Active != true || (OwnsCheckpoint && selected));
         var action = AgentWarmupFlow.NextAction(phase);
         var canJoin = !Joining && ((!stale && detail.Tournament.CanJoin &&
@@ -94,7 +94,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         return new(action, canOperate && AgentWarmupFlow.IsConfigured(detail) && action is not null &&
                 (action != "start" || (selected && ReadyToStart(LivePlayers))),
             canOperate && phase == "Live", canOperate && phase == "Paused", canJoin,
-            canOperate && selected && CanRecoverServer);
+            canOperate && selected && CanRecoverServer,
+            canOperate && selected && phase is "Warmup" or "Live" or "Paused");
     }
 
     public async Task<AgentOperationControls> ReadRemoteControlsAsync(Guid tournamentId)
@@ -105,7 +106,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     }
     public event Action? Changed;
     public event Action? DemoPreserved;
-    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null,string[]? AbsentPlayers=null);
+    private sealed record MapReset(Guid AttemptId, ServerEvidence Initial, bool PreviousServerClosed = false);
+    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null,string[]? AbsentPlayers=null,Guid? LogAttemptId=null,MapReset? PendingReset=null);
     public TournamentOperationalCoordinator(AuthenticationClient api,AgentRealtimeConnection realtime,Func<string> game,Func<string> storage,Func<string> user,AgentLog log)
     {
         _api=api;_realtime=realtime;_game=game;_storage=storage;_user=user;_log=log;
@@ -119,7 +121,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     }
     private string CheckpointPath=>_checkpointPath ??=Path.Combine(_storage(),"operations","current.dat");
     private string EvidencePath(Guid runId) =>
-        Path.Combine(Path.GetDirectoryName(CheckpointPath)!, $"{runId:N}.evidence.jsonl");
+        Path.Combine(Path.GetDirectoryName(CheckpointPath)!, $"{runId:N}{(_saved?.LogAttemptId is Guid attempt ? "_" + attempt.ToString("N") : "")}.evidence.jsonl");
     private void Save()
     {
         if (_saved is not null)
@@ -179,6 +181,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 "resume" => controls.CanResume,
                 "join" => controls.CanJoin,
                 "recover" => controls.CanRecover,
+                "reset" => controls.CanReset,
                 _ => false
             };
             if (!allowed) return new(false, "AgentNotReady");
@@ -227,6 +230,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 await StartClaimedServerAsync();
             }
             if(_saved.Detail.Tournament.Id!=selected.Tournament.Id)throw new InvalidOperationException("Another local tournament is active.");
+            if (_saved.PendingReset is not null) throw new InvalidOperationException("The current map reset is still being reconciled.");
             if (action == "recover")
             {
                 if (!_saved.LaunchAttempted && CanRecoverServer)
@@ -237,6 +241,11 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             if(_server==null)throw new InvalidOperationException("Owned server is interrupted. Use tray Exit to reconcile and terminate this tournament.");
             var before=await ReadStateAsync();
+            if (action == "reset")
+            {
+                await ResetMapAsync(before);
+                return true;
+            }
             // Official play requires the actual server warmup phase, including delayed bot starts.
             if(action=="start" && before.Phase!="Live" && !AgentWarmupFlow.CanStartOfficial(before.Phase))
                 throw new InvalidOperationException("Start warmup before starting the official match.");
@@ -341,6 +350,103 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         await ConfigureMapAsync(0, 0);
     }
 
+    private async Task ResetMapAsync(ServerEvidence before)
+    {
+        if (before.Phase is not ("Warmup" or "Live" or "Paused") || _saved!.PendingMapIndex is not null)
+            throw new InvalidOperationException("Only a current map in warmup or official play can be reset.");
+        if (before.Phase == "Live")
+        {
+            await _server!.CommandAsync("cm_pause", _lifetime.Token);
+            before = await ReadStateAsync();
+            if (before.Phase != "Paused" || !before.Paused)
+                throw new InvalidOperationException("The live map could not be paused for reset.");
+        }
+        Evidence = before with { Phase = "Resetting" };
+        _saved = _saved with { PendingReset = new(Guid.NewGuid(), before), RequestedStartMapIndex = null };
+        Save();
+        await ReconcileResetAsync();
+    }
+
+    private async Task ReconcileResetAsync()
+    {
+        var saved = _saved!;
+        var reset = saved.PendingReset!;
+        var tournament = saved.Detail.Tournament;
+        var mapIndex = reset.Initial.MapIndex;
+        var map = saved.Detail.Maps.OrderBy(m => m.Order).ElementAt(mapIndex);
+        var current = await _api.GetTournamentAsync(tournament.Id, _lifetime.Token);
+        if (current.Tournament.Status == "Aborted")
+        {
+            await StopCoreAsync("Stopped");
+            return;
+        }
+        PublishedState = current.Run;
+        if (PublishedState?.Id != saved.RunId || PublishedState.Active != true)
+            throw new InvalidOperationException("The active backend run no longer belongs to this map reset.");
+        if (!reset.PreviousServerClosed)
+        {
+            Evidence = reset.Initial with { Phase = "Resetting" };
+            await ReportAsync();
+            if (_server is null) _server = DedicatedServerSession.Recover(saved.Installation, _log);
+            if (_server is { HasExited: false })
+            {
+                await _server.CommandAsync("cm_stop", _lifetime.Token);
+                await _server.StopAsync(_lifetime.Token);
+            }
+            _server?.Dispose();
+            _server = null;
+            DedicatedServerSession.ClearStoppedMarker(saved.Installation, tournament.Id);
+
+            var demo = Path.Combine(saved.Installation, "cstrike", $"corleon_{saved.RunId}_{mapIndex}.dem");
+            if (File.Exists(demo))
+            {
+                var folder = Path.Combine(_storage(), "abandoned", saved.RunId.ToString("N"), "map-" + mapIndex, reset.AttemptId.ToString("N"));
+                Directory.CreateDirectory(folder);
+                File.Move(demo, Path.Combine(folder, Path.GetFileName(demo)), overwrite: false);
+            }
+            reset = reset with { PreviousServerClosed = true };
+            _saved = _saved! with
+            {
+                PendingReset = reset, LogAttemptId = reset.AttemptId, OfficialStartMapIndex = null,
+                WarmupMaps = ObservedWarmupMaps.Where(index => index != mapIndex).ToArray(),
+                HalftimeMaps = ObservedHalftimeMaps.Where(index => index != mapIndex).ToArray()
+            };
+            Save();
+        }
+        if (_server is null) _server = DedicatedServerSession.Recover(saved.Installation, _log);
+        if (_server is null || _server.HasExited)
+        {
+            _server?.Dispose();
+            _server = null;
+            DedicatedServerSession.ClearStoppedMarker(saved.Installation, tournament.Id);
+            _server = await DedicatedServerSession.StartAsync(saved.Installation, _storage(), tournament.Id,
+                map.Name, AvailablePortPair(), _log, _lifetime.Token, saved.Detail.Capacity + 2, reset.AttemptId);
+        }
+        if (_server.LogAttemptId != reset.AttemptId)
+            throw new InvalidOperationException("Server ownership does not match the pending map reset.");
+        var status = await _server.CommandAsync("cm_status", _lifetime.Token);
+        var stateLine = status.Split('\n').SingleOrDefault(line => line.TrimStart().StartsWith("CM_STATE ", StringComparison.Ordinal));
+        if (stateLine is null) throw new InvalidOperationException("Server reset status is unavailable.");
+        using (var state = JsonDocument.Parse(stateLine.Trim()[9..]))
+        {
+            if (state.RootElement.GetProperty("phase").GetString() == "Idle")
+                await ConfigureMapAsync(mapIndex, _saved!.ReportSequence + 1, report: false);
+            else
+                Evidence = await ReadStateAsync();
+        }
+        if (Evidence?.Phase == "Prepared")
+        {
+            await _server.CommandAsync("cm_warmup", _lifetime.Token);
+            Evidence = await ReadStateAsync();
+        }
+        if (Evidence is not { Phase: "Warmup", Alpha: 0, Bravo: 0, Recording: false } || Evidence.MapIndex != mapIndex)
+            throw new InvalidOperationException("The reset server has not confirmed fresh warmup.");
+        await ReportAsync();
+        _saved = _saved! with { PendingReset = null };
+        Save();
+        _log.Success("Current map reset. Discarded attempt excluded from reporting; fresh warmup confirmed.");
+    }
+
     private async Task RestartInterruptedServerAsync(AgentTournamentDetail detail)
     {
         var saved = _saved!;
@@ -407,7 +513,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         Save();
         await InstallPluginAsync();
         _server = await DedicatedServerSession.StartAsync(saved.Installation, _storage(), detail.Tournament.Id,
-            map.Name, AvailablePortPair(), _log, _lifetime.Token, restored.Capacity + 2);
+            map.Name, AvailablePortPair(), _log, _lifetime.Token, restored.Capacity + 2, saved.LogAttemptId);
         try
         {
             await ConfigureMapAsync(run.MapIndex, evidence.Sequence, report: false);
@@ -628,6 +734,11 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 if(pendingRun?.Id==_saved.RunId&&pendingRun.Active)await ReportAsync();
                 Finish();return;
             }
+            if (_saved.PendingReset is not null)
+            {
+                await ReconcileResetAsync();
+                return;
+            }
             if (_realtime.CanInvoke && (_checkBackendState || DateTime.UtcNow >= _nextBackendCheckUtc))
             {
                 var detail = await _realtime.GetTournamentAsync(_saved.Detail.Tournament.Id, _lifetime.Token);
@@ -708,7 +819,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         }
         var sources=new List<string>();var game=Path.Combine(_saved.Installation,"cstrike");
         var demo=Path.Combine(game,$"corleon_{_saved.RunId}_{Evidence?.MapIndex??0}.dem");if(File.Exists(demo))sources.Add(demo);
-        var logs=Path.Combine(game,"logs","corleon_"+_saved.Detail.Tournament.Id.ToString("N"));if(Directory.Exists(logs))sources.AddRange(Directory.GetFiles(logs,"*.log"));
+        var logs=Path.Combine(game,"logs",DedicatedServerSession.LogDirectory(_saved.Detail.Tournament.Id,_saved.LogAttemptId));if(Directory.Exists(logs))sources.AddRange(Directory.GetFiles(logs,"*.log"));
         var artifacts=new List<object>();
         foreach(var source in sources) {
             var destination=Path.Combine(folder,Path.GetFileName(source));

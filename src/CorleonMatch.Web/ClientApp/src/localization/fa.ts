@@ -16,6 +16,8 @@ export const fa = {
     "pause": "توقف موقت مسابقه",
     "resume": "ادامه مسابقه",
     "recover": "بازیابی سرور",
+    "resetMap": "شروع مجدد نقشه",
+    "resetConfirm": "این تلاش نقشه کنار گذاشته شود و گرم‌کردن از نو آغاز شود؟",
     "sending": "در انتظار پاسخ عامل…",
     "agentReady": "عامل متصل است. شروع مسابقه، سرور را روی رایانه این حساب اجرا می‌کند.",
     "draw": "مساوی",
@@ -41,7 +43,7 @@ export const fa = {
     "rounds": "نتیجه راندها",
     "score": "{{alpha}} : {{bravo}}",
     "waiting": "نتایج مسابقه در حال همگام‌سازی است."
-}, operations: { phaseStarting: "در حال راه‌اندازی", phasePrepared: "آماده", phaseWarmup: "گرم کردن", phaseLive: "بازی رسمی", phasePaused: "متوقف", phaseMapComplete: "پایان نقشه", phaseInterrupted: "قطع‌شده", phaseStopped: "پایان‌یافته", phaseCompleted: "تکمیل‌شده", addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
+}, operations: { phaseStarting: "در حال راه‌اندازی", phasePrepared: "آماده", phaseWarmup: "گرم کردن", phaseLive: "بازی رسمی", phasePaused: "متوقف", phaseResetting: "در حال شروع مجدد نقشه", phaseMapComplete: "پایان نقشه", phaseInterrupted: "قطع‌شده", phaseStopped: "پایان‌یافته", phaseCompleted: "تکمیل‌شده", addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
   "adminSettings": {
     "title": "تنظیمات مدیریت",
     "description": "مدیریت دسترسی‌ها، یکپارچه‌سازی و فعالیت‌های مدیریتی.",

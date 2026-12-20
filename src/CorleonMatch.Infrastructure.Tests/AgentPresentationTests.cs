@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CorleonMatch.Agent.Services;
+using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Realtime.Contracts.Models;
 using Xunit;
 
@@ -7,6 +8,25 @@ namespace CorleonMatch.Infrastructure.Tests;
 
 public sealed class AgentPresentationTests
 {
+    [Fact]
+    public void MapResetClearsOnlyAnIncompleteMapAfterExplicitTransition()
+    {
+        var run = TournamentRun.Claim(Guid.NewGuid(), Guid.NewGuid(), "operator");
+        const string previous = """[{"MapIndex":0,"Alpha":3,"Bravo":1}]""";
+        run.Observe("Live", 0, 1, 2, 1, "", "[]");
+        run.Observe("MapComplete", 0, 2, 3, 1, "", previous);
+        Assert.Throws<InvalidOperationException>(() => run.Observe("Resetting", 0, 3, 3, 1, "", previous));
+        run.Observe("Warmup", 1, 3, 0, 0, "", previous);
+        run.Observe("Live", 1, 4, 1, 0, "", previous);
+        Assert.Throws<InvalidOperationException>(() => run.Observe("Warmup", 1, 5, 0, 0, "", previous));
+        run.Observe("Resetting", 1, 5, 1, 0, "", previous);
+        Assert.Throws<InvalidOperationException>(() => run.Observe("Live", 1, 6, 1, 0, "", previous));
+        run.Observe("Warmup", 1, 6, 0, 0, "", previous);
+        Assert.Equal(0, run.Alpha);
+        Assert.Equal(1, run.MapIndex);
+        Assert.Equal(previous, run.ResultsJson);
+    }
+
     private static AgentTournamentDetail Detail() => new(
         new(Guid.NewGuid(), Guid.NewGuid(), "Tournament", "Ongoing", new(2026, 12, 18), new(12, 0), true, true, "Alpha"),
         2, new(4, 2, 120, 20, 0, 40, 800, true, true),

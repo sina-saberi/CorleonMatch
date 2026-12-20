@@ -25,6 +25,8 @@ export const en = {
     "resume": "Resume match",
 
     "recover": "Recover server",
+    "resetMap": "Reset map",
+    "resetConfirm": "Discard the current map attempt and start fresh warmup?",
 
     "sending": "Waiting for the Agent…",
 
@@ -76,7 +78,7 @@ export const en = {
 
     "waiting": "Match results are being synchronized."
 
-}, operations: { phaseStarting: "Starting", phasePrepared: "Prepared", phaseWarmup: "Warmup", phaseLive: "Live", phasePaused: "Paused", phaseMapComplete: "MapComplete", phaseInterrupted: "Interrupted", phaseStopped: "Stopped", phaseCompleted: "Completed", addParticipant: "Add participant", removeParticipant: "Remove {{name}}", host: "Tournament host", roster: "Participant teams", bot: "BOT", alpha: "Alpha", bravo: "Bravo", empty: "No eligible tournaments", maps: "Maps", upcoming: "Upcoming", ongoing: "Ongoing", noMatch: "No server-confirmed match information is available.", adminOnly: "Player management requires administrator access." },
+}, operations: { phaseStarting: "Starting", phasePrepared: "Prepared", phaseWarmup: "Warmup", phaseLive: "Live", phasePaused: "Paused", phaseResetting: "Resetting map", phaseMapComplete: "MapComplete", phaseInterrupted: "Interrupted", phaseStopped: "Stopped", phaseCompleted: "Completed", addParticipant: "Add participant", removeParticipant: "Remove {{name}}", host: "Tournament host", roster: "Participant teams", bot: "BOT", alpha: "Alpha", bravo: "Bravo", empty: "No eligible tournaments", maps: "Maps", upcoming: "Upcoming", ongoing: "Ongoing", noMatch: "No server-confirmed match information is available.", adminOnly: "Player management requires administrator access." },
 
   "adminSettings": {
 

@@ -21,6 +21,7 @@ public sealed class DedicatedServerSession : IDisposable
     private readonly int _requestedPort;
     private bool _portConfirmed;
     private readonly AgentLog? _log;
+    public Guid? LogAttemptId { get; }
     private bool _disposed;
     public int ProcessId => _process.Id;
     public int Port => _port;
@@ -36,11 +37,15 @@ public sealed class DedicatedServerSession : IDisposable
         return await SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
     }
 
-    private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port, AgentLog? log=null, int? requestedPort=null)
+    private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port, AgentLog? log=null, int? requestedPort=null, Guid? logAttemptId=null)
     {
         _process = process; _lease = lease; _password = password; _configuration = configuration; _port = port;
         _requestedPort = requestedPort ?? port; _log = log;
+        LogAttemptId = logAttemptId;
     }
+
+    public static string LogDirectory(Guid tournamentId, Guid? attemptId) =>
+        $"corleon_{tournamentId:N}" + (attemptId is Guid id ? $"_{id:N}" : "");
 
     private async Task<bool> ResolvePortAsync(string? expectedMap, CancellationToken token)
     {
@@ -64,7 +69,7 @@ public sealed class DedicatedServerSession : IDisposable
     }
 
     public static async Task<DedicatedServerSession> StartAsync(string installation, string storage,
-        Guid tournamentId, string map, int port, AgentLog log, CancellationToken token = default, int maxPlayers = 32)
+        Guid tournamentId, string map, int port, AgentLog log, CancellationToken token = default, int maxPlayers = 32, Guid? logAttemptId = null)
     {
         if (!GameInstallation.IsValid(installation)) throw new InvalidOperationException("Invalid server installation.");
         if (!Regex.IsMatch(map, "^[a-zA-Z0-9_-]{1,128}$") || port is < 1024 or > 65533 || maxPlayers is < 2 or > 64)
@@ -95,9 +100,10 @@ public sealed class DedicatedServerSession : IDisposable
             security.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!,
                 FileSystemRights.FullControl, AccessControlType.Allow));
             new FileInfo(configuration).SetAccessControl(security);
-            Directory.CreateDirectory(Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N")));
+            var logDirectory = LogDirectory(tournamentId, logAttemptId);
+            Directory.CreateDirectory(Path.Combine(root,"cstrike","logs",logDirectory));
             await File.WriteAllTextAsync(configuration,
-                $"rcon_password \"{password}\"\nsv_lan 1\nsv_allowdownload 1\nsv_downloadurl \"\"\ncon_logfile logs/corleon_{tournamentId:N}/console.log\nsv_logsdir logs/corleon_{tournamentId:N}\nlog on\nmp_logdetail 3\nsv_logflush 1\ntv_enable 1\ntv_transmitall 1\n", token);
+                $"rcon_password \"{password}\"\nsv_lan 1\nsv_allowdownload 1\nsv_downloadurl \"\"\ncon_logfile logs/{logDirectory}/console.log\nsv_logsdir logs/{logDirectory}\nlog on\nmp_logdetail 3\nsv_logflush 1\ntv_enable 1\ntv_transmitall 1\n", token);
             var exe = File.Exists(Path.Combine(root, "srcds_win64.exe")) &&
                 File.Exists(Path.Combine(root, "cstrike", "bin", "x64", "server.dll")) && File.Exists(Path.Combine(root,"bin","x64","engine.dll"))
                 ? "srcds_win64.exe" : "srcds.exe";
@@ -110,20 +116,20 @@ public sealed class DedicatedServerSession : IDisposable
             process = new Process { StartInfo = start, EnableRaisingEvents = true };
             process.Exited += (_, _) => log.Warning($"Owned dedicated server exited (code {process.ExitCode}). Reconcile capture before restarting; inspect Windows Application Error events for a native fault.");
             // Persist start intent before spawning: a crash in this window must also block replay.
-            await JsonSerializer.SerializeAsync(lease, new { TournamentId = tournamentId, Map = map, Phase = "StartIntent", Port = port }, cancellationToken: token);
+            await JsonSerializer.SerializeAsync(lease, new { TournamentId = tournamentId, Map = map, Phase = "StartIntent", Port = port, LogAttemptId = logAttemptId }, cancellationToken: token);
             lease.Flush(true);
             if (!process.Start()) throw new IOException("Server process did not start.");
-            _ = TailConsoleAsync(process,Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N"),"console.log"),password,log);
+            _ = TailConsoleAsync(process,Path.Combine(root,"cstrike","logs",logDirectory,"console.log"),password,log);
             var instant = process.StartTime.ToUniversalTime();
             lease.Position = 0;
             await JsonSerializer.SerializeAsync(lease, new
             {
                 TournamentId = tournamentId, Map = map, ProcessId = process.Id,
                 ProcessStartDate = DateOnly.FromDateTime(instant), ProcessStartTime = TimeOnly.FromDateTime(instant),
-                Phase = "Starting", Port = port
+                Phase = "Starting", Port = port, LogAttemptId = logAttemptId
             }, cancellationToken: token);
             lease.Flush(true);
-            var session = new DedicatedServerSession(process, lease, password, configuration, port, log);
+            var session = new DedicatedServerSession(process, lease, password, configuration, port, log, logAttemptId: logAttemptId);
             log.Info("Dedicated server started; waiting for RCON readiness.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(45));
@@ -131,7 +137,7 @@ public sealed class DedicatedServerSession : IDisposable
             {
                 if (process.HasExited) throw new IOException("Dedicated server exited before readiness.");
                 timeout.Token.ThrowIfCancellationRequested();
-                if(!File.Exists(Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N"),"console.log"))) { await Task.Delay(250,timeout.Token);continue; }
+                if(!File.Exists(Path.Combine(root,"cstrike","logs",logDirectory,"console.log"))) { await Task.Delay(250,timeout.Token);continue; }
                 try
                 {
                     if (await session.ResolvePortAsync(map, timeout.Token))
@@ -206,9 +212,10 @@ public sealed class DedicatedServerSession : IDisposable
             var cfg=Path.Combine(root,"cstrike","cfg",$"corleon_{data.GetProperty("TournamentId").GetGuid():N}.cfg");
             var password=Regex.Match(File.ReadAllText(cfg),"rcon_password \"([A-F0-9]+)\"").Groups[1].Value;
             if(password.Length!=64) throw new InvalidDataException("Invalid recovery credentials.");
-            if(log!=null)_=TailConsoleAsync(process,Path.Combine(root,"cstrike","logs","corleon_"+data.GetProperty("TournamentId").GetGuid().ToString("N"),"console.log"),password,log,true);
+            var logAttemptId = data.TryGetProperty("LogAttemptId", out var attempt) && attempt.ValueKind != JsonValueKind.Null ? attempt.GetGuid() : (Guid?)null;
+            if(log!=null)_=TailConsoleAsync(process,Path.Combine(root,"cstrike","logs",LogDirectory(data.GetProperty("TournamentId").GetGuid(), logAttemptId),"console.log"),password,log,true);
             return new(process,lease,password,cfg,data.GetProperty("Port").GetInt32(),log,
-                data.TryGetProperty("RequestedPort",out var requested) ? requested.GetInt32() : null);
+                data.TryGetProperty("RequestedPort",out var requested) ? requested.GetInt32() : null, logAttemptId);
         } catch { lease.Dispose();throw; }
     }
     public static void ClearStoppedMarker(string installation, Guid tournamentId)

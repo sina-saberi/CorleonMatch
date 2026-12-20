@@ -20,8 +20,17 @@ public sealed class TournamentRun
     public void Observe(string phase, int mapIndex, int sequence, int alpha, int bravo, string endpoint, string resultsJson)
     {
         if (sequence <= Sequence) throw new InvalidOperationException("Observation is stale.");
-        if (phase is not ("Prepared" or "Warmup" or "Live" or "Paused" or "MapComplete" or "Interrupted" or "Stopped" or "Completed")) throw new ArgumentException("Invalid phase.");
+        if (phase is not ("Prepared" or "Warmup" or "Live" or "Paused" or "Resetting" or "MapComplete" or "Interrupted" or "Stopped" or "Completed")) throw new ArgumentException("Invalid phase.");
         if (mapIndex < MapIndex || mapIndex > MapIndex+1 || alpha < 0 || bravo < 0 || alpha+bravo>60) throw new ArgumentException("Invalid result.");
+        var resetCompleted = Phase == "Resetting" && phase == "Warmup" && mapIndex == MapIndex && alpha == 0 && bravo == 0;
+        if (phase == "Resetting" && (Phase is not ("Warmup" or "Live" or "Paused") ||
+            mapIndex != MapIndex || endpoint.Length != 0))
+            throw new InvalidOperationException("Only the current playable map may be reset.");
+        if (Phase == "Resetting" && !resetCompleted && phase != "Stopped")
+            throw new InvalidOperationException("Finish the current map reset before continuing.");
+        if (mapIndex == MapIndex && (alpha < Alpha || bravo < Bravo) && !resetCompleted &&
+            !(Phase == "Resetting" && phase == "Stopped"))
+            throw new InvalidOperationException("Official score cannot regress.");
         Phase=phase; MapIndex=mapIndex; Sequence=sequence; Alpha=alpha; Bravo=bravo; Endpoint=endpoint; ResultsJson=resultsJson;
         if (phase is "Stopped" or "Completed") { ActiveSlot=null; Endpoint=""; }
         var now=DateTime.UtcNow; UpdatedDate=DateOnly.FromDateTime(now); UpdatedTime=TimeOnly.FromDateTime(now); Version=Guid.NewGuid();

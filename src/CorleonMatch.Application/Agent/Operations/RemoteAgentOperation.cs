@@ -42,7 +42,7 @@ public static class RemoteAgentOperationHandler
         var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
         if (!TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
             throw new UnauthorizedAccessException();
-        if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join"))
+        if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join" or "reset"))
             throw new ArgumentException("Unknown operation.");
         if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||
             tournament.Status is not (TournamentStatus.Upcoming or TournamentStatus.Ongoing))
@@ -59,6 +59,7 @@ public static class RemoteAgentOperationHandler
                 "warmup" => active.Phase != "Prepared",
                 "pause" => active.Phase != "Live",
                 "resume" => active.Phase != "Paused",
+                "reset" => active.Phase is not ("Warmup" or "Live" or "Paused"),
                 "recover" => active.Phase != "Interrupted",
                 _ => false
             }))

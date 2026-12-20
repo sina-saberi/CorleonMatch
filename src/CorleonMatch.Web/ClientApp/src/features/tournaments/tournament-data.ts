@@ -40,6 +40,6 @@ export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alp
 
 export function operationPhaseKey(phase:string) {
   switch(phase) {
-    case 'Starting':return 'operations.phaseStarting';case 'Prepared':return 'operations.phasePrepared';case 'Warmup':return 'operations.phaseWarmup';case 'Live':return 'operations.phaseLive';case 'Paused':return 'operations.phasePaused';case 'MapComplete':return 'operations.phaseMapComplete';case 'Interrupted':return 'operations.phaseInterrupted';case 'Stopped':return 'operations.phaseStopped';case 'Completed':return 'operations.phaseCompleted';default:return 'operations.phaseStarting';
+    case 'Starting':return 'operations.phaseStarting';case 'Prepared':return 'operations.phasePrepared';case 'Warmup':return 'operations.phaseWarmup';case 'Live':return 'operations.phaseLive';case 'Paused':return 'operations.phasePaused';case 'Resetting':return 'operations.phaseResetting';case 'MapComplete':return 'operations.phaseMapComplete';case 'Interrupted':return 'operations.phaseInterrupted';case 'Stopped':return 'operations.phaseStopped';case 'Completed':return 'operations.phaseCompleted';default:return 'operations.phaseStarting';
   }
 }

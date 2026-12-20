@@ -51,8 +51,6 @@ public static class TournamentRunHandler
         if(!string.IsNullOrEmpty(c.Endpoint) && (!Uri.TryCreate("tcp://"+c.Endpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||endpoint.AbsolutePath!="/"||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!System.Net.IPAddress.TryParse(endpoint.Host.Trim('[',']'),out _)||!string.IsNullOrEmpty(endpoint.UserInfo))) throw new ArgumentException("Invalid endpoint.");
         if (c.MapIndex > r.MapIndex && r.Phase != "MapComplete")
             throw new InvalidOperationException("Complete the current map before advancing.");
-        if (c.MapIndex == r.MapIndex && (c.Alpha < r.Alpha || c.Bravo < r.Bravo))
-            throw new InvalidOperationException("Official score cannot regress.");
         var results=JsonSerializer.Deserialize<List<MapScore>>(r.ResultsJson)!;
         if (c.Phase == "Completed" && (results.Count != t.Maps.Count ||
             !results.Select(x => x.MapIndex).Order().SequenceEqual(Enumerable.Range(0, t.Maps.Count)) ||

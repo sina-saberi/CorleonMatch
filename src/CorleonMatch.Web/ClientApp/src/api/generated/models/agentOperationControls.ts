@@ -13,4 +13,5 @@ export interface AgentOperationControls {
   canResume: boolean;
   canJoin: boolean;
   canRecover: boolean;
+  canReset?: boolean;
 }
