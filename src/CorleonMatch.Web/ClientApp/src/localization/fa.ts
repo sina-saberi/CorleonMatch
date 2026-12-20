@@ -4,6 +4,7 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  gameAdmission: { connectCommand: 'فرمان اتصال در کنسول بازی', connectHint: 'این فرمان را در کنسول Counter-Strike: Source اجرا کنید. در گرم‌کردن، بازیکنان بدون اتصال حساب می‌توانند از پنل داخل بازی وارد حساب شوند.' },
   participantWithdrawal: { confirm: 'این بازیکن برای همیشه از تورنمنت حذف شود؟', remove: 'حذف بازیکن', error: 'حذف انجام نشد. بررسی کنید مسابقه در گرم‌کردن باشد و تیم بازیکن دیگری داشته باشد.' },
   tournamentReportState: { unplayed: 'تورنمنت هنوز برگزار نشده است.', inProgress: 'مسابقه در حال برگزاری است.', interrupted: 'مسابقه قطع شده است.', processing: 'در حال تحلیل.', missing: 'شواهد مسابقه موجود نیست.', failed: 'تحلیل ناموفق بود.', disabled: 'تحلیل غیرفعال است.' },
   statisticsPage: statisticsPersian,

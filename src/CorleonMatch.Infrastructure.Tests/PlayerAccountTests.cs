@@ -14,6 +14,10 @@ using CorleonMatch.Infrastructure.Telegram;
 using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Application.Matches.Results;
+using CorleonMatch.Application.Agent.Operations;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Domain.Identity.Entities;
+using CorleonMatch.Domain.Identity.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
@@ -25,8 +29,111 @@ using Xunit;
 
 namespace CorleonMatch.Infrastructure.Tests;
 
+[CollectionDefinition("Account and admission", DisableParallelization = true)]
+public sealed class AccountAdmissionCollection;
+
+[Collection("Account and admission")]
 public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
+    [Fact]
+    public async Task GameAdmissionBindsOnlyReadyUnlinkedPlayersAndPreservesEarlierMaps()
+    {
+        var administrator = new AuthenticatedUser("test-administrator", "Administrator", [SystemRoles.Administrator]);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = fixture.ConnectionString
+        }).Build();
+        using var host = Host.CreateDefaultBuilder().ConfigureServices(services => services.AddInfrastructure(configuration)).Build();
+        await IdentitySetup.InitializeAsync(host.Services, configuration);
+        var suffix = Guid.NewGuid().ToString("N");
+        var hostName = "admission-host-" + suffix;
+        var playerName = "admission-player-" + suffix;
+        var outsiderName = "admission-outsider-" + suffix;
+        var knownId = (76561197960265728UL + (uint)Random.Shared.Next(1, int.MaxValue)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var newId = (76561197960265728UL + (uint)Random.Shared.Next(1, int.MaxValue)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        PlayerPasswordReceipt operatorAccount, playerAccount, outsider;
+        Guid tournamentId, firstMap, secondMap, runId;
+        using (var scope = host.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider;
+            var accounts = service.GetRequiredService<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService>();
+            operatorAccount = await accounts.CreateAsync("Host", hostName, null, SystemRoles.Player, administrator, default);
+            playerAccount = await accounts.CreateAsync("Joining player", playerName, null, SystemRoles.Player, administrator, default);
+            outsider = await accounts.CreateAsync("Outsider", outsiderName, null, SystemRoles.Player, administrator, default);
+            var db = service.GetRequiredService<ApplicationDbContext>();
+            var now = DateTime.UtcNow;
+            db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(operatorAccount.Id, knownId, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now)));
+            var tournament = Tournament.Create(operatorAccount.Id, "In-game admission", "", DateOnly.FromDateTime(now), new(12, 0), ["de_dust2", "de_nuke"]);
+            tournament.Join(operatorAccount.Id); tournament.ConfirmParticipation(operatorAccount.Id);
+            tournament.Join(playerAccount.Id); tournament.ConfirmParticipation(playerAccount.Id);
+            tournament.Start(operatorAccount.Id, false);
+            db.Add(tournament);
+            await db.SaveChangesAsync();
+            await service.GetRequiredService<MatchRosterSnapshot>().FreezeAsync(tournament, default);
+            var run = TournamentRun.Claim(Guid.NewGuid(), tournament.Id, operatorAccount.Id);
+            run.Observe("Warmup", 0, 1, 0, 0, "", "[]");
+            run.Observe("Live", 0, 2, 0, 0, "", "[]");
+            run.Observe("MapComplete", 0, 3, tournament.Configuration.Rounds, 0, "", "[]");
+            run.Observe("Warmup", 1, 4, 0, 0, "", "[]");
+            db.Add(run);
+            await db.SaveChangesAsync();
+            tournamentId = tournament.Id;
+            firstMap = tournament.Maps.OrderBy(m => m.Order).First().Id;
+            secondMap = tournament.Maps.OrderBy(m => m.Order).Last().Id;
+            runId = run.Id;
+        }
+        var actor = new AuthenticatedUser(operatorAccount.Id, "Host", [SystemRoles.Player]);
+        var request = new CreateGameAdmissionTicket(runId, 1, newId);
+        string ticket;
+        try
+        {
+            using (var scope = host.Services.CreateScope())
+            {
+                var admissions = scope.ServiceProvider.GetRequiredService<IGameAdmissionService>();
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => admissions.CreateAsync(request, administrator, default));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => admissions.CreateAsync(request with { GameId = knownId }, actor, default));
+                ticket = (await admissions.CreateAsync(request, actor, default)).Ticket;
+            }
+            async Task<GameAdmissionResult> Complete(string name, string password)
+            {
+                using var scope = host.Services.CreateScope();
+                var http = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+                http.HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = scope.ServiceProvider };
+                try { return await scope.ServiceProvider.GetRequiredService<IGameAdmissionService>().CompleteAsync(new(ticket, name, password), default); }
+                finally { http.HttpContext = null; }
+            }
+            Assert.False((await Complete(playerName, "incorrect-test-password")).Linked);
+            Assert.False((await Complete(outsiderName, outsider.Password)).Linked);
+            Assert.True((await Complete(playerName, playerAccount.Password)).Linked);
+            Assert.False((await Complete(playerName, playerAccount.Password)).Linked);
+            using (var scope = host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var maps = await db.Set<MapMatch>().Where(m => m.TournamentId == tournamentId).ToArrayAsync();
+                var snapshots = await db.Set<MatchPlayer>().Where(p => p.TournamentId == tournamentId).ToArrayAsync();
+                Assert.All(snapshots.Where(p => p.UserId == operatorAccount.Id), p => Assert.Equal(knownId, p.SteamId64));
+                Assert.Null(snapshots.Single(p => p.UserId == playerAccount.Id && p.MapMatchId == maps.Single(m => m.TournamentMapId == firstMap).Id).SteamId64);
+                Assert.Equal(newId, snapshots.Single(p => p.UserId == playerAccount.Id && p.MapMatchId == maps.Single(m => m.TournamentMapId == secondMap).Id).SteamId64);
+                Assert.Equal(newId, (await db.ConnectedAccounts.SingleAsync(a => a.UserId == playerAccount.Id && a.Provider == ConnectedAccountProvider.LanGame)).ExternalId);
+                Assert.Empty(await db.Set<GameAdmissionTicket>().Where(t => t.RunId == runId).ToArrayAsync());
+                var run = await db.Set<TournamentRun>().FindAsync(runId);
+                run!.Observe("Live", 1, 5, 0, 0, "", "[]");
+                await db.SaveChangesAsync();
+                await Assert.ThrowsAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<IGameAdmissionService>().CreateAsync(request, actor, default));
+            }
+        }
+        finally
+        {
+            using var scope = host.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var run = await db.Set<TournamentRun>().FindAsync(runId);
+            if (run?.ActiveSlot == 1) run.Observe("Stopped", run.MapIndex, run.Sequence + 1, run.Alpha, run.Bravo, "", run.ResultsJson);
+            var tournament = await db.Set<Tournament>().FindAsync(tournamentId);
+            if (tournament?.Status == TournamentStatus.Ongoing) tournament.Abort(operatorAccount.Id, false);
+            await db.SaveChangesAsync();
+        }
+    }
+
     [Fact]
     public async Task TelegramPollsUseVerifiedAccountAndExistingParticipationRules()
     {

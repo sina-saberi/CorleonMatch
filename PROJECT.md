@@ -1,5 +1,23 @@
 # CorleonMatch project record
 
+## 2026-12-20 — Checklist implementation and acceptance
+
+| Checklist item | Implementation | Remaining live acceptance |
+| --- | --- | --- |
+| Missing maps, including Mirage | Native downloads and automatic restricted FastDL for oversized maps | Client missing the exact map, LAN reachability and map transition |
+| Optional in-game account linking | Warmup admission form, host-observed identity, manual connection command and initial frozen identity binding | Actual game MOTD, remote HTTPS and admission to assigned team |
+| Settings | Persistent custom roles, Administrator-only grants, Telegram configuration/polls/notifications and audit logs | Browser interaction and real configured Telegram bot/group |
+| Players-page technical description | Removed | Browser presentation |
+| Reprocess busy state | Prevent repeated submissions, spinner and error-state handling | Browser interaction |
+| Unplayed statistics state | One accurate localized page state | Browser presentation |
+| Draft statistics notice | Removed from current source | Browser presentation |
+| Auto-balance unrated players | Provisional average rating for balancing | Live balancing interaction |
+| Dashboard | Real monthly rankings including bots, highlights and favorite weapons | Browser populated/empty/error states |
+| Readiness, absence and reset | Every-map warmup, strict readiness, temporary attendance, permanent warmup withdrawal and map reset | Real game/Agent control, reset, return and transition |
+| Participation statistics | Explicit round participation and survival evidence with v15 analysis | Live absent/rejoin evidence and previously recorded reports |
+
+All checklist implementations are committed locally in focused feature commits. Solution build, frontend strict TypeScript build, lint, Orval drift check and SourcePawn compilation passed. The full backend suite passed 200/200 against the isolated PostgreSQL test database, temporary MinIO and retained demo fixture. Actual game client, remote LAN, browser visual acceptance and real Telegram delivery are still outstanding. Existing historical captures have not been reprocessed by this work.
+
 ## 2026-12-20 — Remaining job: missing custom maps and Mirage naming
 
 - [ ] Owner reports the Mirage map/version and naming used by the project are not part of the default game installation. Players may therefore lack the required map; this can apply to other maps as well. Treat this as an owner-reported compatibility/distribution requirement, not a verified inventory of stock maps.
@@ -18,6 +36,7 @@
 - Cancel leaves the user spectating; invalid credentials or ineligible membership must not grant playing access. Keep the interaction simple: owner does not require password masking or a one-time linking-code alternative. Credentials must not be persisted or logged. Linking must respect identity ownership and occupied roster slots; use a scoped admission operation compatible with the existing restriction on relinking during ongoing tournaments.
 - Server-host integration remains necessary; this removes the Agent installation requirement for the joining player, not the host. Coordinate the optional path with existing roster admission without changing the other established flows.
 - Status: feasibility reviewed from current code and SourceMod APIs; implementation, actual in-game panel behavior and end-to-end acceptance remain pending. Recorded only under session-only reporting mode; no code or runtime changes.
+- Implemented the Web console connection command for eligible participants, a host-generated short-lived hashed admission ticket and an in-game MOTD login form during Prepared/Warmup. The backend checks the host's ownership, observed game ID, account password with Identity lockout, active roster eligibility, role grants and unique identity linkage. Credentials go directly to the Web form; the Agent/plugin carry only the observed game ID and scoped link ticket. Cancel remains spectator; `!link` reopens the panel. Match roster creation now reads the existing LAN-game identity provider, and first linkage fills only unassigned identity fields in the current and future map snapshots. Completed maps and logical team assignments are preserved. Solution build, SourcePawn compile, PostgreSQL regression (including wrong credentials, outsider, consumed ticket, prior-map preservation and live-phase rejection), frontend type check/build/lint and Orval generation/check passed. Local HTTP form validation confirmed antiforgery rejection, invalid ticket, cancel and anonymous ticket-creation rejection. Actual CS:S embedded Web panel and roster admission are pending live verification; remote clients must reach the trusted HTTPS origin configured by the host Agent.
 
 ## 2026-12-20 — Remaining job: finish the settings page fully
 

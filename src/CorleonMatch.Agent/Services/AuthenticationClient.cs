@@ -111,6 +111,20 @@ public sealed class AuthenticationClient : IDisposable
         response.EnsureSuccessStatusCode();return await response.Content.ReadFromJsonAsync<TournamentRunState>(token);
     }
 
+    public async Task<string?> CreateGameAdmissionUrlAsync(Guid runId, int mapIndex, string gameId, CancellationToken token)
+    {
+        var csrf = await GetCsrfAsync(token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Endpoint(), $"/api/agent/runs/{runId:D}/game-admission"));
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        request.Content = JsonContent.Create(new { runId, mapIndex, gameId });
+        using var response = await _http.SendAsync(request, token);
+        if (response.StatusCode == HttpStatusCode.Conflict) return null;
+        response.EnsureSuccessStatusCode();
+        var receipt = await response.Content.ReadFromJsonAsync<GameAdmissionReceipt>(token);
+        if (receipt?.Ticket is not { Length: 48 } code || !code.All(char.IsAsciiHexDigit)) throw new InvalidOperationException("Invalid game admission receipt.");
+        return new Uri(Endpoint(), "/game-link#" + code).AbsoluteUri;
+    }
+
     public async Task<string> UploadDemoAsync(Guid runId, int mapIndex, string sha256, long bytes, System.IO.Stream stream, CancellationToken token, string? artifactName = null)
     {
         var csrf = await GetCsrfAsync(token);
@@ -162,4 +176,5 @@ public sealed class AuthenticationClient : IDisposable
 
     public void Dispose() { _disposed = true; _http.Dispose(); }
     private sealed record CsrfResponse(string Token);
+    private sealed record GameAdmissionReceipt(string Ticket);
 }

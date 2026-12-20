@@ -1,0 +1,27 @@
+@host = http://localhost:5072
+@runId = 00000000-0000-0000-0000-000000000000
+@mapIndex = 0
+@gameId = 76561197960265729
+
+### Anonymous HTML link panel (200)
+GET {{host}}/game-link
+
+### Fresh antiforgery token for the signed-in owning host
+# @name admissionCsrf
+GET {{host}}/api/auth/csrf
+
+### Create a disposable admission ticket from a verified game server observation
+# Requires the owning host's active Prepared/Warmup run with an unlinked ready player.
+# @name admissionTicket
+POST {{host}}/api/agent/runs/{{runId}}/game-admission
+Content-Type: application/json
+X-CSRF-TOKEN: {{admissionCsrf.response.body.$.token}}
+
+{
+  "runId": "{{runId}}",
+  "mapIndex": {{mapIndex}},
+  "gameId": "{{gameId}}"
+}
+
+### Cancel stays in spectator mode (200)
+GET {{host}}/game-link/cancel

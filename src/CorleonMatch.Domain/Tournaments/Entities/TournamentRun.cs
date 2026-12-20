@@ -17,6 +17,15 @@ public sealed class TournamentRun
     public DateOnly UpdatedDate { get; private set; }
     public TimeOnly UpdatedTime { get; private set; }
     public static TournamentRun Claim(Guid id, Guid tournamentId, string owner) { var now=DateTime.UtcNow;return new() { Id=id, TournamentId=tournamentId, OwnerUserId=owner, ActiveSlot=1, UpdatedDate=DateOnly.FromDateTime(now),UpdatedTime=TimeOnly.FromDateTime(now) }; }
+    public void ConfirmGameAdmission(int mapIndex)
+    {
+        if (ActiveSlot != 1 || MapIndex != mapIndex || Phase is not ("Prepared" or "Warmup"))
+            throw new InvalidOperationException("Game admission requires warmup.");
+        var now = DateTime.UtcNow;
+        UpdatedDate = DateOnly.FromDateTime(now);
+        UpdatedTime = TimeOnly.FromDateTime(now);
+        Version = Guid.NewGuid();
+    }
     public void Observe(string phase, int mapIndex, int sequence, int alpha, int bravo, string endpoint, string resultsJson)
     {
         if (sequence <= Sequence) throw new InvalidOperationException("Observation is stale.");

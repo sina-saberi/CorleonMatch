@@ -97,6 +97,10 @@ Launch & Join initializes a closed client through the selected installation's `C
 
 Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 
+Ready participants can also copy the connection command from the Web tournament page and join without installing the Agent. An unlinked player remains a spectator and can open the account panel during warmup (type `!link` to reopen it). The panel uses the host Agent's configured Web origin, which must be reachable by the game client over trusted HTTPS for remote players. The player supplies their ordinary CorleonMatch credentials in the Web form. The owning host supplies the game-server identity and the backend permits a first association only in a compatible warmup roster slot.
+
+Telegram integration is configurable under Settings. Enable it with a dedicated Telegram bot token, chat ID and optional topic/proxy, then test the connection and destination. Players link their Telegram account in their own profile and use tournament polls to change their readiness. The Web application receives bot updates through long polling, so the bot must be free of other simultaneous pollers or webhooks. Token protection uses the application's persistent Data Protection key ring.
+
 To distribute the Agent on Windows, run `./scripts/agent/Publish-Agent.ps1` with the installed SourceMod compiler when required (`-SourceModCompiler`). Copy the complete published folder and run `./Install-Agent.ps1 -ApiUrl https://your-tournament-host`. Exit before updating; preserve LocalAppData/CorleonMatch. Use matching Web/Agent releases and trusted certificates.
 
 ## Bot difficulty presets

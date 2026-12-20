@@ -43,6 +43,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private LivePlayerState[] _livePlayers = [];
     private DateTime _playersReceivedUtc;
     private PlayerAbsence[]? _attendance;
+    private GameLinkRequest[] _linkRequests = [];
+    private sealed record GameLinkRequest(int Serial, int Account);
     public IReadOnlyList<PlayerAbsence> Attendance => _attendance ?? [];
     public bool CanChangeAttendance(AgentTournamentDetail? detail) => detail?.Tournament.CanManage == true &&
         OwnsCheckpoint && TournamentId == detail.Tournament.Id && !Busy && _saved?.PendingReset is null &&
@@ -607,7 +609,6 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(_storage(),installation).IsValid)throw new InvalidOperationException("Validate installation and storage first.");
         if(!File.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","plugins")))throw new InvalidOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
         foreach(var map in detail.Maps)if(!Regex.IsMatch(map.Name,"^[A-Za-z0-9_-]{1,128}$")||!File.Exists(Path.Combine(installation,"cstrike","maps",map.Name+".bsp")))throw new InvalidOperationException("Missing tournament map: "+map.Name);
-        if(detail.Roster.Any(p=>!p.IsBot&&string.IsNullOrEmpty(p.GameId)))throw new InvalidOperationException("Every human participant must link a game identity before server startup.");
     }
     private async Task InstallPluginAsync()
     {
@@ -712,6 +713,9 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         if(state.RunId!=_saved!.RunId)throw new InvalidOperationException("Server run identity differs from local ownership.");
         _livePlayers=LivePlayerSnapshot.Parse(response,state,_saved.Detail.Roster);
         _attendance=LivePlayerSnapshot.ParseAttendance(response,state,_saved.Detail.Roster);
+        _linkRequests = response.Split('\n').Select(l => l.TrimStart()).Where(l => l.StartsWith("CM_LINK_REQUEST ", StringComparison.Ordinal))
+            .Select(l => JsonSerializer.Deserialize<GameLinkRequest>(l[16..], Json)).OfType<GameLinkRequest>()
+            .Where(r => r.Serial > 0 && r.Account != 0).ToArray();
         if (_attendance is not null && state.Phase != "Idle")
         {
             var requested = _attendance.Where(p => p.RequestedAbsent).Select(p => p.PlayerId).Order(StringComparer.Ordinal).ToArray();
@@ -728,6 +732,47 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         if(state.HalftimeComplete==true && !ObservedHalftimeMaps.Contains(state.MapIndex))
             _saved=_saved with { HalftimeMaps=ObservedHalftimeMaps.Append(state.MapIndex).ToArray() };
         return state;
+    }
+
+    private async Task<ServerEvidence> SynchronizeLinkedIdentitiesAsync(AgentTournamentDetail detail, ServerEvidence state)
+    {
+        if (state.Phase is not ("Prepared" or "Warmup")) return state;
+        var roster = _saved!.Detail.Roster.ToArray();
+        var changed = false;
+        for (var index = 0; index < roster.Length; index++)
+        {
+            var old = roster[index];
+            if (old.IsBot || !string.IsNullOrEmpty(old.GameId)) continue;
+            var fresh = detail.Roster.SingleOrDefault(p => p.UserId == old.UserId);
+            if (fresh?.GameId is not { Length: 17 } gameId || !gameId.All(char.IsAsciiDigit) || !Regex.IsMatch(old.UserId, "^[A-Za-z0-9_-]{1,128}$")) continue;
+            var reply = await _server!.CommandAsync($"cm_bind_identity {old.UserId} {gameId}", _lifetime.Token);
+            if (!reply.Contains("CM_IDENTITY_BOUND", StringComparison.Ordinal)) throw new InvalidOperationException("Server did not confirm the linked game identity.");
+            roster[index] = old with { GameId = gameId };
+            _saved = _saved with { Detail = _saved.Detail with { Roster = roster.ToArray() } };
+            Save();
+            changed = true;
+        }
+        return changed ? await ReadStateAsync() : state;
+    }
+
+    private async Task OfferGameLinkPanelsAsync(ServerEvidence state)
+    {
+        if (state.Phase is not ("Prepared" or "Warmup") || _linkRequests.Length == 0) return;
+        foreach (var request in _linkRequests.Take(4))
+        {
+            try
+            {
+                var gameId = (76561197960265728UL + unchecked((uint)request.Account)).ToString(CultureInfo.InvariantCulture);
+                var url = await _api.CreateGameAdmissionUrlAsync(_saved!.RunId, state.MapIndex, gameId, _lifetime.Token) ?? "-";
+                if (url.Length >= 512 || url.Any(c => char.IsControl(c) || c is '"' or ';')) throw new InvalidOperationException("Invalid game admission URL.");
+                await _server!.CommandAsync($"cm_linkpanel {request.Serial} {request.Account} \"{url}\"", _lifetime.Token);
+            }
+            catch (Exception error) when (IsOperationalError(error))
+            {
+                _log.Warning("Game account panel could not be opened.");
+                break;
+            }
+        }
     }
     private async Task ReportAsync()
     {
@@ -833,7 +878,11 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             }
             if(_saved.PendingMapIndex!=null) { await ReconcileMapAsync();return; }
             var observed=await ReadStateAsync();if(observed.Phase=="Paused"&&!observed.Paused)return;Evidence=observed;
-            if (fresh is not null) Evidence = await SynchronizeWithdrawalsAsync(fresh, observed);
+            if (fresh is not null)
+            {
+                Evidence = await SynchronizeLinkedIdentitiesAsync(fresh, observed);
+                Evidence = await SynchronizeWithdrawalsAsync(fresh, Evidence);
+            }
             if(Evidence.Phase is "Idle" or "Restarting" or "Finalizing")return;
             await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
             if (_saved.RequestedStartMapIndex is not null) await StartRequestedBotsAsync(Evidence);
@@ -843,6 +892,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 return;
             }
             await ReportAsync();
+            await OfferGameLinkPanelsAsync(Evidence);
             if(Evidence.Phase=="MapComplete") {
                 await PreserveArtifactsAsync("MapComplete");
                 if(Evidence.MapIndex+1>=_saved.Detail.Maps.Count) { await StopCoreAsync("Completed");return; }

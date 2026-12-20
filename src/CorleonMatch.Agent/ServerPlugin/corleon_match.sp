@@ -6,7 +6,7 @@
 #include <cstrike>
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.8" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.9" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -32,6 +32,7 @@ int lockedSerial[MAXPLAYERS+1];
 MoveType lockedMoveType[MAXPLAYERS+1];
 float lockedNextAttack[MAXPLAYERS+1];
 bool spectatorEntry[MAXPLAYERS+1], enteringSpectator[MAXPLAYERS+1];
+bool linkRequested[MAXPLAYERS+1], linkOffered[MAXPLAYERS+1];
 int observerButtons[MAXPLAYERS+1];
 public void OnPluginStart() {
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
@@ -47,6 +48,8 @@ public void OnPluginStart() {
     RegServerCmd("cm_load",Load); RegServerCmd("cm_status",Status); RegServerCmd("cm_roster",Roster);
     RegServerCmd("cm_warmup",Warmup); RegServerCmd("cm_start",Start); RegServerCmd("cm_pause",Pause); RegServerCmd("cm_resume",Resume); RegServerCmd("cm_stop",Stop);
     RegServerCmd("cm_attendance",Attendance);
+    RegServerCmd("cm_linkpanel",LinkPanel); RegServerCmd("cm_bind_identity",BindIdentity);
+    RegConsoleCmd("sm_link",RequestLink);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
     CaptureHooks();
     InstallPurchaseObserver();
@@ -67,7 +70,7 @@ void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=nul
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
 void ChangePhase(const char[] value) { strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0; } }
+public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
     // SourceTV reserves an additional engine slot outside SourceMod's playable limit.
@@ -123,6 +126,8 @@ public Action Status(int args) {
         PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false");
     for(int s=0;s<count;s++)if(absent[s]||requestedAbsent[s])
         PrintToServer("CM_ABSENCE {\"playerId\":\"%s\",\"absent\":%s,\"requestedAbsent\":%s}",rosterId[s],absent[s]?"true":"false",requestedAbsent[s]?"true":"false");
+    for(int i=1;i<=MaxClients;i++)if(linkRequested[i]&&CanOfferLink(i))
+        PrintToServer("CM_LINK_REQUEST {\"serial\":%d,\"account\":%d}",GetClientSerial(i),GetSteamAccountID(i,true));
     return Plugin_Handled;
 }
 void ApplyAttendance() {
@@ -436,6 +441,62 @@ public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     if(StrEqual(phase,"Warmup")||StrEqual(phase,"Finalizing")||StrEqual(phase,"MapComplete"))return Plugin_Handled;
     return Plugin_Continue;
 }
+bool CanOfferLink(int client) {
+    if(!loaded||!(StrEqual(phase,"Prepared")||StrEqual(phase,"Warmup"))||client<=0||!IsClientInGame(client)||IsFakeClient(client)||slots[client]>=0)return false;
+    int account=GetSteamAccountID(client,true);
+    if(account==0)return false;
+    bool missing=false;
+    for(int s=0;s<count;s++)if(!bots[s]) {
+        if(steamAccounts[s]==account)return false;
+        if(steamAccounts[s]==0)missing=true;
+    }
+    return missing;
+}
+void OfferLink(int client) {
+    if(!linkRequested[client]&&!linkOffered[client]&&CanOfferLink(client)) {
+        linkRequested[client]=true;
+        PrintToChat(client,"[CorleonMatch] Link your account in the panel. Type !link to open it again.");
+    }
+}
+public Action RequestLink(int client,int args) {
+    if(CanOfferLink(client)) {
+        linkOffered[client]=false;linkRequested[client]=true;
+    } else if(client>0)PrintToChat(client,"[CorleonMatch] Account linking is unavailable for this slot or phase.");
+    return Plugin_Handled;
+}
+public Action LinkPanel(int args) {
+    if(args!=3)return Plugin_Handled;
+    char serial[16],account[16],url[512];GetCmdArg(1,serial,sizeof(serial));GetCmdArg(2,account,sizeof(account));GetCmdArg(3,url,sizeof(url));
+    int client=GetClientFromSerial(StringToInt(serial));
+    if(!CanOfferLink(client)||!linkRequested[client]||GetSteamAccountID(client,true)!=StringToInt(account))return Plugin_Handled;
+    if(StrEqual(url,"-")) {
+        linkRequested[client]=false;linkOffered[client]=true;
+        PrintToChat(client,"[CorleonMatch] Linking is unavailable for this account. Ask the tournament operator or try !link again.");
+        return Plugin_Handled;
+    }
+    if(!(StrContains(url,"https://")==0||StrContains(url,"http://localhost:")==0||StrContains(url,"http://localhost/")==0||
+        StrContains(url,"http://127.0.0.1:")==0||StrContains(url,"http://127.0.0.1/")==0||StrContains(url,"http://[::1]:")==0||StrContains(url,"http://[::1]/")==0))return Plugin_Handled;
+    linkRequested[client]=false;linkOffered[client]=true;
+    ShowMOTDPanel(client,"CorleonMatch account linking",url,MOTDPANEL_TYPE_URL);
+    PrintToServer("CM_LINK_PANEL %d",GetClientSerial(client));
+    return Plugin_Handled;
+}
+public Action BindIdentity(int args) {
+    if(!loaded||args!=2||!(StrEqual(phase,"Prepared")||StrEqual(phase,"Warmup"))) { PrintToServer("CM_ERROR Linking requires warmup");return Plugin_Handled; }
+    char id[128],gameId[32];int steamId[2];GetCmdArg(1,id,sizeof(id));GetCmdArg(2,gameId,sizeof(gameId));
+    if(strlen(gameId)!=17||StringToInt64(gameId,steamId)!=17||steamId[1]!=0x01100001||steamId[0]==0) { PrintToServer("CM_ERROR Invalid game identity");return Plugin_Handled; }
+    int slot=-1;
+    for(int s=0;s<count;s++)if(!bots[s]) {
+        if(StrEqual(rosterId[s],id))slot=s;
+        else if(steamAccounts[s]==steamId[0]) { PrintToServer("CM_ERROR Game identity already assigned");return Plugin_Handled; }
+    }
+    if(slot<0||(steamAccounts[slot]!=0&&steamAccounts[slot]!=steamId[0])) { PrintToServer("CM_ERROR Frozen game identity cannot change");return Plugin_Handled; }
+    steamAccounts[slot]=steamId[0];
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsFakeClient(i)&&GetSteamAccountID(i,true)==steamId[0]) {
+        linkRequested[i]=false;linkOffered[i]=true;Admit(i);
+    }
+    PrintToServer("CM_IDENTITY_BOUND");return Plugin_Handled;
+}
 void Admit(int client) {
     if(!loaded||IsClientSourceTV(client))return;
     if(!IsFakeClient(client)) {
@@ -446,7 +507,7 @@ void Admit(int client) {
         slots[client]=-1;for(int s=0;s<count;s++)if(account!=0 && !bots[s] && !absent[s] && steamAccounts[s] == account) { slots[client]=s;break; }
     }
     if(slots[client]>=0)for(int other=1;other<=MaxClients;other++)if(other!=client&&IsClientInGame(other)&&slots[other]==slots[client]) { slots[client]=-1;break; }
-    if(slots[client]<0) { EnterSpectator(client); return; }
+    if(slots[client]<0) { EnterSpectator(client);OfferLink(client); return; }
     spectatorEntry[client]=false;
     if(GetClientTeam(client)!=Side(slots[client]))CS_SwitchTeam(client,Side(slots[client]));
     if(IsFakeClient(client))SetClientName(client,names[slots[client]]);
@@ -455,6 +516,7 @@ void Admit(int client) {
     CaptureIdentity(client);
 }
 public void OnClientPutInServer(int client) {
+    linkRequested[client]=false;linkOffered[client]=false;
     lockedSerial[client]=0;
     slots[client]=-1;spectatorEntry[client]=false;enteringSpectator[client]=false;observerButtons[client]=0; HookPlayer(client);
     if (!IsFakeClient(client)) waitForHuman = false;
@@ -467,6 +529,7 @@ public void OnClientPutInServer(int client) {
 public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame(client))Admit(client); }
 public void OnClientPostAdminCheck(int client) { Admit(client); }
 public void OnClientDisconnect(int client) {
+    linkRequested[client]=false;linkOffered[client]=false;
     lockedSerial[client]=0;
     if(purchaseDepth[client]>0)purchaseCaptureComplete=false;
     purchaseDepth[client]=0;

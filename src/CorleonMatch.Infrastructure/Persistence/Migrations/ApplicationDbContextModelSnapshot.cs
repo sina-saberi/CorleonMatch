@@ -119,6 +119,50 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("ConnectedAccounts");
                 });
 
+            modelBuilder.Entity("CorleonMatch.Domain.Identity.Entities.GameAdmissionTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("ExpiresDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("ExpiresTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("GameId")
+                        .IsRequired()
+                        .HasMaxLength(17)
+                        .HasColumnType("character varying(17)");
+
+                    b.Property<int>("MapIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TokenHash")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("RunId", "MapIndex", "GameId")
+                        .IsUnique();
+
+                    b.ToTable("GameAdmissionTicket");
+                });
+
             modelBuilder.Entity("CorleonMatch.Domain.Identity.Entities.RolePermission", b =>
                 {
                     b.Property<string>("RoleId")
@@ -1254,6 +1298,15 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.HasOne("CorleonMatch.Infrastructure.Authentication.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Identity.Entities.GameAdmissionTicket", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Tournaments.Entities.TournamentRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

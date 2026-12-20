@@ -5,6 +5,7 @@ export * from './agent-tournament/agent-tournament';
 export * from './audit-logs/audit-logs';
 export * from './authentication/authentication';
 export * from './dashboard/dashboard';
+export * from './game-admission/game-admission';
 export * from './match-analyses/match-analyses';
 export * from './players/players';
 export * from './reports/reports';

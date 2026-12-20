@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -50,6 +51,8 @@ export function TournamentDetailsPage() {
   const players = detail.roster.map(player => player.displayName)
   const readyCount = Number(detail.readyCount)
   const showControls = (upcoming || tournament.status === 'ongoing') && !tournament.archived && detail.tournament.canManage
+  const canConnect = !!detail.serverEndpoint && !!detail.run && ['Prepared', 'Warmup', 'Live', 'Paused'].includes(detail.run.phase) &&
+    (detail.myParticipationStatus === 'Ready' || detail.tournament.canManage)
   return <div className="flex min-w-0 flex-col gap-4">
     {back}
     <div className={showControls ? "grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-4" : "min-w-0"}>
@@ -72,6 +75,11 @@ export function TournamentDetailsPage() {
     </section>
     {showControls && <TournamentControls detail={detail} />}
     </div>
+    {canConnect && <Card className="min-w-0 gap-2 border p-3 ring-0">
+      <label htmlFor="game-server-connect" className="text-sm font-medium">{t('gameAdmission.connectCommand')}</label>
+      <Input id="game-server-connect" dir="ltr" readOnly value={'connect ' + detail.serverEndpoint} onFocus={event => event.target.select()} />
+      <p className="text-xs text-muted-foreground">{t('gameAdmission.connectHint')}</p>
+    </Card>}
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : detail.run ? number(tournament.completedMatches) + '/' + number(config.maps.length) : '—' }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
     </div>

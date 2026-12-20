@@ -39,5 +39,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        builder.Entity<GameAdmissionTicket>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.GameId).HasMaxLength(17);
+            entity.Property(x => x.TokenHash).HasMaxLength(64).IsConcurrencyToken();
+            entity.Property(x => x.Attempts).IsConcurrencyToken();
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+            entity.HasIndex(x => new { x.RunId, x.MapIndex, x.GameId }).IsUnique();
+            entity.HasOne<CorleonMatch.Domain.Tournaments.Entities.TournamentRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

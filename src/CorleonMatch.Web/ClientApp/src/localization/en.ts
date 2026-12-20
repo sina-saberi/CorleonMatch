@@ -2,6 +2,8 @@ import { statisticsEnglish } from './statistics'
 
 export const en = {
 
+  gameAdmission: { connectCommand: 'Game console connection command', connectHint: 'Run this command in Counter-Strike: Source. During warmup, unlinked players can sign in from the in-game account panel.' },
+
   participantWithdrawal: { confirm: 'Remove this player from the tournament permanently?', remove: 'Remove player', error: 'Removal failed. Check the match is in warmup and the team retains a player.' },
 
   tournamentReportState: { unplayed: 'Tournament not played yet.', inProgress: 'Match in progress.', interrupted: 'Match interrupted.', processing: 'Analysis processing.', missing: 'Match evidence missing.', failed: 'Analysis failed.', disabled: 'Analysis is disabled.' },

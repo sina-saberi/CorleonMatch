@@ -22,7 +22,7 @@ public sealed class MatchRosterSnapshot(
         var ids = roster.Select(x => x.Participant.UserId).ToArray();
         var names = await identities.ListAsync(x => ids.Contains(x.Id), x => x,
             q => q.OrderBy(x => x.Id), 0, Math.Max(1, ids.Length), token);
-        var links = await accounts.ListAsync(x => ids.Contains(x.UserId) && x.Provider == ConnectedAccountProvider.Steam,
+        var links = await accounts.ListAsync(x => ids.Contains(x.UserId) && x.Provider == ConnectedAccountProvider.LanGame,
             x => x, q => q.OrderBy(x => x.Id), 0, Math.Max(1, ids.Length), token);
         foreach (var map in tournament.Maps.OrderBy(x => x.Order))
         {
