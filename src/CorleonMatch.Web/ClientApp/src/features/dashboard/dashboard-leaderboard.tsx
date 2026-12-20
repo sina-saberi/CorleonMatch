@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 import { useHistoricalReports } from '@/features/reports/report-queries'
+import { filterMatches, defaultFilters } from '@/features/reports/report-data'
 import { ratingLeaderboard } from './dashboard-report-data'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -11,8 +12,8 @@ import { resolveLanguage } from '@/localization/i18n'
 export function DashboardLeaderboard() {
   const { t, i18n } = useTranslation()
   const query = useHistoricalReports()
-  const players = ratingLeaderboard(query.data ?? []).filter(p => p.rank <= 5)
   const language = resolveLanguage(i18n.resolvedLanguage)
+  const players = ratingLeaderboard(filterMatches(query.data ?? [], defaultFilters, language === 'fa')).filter(p => p.rank <= 5)
   return (
     <Card size="sm" className="min-w-0 border ring-0">
       <CardHeader>

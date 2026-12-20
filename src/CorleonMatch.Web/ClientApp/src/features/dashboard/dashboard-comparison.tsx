@@ -37,7 +37,7 @@ export function DashboardComparison() {
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-muted-foreground" />{t('dashboard.playerAverage')}</span>
         </div>
         {(query.isPending || query.isError || !data.length) && <p role="status" className="text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p>}
-        <ChartContainer config={config} className="h-44 w-full aspect-auto" dir="ltr">
+        {data.length > 0 && <ChartContainer config={config} className="h-44 w-full aspect-auto" dir="ltr">
           <RadarChart data={data} outerRadius="70%" accessibilityLayer>
             <PolarRadiusAxis domain={[0,100]} tick={false} axisLine={false}/><PolarGrid stroke="var(--border)" />
             <PolarAngleAxis dataKey="skill" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} />
@@ -47,7 +47,7 @@ export function DashboardComparison() {
             <Radar dataKey="average" stroke="var(--color-average)" fill="var(--color-average)" fillOpacity={0.12} />
             <Radar dataKey="self" stroke="var(--color-self)" fill="var(--color-self)" fillOpacity={0.25} strokeWidth={2} dot={{ r: 2 }} />
           </RadarChart>
-        </ChartContainer>
+        </ChartContainer>}
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border bg-background/30 p-2 text-center">
             <p className="text-xs text-muted-foreground">{t('dashboard.overallRating')}</p>
