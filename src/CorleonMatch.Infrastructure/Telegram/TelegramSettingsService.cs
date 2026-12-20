@@ -35,7 +35,6 @@ internal sealed class TelegramSettingsService(IRepository<TelegramConfiguration>
         config.ConfigureNotifications(request.Announce, request.Polls, request.Results, request.Highlights);
         config.SetEnabled(request.Enabled);
         if (existing is null) configurations.Add(config);
-        else configurations.Update(config);
         var after = View(config);
         audit.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Configured, AuditResource.Telegram, config.Id.ToString(), "Telegram",
             JsonSerializer.Serialize(before), JsonSerializer.Serialize(after)));
