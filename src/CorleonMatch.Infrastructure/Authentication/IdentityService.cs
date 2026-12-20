@@ -34,7 +34,7 @@ public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserM
             .Select(p => p.Permission).Distinct().ToArrayAsync();
         return new(user.Id, string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName! : user.DisplayName, roles)
         {
-            GrantedPermissions = permissions.Where(p => roles.Contains(SystemRoles.Administrator) || !Permissions.IsAdministratorOnly(p)).ToArray()
+            GrantedPermissions = permissions.ToArray()
         };
     }
 }

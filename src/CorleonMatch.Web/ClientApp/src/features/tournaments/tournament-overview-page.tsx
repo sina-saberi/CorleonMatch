@@ -24,7 +24,7 @@ export function TournamentOverviewPage() {
   const { user } = useSession()
   const cache = useQueryClient()
   const [selected, setSelected] = useState<TournamentParticipantView | null>(null)
-  const canRemove = !!user?.roles.includes('Administrator') && !detail.isArchived &&
+  const canRemove = !!user?.grantedPermissions?.includes('tournaments.manage.all') && !detail.isArchived &&
     (upcoming || detail.run?.phase === 'Warmup')
   const withdraw = useMutation({
     mutationFn: (playerId: string) => withdrawTournamentParticipant(tournament.id, {

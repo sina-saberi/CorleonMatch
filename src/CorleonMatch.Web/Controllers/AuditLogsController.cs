@@ -7,7 +7,7 @@ using Wolverine;
 namespace CorleonMatch.Web.Controllers;
 
 [ApiController]
-[Authorize(Roles = SystemRoles.Administrator)]
+[Authorize]
 [Route("api/settings/audit-logs")]
 public sealed class AuditLogsController(IMessageBus bus) : ControllerBase
 {

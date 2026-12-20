@@ -37,7 +37,7 @@ export function TournamentMatchesPage() {
     : null
   return <Card className="border ring-0"><CardHeader><CardTitle>{t('tournaments.matchProgress')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3"><Progress value={tournament.completedMatches / Math.max(1, config.maps.length) * 100} />{config.maps.map((id, index) => {
     const map = results?.maps.find(item => item.name === id)
-    const canRetry = user?.roles.includes('Administrator') && map?.analysisStatus === 'Failed' && !!map.analysis
+    const canRetry = user?.grantedPermissions?.includes('tournaments.manage.all') && map?.analysisStatus === 'Failed' && !!map.analysis
     const score = map?.alphaScore != null && map.bravoScore != null ? t('matchResults.score', { alpha: number(map.alphaScore), bravo: number(map.bravoScore) }) + ' · ' : ''
     const state = map ? t(`matchResults.${map.analysisStatus}` as 'matchResults.Pending') : t('tournaments.upcoming')
     const roundSummary = map?.rounds.map(round => `${number(round.sequence)}: ${round.eligible ? round.winner ?? '—' : '—'}`).join(' · ')

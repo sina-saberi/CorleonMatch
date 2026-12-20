@@ -20,7 +20,8 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
   const { user } = useSession()
   const navigate = useNavigate()
   const cache = useQueryClient()
-  const catalog = useGetTournamentPlayerCatalog({ query: { enabled: user?.roles.includes('Administrator') === true } })
+  const administrator = !!user?.grantedPermissions?.includes(detail ? 'tournaments.manage.all' : 'tournaments.create')
+  const catalog = useGetTournamentPlayerCatalog({ query: { enabled: administrator } })
   const [defaults] = useState<TournamentCreateValues>(() => {
     if (!detail) return tournamentDefaults(resolveLanguage(i18n.resolvedLanguage))
     const local = moment.utc(`${detail.tournament.scheduledDate}T${detail.tournament.scheduledTime}`).local()
@@ -51,7 +52,6 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
       navigate(`/tournaments/${id}`)
     } catch { setFailed(true); throw new Error('Tournament save failed') }
   }
-  const administrator=user?.roles.includes('Administrator') === true
   const players=catalog.data ?? detail?.roster.map(p=>({id:p.userId,displayName:p.displayName,isBot:p.isBot ?? false})) ?? []
   const hosts=players.filter(p=>!p.isBot)
   const hostId=host || user?.id || ''

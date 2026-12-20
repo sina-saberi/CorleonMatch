@@ -8,7 +8,7 @@ using Wolverine;
 namespace CorleonMatch.Web.Controllers;
 
 [ApiController]
-[Authorize(Roles = SystemRoles.Administrator)]
+[Authorize]
 [Route("api/matches/{mapMatchId:guid}/analyses")]
 public sealed class MatchAnalysesController(IMessageBus bus) : ControllerBase
 {

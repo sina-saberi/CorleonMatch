@@ -22,7 +22,7 @@ public static class GetDashboardHandler
         IRepository<MatchPlayer> matchPlayers, IRepository<MapMatch> mapMatches, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        var admin = user.Roles.Contains(SystemRoles.Administrator);
+        var admin = user.HasPermission(Permissions.Tournaments.ManageAll);
         var totalPlayers = user.HasPermission(Permissions.Players.View) ? await players.CountAsync(p => true, token) : 0;
         if (!user.HasPermission(Permissions.Tournaments.View)) return new(totalPlayers, 0, null, null, []);
         var active = await tournaments.CountAsync(t => t.Status == TournamentStatus.Ongoing &&

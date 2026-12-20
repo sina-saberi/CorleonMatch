@@ -24,7 +24,7 @@ const pageSize = 8
 export function PlayersPage() {
     const { t, i18n } = useTranslation()
     const { user } = useSession()
-    const administrator = !!user?.roles.includes('Administrator')
+    const administrator = !!user?.grantedPermissions?.includes('users.manage')
     const query = useGetTournamentPlayerCatalog()
     const reports = useHistoricalReports()
     const career = new Map(rankPlayers(reports.data ?? []).map(p => [p.player.id, p]))

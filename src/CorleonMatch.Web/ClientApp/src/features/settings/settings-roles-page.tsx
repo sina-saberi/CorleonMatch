@@ -26,8 +26,8 @@ const permissionGroups = [
   ] },
 ] as const
 
-function RoleEditor({ role, reserved, onDelete, onSaved }: {
-  role: RoleSettingsItem; reserved: string[]; onDelete: () => void; onSaved: (role: RoleSettingsItem) => void
+function RoleEditor({ role, onDelete, onSaved }: {
+  role: RoleSettingsItem; onDelete: () => void; onSaved: (role: RoleSettingsItem) => void
 }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<RoleSettingsRequest>({ name: role.name, description: role.description, permissions: role.permissions })
@@ -53,8 +53,8 @@ function RoleEditor({ role, reserved, onDelete, onSaved }: {
         {permissionGroups.map(group => <fieldset key={group.key} disabled={role.system || update.isPending} className="min-w-0 rounded-xl border p-3">
           <legend className="px-2 text-sm font-medium text-primary">{t(`adminSettings.${group.key}`)}</legend>
           {group.permissions.map(([id, label]) => <label key={id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm">
-            <input type="checkbox" className="size-4 shrink-0 accent-primary" disabled={reserved.includes(id)} checked={draft.permissions.includes(id)} onChange={() => edit({ permissions: draft.permissions.includes(id) ? draft.permissions.filter(p => p !== id) : [...draft.permissions, id] })}/>
-            <span>{t(`adminSettings.${label}`)}</span>{reserved.includes(id) && <LockKeyhole className="size-3 shrink-0 text-muted-foreground" aria-label={t('adminSettings.administratorOnly')}/>}
+            <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={draft.permissions.includes(id)} onChange={() => edit({ permissions: draft.permissions.includes(id) ? draft.permissions.filter(p => p !== id) : [...draft.permissions, id] })}/>
+            <span>{t(`adminSettings.${label}`)}</span>
           </label>)}
         </fieldset>)}
       </div>
@@ -105,7 +105,7 @@ export function SettingsRolesPage() {
         </Button>)}
       </CardContent>
     </Card>
-    {role && <RoleEditor key={role.id} role={role} reserved={query.data.administratorOnlyPermissions} onDelete={() => { remove.reset(); setDeleting(role) }} onSaved={() => refresh()}/>}
+    {role && <RoleEditor key={role.id} role={role} onDelete={() => { remove.reset(); setDeleting(role) }} onSaved={() => refresh()}/>}
     <Dialog open={creating} onOpenChange={setCreating}><DialogContent className="dark" dir={i18n.dir()}>
       <DialogHeader><DialogTitle>{t('adminSettings.createRole')}</DialogTitle></DialogHeader>
       <form className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); create.mutate({ data: { name, description, permissions: [] } }) }}>

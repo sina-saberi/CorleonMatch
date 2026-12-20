@@ -15,7 +15,7 @@ public static class RegisterTournamentBotsHandler
         IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([request.Id], token) ?? throw new KeyNotFoundException();
         if (tournament.Version != request.ExpectedVersion || tournament.IsArchived || tournament.Status != TournamentStatus.Upcoming)
             throw new InvalidOperationException("Tournament changed or is not editable.");

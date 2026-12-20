@@ -13,7 +13,7 @@ public static class ResetPlayerPasswordHandler
         IPlayerAccountService accounts, CancellationToken token)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (!actor.HasPermission(Permissions.Administration.ManageUsers)) throw new UnauthorizedAccessException();
         return await accounts.ResetPasswordAsync(command.Id, actor, token);
     }
 }

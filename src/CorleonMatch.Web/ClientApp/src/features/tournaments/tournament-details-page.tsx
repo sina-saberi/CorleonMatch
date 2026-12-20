@@ -47,7 +47,7 @@ export function TournamentDetailsPage() {
   if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t(query.isError ? 'common.connectionError' : 'tournaments.notFound')}</Card></div>
   const upcoming = tournament.status === 'upcoming'
   const completed = tournament.status === 'completed'
-  const administrator = !!user?.roles.includes('Administrator')
+  const administrator = !!user?.grantedPermissions?.includes('tournaments.manage.all')
   const players = detail.roster.map(player => player.displayName)
   const readyCount = Number(detail.readyCount)
   const showControls = (upcoming || tournament.status === 'ongoing') && !tournament.archived && detail.tournament.canManage

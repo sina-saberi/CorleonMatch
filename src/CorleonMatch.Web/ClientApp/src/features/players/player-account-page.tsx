@@ -37,6 +37,6 @@ function AccountForm() {
 
 export function PlayerAccountPage() {
   const {user}=useSession()
-  if(!user?.roles.includes('Administrator'))return <Navigate to="/players" replace/>
+  if(!user?.grantedPermissions?.includes('users.manage'))return <Navigate to="/players" replace/>
   return <AccountForm/>
 }

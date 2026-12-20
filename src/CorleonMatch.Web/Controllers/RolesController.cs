@@ -7,7 +7,7 @@ using Wolverine;
 
 namespace CorleonMatch.Web.Controllers;
 
-[ApiController, Authorize(Roles = SystemRoles.Administrator), Route("api/settings/roles")]
+[ApiController, Authorize, Route("api/settings/roles")]
 public sealed class RolesController(IMessageBus bus) : ControllerBase
 {
     [HttpGet(Name = "GetRoleSettings")]

@@ -28,7 +28,7 @@ public sealed class PlayersController(IMessageBus bus) : ControllerBase
     }
 
     [HttpPost(Name = "CreatePlayer")]
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [ProducesResponseType<PlayerPasswordReceipt>(201)]
     [ProducesResponseType<ProblemDetails>(400)]
     [ProducesResponseType(401)]
@@ -62,7 +62,7 @@ public sealed class PlayersController(IMessageBus bus) : ControllerBase
     }
 
     [HttpPost("{id}/reset-password", Name = "ResetPlayerPassword")]
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [ProducesResponseType<PlayerPasswordReceipt>(200)]
     [ProducesResponseType(400)]
     [ProducesResponseType(401)]
@@ -79,7 +79,7 @@ public sealed class PlayersController(IMessageBus bus) : ControllerBase
     }
 
     [HttpDelete("{id}", Name = "DeletePlayer")]
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [ProducesResponseType(204)]
     [ProducesResponseType(401)]
     [ProducesResponseType(403)]

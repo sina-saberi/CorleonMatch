@@ -25,7 +25,7 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         if (!ValidGameId(command.GameId)) throw new ArgumentException("Invalid game identity.");
         var run = await db.Set<TournamentRun>().FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
         var tournament = await db.Set<Tournament>().FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (run.OwnerUserId != host.Id || !TournamentAccess.CanManage(host.Id, tournament.HostUserId, host.Roles.Contains(SystemRoles.Administrator)))
+        if (run.OwnerUserId != host.Id || !host.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
         if (!CanLink(run, command.MapIndex) || tournament.Status != TournamentStatus.Ongoing || tournament.IsArchived ||
             await db.ConnectedAccounts.AnyAsync(a => a.Provider == ConnectedAccountProvider.LanGame && a.ExternalId == command.GameId, token))

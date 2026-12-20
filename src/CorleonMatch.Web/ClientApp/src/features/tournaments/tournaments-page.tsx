@@ -49,7 +49,7 @@ export function TournamentsPage() {
             <p className="text-sm text-muted-foreground">{t('tournaments.description')}</p>
           </div>
         </div>
-        {user?.roles.includes('Administrator') && <Button asChild size="lg"><Link to="/tournaments/create"><Plus />{t('tournaments.create')}</Link></Button>}
+        {user?.grantedPermissions?.includes('tournaments.create') && <Button asChild size="lg"><Link to="/tournaments/create"><Plus />{t('tournaments.create')}</Link></Button>}
       </header>
       <div className="flex w-full min-w-0 items-center gap-2 rounded-xl border bg-card p-3">
         <div className="relative min-w-0 flex-1 sm:max-w-sm">

@@ -12,7 +12,7 @@ public static class GetMatchAnalysesHandler
         IRepository<MatchAnalysisRevision> revisions, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         if (query.Skip < 0) throw new ArgumentException("Invalid offset.");
         _ = await maps.FindAsync([query.MapMatchId], token) ?? throw new KeyNotFoundException();
         return await revisions.ListAsync(x => x.MapMatchId == query.MapMatchId,

@@ -361,7 +361,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             await Assert.ThrowsAsync<InvalidOperationException>(() => Send(new DeleteRoleSettings(playerRole.Id)));
             var customName = $"Test-{Guid.NewGuid():N}";
             await Assert.ThrowsAsync<ArgumentException>(() => Read<RoleSettingsItem>(new SaveRoleSettings(null,
-                new(customName, "", [Permissions.Administration.ManageUsers]))));
+                new(customName, "", ["unknown.permission"]))));
             var custom = await Read<RoleSettingsItem>(new SaveRoleSettings(null, new(customName, "Test", [Permissions.Tournaments.View])));
             var customUser = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Custom player", userName + "-custom", null, customName));
             Assert.Equal(1, (await Read<RoleSettingsCatalog>(new GetRoleSettings())).Roles.Single(r => r.Id == custom.Id).MemberCount);
@@ -385,6 +385,22 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
                     await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<IReadOnlyList<PlayerCatalogItem>>(new GetPlayerCatalogQuery()));
                 }
                 finally { http.HttpContext = null; }
+            }
+            authentication.Actor = administrator;
+            var unrestricted = await Read<RoleSettingsItem>(new SaveRoleSettings(custom.Id, new(customName, "Full grants", Permissions.All)));
+            Assert.Equal(Permissions.All.Order(), unrestricted.Permissions.Order());
+            using (var scope = host.Services.CreateScope())
+            {
+                var services = scope.ServiceProvider;
+                var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+                var account = (await users.FindByIdAsync(customUser.Id))!;
+                var db = services.GetRequiredService<ApplicationDbContext>();
+                authentication.Actor = await IdentityService.DescribeAsync(account, users, db);
+                Assert.DoesNotContain(SystemRoles.Administrator, authentication.Actor.Roles);
+                Assert.All(Permissions.All, p => Assert.True(authentication.Actor.HasPermission(p)));
+                Assert.NotEmpty((await Read<RoleSettingsCatalog>(new GetRoleSettings())).Roles);
+                await Read<AuditLogPage>(new GetAuditLogsQuery());
+                await Read<PlayerPasswordReceipt>(new ResetPlayerPasswordCommand(customUser.Id));
             }
             authentication.Actor = administrator;
             await Send(new UpdatePlayerCommand(customUser.Id, "Custom player", userName + "-custom", null, SystemRoles.Player, null));

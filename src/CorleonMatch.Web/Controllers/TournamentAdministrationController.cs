@@ -19,7 +19,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [HttpPost(Name = "CreateTournament")]
     [ProducesResponseType<Guid>(201)]
     [ProducesResponseType<ProblemDetails>(400)]
@@ -37,7 +37,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
         catch (InvalidOperationException) { return Problem(statusCode: 400, title: "Invalid tournament assignment."); }
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [HttpPut("{id:guid}", Name = "UpdateTournament")]
     [ProducesResponseType<Guid>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
@@ -63,7 +63,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
         try { return Ok(await bus.InvokeAsync<IReadOnlyList<PlayerCatalogItem>>(new GetPlayerCatalogQuery(), token)); }
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [HttpPost("{id:guid}/actions", Name = "ApplyTournamentAction")]
     [ProducesResponseType<Guid>(200)]
     [ProducesResponseType<ProblemDetails>(400)]

@@ -19,7 +19,7 @@ public sealed class RoleSettingsService(RoleManager<ApplicationRole> roles, Appl
         var items = await roles.Roles.AsNoTracking().OrderByDescending(r => r.IsSystem).ThenBy(r => r.Name).ToListAsync(token);
         var permissions = await db.RolePermissions.AsNoTracking().ToListAsync(token);
         var counts = await db.UserRoles.GroupBy(r => r.RoleId).Select(g => new { RoleId = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.RoleId, x => x.Count, token);
-        return new(items.Select(r => Item(r, permissions.Where(p => p.RoleId == r.Id).Select(p => p.Permission), counts.GetValueOrDefault(r.Id))).ToArray(), Permissions.AdministratorOnly);
+        return new(items.Select(r => Item(r, permissions.Where(p => p.RoleId == r.Id).Select(p => p.Permission), counts.GetValueOrDefault(r.Id))).ToArray(), []);
     }
 
     public async Task<RoleSettingsItem> SaveAsync(SaveRoleSettings command, AuthenticatedUser actor, CancellationToken token)

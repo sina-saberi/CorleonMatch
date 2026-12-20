@@ -24,7 +24,7 @@ public sealed class TournamentResultsController(IMessageBus bus) : ControllerBas
         catch (KeyNotFoundException) { return NotFound(); }
     }
     [HttpPost("reprocess", Name = "ReprocessTournament")]
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [ProducesResponseType<int>(200)]
     [ProducesResponseType(400)]
     [ProducesResponseType(403)]

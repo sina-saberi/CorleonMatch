@@ -18,11 +18,12 @@ public static class GetAgentTournamentHandler
         IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, IRepository<TournamentRun> runs, IAgentPlayerNames playerNames, CancellationToken cancellationToken)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.HasPermission(Permissions.Tournaments.View)) return null;
-        var admin = AgentTournamentProjection.IsAdministrator(user);
+        if (user is null || !(user.HasPermission(Permissions.Tournaments.View) || user.HasPermission(Permissions.Tournaments.Create) || user.HasPermission(Permissions.Tournaments.ManageOwn) || user.CanManageAllAgentTournaments())) return null;
+        var admin = AgentTournamentProjection.CanManageAll(user);
+        var canView = user.HasPermission(Permissions.Tournaments.View) || user.HasPermission(Permissions.Tournaments.Create);
         var t = (await tournaments.ListAsync(t => t.Id == query.Id &&
-            (admin || t.HostUserId == user.Id || ((t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) && !t.IsArchived) ||
-             t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
+            (admin || t.HostUserId == user.Id || (canView && (((t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) && !t.IsArchived) ||
+             t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)))),
             t => t, q => q.OrderBy(t => t.Id), 0, 1, cancellationToken)).SingleOrDefault();
         if (t is null) return null;
         var summary = AgentTournamentProjection.Summary(t, user);

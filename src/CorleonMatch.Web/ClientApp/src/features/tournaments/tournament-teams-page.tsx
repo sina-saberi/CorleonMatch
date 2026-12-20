@@ -31,7 +31,7 @@ export function TournamentTeamsPage() {
   const [dragging, setDragging] = useState<string | null>(null)
   const [target, setTarget] = useState<string | null>(null)
   const [changed, setChanged] = useState<string[]>([])
-  const administrator = !!user?.roles.includes('Administrator')
+  const administrator = !!user?.grantedPermissions?.includes('tournaments.manage.all')
   const canEdit = administrator && tournament.status === 'upcoming' && !tournament.archived
   const editable = canEdit && !mutation.isPending
   const language = resolveLanguage(i18n.resolvedLanguage)

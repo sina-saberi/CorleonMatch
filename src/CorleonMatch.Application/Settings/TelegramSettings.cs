@@ -49,7 +49,7 @@ public static class TelegramSettingsHandler
     private static async Task<AuthenticatedUser> RequireAdministratorAsync(IAuthenticationService authentication)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (!actor.HasPermission(Permissions.Administration.ManageTelegram)) throw new UnauthorizedAccessException();
         return actor;
     }
 }

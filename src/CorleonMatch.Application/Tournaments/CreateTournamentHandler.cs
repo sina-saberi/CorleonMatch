@@ -13,7 +13,7 @@ public static class CreateTournamentHandler
         IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (user is null || !user.HasPermission(Permissions.Tournaments.Create)) throw new UnauthorizedAccessException();
         if (await players.CountAsync(p => p.Id == command.HostUserId && !p.IsBot, token) != 1)
             throw new ArgumentException("Host must be a human account.");
         var ids = command.Alpha.Concat(command.Bravo).ToArray();

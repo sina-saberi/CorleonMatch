@@ -10,14 +10,14 @@ namespace CorleonMatch.Application.Agent.Handlers;
 
 internal static class AgentTournamentProjection
 {
-    public static bool IsAdministrator(AuthenticatedUser user) => user.Roles.Contains(SystemRoles.Administrator);
+    public static bool CanManageAll(AuthenticatedUser user) => user.CanManageAllAgentTournaments();
     public static AgentTournamentSummary Summary(Tournament t, AuthenticatedUser user)
     {
         var participant = t.Participants.SingleOrDefault(p => p.UserId == user.Id && p.Status == ParticipantStatus.Ready);
         var assignment = participant is null ? null : t.TeamMembers.SingleOrDefault(m => m.ParticipantId == participant.Id);
         var team = assignment is null ? null : t.Teams.SingleOrDefault(x => x.Id == assignment.TeamId)?.Side.ToString();
         return new(t.Id, t.Version, t.Name, t.Status.ToString(), t.ScheduledDate, t.ScheduledTime,
-            user.HasPermission(Permissions.Tournaments.ManageOwn) && TournamentAccess.CanManage(user.Id, t.HostUserId, IsAdministrator(user)),
+            user.CanManageAgentTournament(t.HostUserId),
             t.Status == TournamentStatus.Ongoing, team);
     }
 }

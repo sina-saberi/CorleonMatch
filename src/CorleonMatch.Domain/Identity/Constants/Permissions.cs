@@ -36,16 +36,14 @@ public static class Permissions
         Tournaments.ManageOwn, Players.View, Reports.View
     });
 
-    public static IReadOnlyList<string> AdministratorOnly { get; } = Array.AsReadOnly(new[]
+    private static IReadOnlyList<string> AdministrativeGrants { get; } = Array.AsReadOnly(new[]
     {
         Tournaments.Create, Tournaments.ManageAll, Administration.ManageUsers, Administration.ManageRoles,
         Administration.ManageTelegram, Administration.ViewAuditLogs, Administration.ManageAgents
     });
 
     public static IReadOnlyList<string> All { get; } =
-        Array.AsReadOnly(PlayerDefaults.Concat(AdministratorOnly).ToArray());
+        Array.AsReadOnly(PlayerDefaults.Concat(AdministrativeGrants).ToArray());
 
     public static bool IsDefined(string permission) => All.Contains(permission, StringComparer.Ordinal);
-    public static bool IsAdministratorOnly(string permission) =>
-        AdministratorOnly.Contains(permission, StringComparer.Ordinal);
 }

@@ -12,7 +12,7 @@ public static class DeletePlayerHandler
         IPlayerAccountService accounts, CancellationToken token)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (actor.Id == command.Id || !actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (actor.Id == command.Id || !actor.HasPermission(Permissions.Administration.ManageUsers)) throw new UnauthorizedAccessException();
         await accounts.DeleteAsync(command.Id, actor, token);
     }
 }

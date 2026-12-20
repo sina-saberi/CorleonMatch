@@ -28,7 +28,7 @@ public sealed class TournamentParticipantsController(IMessageBus bus, Tournament
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [HttpPost("bots", Name = "RegisterTournamentBots")]
     [ProducesResponseType<Guid>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
@@ -45,7 +45,7 @@ public sealed class TournamentParticipantsController(IMessageBus bus, Tournament
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
-    [Authorize(Roles = SystemRoles.Administrator)]
+    [Authorize]
     [HttpPost("withdraw", Name = "WithdrawTournamentParticipant")]
     [ProducesResponseType<Guid>(200)]
     [ProducesResponseType<ProblemDetails>(400)]

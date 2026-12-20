@@ -13,7 +13,7 @@ public static class GetAuditLogsHandler
         IRepository<AuditLog> logs, CancellationToken token)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (!actor.HasPermission(Permissions.Administration.ViewAuditLogs)) throw new UnauthorizedAccessException();
         if (query.Page < 0 || query.Page > 100_000 || query.PageSize is < 1 or > 100 ||
             query.Search?.Length > 256 || query.Sort is not ("timestamp" or "actor" or "action" or "resource") ||
             (query.FromDate is null && query.FromTime is not null) || (query.BeforeDate is null && query.BeforeTime is not null))

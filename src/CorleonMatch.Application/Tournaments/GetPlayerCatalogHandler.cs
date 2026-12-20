@@ -9,7 +9,7 @@ public static class GetPlayerCatalogHandler
         IAuthenticationService authentication, IRepository<Player> players, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.HasPermission(Permissions.Players.View)) throw new UnauthorizedAccessException();
+        if (user is null || !(user.HasPermission(Permissions.Players.View) || user.HasPermission(Permissions.Administration.ManageUsers) || user.HasPermission(Permissions.Tournaments.Create) || user.HasPermission(Permissions.Tournaments.ManageAll))) throw new UnauthorizedAccessException();
         return await players.ListAsync(p => true, p => new PlayerCatalogItem(p.Id, p.DisplayName, p.IsBot),
             q => q.OrderBy(p => p.DisplayName), 0, 1000, token);
     }

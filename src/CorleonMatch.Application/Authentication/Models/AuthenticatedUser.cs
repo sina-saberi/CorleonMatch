@@ -8,5 +8,10 @@ public sealed record AuthenticatedUser(string Id, string Name, IReadOnlyList<str
         ? Permissions.All : Roles.Contains(SystemRoles.Player) ? Permissions.PlayerDefaults : [];
 
     public bool HasPermission(string permission) => Roles.Contains(SystemRoles.Administrator) ||
-        (!Permissions.IsAdministratorOnly(permission) && GrantedPermissions.Contains(permission));
+        GrantedPermissions.Contains(permission);
+
+    public bool CanManageAllAgentTournaments() => HasPermission(Permissions.Tournaments.ManageAll) || HasPermission(Permissions.Administration.ManageAgents);
+
+    public bool CanManageAgentTournament(string hostUserId) => CanManageAllAgentTournaments() ||
+        (Id == hostUserId && HasPermission(Permissions.Tournaments.ManageOwn));
 }

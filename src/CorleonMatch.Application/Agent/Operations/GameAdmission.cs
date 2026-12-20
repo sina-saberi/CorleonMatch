@@ -27,7 +27,7 @@ public static class GameAdmissionHandler
         IGameAdmissionService admissions, CancellationToken token)
     {
         var host = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!host.HasPermission(Permissions.Tournaments.ManageOwn)) throw new UnauthorizedAccessException();
+        if (!(host.HasPermission(Permissions.Tournaments.ManageOwn) || host.CanManageAllAgentTournaments())) throw new UnauthorizedAccessException();
         return await admissions.CreateAsync(command, host, token);
     }
 

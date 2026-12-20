@@ -30,7 +30,7 @@ export function PlayerDetailsPage() {
     const player = query.data
     if (!player) return <Card className="border p-6 ring-0">{t('common.notFound')}</Card>
     const self = player.id === user?.id
-    const administrator = !!user?.roles.includes('Administrator')
+    const administrator = !!user?.grantedPermissions?.includes('users.manage')
     const careerPlayers = rankPlayers(reports.data ?? [])
     const career = careerPlayers.find(p => p.player.id === player.id)
     const matches = (reports.data ?? []).flatMap(match => {

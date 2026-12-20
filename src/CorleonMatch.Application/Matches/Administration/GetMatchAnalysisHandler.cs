@@ -12,7 +12,7 @@ public static class GetMatchAnalysisHandler
         IRepository<MatchPlayerResult> results, IRepository<MatchRound> rounds, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         var revision = await revisions.FindAsync([query.RevisionId], token) ?? throw new KeyNotFoundException();
         if (revision.MapMatchId != query.MapMatchId) throw new KeyNotFoundException();
         var roster = await players.ListAsync(x => x.MapMatchId == query.MapMatchId, x => x,

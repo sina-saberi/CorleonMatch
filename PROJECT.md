@@ -4,16 +4,16 @@
 
 | Checklist item | Implementation | Remaining live acceptance |
 | --- | --- | --- |
-| Missing maps, including Mirage | Native downloads and automatic restricted FastDL for oversized maps | Client missing the exact map, LAN reachability and map transition |
+| Missing maps, including Mirage | Native downloads and automatic restricted FastDL for oversized maps | Owner blocked at host startup with `Missing tournament map: de_mirage`. Client download and map transition remain unverified. |
 | Optional in-game account linking | Warmup admission form, host-observed identity, manual connection command and initial frozen identity binding | Actual game MOTD, remote HTTPS and admission to assigned team |
-| Settings | Persistent custom roles, Administrator-only grants, Telegram configuration/polls/notifications and audit logs | Browser interaction and real configured Telegram bot/group |
+| Settings | Persistent custom roles with all existing grants selectable, Telegram configuration/polls/notifications and audit logs | Owner verified role assignment and audit logs. Revised permission selection requires owner retest; assigned-role deletion and real Telegram bot/group acceptance pending. |
 | Players-page technical description | Removed | Browser presentation |
 | Reprocess busy state | Prevent repeated submissions, spinner and error-state handling | Browser interaction |
-| Unplayed statistics state | One accurate localized page state | Browser presentation |
+| Unplayed statistics state | One accurate localized page state | Owner verified an unplayed tournament; passed. |
 | Draft statistics notice | Removed from current source | Browser presentation |
-| Auto-balance unrated players | Provisional average rating for balancing | Live balancing interaction |
+| Auto-balance unrated players | Provisional average rating for balancing | Owner verified rated/unrated auto-balance; passed. |
 | Dashboard | Real monthly rankings including bots, highlights and favorite weapons | Browser populated/empty/error states |
-| Readiness, absence and reset | Every-map warmup, strict readiness, temporary attendance, permanent warmup withdrawal and map reset | Real game/Agent control, reset, return and transition |
+| Readiness, absence and reset | Every-map warmup, strict readiness, temporary attendance, permanent warmup withdrawal and map reset | Owner reports complete shutdown when resetting during warmup; correction and retest pending. Remaining live controls, attendance and transitions unverified. |
 | Participation statistics | Explicit round participation and survival evidence with v15 analysis | Live absent/rejoin evidence and previously recorded reports |
 
 All checklist implementations are committed locally in focused feature commits. Solution build, frontend strict TypeScript build, lint, Orval drift check and SourcePawn compilation passed. The full backend suite passed 200/200 against the isolated PostgreSQL test database, temporary MinIO and retained demo fixture. Actual game client, remote LAN, browser visual acceptance and real Telegram delivery are still outstanding. Existing historical captures have not been reprocessed by this work.
@@ -30,6 +30,7 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 - Owner approved the native game-server download approach for LAN play. Implement and verify it first, with FastDL as a possible fallback if direct transfers prove inadequate.
 - Implemented explicit native downloads in the Agent's generated server configuration (`sv_allowdownload 1`, empty FastDL URL). Debug solution build passed. Client download, host Mirage inventory and map-transition acceptance remain pending.
 - Host inventory confirmed `de_mirage.bsp` (111,867,815 bytes, about 107 MiB), so the documented 64 MiB direct transfer ceiling is insufficient. Added an Agent-owned, LAN-address-bound FastDL endpoint automatically for tournaments with a selected BSP above 64 MiB; only exact selected map filenames are served. Direct native transfers use the 64 MiB setting for smaller maps. The HTTP regression passed for a large fixture, including HEAD, ranged GET and unrelated-file rejection. Debug solution and 106 focused tests passed. Actual CS:S client download across the LAN and Windows firewall reachability remain unverified. Reference: https://sourhost.net/en/docs/fastdl/downloads-table/
+- [ ] Owner's live test stopped before server startup with `Tournament operation: Missing tournament map: de_mirage`. The Agent refused to create the server, so the client download path could not be exercised. Investigate host-side map availability and identifier/path resolution in the Agent's selected installation, including the mismatch with the earlier inventory observation. The actual host cause is unconfirmed; the client download acceptance test remains blocked.
 
 ## 2026-12-20 — Agreed optional in-game account linking without player Agent installation
 
@@ -51,6 +52,16 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 - Implemented the Audit Logs tab against persisted audit records, with server-side paging, search, resource/action/date filters, and ordering. Player account changes and tournament creation, updates, participation changes, start, completion and cancellation/abort/archive actions write safe records. Passwords and credentials are excluded. All 198 backend tests passed against the isolated PostgreSQL test database, temporary MinIO and retained demo fixture. Frontend build and lint passed. Live browser verification remains pending.
 - Session-only reporting mode applies: no investigation, implementation or validation performed in this update.
 
+### Owner acceptance feedback and revised permission policy
+
+- [ ] Custom role creation/editing: the owner cannot select some existing permissions. Every existing permission, including administrative permissions, must be available for assignment to custom roles. This supersedes the earlier Administrator-only permission reservation. Permission grants must work through the actual authorized backend operations and their corresponding UI controls. Implementation and verification remain pending.
+- [x] Assign a custom role to a player: owner reports this works.
+- [ ] Administrative permission assignment: the owner reports the same restriction on selection and requires unrestricted permission selection for custom roles. This is part of the role-policy correction above.
+- [ ] Delete a role with assigned players: no test outcome reported yet.
+- [x] Perform administrative actions: owner confirms the audit logs are visible and working.
+- Owner requested recording these findings before discussing the remaining tests. No application changes were made in this update.
+- Correction implemented after owner request: custom roles can select and persist all existing permissions, including administrative grants. Existing account, role, Telegram, audit, tournament and Agent operations now authorize against the actual stored permission rather than the Administrator role name. System role protection, assigned-role deletion protection and active-run ownership remain intact. Role-management tabs and action controls follow the relevant grants. The isolated PostgreSQL suite passed 200/200, including a custom role with all grants invoking role, account and audit operations without Administrator role membership; the restricted-role denial checks still pass. Frontend type checking, build, lint and Orval contract checks passed; owner retest pending.
+
 ## 2026-12-20 — Requested UI-copy removal: players-page evidence description
 
 - [ ] Remove the players-page description reported by the owner: "Draft evidence reports, ordered by kills. Each match is one completed map. Periods use original evidence receipt dates; gameplay timestamps are unavailable. Side filters require per-round evidence. Unknown metrics remain blank." This is another instance of disallowed internal reporting detail in routine UI copy; do not replace it with another technical disclaimer. Preserve the player count and page functionality.
@@ -70,6 +81,7 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 - Apply English/Persian localization and preserve the populated report layout when analysis exists. Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-0bc83abe-dcd8-4519-834d-e8f3bae93e0e.png` (temporary attachment; requirement recorded here independently).
 - Recorded for later implementation under session-only reporting mode. No investigation, UI changes or validation performed.
 - Existing source already used a single report-state card and a conditional loading animation. Corrected detection of unplayed maps so creating a frozen roster snapshot alone is insufficient to imply play; active and interrupted matches now have concise localized states. Build, lint and statistics tests passed; browser acceptance pending.
+- [x] Owner confirmed the unplayed-tournament Statistics page works as expected.
 
 ## 2026-12-20 — Requested UI-copy removal: draft statistics notice
 
@@ -80,6 +92,7 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 
 - [ ] Owner reports that auto-balance feels incomplete. Specific missing behavior, expected outcome and reproduction details have not yet been provided. Record as a follow-up for later review, not a confirmed implementation defect. No investigation, implementation or validation performed under session-only reporting mode.
 - Owner approved using an average rating for players without a recorded rating as the current balancing policy. The provisional value is for team balancing only; it must not be presented or persisted as an earned career rating.
+- [x] Owner confirmed auto-balance with rated and unrated players works as expected.
 - Implemented estimates from rated roster members, then the rated player population, then a neutral 1.0 when no ratings exist. Auto-balance keeps the existing exact equal-size calculation and displays an estimated combined rating when needed. Frontend type check/build, lint and all 16 report tests passed, including the new fallback regression. Live Web interaction remains unverified.
 
 ## 2026-12-20 — Session-only reporting mode
@@ -108,6 +121,7 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 - Owner confirmed mandatory warmup on every map and a strict readiness gate for official start, without an administrator override. During warmup, absent players can be managed through Web or Agent before starting the match.
 - Add a Reset button beside the match start/warmup control. Owner confirmed that Reset must be available during both warmup and official play. Reset abandons the current map attempt, including its SourceTV recording and logs, and gives that map a fresh beginning. Completed map evidence must be preserved.
 - Implemented confirmed Reset controls in Agent and Web, with an explicit Resetting run phase and a persisted reset checkpoint. Live play is paused before reset; the owned server is restarted on the same map with isolated logs and a fresh warmup, the abandoned demo is moved outside upload artifacts, and the original log directory is excluded from new captures. Completed scores and captures remain protected. Solution build, 41 Agent/domain tests, frontend build and lint, report tests, and generated API drift check passed. Live reset/recovery and map-transition acceptance remain pending.
+- [ ] Owner reports that clicking Reset during warmup caused a complete shutdown instead of a fresh warmup on the same map. Failed live acceptance. Whether the shutdown affected only the dedicated server, the game client, or the Agent and what run/tournament state remained afterward are not yet reported. Diagnose the reset/restart and ownership recovery sequence before retesting; preserve completed maps and their evidence.
 - Add a button at the top of the Agent tournament view for toggling players as temporarily not playing. This is a reversible operational participation exclusion, independent of permanent tournament membership, and removes excluded players from the readiness requirement. Confirm the exclusion lifetime and re-entry behavior.
 - During warmup, the administrator can permanently remove a participant from the tournament through the existing Web Participants tab. The panel does not need the Agent's temporary exclusion action. Preserve previously completed results and roster history. Confirm how a resulting uneven team lineup should be handled.
 - Implemented permanent withdrawal from the Participants card for upcoming tournaments and active warmup. During warmup, the owning Agent must confirm exclusion on the actual game server before Web commits the withdrawal. The frozen per-map roster and existing results remain available, and the remaining logical team assignments are preserved. The Agent reconciles withdrawn members before subsequent official starts. Solution build, 42 Agent/domain tests, frontend build and lint, report tests, and generated API drift check passed. The new HTTP request is recorded for live acceptance.

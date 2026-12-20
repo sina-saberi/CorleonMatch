@@ -7,7 +7,7 @@ using Wolverine;
 
 namespace CorleonMatch.Web.Controllers;
 
-[ApiController, Authorize(Roles = SystemRoles.Administrator), Route("api/settings/telegram")]
+[ApiController, Authorize, Route("api/settings/telegram")]
 public sealed class TelegramSettingsController(IMessageBus bus) : ControllerBase
 {
     [HttpGet(Name = "GetTelegramSettings")]

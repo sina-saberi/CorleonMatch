@@ -19,7 +19,7 @@ public static class ReprocessTournamentHandler
         IRepository<MatchAnalysisRevision> revisions, IUnitOfWork work, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         if (command.RequestId == Guid.Empty) throw new ArgumentException("Request ID is required.");
         _ = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
         var maps = await matches.ListAsync(x => x.TournamentId == command.TournamentId, x => x.Id,

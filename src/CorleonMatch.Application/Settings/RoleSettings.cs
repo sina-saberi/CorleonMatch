@@ -23,28 +23,29 @@ public static class RoleSettingsHandler
     public static async Task<RoleSettingsCatalog> Handle(GetRoleSettings query, IAuthenticationService authentication,
         IRoleSettingsService roles, CancellationToken token)
     {
-        await RequireAdministratorAsync(authentication);
+        var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        if (!actor.HasPermission(Permissions.Administration.ManageRoles) && !actor.HasPermission(Permissions.Administration.ManageUsers)) throw new UnauthorizedAccessException();
         return await roles.GetAsync(token);
     }
 
     public static async Task<RoleSettingsItem> Handle(SaveRoleSettings command, IAuthenticationService authentication,
         IRoleSettingsService roles, CancellationToken token)
     {
-        var actor = await RequireAdministratorAsync(authentication);
+        var actor = await RequireRoleManagerAsync(authentication);
         var request = command.Request;
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 60 || request.Description is null ||
-            request.Description.Length > 200 || request.Permissions is null || request.Permissions.Any(p => !Permissions.PlayerDefaults.Contains(p)))
+            request.Description.Length > 200 || request.Permissions is null || request.Permissions.Any(p => !Permissions.IsDefined(p)))
             throw new ArgumentException("Invalid role or permission.");
         return await roles.SaveAsync(command, actor, token);
     }
 
     public static async Task Handle(DeleteRoleSettings command, IAuthenticationService authentication,
-        IRoleSettingsService roles, CancellationToken token) => await roles.DeleteAsync(command.Id, await RequireAdministratorAsync(authentication), token);
+        IRoleSettingsService roles, CancellationToken token) => await roles.DeleteAsync(command.Id, await RequireRoleManagerAsync(authentication), token);
 
-    private static async Task<AuthenticatedUser> RequireAdministratorAsync(IAuthenticationService authentication)
+    private static async Task<AuthenticatedUser> RequireRoleManagerAsync(IAuthenticationService authentication)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!actor.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (!actor.HasPermission(Permissions.Administration.ManageRoles)) throw new UnauthorizedAccessException();
         return actor;
     }
 }

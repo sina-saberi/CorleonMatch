@@ -12,7 +12,7 @@ public static class UpdatePlayerHandler
         IPlayerAccountService accounts, CancellationToken token)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        var administrator = actor.Roles.Contains(SystemRoles.Administrator);
+        var administrator = actor.HasPermission(Permissions.Administration.ManageUsers);
         if (command.Id != actor.Id && !administrator) throw new UnauthorizedAccessException();
         if (command.Id == actor.Id && (command.Role is not null || command.IsDisabled is not null)) throw new UnauthorizedAccessException();
         if (!administrator)

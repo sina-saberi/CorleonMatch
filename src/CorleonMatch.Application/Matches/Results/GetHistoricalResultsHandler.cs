@@ -25,7 +25,7 @@ public static class GetHistoricalResultsHandler
         if (query.Skip < 0) throw new ArgumentOutOfRangeException(nameof(query.Skip));
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.HasPermission(Permissions.Reports.View)) throw new UnauthorizedAccessException();
-        var admin = user.Roles.Contains(SystemRoles.Administrator);
+        var admin = user.HasPermission(Permissions.Tournaments.ManageAll);
         const int pageSize = 20;
         var page = await tournaments.ListAsync(t => admin || t.HostUserId == user.Id ||
             t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn),

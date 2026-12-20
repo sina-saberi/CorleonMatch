@@ -16,7 +16,7 @@ public static class WithdrawTournamentParticipantHandler
         IRemoteAgentOperations agents, IRepository<AuditLog> audit, IUnitOfWork work, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (!user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.Id], token) ?? throw new KeyNotFoundException();
         if (tournament.Version != command.ExpectedVersion || tournament.IsArchived)
             throw new InvalidOperationException("Tournament changed.");

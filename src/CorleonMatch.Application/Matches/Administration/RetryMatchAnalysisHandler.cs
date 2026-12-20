@@ -16,7 +16,7 @@ public static class RetryMatchAnalysisHandler
         CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.Roles.Contains(SystemRoles.Administrator)) throw new UnauthorizedAccessException();
+        if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         if (command.RequestId == Guid.Empty) throw new ArgumentException("Request ID is required.");
         var source = await revisions.FindAsync([command.RevisionId], token) ?? throw new KeyNotFoundException();
         if (source.MapMatchId != command.MapMatchId) throw new KeyNotFoundException();

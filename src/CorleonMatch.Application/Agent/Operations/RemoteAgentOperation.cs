@@ -25,9 +25,8 @@ public static class RemoteAgentOperationHandler
         IRepository<Tournament> tournaments, IRemoteAgentOperations agents, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!user.HasPermission(Permissions.Tournaments.ManageOwn)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (!TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
+        if (!user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
         var count = agents.Connections(user.Id);
         var controls = count == 1 ? await agents.ReadControlsAsync(user.Id, tournament.Id, token) : null;
@@ -40,9 +39,8 @@ public static class RemoteAgentOperationHandler
         IRemoteAgentOperations agents, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        if (!user.HasPermission(Permissions.Tournaments.ManageOwn)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (!TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
+        if (!user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
         if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join" or "reset"))
             throw new ArgumentException("Unknown operation.");
