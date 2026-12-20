@@ -676,6 +676,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ProxyEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PublishHighlights")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("PublishResults")
                         .HasColumnType("boolean");
 

@@ -8,6 +8,7 @@ using CorleonMatch.Application.Settings;
 using CorleonMatch.Application.Tournaments;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Telegram.Entities;
 using CorleonMatch.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -133,6 +134,28 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             await Send(new DeleteRoleSettings(custom.Id));
             await Send(new DeletePlayerCommand(customUser.Id));
             Assert.NotEmpty((await Read<AuditLogPage>(new GetAuditLogsQuery(Search: customName, Resource: "role"))).Items);
+
+            const string fakeBotToken = "12345:offline_test_token_1234567890";
+            var telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, fakeBotToken, false, "-100123456", "12", false, null, true, true, true, false)));
+            Assert.True(telegram.TokenConfigured);
+            Assert.False(telegram.Highlights);
+            Assert.Equal("-100123456", telegram.ChatId);
+            using (var scope = host.Services.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var persisted = await context.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId);
+                Assert.NotNull(persisted?.ProtectedBotToken);
+                Assert.DoesNotContain(fakeBotToken, persisted!.ProtectedBotToken!);
+            }
+            var telegramAudit = await Read<AuditLogPage>(new GetAuditLogsQuery(Resource: "telegram"));
+            Assert.NotEmpty(telegramAudit.Items);
+            Assert.All(telegramAudit.Items, entry => Assert.DoesNotContain(fakeBotToken, (entry.Before ?? "") + (entry.After ?? "")));
+            authentication.Actor = new("other-player", "Other", [SystemRoles.Player]);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<TelegramSettingsView>(new GetTelegramSettings()));
+            authentication.Actor = administrator;
+            telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, null, true, null, null, false, null, true, true, true, true)));
+            Assert.False(telegram.TokenConfigured);
+            Assert.False((await Read<TelegramTestResult>(new TestTelegramSettings(false))).Success);
 
             var referenced = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Host player", userName + "-host", null, SystemRoles.Player));
             using (var scope = host.Services.CreateScope())

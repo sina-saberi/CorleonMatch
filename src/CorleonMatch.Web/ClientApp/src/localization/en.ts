@@ -188,6 +188,12 @@ export const en = {
     "tokenHint": "Configure the token through the secure server connection.",
 
     "notConnected": "Not connected",
+    "telegramEnabled": "Enable Telegram integration",
+    "clearToken": "Remove saved bot token",
+    "tokenConfigured": "Token saved securely.",
+    "connected": "Connected",
+    "telegramTestFailed": "Telegram request failed. Check the saved token, destination or proxy.",
+    "messageSent": "Test message sent.",
 
     "testConnection": "Test connection",
 

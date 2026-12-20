@@ -17,6 +17,7 @@ public sealed class TelegramConfiguration
     public bool AnnounceTournaments { get; private set; } = true;
     public bool NotifyParticipation { get; private set; } = true;
     public bool PublishResults { get; private set; } = true;
+    public bool PublishHighlights { get; private set; } = true;
 
     public static TelegramConfiguration Create() => new();
 
@@ -61,11 +62,12 @@ public sealed class TelegramConfiguration
         ProxyAddress = address;
     }
 
-    public void ConfigureNotifications(bool announceTournaments, bool notifyParticipation, bool publishResults)
+    public void ConfigureNotifications(bool announceTournaments, bool notifyParticipation, bool publishResults, bool publishHighlights = true)
     {
         AnnounceTournaments = announceTournaments;
         NotifyParticipation = notifyParticipation;
         PublishResults = publishResults;
+        PublishHighlights = publishHighlights;
     }
 
     public void SetEnabled(bool enabled)

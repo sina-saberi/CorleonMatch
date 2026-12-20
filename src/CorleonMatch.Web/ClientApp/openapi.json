@@ -2962,6 +2962,207 @@
         ]
       }
     },
+    "/api/settings/telegram": {
+      "get": {
+        "tags": [
+          "TelegramSettings"
+        ],
+        "operationId": "GetTelegramSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSettingsView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSettingsView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSettingsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "TelegramSettings"
+        ],
+        "operationId": "SaveTelegramSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramSettingsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramSettingsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSettingsView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSettingsView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
+    "/api/settings/telegram/test-connection": {
+      "post": {
+        "tags": [
+          "TelegramSettings"
+        ],
+        "operationId": "TestTelegramConnection",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramTestResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramTestResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramTestResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
+    "/api/settings/telegram/test-message": {
+      "post": {
+        "tags": [
+          "TelegramSettings"
+        ],
+        "operationId": "SendTelegramTestMessage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramTestResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramTestResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramTestResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
     "/api/tournaments": {
       "get": {
         "tags": [
@@ -6729,6 +6930,142 @@
           }
         }
       },
+      "TelegramSettingsRequest": {
+        "required": [
+          "enabled",
+          "botToken",
+          "clearToken",
+          "chatId",
+          "topicId",
+          "proxyEnabled",
+          "proxyAddress",
+          "announce",
+          "polls",
+          "results",
+          "highlights"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "botToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearToken": {
+            "type": "boolean"
+          },
+          "chatId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "topicId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proxyEnabled": {
+            "type": "boolean"
+          },
+          "proxyAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "announce": {
+            "type": "boolean"
+          },
+          "polls": {
+            "type": "boolean"
+          },
+          "results": {
+            "type": "boolean"
+          },
+          "highlights": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TelegramSettingsView": {
+        "required": [
+          "enabled",
+          "tokenConfigured",
+          "chatId",
+          "topicId",
+          "proxyEnabled",
+          "proxyAddress",
+          "announce",
+          "polls",
+          "results",
+          "highlights"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "tokenConfigured": {
+            "type": "boolean"
+          },
+          "chatId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "topicId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proxyEnabled": {
+            "type": "boolean"
+          },
+          "proxyAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "announce": {
+            "type": "boolean"
+          },
+          "polls": {
+            "type": "boolean"
+          },
+          "results": {
+            "type": "boolean"
+          },
+          "highlights": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TelegramTestResult": {
+        "required": [
+          "success"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "botName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TournamentCatalogItem": {
         "required": [
           "id",
@@ -7494,6 +7831,9 @@
     },
     {
       "name": "Roles"
+    },
+    {
+      "name": "TelegramSettings"
     },
     {
       "name": "TournamentAdministration"
