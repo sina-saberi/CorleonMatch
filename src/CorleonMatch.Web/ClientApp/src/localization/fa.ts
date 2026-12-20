@@ -631,7 +631,7 @@ export const fa = {
     "full": "ظرفیت تکمیل است",
     "failed": "به‌روزرسانی وضعیت حضور انجام نشد. دوباره تلاش کنید."
   },
-  "tournamentTeams": { ratingsRequired: "برای تعادل خودکار، همهٔ بازیکنان باید امتیاز ثبت‌شده داشته باشند.",
+  "tournamentTeams": { estimatedRatings: "برای تعادل تیم‌ها از امتیاز تخمینی بازیکنان بدون امتیاز استفاده می‌شود.", estimatedRatingTotal: "مجموع امتیاز تخمینی",
     "swapPlayer": "جابه‌جایی {{name}}",
     "autoBalance": "تعادل خودکار",
     "addBots": "مدیریت ربات‌ها",

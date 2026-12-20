@@ -48,6 +48,7 @@
 
 - [ ] Owner reports that auto-balance feels incomplete. Specific missing behavior, expected outcome and reproduction details have not yet been provided. Record as a follow-up for later review, not a confirmed implementation defect. No investigation, implementation or validation performed under session-only reporting mode.
 - Owner approved using an average rating for players without a recorded rating as the current balancing policy. The provisional value is for team balancing only; it must not be presented or persisted as an earned career rating.
+- Implemented estimates from rated roster members, then the rated player population, then a neutral 1.0 when no ratings exist. Auto-balance keeps the existing exact equal-size calculation and displays an estimated combined rating when needed. Frontend type check/build, lint and all 16 report tests passed, including the new fallback regression. Live Web interaction remains unverified.
 
 ## 2026-12-20 — Session-only reporting mode
 

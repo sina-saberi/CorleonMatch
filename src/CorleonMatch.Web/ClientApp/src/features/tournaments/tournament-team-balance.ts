@@ -3,6 +3,22 @@ export function initialTeams(players: string[]): TeamAssignments {
   return [players.filter((_, i) => i % 2 === 0), players.filter((_, i) => i % 2 === 1)]
 }
 
+export function ratingsForBalance(players: string[], recordedRatings: ReadonlyMap<string, number>) {
+  const rosterRatings = players.flatMap(id => {
+    const rating = recordedRatings.get(id)
+    return rating !== undefined && Number.isFinite(rating) ? [rating] : []
+  })
+  const availableRatings = rosterRatings.length ? rosterRatings : [...recordedRatings.values()].filter(Number.isFinite)
+  const average = availableRatings.length
+    ? availableRatings.reduce((sum, rating) => sum + rating, 0) / availableRatings.length
+    : 1
+  const ratings = new Map(players.map(id => {
+    const rating = recordedRatings.get(id)
+    return [id, rating !== undefined && Number.isFinite(rating) ? rating : average] as const
+  }))
+  return { ratings, estimated: rosterRatings.length !== players.length }
+}
+
 // Meet in the middle keeps exact equal-size balancing bounded for the 32-slot roster.
 export function balanceTeams(players: string[], ratings?: ReadonlyMap<string, number>): TeamAssignments {
   if (!ratings) return initialTeams(players)

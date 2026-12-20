@@ -7,7 +7,7 @@ import { PlayerIdentity } from '@/components/molecules/player-identity'
 
 import { useHistoricalReports } from '@/features/reports/report-queries'
 import { rankPlayers } from '@/features/reports/report-data'
-import { balanceTeams } from './tournament-team-balance'
+import { balanceTeams, ratingsForBalance } from './tournament-team-balance'
 import { useSession } from '@/features/auth/auth-queries'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -38,8 +38,10 @@ export function TournamentTeamsPage() {
   const number = (value: number) => formatNumber(value, language, { maximumFractionDigits: 2 })
   const history = useHistoricalReports()
   const playerRatings = new Map(rankPlayers(history.data ?? []).flatMap(p=>p.rating==null?[]:[[p.player.id,p.rating] as const]))
-  const completeRatings = history.isSuccess && teams.flat().length > 0 && teams.flat().every(id=>playerRatings.has(id))
-  const ratings = teams.map(team=>team.reduce((sum,id)=>sum+(playerRatings.get(id)??0),0))
+  const roster = teams.flat()
+  const balance = ratingsForBalance(roster, playerRatings)
+  const canBalance = history.isSuccess && roster.length > 0
+  const ratings = teams.map(team=>team.reduce((sum,id)=>sum+(balance.ratings.get(id)??0),0))
   const total = ratings[0] + ratings[1]
   const share = total ? ratings[0] / total : .5
 
@@ -59,9 +61,8 @@ export function TournamentTeamsPage() {
   }
 
   function autoBalance() {
-    if (!editable) return
-    if (!completeRatings) return
-    mutation.mutate(balanceTeams(teams.flat(), playerRatings))
+    if (!editable || !canBalance) return
+    mutation.mutate(balanceTeams(roster, balance.ratings))
     setChanged(teams.flat())
     setSelected(null)
     setDragging(null)
@@ -70,13 +71,14 @@ export function TournamentTeamsPage() {
 
   return <div className="flex flex-col gap-3">
     <Card className="border ring-0">
-      <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>{administrator && tournament.status === 'upcoming' && !tournament.archived && <div className="flex flex-wrap items-center gap-2"><TournamentBotsDialog detail={detail} disabled={!editable} /><Button size="sm" disabled={!editable || !completeRatings} onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button></div>}</div></CardHeader>
+      <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>{administrator && tournament.status === 'upcoming' && !tournament.archived && <div className="flex flex-wrap items-center gap-2"><TournamentBotsDialog detail={detail} disabled={!editable} /><Button size="sm" disabled={!editable || !canBalance} onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button></div>}</div></CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{mutation.isError ? t('common.connectionError') : t(canEdit ? 'tournamentTeams.instructions' : 'tournamentTeams.readOnly')}</p>
-        {!completeRatings && <p role="status" className="text-xs text-muted-foreground">{t(history.isPending ? 'common.loading' : history.isError ? 'common.connectionError' : 'tournamentTeams.ratingsRequired')}</p>}
-        <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">{completeRatings ? number(ratings[0]) : '—'}</span><span className="text-primary">{completeRatings ? number(ratings[1]) : '—'}</span></div>
+        {(history.isPending || history.isError) && <p role="status" className="text-xs text-muted-foreground">{t(history.isPending ? 'common.loading' : 'common.connectionError')}</p>}
+        {canBalance && balance.estimated && <p className="text-xs text-muted-foreground">{t('tournamentTeams.estimatedRatings')}</p>}
+        <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">{canBalance ? number(ratings[0]) : '—'}</span><span className="text-primary">{canBalance ? number(ratings[1]) : '—'}</span></div>
         <div className="h-2 overflow-hidden rounded-full bg-muted"><svg viewBox="0 0 100 8" preserveAspectRatio="none" className="size-full"><rect width="100" height="8" fill="var(--primary)" /><rect width={share*100} height="8" fill="#60A5FA" className="transition-all duration-500" /></svg></div>
-        <div className="flex justify-between text-xs text-muted-foreground"><span>{completeRatings ? number(ratings[0]) : '—'}</span><span>{t('tournamentTeams.ratingTotal')}</span><span>{completeRatings ? number(ratings[1]) : '—'}</span></div>
+        <div className="flex justify-between text-xs text-muted-foreground"><span>{canBalance ? number(ratings[0]) : '—'}</span><span>{t(balance.estimated ? 'tournamentTeams.estimatedRatingTotal' : 'tournamentTeams.ratingTotal')}</span><span>{canBalance ? number(ratings[1]) : '—'}</span></div>
       </CardContent>
     </Card>
     <div className="grid gap-3 sm:grid-cols-2">

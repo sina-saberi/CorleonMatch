@@ -1256,7 +1256,7 @@ export const en = {
 
   },
 
-  "tournamentTeams": { ratingsRequired: "A recorded rating is required for every player to auto-balance.",
+  "tournamentTeams": { estimatedRatings: "Unrated players use an estimated rating for team balance.", estimatedRatingTotal: "Estimated combined rating",
 
     "swapPlayer": "Swap or drag {{name}}",
 

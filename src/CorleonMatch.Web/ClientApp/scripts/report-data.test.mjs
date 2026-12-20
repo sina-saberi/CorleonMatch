@@ -219,7 +219,17 @@ test('comparison accuracy is weighted by verified shots and shows how many maps 
   assert.deepEqual(comparisonAccuracy(reportMatches([dust]),playerId),{value:null,coveredMaps:0})
 })
 
-const { balanceTeams } = await import('../src/features/tournaments/tournament-team-balance.ts')
+const { balanceTeams, ratingsForBalance } = await import('../src/features/tournaments/tournament-team-balance.ts')
+test('unrated players use the roster average, population average, or neutral rating', () => {
+  const recorded = new Map([['a', 2], ['b', 1], ['outside', 3]])
+  const partial = ratingsForBalance(['a','b','new'], recorded)
+  assert.deepEqual([...partial.ratings.values()], [2, 1, 1.5])
+  assert.equal(partial.estimated, true)
+  assert.equal(recorded.has('new'), false)
+  assert.deepEqual([...ratingsForBalance(['new'], recorded).ratings.values()], [2])
+  assert.deepEqual([...ratingsForBalance(['new','other'], new Map()).ratings.values()], [1,1])
+  assert.equal(ratingsForBalance(['a','b'], recorded).estimated, false)
+})
 test('rating balance minimizes the equal-size gap and preserves identities through 32 slots',()=>{
   const ratings=new Map([['a',10],['b',9],['c',2],['d',1]])
   const balanced=balanceTeams([...ratings.keys()],ratings)
