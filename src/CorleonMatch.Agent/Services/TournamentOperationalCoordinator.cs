@@ -29,6 +29,8 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private readonly CancellationTokenSource _lifetime=new();
     private readonly DispatcherTimer _timer=new() { Interval=TimeSpan.FromSeconds(2) };
     private DedicatedServerSession? _server;
+    private FastMapDownloads? _downloads;
+    private bool _downloadChecked;
     private OperationCheckpoint? _saved;
     private string? _checkpointPath;
     private bool _disposed;
@@ -142,7 +144,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         _recovering=true;
         try {
 
-        if(_saved!=null) { if(OwnsCheckpoint && _server==null && !_saved.Stopped)_server=DedicatedServerSession.Recover(_saved.Installation,_log);return; }
+        if(_saved!=null) { if(OwnsCheckpoint && _server==null && !_saved.Stopped) { _server=DedicatedServerSession.Recover(_saved.Installation,_log); if(_server is not null)await ConfigureDownloadsAsync(); }return; }
         if(!File.Exists(CheckpointPath))return;
         if(new FileInfo(CheckpointPath).Length>2*1024*1024)throw new IOException("Operational checkpoint exceeds size limit.");
         _saved=JsonSerializer.Deserialize<OperationCheckpoint>(ProtectedData.Unprotect(await File.ReadAllBytesAsync(CheckpointPath),null,DataProtectionScope.CurrentUser),Json)
@@ -150,6 +152,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         if(_saved.Owner!=_user()||_saved.Origin!=_api.Origin) { throw new InvalidOperationException("This operational checkpoint belongs to another account or backend. Sign in with its operator account."); }
         if (!_saved.Stopped)
             _server = DedicatedServerSession.Recover(_saved.Installation, _log);
+        if (_server is not null) await ConfigureDownloadsAsync();
         if (_saved.LastServerEvidence is null && _saved.LastEvidence is { Phase: not "Interrupted" } lastServerEvidence)
             _saved = _saved with { LastServerEvidence = lastServerEvidence };
         Evidence=(_saved.LastEvidence ?? new(_saved.RunId,"Interrupted",0,0,0,0,"",false)) with{Phase=_saved.Stopped?_saved.EndPhase:"Interrupted",Recording=false};
@@ -638,6 +641,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private async Task ConfigureMapAsync(int index,int sequence,bool report=true)
     {
         var detail=_saved!.Detail;var c=detail.Configuration;var w=detail.Warmup;
+        await ConfigureDownloadsAsync();
         static string Quote(string s)=>"\""+s.Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r","").Replace("\n","")+"\"";
         var text=new StringBuilder("\"CorleonMatch\"\n{\n");
         void Field(string key,object value)=>text.AppendLine(Quote(key)+" "+Quote(Convert.ToString(value,CultureInfo.InvariantCulture)!));
@@ -667,6 +671,35 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var state=await ReadStateAsync();if(state.Phase!="Prepared"||state.MapIndex!=index)throw new InvalidOperationException("Corleon server plugin did not confirm configuration; inspect SourceMod errors.");
         Evidence=state;
         if (report) await ReportAsync();
+    }
+
+    private async Task ConfigureDownloadsAsync()
+    {
+        if (!_downloadChecked)
+        {
+            try
+            {
+                var address = IPEndPoint.Parse(AdvertisedEndpoint(1)).Address;
+                _downloads = await FastMapDownloads.StartAsync(_saved!.Installation,
+                    _saved.Detail.Maps.Select(m => m.Name), address, _lifetime.Token);
+                _downloadChecked = true;
+                if (_downloads is not null) _log.Info("LAN FastDL available for the selected tournament maps.");
+            }
+            catch (Exception error) when (IsOperationalError(error))
+            {
+                _log.Warning("FastDL could not start. Players missing a large map may need to download it separately: " + error.Message);
+                return;
+            }
+        }
+        if (_downloads is not null)
+            await _server!.CommandAsync($"sv_downloadurl \"{_downloads.BaseUrl}\"", _lifetime.Token);
+    }
+
+    private async Task StopDownloadsAsync()
+    {
+        if (_downloads is not null) await _downloads.DisposeAsync();
+        _downloads = null;
+        _downloadChecked = false;
     }
     private async Task<ServerEvidence> ReadStateAsync()
     {
@@ -907,6 +940,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if (_saved.LaunchAttempted) DedicatedServerSession.ClearStoppedMarker(_saved.Installation, _saved.Detail.Tournament.Id);
         }
         _server?.Dispose();_server=null;
+        await StopDownloadsAsync();
         _saved=_saved with{Stopped=true,EndPhase=end};Save();
         Evidence=(Evidence??new(_saved.RunId,end,0,0,0,0,"",false)) with{Phase=end,Recording=false};
         try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId)await ReportAsync();Finish(); }
@@ -994,5 +1028,5 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         return null;
     }
     private static bool IsOperationalError(Exception e)=>e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Net.Http.HttpRequestException or SocketException or OperationCanceledException or JsonException or CryptographicException or System.ComponentModel.Win32Exception;
-    public void Dispose() { _disposed=true;_timer.Stop();_lifetime.Cancel();_server?.Dispose();_lifetime.Dispose(); }
+    public void Dispose() { _disposed=true;_timer.Stop();_lifetime.Cancel();_server?.Dispose();StopDownloadsAsync().GetAwaiter().GetResult();_lifetime.Dispose(); }
 }

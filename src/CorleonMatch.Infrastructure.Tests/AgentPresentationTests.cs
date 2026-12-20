@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Net;
+using System.Net.Http.Headers;
 using CorleonMatch.Agent.Services;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
@@ -9,6 +11,35 @@ namespace CorleonMatch.Infrastructure.Tests;
 
 public sealed class AgentPresentationTests
 {
+    [Fact]
+    public async Task LargeMapUsesRestrictedHttpDownloadWhileSmallMapUsesNativeTransfer()
+    {
+        var root = Directory.CreateTempSubdirectory("corleon-fastdl-");
+        try
+        {
+            var maps = Directory.CreateDirectory(Path.Combine(root.FullName, "cstrike", "maps")).FullName;
+            await File.WriteAllBytesAsync(Path.Combine(maps, "small.bsp"), [1, 2, 3]);
+            Assert.Null(await FastMapDownloads.StartAsync(root.FullName, ["small"], IPAddress.Loopback, CancellationToken.None));
+            await using (var large = File.Create(Path.Combine(maps, "large.bsp")))
+                large.SetLength(65L * 1024 * 1024);
+            await File.WriteAllBytesAsync(Path.Combine(maps, "unrelated.bsp"), [4, 5, 6]);
+            await using var server = await FastMapDownloads.StartAsync(root.FullName, ["small", "large"], IPAddress.Loopback, CancellationToken.None);
+            Assert.NotNull(server);
+            using var client = new HttpClient { BaseAddress = new Uri(server.BaseUrl) };
+            using var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "maps/large.bsp"));
+            Assert.Equal(HttpStatusCode.OK, head.StatusCode);
+            Assert.Equal(65L * 1024 * 1024, head.Content.Headers.ContentLength);
+            using var request = new HttpRequestMessage(HttpMethod.Get, "maps/large.bsp");
+            request.Headers.Range = new RangeHeaderValue(0, 3);
+            using var range = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.PartialContent, range.StatusCode);
+            Assert.Equal(4, (await range.Content.ReadAsByteArrayAsync()).Length);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("maps/unrelated.bsp")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("maps/../cfg/server.cfg")).StatusCode);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
     [Fact]
     public void MapResetClearsOnlyAnIncompleteMapAfterExplicitTransition()
     {

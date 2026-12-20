@@ -29,5 +29,7 @@
     <Compile Include="../CorleonMatch.Agent/Services/GameClientLauncher.cs" Link="AgentSource/GameClientLauncher.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/GameClientCommand.cs" Link="AgentSource/GameClientCommand.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/StartupRecoveryPolicy.cs" Link="AgentSource/StartupRecoveryPolicy.cs" />
+    <Compile Include="../CorleonMatch.Agent/Services/FastMapDownloads.cs" Link="AgentSource/FastMapDownloads.cs" />
   </ItemGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
 </Project>
