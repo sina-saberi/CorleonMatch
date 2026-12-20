@@ -6,6 +6,8 @@
 - Ensure players can obtain/install the exact required map when it is missing, with the correct game map identifier and filename. Review Mirage's display name versus its actual installed identifier/version and apply the same missing-map handling to other affected maps. Preserve existing maps and user content; do not silently replace a different installed map version.
 - Decide and verify the supported delivery path, including players joining without a locally installed Agent, before claiming automatic installation works. No installation mechanism selected or implemented in this entry.
 - Recorded for later investigation and implementation under session-only reporting mode; no map inspection, download, installation or validation performed.
+- Follow-up feasibility: CS:S supports native missing-file downloads from the game server (`sv_allowdownload 1`) and faster HTTP-based downloads through `sv_downloadurl` (FastDL). Both allow players to obtain the server's map and required resources when connecting, including players without CorleonMatch Agent, provided client download settings permit it. The current Agent checks that the tournament BSP exists on the host and generates a per-tournament server configuration without explicit download settings. Evaluate direct server downloads first for LAN play and FastDL if transfer speed is inadequate. Verify a client with no copy of the exact custom map joins successfully and subsequently loads it, including during map transitions. Existing same-name map version conflicts and host-side map availability require separate handling. Source: https://help.bisecthosting.com/hc/en-us/articles/41024368340123-How-to-Set-Up-FastDL-for-a-Counter-Strike-Source-Server. No runtime configuration or map files changed, and automatic download has not been tested with the project's game build.
+- Owner approved the native game-server download approach for LAN play. Implement and verify it first, with FastDL as a possible fallback if direct transfers prove inadequate.
 
 ## 2026-12-20 — Agreed optional in-game account linking without player Agent installation
 
@@ -18,6 +20,7 @@
 ## 2026-12-20 — Remaining job: finish the settings page fully
 
 - [ ] Owner requests full completion of the settings page. Record as remaining work for later review and implementation; specific unfinished controls, expected behavior and acceptance details have not yet been enumerated. Preserve the approved layout and existing configuration/data; do not infer new settings or speculative features from this request.
+- Owner confirmed that all three existing settings tabs are in scope: roles and permissions, Telegram integration, and audit logs. The controls must be fully functional.
 - Session-only reporting mode applies: no investigation, implementation or validation performed in this update.
 
 ## 2026-12-20 — Requested UI-copy removal: players-page evidence description
@@ -44,6 +47,7 @@
 ## 2026-12-20 — Owner observation: auto-balance feels incomplete
 
 - [ ] Owner reports that auto-balance feels incomplete. Specific missing behavior, expected outcome and reproduction details have not yet been provided. Record as a follow-up for later review, not a confirmed implementation defect. No investigation, implementation or validation performed under session-only reporting mode.
+- Owner approved using an average rating for players without a recorded rating as the current balancing policy. The provisional value is for team balancing only; it must not be presented or persisted as an earned career rating.
 
 ## 2026-12-20 — Session-only reporting mode
 
@@ -60,13 +64,20 @@
 - [ ] Owner reports the dashboard feels incomplete and requests this be tracked among remaining jobs. Preserve the approved layout; follow through on RPT-025–031 rather than redesigning the screen.
 - Current source inspection: top players still reads `player-preview-data`; monthly highlights uses hardcoded dashes; skill comparison has an empty dataset and rating/rank placeholders; recent activity has an empty list. Counts, recent matches, personal win rate, weapon shares and performance history already have bindings and must be preserved.
 - Bind supported panels to existing real reporting data with clear loading/empty/error/coverage states. Confirm monthly ranking/highlight scope, ties and eligibility; define skill axes/normalization and the activity source before implementing those undefined parts. Do not invent scores or activity. Account for RPT-035's participation limitations when selecting survival/clutch/rating highlights.
+- Owner confirmed that bots are eligible alongside human players in the monthly rankings.
 - Acceptance pending: real populated/empty/error states, English/Persian and RTL/LTR presentation, and browser visual/interaction review. This entry records remaining work only; no dashboard implementation changed.
 
 ## 2026-12-20 — Owner decision: prevent official start before player readiness
 
 - Owner considers remaining dead after missing the warmup/start setup acceptable gameplay behavior in this case, rather than a spawn-system defect requiring repair. The owner's proposed prevention is to lock official match start until all required players have joined. Do not pursue a respawn workaround for this observation.
 - Proposed start guard: require live server evidence that every required roster player is connected, assigned to the correct team and spawned before official start becomes available. A fixed warmup duration is not proof of readiness. Enforcement must also cover the authoritative start operation, rather than relying only on a disabled button. Implementation/acceptance remains pending; no start-guard code changed in this update.
+- Owner confirmed mandatory warmup on every map and a strict readiness gate for official start, without an administrator override. During warmup, absent players can be managed through Web or Agent before starting the match.
+- Add a Reset button beside the match start/warmup control. Owner confirmed that Reset must be available during both warmup and official play. Reset abandons the current map attempt, including its SourceTV recording and logs, and gives that map a fresh beginning. Completed map evidence must be preserved.
+- Add a button at the top of the Agent tournament view for toggling players as temporarily not playing. This is a reversible operational participation exclusion, independent of permanent tournament membership, and removes excluded players from the readiness requirement. Confirm the exclusion lifetime and re-entry behavior.
+- During warmup, the administrator can permanently remove a participant from the tournament through the existing Web Participants tab. The panel does not need the Agent's temporary exclusion action. Preserve previously completed results and roster history. Confirm how a resulting uneven team lineup should be handled.
 - Distinguish gameplay acceptance from report accounting: the owner's acceptance of absent-player behavior does not establish that the false survival/clutch participation described in RPT-035 is statistically correct. That report limitation remains recorded; no retrospective correction or reprocessing is authorized by this decision alone.
+- Owner clarified that workplace players may be absent at tournament start, temporarily leave for a meeting during a map, disconnect unexpectedly, or withdraw completely. Review participation for the whole tournament lifecycle, including mid-match absences and return, rather than solely the initial readiness gate. Final behavior for when exclusions take effect, when returning players may rejoin, pauses, uneven teams, and optional substitutes awaits discussion. No implementation commissioned by this clarification alone.
+- Owner raised a reporting integrity concern about transferring players between Alpha and Bravo. Recommended policy for discussion: keep each participant's logical team fixed once official tournament play begins, allow absences and returns within that assigned team, preserve normal CT/T halftime side switching, and handle an uneven lineup without transferring players between logical teams. Any future substitute would occupy a slot on the same logical team with its own identity and participation evidence. Approval of uneven-team and substitute behavior remains pending.
 
 ## 2026-12-20 — RPT-035: missed spawns affect tournament 03 participation statistics
 
@@ -74,6 +85,7 @@
 - Saved Inferno report nevertheless assigns the human eight rounds and seven rounds survived, with five kills, one death, two assists, 539 effective damage and rating 1.2933095238095238. With activity only in rounds 5–8, the report incorrectly credits survival in the four unplayed rounds. Round-based rates also include those four rounds: reported ADR is 539/8 = 67.375, versus 539/4 = 134.75 over the four active rounds. The intended participation/denominator policy must be made explicit before correcting ratings and aggregates.
 - Raw combat, shot/hit and purchase observations remain real; this finding concerns participation interpretation and derived metrics, not invented combat events. The saved report also assigns the human two lost clutch attempts in unplayed rounds 1 (1v2) and 4 (1v3). These are false participation-derived attempts. Roster-based alive initialization can distort other players' clutch detection and related team metrics as well; full impact is not yet quantified.
 - Status: confirmed report interpretation defect, not merely an unconfirmed gameplay observation. Earlier audit passes reconciled the implemented roster-based policy and cannot establish actual human participation correctness. Qualify confidence in tournament 03 Inferno's survival/rating and derived career/team aggregates accordingly. No correction, reprocessing, game start or crash investigation performed in this check.
+- Owner agreed that rounds in which an individual did not participate should not count toward individual statistics and observed that the latest night's test appeared to exclude them naturally. Verify this against the current analysis policy and raw evidence before making changes; the earlier saved-report discrepancy remains recorded. Historical reprocessing has not been separately authorized.
 
 ## 2026-12-20 — RPT-034 corrected and affected saved reports validated
 
