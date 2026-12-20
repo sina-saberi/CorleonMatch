@@ -97,7 +97,7 @@ public sealed class DedicatedServerSession : IDisposable
             new FileInfo(configuration).SetAccessControl(security);
             Directory.CreateDirectory(Path.Combine(root,"cstrike","logs","corleon_"+tournamentId.ToString("N")));
             await File.WriteAllTextAsync(configuration,
-                $"rcon_password \"{password}\"\nsv_lan 1\ncon_logfile logs/corleon_{tournamentId:N}/console.log\nsv_logsdir logs/corleon_{tournamentId:N}\nlog on\nmp_logdetail 3\nsv_logflush 1\ntv_enable 1\ntv_transmitall 1\n", token);
+                $"rcon_password \"{password}\"\nsv_lan 1\nsv_allowdownload 1\nsv_downloadurl \"\"\ncon_logfile logs/corleon_{tournamentId:N}/console.log\nsv_logsdir logs/corleon_{tournamentId:N}\nlog on\nmp_logdetail 3\nsv_logflush 1\ntv_enable 1\ntv_transmitall 1\n", token);
             var exe = File.Exists(Path.Combine(root, "srcds_win64.exe")) &&
                 File.Exists(Path.Combine(root, "cstrike", "bin", "x64", "server.dll")) && File.Exists(Path.Combine(root,"bin","x64","engine.dll"))
                 ? "srcds_win64.exe" : "srcds.exe";
