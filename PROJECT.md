@@ -28,11 +28,13 @@
 
 - [ ] Remove the players-page description reported by the owner: "Draft evidence reports, ordered by kills. Each match is one completed map. Periods use original evidence receipt dates; gameplay timestamps are unavailable. Side filters require per-round evidence. Unknown metrics remain blank." This is another instance of disallowed internal reporting detail in routine UI copy; do not replace it with another technical disclaimer. Preserve the player count and page functionality.
 - Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-3ec4e33e-bcee-4ccb-b18f-7b53b1b5cbbe.png`. Record matching English/Persian removal for later implementation under session-only reporting mode; no investigation, UI changes or validation performed.
+- Removed the remaining players-page description and both locale keys. Player count and management controls remain available. Frontend build and lint passed; browser acceptance pending.
 
 ## 2026-12-20 — Requested reprocess button busy behavior
 
 - [ ] After clicking "Reprocess tournament", show an animated spinner in the button and prevent another trigger while reprocessing is in progress. Do not add extra visible text; retain the existing label. Ensure the busy/disabled state follows the actual operation and clears appropriately on completion or failure.
 - Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-39688cd8-9117-4c11-8af1-2ebb424cd022.png`. Recorded for later implementation under session-only reporting mode; no investigation, UI changes or validation performed.
+- Existing source already animates the button icon and disables repeat requests during mutation and Pending/Processing analysis. Also disabled the action when the result query fails, because the current processing state is unavailable. Build and lint passed; browser interaction pending.
 
 ## 2026-12-20 — Requested tournament statistics page state when no analysis exists
 
@@ -40,10 +42,12 @@
 - When the tournament has no report/analysis, replace the statistics panels with one page-level state explaining the actual reason in a few words, derived from tournament/report state. Distinguish an unplayed tournament from an analysis genuinely queued/running, missing match evidence or a failed analysis. Show a loading indicator only when loading/processing is actually occurring; keep the explanation concise and user-facing.
 - Apply English/Persian localization and preserve the populated report layout when analysis exists. Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-0bc83abe-dcd8-4519-834d-e8f3bae93e0e.png` (temporary attachment; requirement recorded here independently).
 - Recorded for later implementation under session-only reporting mode. No investigation, UI changes or validation performed.
+- Existing source already used a single report-state card and a conditional loading animation. Corrected detection of unplayed maps so creating a frozen roster snapshot alone is insufficient to imply play; active and interrupted matches now have concise localized states. Build, lint and statistics tests passed; browser acceptance pending.
 
 ## 2026-12-20 — Requested UI-copy removal: draft statistics notice
 
 - [ ] Remove the user-facing text: "Draft statistics; unavailable metrics are shown as —." Owner explicitly requests its removal. Recorded for later implementation under session-only reporting mode; no UI changes or validation performed.
+- Current source review confirms the notice is absent from both translations and the statistics page. No browser verification performed.
 
 ## 2026-12-20 — Owner observation: auto-balance feels incomplete
 

@@ -40,7 +40,7 @@ export function PlayersPage() {
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
     const current = Math.min(page, pages - 1)
     return <div className="flex min-w-0 flex-col gap-4">
-        <header className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/10 text-primary"><UsersRound className="size-6" /></div><div><h1 className="text-2xl font-bold">{t('navigation.players')}</h1><p className="text-sm text-muted-foreground">{t('players.description')}</p></div></div>
+        <header className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/10 text-primary"><UsersRound className="size-6" /></div><div><h1 className="text-2xl font-bold">{t('navigation.players')}</h1></div></div>
             {administrator ? <Button asChild size="lg"><Link to="/players/create"><Plus />{t('players.create')}</Link></Button> : <span title={t('players.adminRequired')}><Button disabled size="lg"><Plus />{t('players.create')}</Button></span>}
         </header>
         <Card className="min-w-0 border ring-0"><CardContent className="flex flex-col gap-3">

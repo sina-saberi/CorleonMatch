@@ -47,9 +47,11 @@ export function TournamentStatisticsPage() {
   const hasAnalysis = results?.maps.some(map => map.analysisStatus === 'Succeeded' || map.players.some(player => player.kills != null))
   if (!report || !hasAnalysis) {
     const processing = results?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')
-    const played = results?.maps.some(map => map.completed || map.mapMatchId != null || Number(map.alphaScore ?? 0) + Number(map.bravoScore ?? 0) > 0) || detail.run?.phase === 'Completed'
+    const played = results?.maps.some(map => map.completed || Number(map.alphaScore ?? 0) + Number(map.bravoScore ?? 0) > 0) || detail.run?.phase === 'Completed'
+    const inProgress = detail.run?.phase === 'Live' || detail.run?.phase === 'Paused' || detail.run?.phase === 'Resetting'
     const state = resultsPending ? 'common.loading' : processing ? 'tournamentReportState.processing'
       : results?.maps.some(map => map.analysisStatus === 'Failed') ? 'tournamentReportState.failed'
+      : inProgress ? 'tournamentReportState.inProgress' : detail.run?.phase === 'Interrupted' ? 'tournamentReportState.interrupted'
       : !played ? 'tournamentReportState.unplayed' : results && !results.analysisEnabled ? 'tournamentReportState.disabled' : 'tournamentReportState.missing'
     return <Card className="items-center gap-3 border p-8 text-center ring-0">{resultsPending || processing ? <LoaderCircle aria-hidden="true" className="size-9 animate-spin text-primary"/> : <ChartNoAxesColumn aria-hidden="true" className="size-9 text-primary"/>}<CardTitle>{t('tournamentDetails.statistics')}</CardTitle><p role="status">{t(state)}</p></Card>
   }
