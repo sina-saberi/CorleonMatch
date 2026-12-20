@@ -33,6 +33,7 @@ public static class IdentitySetup
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthenticationService, IdentityService>();
         services.AddScoped<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService, PlayerAccountService>();
+        services.AddScoped<CorleonMatch.Application.Settings.IRoleSettingsService, RoleSettingsService>();
         return services;
     }
 

@@ -1,3 +1,4 @@
+import { useGetRoleSettings } from '@/api/generated/roles/roles'
 import { useState, type ReactNode, type FormEvent } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -27,7 +28,8 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
   const [name,setName]=useState(player.displayName)
   const [username,setUsername]=useState(account.userName)
   const [email,setEmail]=useState(account.email??'')
-  const [role,setRole]=useState(account.roles.includes('Administrator')?'Administrator':'Player')
+  const roles=useGetRoleSettings({ query: { enabled: administrator && !self } })
+  const [role,setRole]=useState(account.roles[0] ?? 'Player')
   const [saved,setSaved]=useState<'personal'|'role'|null>(null)
   const [action,setAction]=useState<'reset'|'delete'|'disable'|null>(null)
   const base:UpdatePlayerCommand={id:player.id,displayName:player.displayName,userName:account.userName,email:account.email,role:null,isDisabled:null}
@@ -67,7 +69,7 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
       </SettingsSection>}
       {administrator&&<SettingsSection value="administration" title={t('profile.administration')} icon={Shield}>
         <div className="flex flex-col gap-3">
-          {!self&&<form className="flex flex-col gap-2" onSubmit={submitRole}><Label htmlFor="profile-role">{t('players.role')}</Label><div className="flex w-full items-center gap-2"><Select value={role} dir={i18n.dir()} onValueChange={value=>updateField(setRole,value)}><SelectTrigger id="profile-role" className="min-w-0 flex-1 border bg-background dark:bg-background"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Player">{t('players.regular')}</SelectItem><SelectItem value="Administrator">{t('players.administrator')}</SelectItem></SelectContent></Select><Button type="submit" disabled={update.isPending}>{t('players.save')}</Button></div>{saved==='role'&&<p role="status" className="text-sm text-emerald-400">{t('profile.saved')}</p>}{failure}</form>}
+          {!self&&<form className="flex flex-col gap-2" onSubmit={submitRole}><Label htmlFor="profile-role">{t('players.role')}</Label><div className="flex w-full items-center gap-2"><Select value={role} dir={i18n.dir()} onValueChange={value=>updateField(setRole,value)}><SelectTrigger id="profile-role" className="min-w-0 flex-1 border bg-background dark:bg-background"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Player">{t('players.regular')}</SelectItem><SelectItem value="Administrator">{t('players.administrator')}</SelectItem>{roles.data?.roles.filter(r=>!r.system).map(r=><SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}</SelectContent></Select><Button type="submit" disabled={update.isPending}>{t('players.save')}</Button></div>{saved==='role'&&<p role="status" className="text-sm text-emerald-400">{t('profile.saved')}</p>}{failure}</form>}
           <Button variant="outline" className="justify-start" onClick={()=>setAction('reset')}><KeyRound/>{t('players.reset')}</Button>
           <Button variant="outline" disabled={self} className="justify-start" onClick={()=>{update.reset();setAction('disable')}}><Ban/>{t(account.isDisabled?'profile.enable':'profile.disable')}</Button>
           <Button variant="outline" disabled={self} className="justify-start text-destructive hover:text-destructive" onClick={()=>setAction('delete')}><Trash2/>{t('players.delete')}</Button>

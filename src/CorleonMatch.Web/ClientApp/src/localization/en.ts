@@ -149,6 +149,13 @@ export const en = {
     "manage": "Manage",
 
     "viewTournaments": "View tournaments",
+    "participateTournaments": "Participate in tournaments",
+    "manageOwnTournaments": "Operate own tournaments",
+    "manageAllTournaments": "Manage all tournaments",
+    "manageUsers": "Manage player accounts",
+    "manageAgents": "Manage agents",
+    "administratorOnly": "Administrator only",
+    "assignedRole": "Reassign all members before deleting this role.",
 
     "createTournaments": "Create tournaments",
 

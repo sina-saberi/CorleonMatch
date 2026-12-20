@@ -12,8 +12,12 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
 {
     [HttpGet(Name = "GetTournamentCatalog")]
     [ProducesResponseType<IReadOnlyList<TournamentCatalogItem>>(200)]
-    public async Task<ActionResult<IReadOnlyList<TournamentCatalogItem>>> List(CancellationToken token) =>
-        Ok(await bus.InvokeAsync<IReadOnlyList<TournamentCatalogItem>>(new GetTournamentCatalogQuery(), token));
+    [ProducesResponseType(403)]
+    public async Task<ActionResult<IReadOnlyList<TournamentCatalogItem>>> List(CancellationToken token)
+    {
+        try { return Ok(await bus.InvokeAsync<IReadOnlyList<TournamentCatalogItem>>(new GetTournamentCatalogQuery(), token)); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
 
     [Authorize(Roles = SystemRoles.Administrator)]
     [HttpPost(Name = "CreateTournament")]
@@ -54,8 +58,11 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
     [ProducesResponseType<IReadOnlyList<PlayerCatalogItem>>(200)]
     [ProducesResponseType(401)]
     [ProducesResponseType(403)]
-    public async Task<ActionResult<IReadOnlyList<PlayerCatalogItem>>> Players(CancellationToken token) =>
-        Ok(await bus.InvokeAsync<IReadOnlyList<PlayerCatalogItem>>(new GetPlayerCatalogQuery(), token));
+    public async Task<ActionResult<IReadOnlyList<PlayerCatalogItem>>> Players(CancellationToken token)
+    {
+        try { return Ok(await bus.InvokeAsync<IReadOnlyList<PlayerCatalogItem>>(new GetPlayerCatalogQuery(), token)); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
     [Authorize(Roles = SystemRoles.Administrator)]
     [HttpPost("{id:guid}/actions", Name = "ApplyTournamentAction")]
     [ProducesResponseType<Guid>(200)]

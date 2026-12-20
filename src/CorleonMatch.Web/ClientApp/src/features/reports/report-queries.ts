@@ -2,10 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { getHistoricalResults, getGetHistoricalResultsQueryKey } from '@/api/generated/reports/reports'
 import type { HistoricalMapResult } from '@/api/generated/models'
 import { reportMatches } from './report-data'
+import { useSession } from '@/features/auth/auth-queries'
 
 // Public historical report interface shared by the report pages and player catalog.
 export function useHistoricalReports() {
+  const { user } = useSession()
   return useQuery({
+    enabled: !!user?.grantedPermissions?.includes('reports.view'),
     queryKey: [...getGetHistoricalResultsQueryKey(), 'all-pages'],
     queryFn: async ({ signal }) => {
       const rows: HistoricalMapResult[] = []

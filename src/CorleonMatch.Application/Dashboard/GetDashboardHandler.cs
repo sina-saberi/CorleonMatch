@@ -23,6 +23,8 @@ public static class GetDashboardHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var admin = user.Roles.Contains(SystemRoles.Administrator);
+        var totalPlayers = user.HasPermission(Permissions.Players.View) ? await players.CountAsync(p => true, token) : 0;
+        if (!user.HasPermission(Permissions.Tournaments.View)) return new(totalPlayers, 0, null, null, []);
         var active = await tournaments.CountAsync(t => t.Status == TournamentStatus.Ongoing &&
             (admin || t.HostUserId == user.Id || t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)), token);
         var next = (await tournaments.ListAsync(t => t.Status == TournamentStatus.Upcoming && !t.IsArchived,
@@ -60,9 +62,9 @@ public static class GetDashboardHandler
             }
             if (recent.Count == 3) break;
         }
-        return new(await players.CountAsync(p => true, token), active,
+        return new(totalPlayers, active,
             next is null ? null : (double)next.Participants.Count(p => p.Status == ParticipantStatus.Ready) / next.Capacity,
-            next is null ? null : new(next.Id, next.Name, next.ScheduledDate, next.ScheduledTime), recent);
+            next is null ? null : new(next.Id, next.Name, next.ScheduledDate, next.ScheduledTime), user.HasPermission(Permissions.Reports.View) ? recent : []);
     }
 
     private sealed record StoredScore(int MapIndex, int Alpha, int Bravo);

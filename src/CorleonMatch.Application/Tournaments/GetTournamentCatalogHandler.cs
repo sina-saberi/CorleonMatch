@@ -10,6 +10,7 @@ public static class GetTournamentCatalogHandler
         IAuthenticationService authentication, IRepository<Tournament> tournaments, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        if (!user.HasPermission(Permissions.Tournaments.View)) throw new UnauthorizedAccessException();
         var admin = user.Roles.Contains(SystemRoles.Administrator);
         return await tournaments.ListAsync(t => admin || t.HostUserId == user.Id || (t.Status == TournamentStatus.Upcoming && !t.IsArchived) || t.Participants.Any(p => p.UserId == user.Id),
             t => new TournamentCatalogItem(t.Id, t.Name, t.Status.ToString(), t.IsArchived, t.ScheduledDate, t.ScheduledTime,

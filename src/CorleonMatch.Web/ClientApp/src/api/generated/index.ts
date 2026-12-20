@@ -8,6 +8,7 @@ export * from './dashboard/dashboard';
 export * from './match-analyses/match-analyses';
 export * from './players/players';
 export * from './reports/reports';
+export * from './roles/roles';
 export * from './tournament-administration/tournament-administration';
 export * from './tournament-operations/tournament-operations';
 export * from './tournament-participants/tournament-participants';

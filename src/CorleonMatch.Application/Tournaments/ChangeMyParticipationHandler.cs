@@ -1,3 +1,4 @@
+using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Players;
@@ -14,6 +15,7 @@ public static class ChangeMyParticipationHandler
         IRepository<Player> players, IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        if (!user.HasPermission(Permissions.Tournaments.Participate)) throw new UnauthorizedAccessException();
         if (await players.CountAsync(p => p.Id == user.Id && !p.IsBot, token) != 1)
             throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([request.Id], token) ?? throw new KeyNotFoundException();

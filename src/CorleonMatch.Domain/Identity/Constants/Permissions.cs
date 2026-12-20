@@ -32,13 +32,13 @@ public static class Permissions
 
     public static IReadOnlyList<string> PlayerDefaults { get; } = Array.AsReadOnly(new[]
     {
-        Tournaments.View, Tournaments.Create, Tournaments.Participate,
+        Tournaments.View, Tournaments.Participate,
         Tournaments.ManageOwn, Players.View, Reports.View
     });
 
     public static IReadOnlyList<string> AdministratorOnly { get; } = Array.AsReadOnly(new[]
     {
-        Tournaments.ManageAll, Administration.ManageUsers, Administration.ManageRoles,
+        Tournaments.Create, Tournaments.ManageAll, Administration.ManageUsers, Administration.ManageRoles,
         Administration.ManageTelegram, Administration.ViewAuditLogs, Administration.ManageAgents
     });
 

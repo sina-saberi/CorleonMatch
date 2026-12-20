@@ -19,7 +19,7 @@ public static class TournamentRunHandler
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
         var admin=user.Roles.Contains(SystemRoles.Administrator);
-        if (!TournamentAccess.CanManage(user.Id,t.HostUserId,admin)) throw new UnauthorizedAccessException();
+        if (!user.HasPermission(Permissions.Tournaments.ManageOwn) || !TournamentAccess.CanManage(user.Id,t.HostUserId,admin)) throw new UnauthorizedAccessException();
         if(c.RunId==Guid.Empty) throw new ArgumentException("Run identifier is required.");
         var previous=await runs.FindAsync([c.RunId],token);
         if(previous!=null) { if(previous.TournamentId!=t.Id || previous.OwnerUserId!=user.Id) throw new UnauthorizedAccessException(); return State(previous); }
@@ -36,7 +36,7 @@ public static class TournamentRunHandler
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
-        if(!user.Roles.Contains(SystemRoles.Administrator)&&t.HostUserId!=user.Id&&!t.Participants.Any(p=>p.UserId==user.Id&&p.Status!=ParticipantStatus.Withdrawn)) throw new UnauthorizedAccessException();
+        if(!user.HasPermission(Permissions.Tournaments.View) || (!user.Roles.Contains(SystemRoles.Administrator)&&t.HostUserId!=user.Id&&!t.Participants.Any(p=>p.UserId==user.Id&&p.Status!=ParticipantStatus.Withdrawn))) throw new UnauthorizedAccessException();
         var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,token)).FirstOrDefault();
         return run==null?null:State(run);
     }
@@ -45,7 +45,7 @@ public static class TournamentRunHandler
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var r=await runs.FindAsync([c.RunId],token) ?? throw new KeyNotFoundException();
         var t=await tournaments.FindAsync([r.TournamentId],token) ?? throw new KeyNotFoundException();
-        if(r.OwnerUserId!=user.Id || !TournamentAccess.CanManage(user.Id,t.HostUserId,user.Roles.Contains(SystemRoles.Administrator))) throw new UnauthorizedAccessException();
+        if(!user.HasPermission(Permissions.Tournaments.ManageOwn) || r.OwnerUserId!=user.Id || !TournamentAccess.CanManage(user.Id,t.HostUserId,user.Roles.Contains(SystemRoles.Administrator))) throw new UnauthorizedAccessException();
         if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha &&
             c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint) return State(r);
         if(r.ActiveSlot==null) throw new InvalidOperationException("Run has ended.");

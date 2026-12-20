@@ -1,3 +1,4 @@
+import { canNavigate } from '@/constants/navigation'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes, Link, useLocation } from 'react-router-dom'
 import { useTournamentRealtime } from '@/realtime/use-tournament-realtime'
@@ -51,14 +52,14 @@ function AppRoutes() {
     <Routes>
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
-        <Route path="players" element={<PlayersPage />} />
+        <Route path="players" element={canNavigate(user, "/players") ? <PlayersPage /> : <Navigate to="/" replace />} />
         <Route path="settings" element={<SettingsPage />}>
           <Route index element={<Navigate to="roles" replace />} />
           <Route path="roles" element={<SettingsRolesPage />} />
           <Route path="telegram" element={<SettingsTelegramPage />} />
           <Route path="logs" element={<SettingsLogsPage />} />
         </Route>
-        <Route path="reports" element={<ReportsPage />}>
+        <Route path="reports" element={canNavigate(user, "/reports") ? <ReportsPage /> : <Navigate to="/" replace />}>
           <Route index element={<Navigate to="rankings" replace />} />
           <Route path="rankings" element={<ReportRankingsPage />} />
           <Route path="comparison" element={<ReportComparisonPage />} />
@@ -78,9 +79,9 @@ function AppRoutes() {
           <Route path="settings" element={<PlayerSettingsPage />} />
           <Route path="edit" element={<Navigate to="../settings" replace />} />
         </Route>
-        <Route path="tournaments" element={<TournamentsPage />} />
-        <Route path="tournaments/create" element={<TournamentCreatePage />} />
-        <Route path="tournaments/:id" element={<TournamentDetailsPage />}>
+        <Route path="tournaments" element={canNavigate(user, "/tournaments") ? <TournamentsPage /> : <Navigate to="/" replace />} />
+        <Route path="tournaments/create" element={canNavigate(user, "/tournaments") ? <TournamentCreatePage /> : <Navigate to="/" replace />} />
+        <Route path="tournaments/:id" element={canNavigate(user, "/tournaments") ? <TournamentDetailsPage /> : <Navigate to="/" replace />}>
           <Route index element={<Navigate to="overview" replace />} />
           <Route path="overview" element={<TournamentOverviewPage />} />
           <Route path="teams" element={<TournamentTeamsPage />} />
@@ -88,8 +89,8 @@ function AppRoutes() {
           <Route path="statistics" element={<TournamentStatisticsPage />} />
           <Route path="configuration" element={<TournamentConfigurationPage />} />
         </Route>
-        <Route path="tournaments/:id/edit" element={<TournamentEditPage />} />
-        <Route path="tournaments/:id/view" element={<TournamentEditPage readOnly />} />
+        <Route path="tournaments/:id/edit" element={canNavigate(user, "/tournaments") ? <TournamentEditPage /> : <Navigate to="/" replace />} />
+        <Route path="tournaments/:id/view" element={canNavigate(user, "/tournaments") ? <TournamentEditPage readOnly /> : <Navigate to="/" replace />} />
       </Route>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="*" element={

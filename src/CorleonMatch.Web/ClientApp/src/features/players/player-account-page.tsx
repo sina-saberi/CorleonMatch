@@ -1,3 +1,4 @@
+import { useGetRoleSettings } from '@/api/generated/roles/roles'
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +14,7 @@ import { useCreateAccount } from './player-queries'
 function AccountForm() {
   const {t,i18n}=useTranslation()
   const create=useCreateAccount()
+  const roles=useGetRoleSettings()
   const [name,setName]=useState('')
   const [username,setUsername]=useState('')
   const [email,setEmail]=useState('')
@@ -25,7 +27,7 @@ function AccountForm() {
         <div className="flex flex-col gap-2"><Label htmlFor="name">{t('players.name')}</Label><Input id="name" required maxLength={256} value={name} onChange={e=>setName(e.target.value)}/></div>
         <div className="flex flex-col gap-2"><Label htmlFor="username">{t('players.username')}</Label><Input id="username" required maxLength={256} value={username} onChange={e=>setUsername(e.target.value)}/></div>
         <div className="flex flex-col gap-2"><Label htmlFor="email">{t('players.email')}</Label><Input id="email" type="email" maxLength={256} value={email} onChange={e=>setEmail(e.target.value)}/></div>
-        <div className="flex flex-col gap-2"><Label htmlFor="role">{t('players.role')}</Label><Select value={role} dir={i18n.dir()} onValueChange={setRole}><SelectTrigger id="role" className="w-full data-[size=default]:h-9 border bg-background dark:bg-background"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Player">{t('players.regular')}</SelectItem><SelectItem value="Administrator">{t('players.administrator')}</SelectItem></SelectContent></Select></div>
+        <div className="flex flex-col gap-2"><Label htmlFor="role">{t('players.role')}</Label><Select value={role} dir={i18n.dir()} onValueChange={setRole}><SelectTrigger id="role" className="w-full data-[size=default]:h-9 border bg-background dark:bg-background"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="Player">{t('players.regular')}</SelectItem><SelectItem value="Administrator">{t('players.administrator')}</SelectItem>{roles.data?.roles.filter(r=>!r.system).map(r=><SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}</SelectContent></Select></div>
         {create.error&&<p role="alert" className="text-sm text-destructive">{t(create.error.status===400?'players.invalid':'players.operationFailed')}</p>}
         <div className="flex justify-end gap-2"><Button asChild variant="outline"><Link to="/players">{t('common.close')}</Link></Button><Button type="submit" disabled={create.isPending}>{t('players.create')}</Button></div>
       </form>}

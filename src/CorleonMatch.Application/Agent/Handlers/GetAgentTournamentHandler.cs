@@ -1,3 +1,4 @@
+using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Application.Agent.Models;
 using CorleonMatch.Application.Agent.Interfaces;
@@ -17,7 +18,7 @@ public static class GetAgentTournamentHandler
         IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, IRepository<TournamentRun> runs, IAgentPlayerNames playerNames, CancellationToken cancellationToken)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null) return null;
+        if (user is null || !user.HasPermission(Permissions.Tournaments.View)) return null;
         var admin = AgentTournamentProjection.IsAdministrator(user);
         var t = (await tournaments.ListAsync(t => t.Id == query.Id &&
             (admin || t.HostUserId == user.Id || ((t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) && !t.IsArchived) ||

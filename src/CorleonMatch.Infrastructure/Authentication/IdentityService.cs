@@ -2,10 +2,13 @@ using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Authentication.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Infrastructure.Persistence;
 
 namespace CorleonMatch.Infrastructure.Authentication;
 
-public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users, IHttpContextAccessor http) : IAuthenticationService
+public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users, IHttpContextAccessor http, ApplicationDbContext db) : IAuthenticationService
 {
     public async Task<bool> LoginAsync(string userName, string password)
     {
@@ -19,6 +22,14 @@ public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserM
     {
         if (http.HttpContext?.User is not { } principal) return null;
         var user = await users.GetUserAsync(principal);
-        return user is null || user.IsDisabled ? null : new(user.Id, string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName! : user.DisplayName, (await users.GetRolesAsync(user)).ToArray());
+        if (user is null || user.IsDisabled) return null;
+        var roles = (await users.GetRolesAsync(user)).ToArray();
+        var permissions = roles.Contains(SystemRoles.Administrator) ? Permissions.All : await db.RolePermissions
+            .Where(p => db.UserRoles.Any(r => r.UserId == user.Id && r.RoleId == p.RoleId))
+            .Select(p => p.Permission).Distinct().ToArrayAsync();
+        return new(user.Id, string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName! : user.DisplayName, roles)
+        {
+            GrantedPermissions = permissions.Where(p => roles.Contains(SystemRoles.Administrator) || !Permissions.IsAdministratorOnly(p)).ToArray()
+        };
     }
 }

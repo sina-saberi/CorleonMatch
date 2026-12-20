@@ -1,3 +1,4 @@
+import { useSession } from '@/features/auth/auth-queries'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, X } from 'lucide-react'
@@ -10,6 +11,7 @@ import type { AgentTournamentDetail } from '@/api/generated/models'
 export function TournamentParticipationButton({ detail }: { detail: AgentTournamentDetail }) {
   const { t } = useTranslation()
   const cache = useQueryClient()
+  const { user } = useSession()
   const id = detail.tournament.id
   const mutation = useMutation({
     mutationFn: (action: string) => changeMyParticipation(id, { id, expectedVersion: detail.tournament.version, action }),
@@ -22,7 +24,7 @@ export function TournamentParticipationButton({ detail }: { detail: AgentTournam
     },
     onError: () => cache.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(id) }),
   })
-  if (detail.isArchived || detail.tournament.status !== 'Upcoming') return null
+  if (!user?.grantedPermissions?.includes('tournaments.participate') || detail.isArchived || detail.tournament.status !== 'Upcoming') return null
   const registered = detail.myParticipationStatus === 'Registered'
   const ready = detail.myParticipationStatus === 'Ready'
   const full = !registered && !ready && Number(detail.participantCount) >= Number(detail.capacity)

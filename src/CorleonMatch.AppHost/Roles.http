@@ -1,0 +1,47 @@
+@host = http://localhost:5072
+@roleName = Acceptance role replace with unique name
+
+### List roles and reserved permissions (200 only for Administrator)
+GET {{host}}/api/settings/roles
+
+### Fresh CSRF token
+# @name roleCsrf
+GET {{host}}/api/auth/csrf
+
+### Create disposable custom role (200)
+# @name createdRole
+POST {{host}}/api/settings/roles
+Content-Type: application/json
+X-CSRF-TOKEN: {{roleCsrf.response.body.$.token}}
+
+{
+  "name": "{{roleName}}",
+  "description": "Disposable acceptance role",
+  "permissions": ["tournaments.view"]
+}
+
+### Update (200)
+PUT {{host}}/api/settings/roles/{{createdRole.response.body.$.id}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{roleCsrf.response.body.$.token}}
+
+{
+  "name": "{{roleName}}",
+  "description": "Updated acceptance role",
+  "permissions": ["tournaments.view", "reports.view"]
+}
+
+### Reject administrative permission (400)
+PUT {{host}}/api/settings/roles/{{createdRole.response.body.$.id}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{roleCsrf.response.body.$.token}}
+
+{
+  "name": "{{roleName}}",
+  "description": "Disposable acceptance role",
+  "permissions": ["users.manage"]
+}
+
+### Delete disposable unassigned role (204)
+DELETE {{host}}/api/settings/roles/{{createdRole.response.body.$.id}}
+X-CSRF-TOKEN: {{roleCsrf.response.body.$.token}}

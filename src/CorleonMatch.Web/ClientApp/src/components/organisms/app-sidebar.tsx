@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useSession } from '@/features/auth/auth-queries'
 import { assets } from '@/constants/assets'
-import { navigationItems } from '@/constants/navigation'
+import { navigationItems, canNavigate } from '@/constants/navigation'
 import { NavigationItemView } from '@/components/molecules/navigation-item'
 
 export function AppSidebar() {
@@ -18,7 +18,7 @@ export function AppSidebar() {
         <span className="text-xs text-muted-foreground">Counter-Strike: Source</span>
       </div>
       <nav aria-label={t('navigation.main')} className="relative flex flex-col gap-1 overflow-y-auto [scrollbar-width:thin] p-3">
-        {navigationItems.filter(item => item.href !== '/settings' || user?.roles.includes('Administrator')).map(item => <NavigationItemView key={item.href} item={item} />)}
+        {navigationItems.filter(item => canNavigate(user, item.href)).map(item => <NavigationItemView key={item.href} item={item} />)}
       </nav>
     </aside>
   )

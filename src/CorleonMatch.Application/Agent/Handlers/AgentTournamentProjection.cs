@@ -17,7 +17,7 @@ internal static class AgentTournamentProjection
         var assignment = participant is null ? null : t.TeamMembers.SingleOrDefault(m => m.ParticipantId == participant.Id);
         var team = assignment is null ? null : t.Teams.SingleOrDefault(x => x.Id == assignment.TeamId)?.Side.ToString();
         return new(t.Id, t.Version, t.Name, t.Status.ToString(), t.ScheduledDate, t.ScheduledTime,
-            TournamentAccess.CanManage(user.Id, t.HostUserId, IsAdministrator(user)),
+            user.HasPermission(Permissions.Tournaments.ManageOwn) && TournamentAccess.CanManage(user.Id, t.HostUserId, IsAdministrator(user)),
             t.Status == TournamentStatus.Ongoing, team);
     }
 }

@@ -16,6 +16,7 @@ public static class GetPlayerProfileHandler
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var id = query.Id == "me" ? actor.Id : query.Id;
+        if (id != actor.Id && !actor.HasPermission(Permissions.Players.View)) throw new UnauthorizedAccessException();
         var player = await players.FindAsync([id], token) ?? throw new KeyNotFoundException();
         var account = !player.IsBot && (id == actor.Id || actor.Roles.Contains(SystemRoles.Administrator))
             ? await accounts.GetAsync(id, token) : null;

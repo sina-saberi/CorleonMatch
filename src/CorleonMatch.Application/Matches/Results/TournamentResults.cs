@@ -29,6 +29,7 @@ public static class GetTournamentResultsHandler
         IRepository<MatchPlayerResult> results, IRepository<MatchRound> rounds, IMatchExtraction extraction, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
+        if (!user.HasPermission(Permissions.Reports.View)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
         if (!user.Roles.Contains(SystemRoles.Administrator) && tournament.HostUserId != user.Id &&
             !(tournament.Status == TournamentStatus.Upcoming && !tournament.IsArchived) &&

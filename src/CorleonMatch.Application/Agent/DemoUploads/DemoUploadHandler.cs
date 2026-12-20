@@ -31,7 +31,7 @@ public static class DemoUploadHandler
         var user = await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var run = await runs.FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
         var tournament = await tournaments.FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (run.OwnerUserId != user.Id || !TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
+        if (!user.HasPermission(Permissions.Tournaments.ManageOwn) || run.OwnerUserId != user.Id || !TournamentAccess.CanManage(user.Id, tournament.HostUserId, user.Roles.Contains(SystemRoles.Administrator)))
             throw new UnauthorizedAccessException();
 
         if (command.MapIndex < 0 || command.MapIndex >= tournament.Maps.Count || command.Bytes <= 0 ||

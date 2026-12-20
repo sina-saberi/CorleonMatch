@@ -1,3 +1,4 @@
+import type { AuthenticatedUser } from '@/api/generated/models'
 import { ChartNoAxesColumn, House, Settings, Trophy, UsersRound } from 'lucide-react'
 
 export const navigationItems = [
@@ -9,3 +10,10 @@ export const navigationItems = [
 ] as const
 
 export type NavigationItem = (typeof navigationItems)[number]
+
+export function canNavigate(user: AuthenticatedUser | undefined, href: string) {
+  if (href === '/') return true
+  if (user?.roles.includes('Administrator')) return true
+  const permission = { '/tournaments': 'tournaments.view', '/players': 'players.view', '/reports': 'reports.view' }[href]
+  return !!permission && !!user?.grantedPermissions?.includes(permission)
+}

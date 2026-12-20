@@ -529,7 +529,7 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
         public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
         public Task LogoutAsync() => throw new NotSupportedException();
         public Task<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?> CurrentUserAsync() =>
-            Task.FromResult<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?>(new(userId, "Test host", []));
+            Task.FromResult<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?>(new(userId, "Test host", [CorleonMatch.Domain.Identity.Constants.SystemRoles.Player]));
     }
 
     private static MinioDemoStorage CreateTestMinioStorage()

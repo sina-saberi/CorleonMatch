@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
 using CorleonMatch.Application.Authentication.Models;
@@ -17,7 +18,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CorleonMatch.Infrastructure.Authentication;
 
-public sealed class PlayerAccountService(UserManager<ApplicationUser> users, ApplicationDbContext context,
+public sealed class PlayerAccountService(UserManager<ApplicationUser> users, ApplicationDbContext context, RoleManager<ApplicationRole> roles,
     IRepository<Player> players, IRepository<AuditLog> audit) : IPlayerAccountService
 {
     public async Task<PlayerAccountDetails?> GetAsync(string id, CancellationToken token)
@@ -35,7 +36,8 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
         Validate(displayName, userName, email, role);
         var password = GeneratePassword();
         var user = new ApplicationUser { DisplayName = displayName.Trim(), UserName = userName.Trim(), Email = Optional(email) };
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        if (!await roles.RoleExistsAsync(role)) throw new ArgumentException("Unknown role.");
         Ensure(await users.CreateAsync(user, password));
         Ensure(await users.AddToRoleAsync(user, role));
         players.Add(Player.Human(user.Id, user.DisplayName));
@@ -50,7 +52,8 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
     {
         Validate(displayName, userName, email, role);
         var (player, user) = await FindHumanAsync(id, token);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        if (role is not null && !await roles.RoleExistsAsync(role)) throw new ArgumentException("Unknown role.");
         var before = await AuditSnapshotAsync(user);
         var now = DateTime.UtcNow;
         player.Rename(displayName);
@@ -66,7 +69,7 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
         if (role is not null)
         {
             var oldRoles = await users.GetRolesAsync(user);
-            var conflicting = oldRoles.Where(r => (r == SystemRoles.Administrator || r == SystemRoles.Player) && r != role).ToArray();
+            var conflicting = oldRoles.Where(r => r != role).ToArray();
             if (conflicting.Length > 0) Ensure(await users.RemoveFromRolesAsync(user, conflicting));
             if (!oldRoles.Contains(role)) Ensure(await users.AddToRoleAsync(user, role));
         }
@@ -123,7 +126,7 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
     {
         if (string.IsNullOrWhiteSpace(displayName) || displayName.Length > 256 || string.IsNullOrWhiteSpace(userName) || userName.Length > 256 ||
             (Optional(email) is { } address && (address.Length > 256 || !new EmailAddressAttribute().IsValid(address))) ||
-            (role is not null && role != SystemRoles.Administrator && role != SystemRoles.Player))
+            (role is not null && (string.IsNullOrWhiteSpace(role) || role.Length > 60)))
             throw new ArgumentException("Invalid account details.");
     }
 

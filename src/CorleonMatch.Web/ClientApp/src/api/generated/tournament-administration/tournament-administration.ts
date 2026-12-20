@@ -104,7 +104,7 @@ export const getGetTournamentCatalogQueryKey = () => {
     }
 
 
-export const getGetTournamentCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getGetTournamentCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -123,10 +123,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetTournamentCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getTournamentCatalog>>>
-export type GetTournamentCatalogQueryError = unknown
+export type GetTournamentCatalogQueryError = ProblemDetails
 
 
-export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = unknown>(
+export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = ProblemDetails>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentCatalog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getTournamentCatalog>>,
@@ -136,7 +136,7 @@ export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTou
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = unknown>(
+export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentCatalog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getTournamentCatalog>>,
@@ -146,11 +146,11 @@ export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTou
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = unknown>(
+export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = unknown>(
+export function useGetTournamentCatalog<TData = Awaited<ReturnType<typeof getTournamentCatalog>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
