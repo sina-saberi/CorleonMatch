@@ -5,6 +5,7 @@
         <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
         <DataTemplate x:Key="PlayerRow">
             <DockPanel Height="24" ToolTip="{Binding LifeState, Converter={StaticResource AgentTranslationConverter}}" AutomationProperties.Name="{Binding Name}" AutomationProperties.ItemStatus="{Binding LifeState, Converter={StaticResource AgentTranslationConverter}}">
+                <TextBlock DockPanel.Dock="Right" Text="{DynamicResource LocAbsent}" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="5,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsAbsent, Converter={StaticResource BoolVisibility}}"/>
                 <TextBlock DockPanel.Dock="Right" Text="{DynamicResource LocPlayerDead}" FontSize="10" Foreground="#FF9696" Margin="5,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsDead, Converter={StaticResource BoolVisibility}}"/>
                 <Path Data="{StaticResource IconUser}" Width="13" Height="13" Margin="0,0,6,0">
                     <Path.Style><Style TargetType="Path" BasedOn="{StaticResource OutlineIcon}"><Setter Property="Stroke" Value="{StaticResource MutedBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsDead}" Value="True"><Setter Property="Stroke" Value="#FF9696"/></DataTrigger></Style.Triggers></Style></Path.Style>
@@ -49,6 +50,28 @@
                     <TextBlock Text="{DynamicResource Loc19}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                 </StackPanel>
             </Button>
+            <Button x:Name="AttendanceButton" Command="{Binding ManageAttendanceCommand}" Visibility="{Binding ShowOperatorControls, Converter={StaticResource BoolVisibility}}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Padding="8,2" Content="{DynamicResource LocAttendance}" AutomationProperties.Name="{DynamicResource LocAttendance}"/>
+            <Popup PlacementTarget="{Binding ElementName=AttendanceButton}" Placement="Bottom" IsOpen="{Binding AttendanceOpen, Mode=TwoWay}" StaysOpen="False" AllowsTransparency="True">
+                <Border Style="{StaticResource Panel}" Width="340" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource LocAttendance}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <ScrollViewer MaxHeight="350" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding AttendanceRows}">
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,5,0">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
+                                            <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Team}" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,5,0"/><TextBlock Text="{Binding State, Converter={StaticResource AgentTranslationConverter}}" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Command="{Binding Toggle}" Content="{Binding Action, Converter={StaticResource AgentTranslationConverter}}" Style="{StaticResource SecondaryButton}" Padding="7,3" MinHeight="26"/>
+                                    </Grid>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+            </Popup>
             <Grid Grid.Row="1" Margin="0,3,0,9">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTrophy}" Width="26" Height="26" Stroke="{StaticResource AccentBrush}"/>

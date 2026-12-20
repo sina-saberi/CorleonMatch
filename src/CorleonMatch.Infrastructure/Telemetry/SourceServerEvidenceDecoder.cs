@@ -178,7 +178,8 @@ public sealed class SourceServerEvidenceDecoder
             }
         }
     }
-    public bool TryGetRoster(IReadOnlyCollection<MatchPlayer> roster, out Dictionary<int, MatchPlayer> resolved)
+    public bool TryGetRoster(IReadOnlyCollection<MatchPlayer> roster, out Dictionary<int, MatchPlayer> resolved,
+        IReadOnlySet<Guid>? verifiedAbsent = null)
     {
         resolved = [];
         if (InvalidIdentityLines != 0 || roster.Count == 0 || roster.Select(x => x.UserId).Distinct(StringComparer.Ordinal).Count() != roster.Count || roster.Select(x => x.Id).Distinct().Count() != roster.Count)
@@ -191,7 +192,8 @@ public sealed class SourceServerEvidenceDecoder
             if (!session.AdmissionEvidence || !byIdentity.TryGetValue(session.PlayerUserId, out var player) || player.IsBot != session.IsBot) return false;
             candidate.Add(session.UserId, player);
         }
-        if (candidate.Values.Select(x => x.Id).Distinct().Count() != roster.Count) return false;
+        var admitted = candidate.Values.Select(x => x.Id).ToHashSet();
+        if (roster.Any(p => !admitted.Contains(p.Id) && verifiedAbsent?.Contains(p.Id) != true)) return false;
         resolved = candidate;
         return true;
     }

@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v14";
+    public const string CurrentVersion = "tournament-statistics-v15";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -51,7 +51,7 @@ public static class ExtractedAnalysisPolicy
                     p.FriendlyFireDamage < 0 || (p.FriendlyFireDamage is not null && totals.EligibleRounds is null) ||
                     p.TradeKills < 0 || (p.TradeKills is not null && (totals.Kills is null || p.TradeKills > totals.Kills)) ||
                     p.FlashThrows < 0 || (p.FlashThrows is not null && totals.EligibleRounds is null) ||
-                    p.PurchaseSpending < 0 || (p.PurchaseSpending is not null && totals.EligibleRounds is not > 0) ||
+                    p.PurchaseSpending < 0 || (p.PurchaseSpending is not null && totals.EligibleRounds is null) ||
                     (p.OpeningKills is not null && (totals.Kills is null || totals.Deaths is null || totals.EligibleRounds is null ||
                         p.OpeningKills > totals.Kills || p.OpeningDeaths > totals.Deaths || p.OpeningKills + p.OpeningDeaths > totals.EligibleRounds)) ||
                     p.Rating != CorleonRating.Calculate(totals.Kills, totals.EligibleRounds, totals.Assists, totals.EffectiveEnemyDamage, p.RoundsSurvived))
@@ -70,6 +70,9 @@ public static class ExtractedAnalysisPolicy
                 throw new InvalidDataException("Invalid firearm accuracy coverage.");
         }
         using var diagnostics = JsonDocument.Parse(result.DiagnosticsJson);
+        var participationVerified = diagnostics.RootElement.TryGetProperty("participationVerified", out var participation) &&
+            participation.ValueKind == JsonValueKind.True;
+        var eligibleRoundCount = result.Rounds.Count(x => x.Eligible);
         foreach (var round in result.Rounds)
         {
             if (round.Sequence <= 0 || round.Segment < 0 || round.StartTick < 0 || round.EndTick < round.StartTick ||
@@ -84,7 +87,10 @@ public static class ExtractedAnalysisPolicy
                 player.Deaths < 0 || player.Assists < 0 || player.Headshots < 0 || player.EffectiveEnemyDamage < 0 ||
                 player.EligibleShots < 0 || player.EnemyHitShots < 0 || player.Headshots > player.Kills ||
                 player.EnemyHitShots > player.EligibleShots ||
-                (player.EligibleRounds is not null && player.EligibleRounds != result.Rounds.Count(x => x.Eligible)) ||
+                (player.EligibleRounds is not null && (player.EligibleRounds > eligibleRoundCount ||
+                    !participationVerified && player.EligibleRounds != eligibleRoundCount)) ||
+                (player.EligibleRounds == 0 && (player.Kills > 0 || player.Deaths > 0 || player.Assists > 0 ||
+                    player.Headshots > 0 || player.EffectiveEnemyDamage > 0 || player.EligibleShots > 0 || player.EnemyHitShots > 0)) ||
                 (player.EligibleRounds is null && (player.Kills is not null || player.Deaths is not null ||
                     player.Assists is not null || player.Headshots is not null || player.EffectiveEnemyDamage is not null)) ||
                 (player.Headshots is not null && player.Kills is null) ||

@@ -9,6 +9,47 @@ namespace CorleonMatch.Infrastructure.Tests;
 public sealed class SourceFirearmEvidenceTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ParticipationEvidenceRequiresEveryFrozenIdentityForEveryRound(bool missing)
+    {
+        var players = new[] { "alpha", "bravo", "late" }.Select(id => new MatchPlayer
+        {
+            UserId = id, DisplayName = id, MapMatchId = Guid.NewGuid(), TournamentId = Guid.NewGuid(),
+            TournamentParticipantId = Guid.NewGuid(), TournamentTeamId = Guid.NewGuid()
+        }).ToArray();
+        var run = Guid.NewGuid();
+        var evidence = new SourceFirearmEvidence();
+        var sequence = 0;
+        void Row(string kind, int round, int score, string fields = "", string phase = "Live")
+        {
+            sequence++;
+            evidence.Observe($"CMCAP v=1 run={run} map=0 session=1 seq={sequence} tick={sequence} kind={kind} round={round} phase={phase} alpha={score} bravo=0 {fields}", run, 0);
+        }
+        Row("begin", 0, 0, "participation=1", "Warmup");
+        Row("round_start", 1, 0);
+        Row("participation", 1, 0, "player=alpha played=1 survived=1");
+        Row("participation", 1, 0, "player=bravo played=1 survived=0");
+        if (!missing) Row("participation", 1, 0, "player=late played=0 survived=0");
+        Row("round_end", 1, 1);
+        Row("round_start", 2, 1);
+        Row("participation", 2, 1, "player=alpha played=1 survived=0");
+        Row("participation", 2, 1, "player=bravo played=1 survived=0");
+        Row("participation", 2, 1, "player=late played=1 survived=1");
+        Row("round_end", 2, 2);
+        Row("end", 2, 2, $"outcome=complete events={sequence + 1} participation=1", "Finalizing");
+
+        Assert.True(evidence.HasParticipation);
+        var rounds = evidence.ReadParticipation(players, [new(1, 1, 0), new(2, 2, 0)], false);
+        if (missing) { Assert.Null(rounds); return; }
+        Assert.NotNull(rounds);
+        Assert.Equal(2, rounds.Count);
+        Assert.DoesNotContain(players[2].Id, rounds[0].Played);
+        Assert.Contains(players[2].Id, rounds[1].Played);
+        Assert.Contains(players[2].Id, rounds[1].Survived);
+    }
+
+    [Theory]
     [InlineData("valid", "Complete")]
     [InlineData("noShots", "NoShots")]
     [InlineData("gap", "IncompleteEvidence")]

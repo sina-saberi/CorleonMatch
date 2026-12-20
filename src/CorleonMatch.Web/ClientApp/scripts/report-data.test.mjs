@@ -33,6 +33,13 @@ test('frozen Bravo membership determines wins and repeated map identity is count
   assert.equal(player.rating,null)
 })
 
+test('a verified zero-round absence does not count as a played map', () => {
+  const rows = reportMatches([capture('played', { rounds: 4 }), capture('absent', { rounds: 0, kills: 0, deaths: 0 })])
+  const player = rankPlayers(rows)[0]
+  assert.equal(player.matches, 1)
+  assert.equal(player.kills, 3)
+})
+
 test('missing evidence propagates across maps while observed zero remains zero',()=>{
   const rows=reportMatches([capture(),capture('map-two',{kills:null,deaths:null})])
   const player=rankPlayers(rows)[0]

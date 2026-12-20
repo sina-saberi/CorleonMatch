@@ -240,6 +240,23 @@ public sealed class AgentPresentationTests
     }
 
     [Fact]
+    public void ConfirmedAbsenceAllowsUnevenTeamsButNeverAnEmptyTeam()
+    {
+        var roster = Detail().Roster.Append(new AgentRosterMember("away", "Alpha", "id", "Away")).ToArray();
+        var state = State() with { AbsenceCount = 1 };
+        var players = LivePlayerSnapshot.Parse(Rows(state, true), state, roster);
+        const string absence = """CM_ABSENCE {"playerId":"away","absent":true,"requestedAbsent":true}""";
+        var parsed = LivePlayerSnapshot.ParseAttendance(absence, state, roster);
+        Assert.NotNull(parsed);
+        Assert.Equal("away", Assert.Single(parsed).PlayerId);
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, players));
+        Assert.True(LivePlayerSnapshot.RosterReady(roster, players, ["away"]));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, players.Take(1).ToArray(), ["away", "player-b"]));
+        Assert.Null(LivePlayerSnapshot.ParseAttendance("", state, roster));
+        Assert.Null(LivePlayerSnapshot.ParseAttendance(absence + "\n" + absence, state, roster));
+    }
+
+    [Fact]
     public void MissingMalformedDuplicateOrWrongContextSnapshotsFailClosed()
     {
         var state = State();

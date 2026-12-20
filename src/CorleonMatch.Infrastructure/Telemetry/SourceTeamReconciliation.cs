@@ -8,7 +8,8 @@ public static class SourceTeamReconciliation
     public static bool TryResolve(IReadOnlyCollection<MatchPlayer> roster,
         IReadOnlyDictionary<int, MatchPlayer> sessions,
         IReadOnlyCollection<SourceServerEvidenceDecoder.SideObservation> observations,
-        int switchAfter, int rounds, out Guid alphaTeamId, out Dictionary<Guid, TeamSide> teamByPlayer)
+        int switchAfter, int rounds, out Guid alphaTeamId, out Dictionary<Guid, TeamSide> teamByPlayer,
+        IReadOnlySet<Guid>? verifiedAbsent = null)
     {
         alphaTeamId = Guid.Empty;
         teamByPlayer = [];
@@ -39,7 +40,7 @@ public static class SourceTeamReconciliation
 
         if (byTeam.Count != 2 || byTeam.Values.Distinct().Count() != 2 ||
             sessions.Keys.Any(id => !observedSessions.Contains(id)) ||
-            roster.Any(p => !observedPlayers.Contains(p.Id) || !byTeam.ContainsKey(p.TournamentTeamId)))
+            roster.Any(p => (!observedPlayers.Contains(p.Id) && verifiedAbsent?.Contains(p.Id) != true) || !byTeam.ContainsKey(p.TournamentTeamId)))
             return false;
 
         alphaTeamId = byTeam.Single(x => x.Value == TeamSide.Alpha).Key;

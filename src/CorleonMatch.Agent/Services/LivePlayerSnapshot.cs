@@ -5,6 +5,7 @@ namespace CorleonMatch.Agent.Services;
 
 public sealed record LivePlayerState(Guid RunId, int MapIndex, int SnapshotTick, int RoundSerial,
     string PlayerId, int UserId, int Serial, int Team, bool? Alive);
+public sealed record PlayerAbsence(string PlayerId, bool Absent, bool RequestedAbsent);
 
 public static class LivePlayerSnapshot
 {
@@ -32,11 +33,33 @@ public static class LivePlayerSnapshot
             players.Select(p => p.Serial).Distinct().Count() == players.Count ? players.ToArray() : [];
     }
 
-    public static bool RosterReady(IReadOnlyList<AgentRosterMember> roster, IReadOnlyList<LivePlayerState> players) =>
-        roster.Count > 0 && players.Count == roster.Count &&
+    public static bool RosterReady(IReadOnlyList<AgentRosterMember> roster, IReadOnlyList<LivePlayerState> players,
+        IReadOnlyCollection<string>? absent = null)
+    {
+        var requiredRoster = roster.Where(p => absent?.Contains(p.UserId) != true).ToArray();
+        return requiredRoster.Any(p => p.Team == "Alpha") && requiredRoster.Any(p => p.Team == "Bravo") &&
+        players.Count == requiredRoster.Length &&
         roster.Select(p => p.UserId).Distinct().Count() == roster.Count &&
-        roster.All(required => players.Count(p => p.PlayerId == required.UserId && p.Alive == true &&
+        requiredRoster.All(required => players.Count(p => p.PlayerId == required.UserId && p.Alive == true &&
             p.Team == (required.Team == "Alpha" ? 3 : required.Team == "Bravo" ? 2 : -1)) == 1);
+    }
+
+    public static PlayerAbsence[]? ParseAttendance(string response, ServerEvidence state, IReadOnlyList<AgentRosterMember> roster)
+    {
+        if (state.AbsenceCount is null || state.AbsenceCount < 0 || state.AbsenceCount > roster.Count) return null;
+        var result = new List<PlayerAbsence>();
+        foreach (var line in response.Split('\n').Select(l => l.Trim()))
+        {
+            if (!line.StartsWith("CM_ABSENCE ", StringComparison.Ordinal)) continue;
+            PlayerAbsence? absence;
+            try { absence = JsonSerializer.Deserialize<PlayerAbsence>(line[11..], Json); }
+            catch (JsonException) { return null; }
+            if (absence is null || (!absence.Absent && !absence.RequestedAbsent) ||
+                !roster.Any(p => p.UserId == absence.PlayerId) || result.Any(p => p.PlayerId == absence.PlayerId)) return null;
+            result.Add(absence);
+        }
+        return result.Count == state.AbsenceCount ? result.ToArray() : null;
+    }
 
     public static bool IsCurrent(ServerEvidence? current, ServerEvidence? snapshot, DateTime receivedUtc, DateTime nowUtc) =>
         current is not null && snapshot is not null && nowUtc >= receivedUtc && nowUtc - receivedUtc <= TimeSpan.FromSeconds(5) &&

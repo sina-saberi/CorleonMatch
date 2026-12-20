@@ -33,7 +33,7 @@ export const compareMetric = (a: string | number | null, b: string | number | nu
 export function reportMatches(rows: HistoricalMapResult[]): ReportMatch[] {
     const mapped = rows.map(({ tournamentId, tournamentName, evidenceReceivedDate, evidenceReceivedTime, tournamentCompleted, tournamentWinner, result: m }) => {
         const statistics = m.statistics
-        const players: ReportEntry[] = m.players.map(p => {
+        const players: ReportEntry[] = m.players.filter(p => numeric(p.rounds) !== 0).map(p => {
             const advanced = statistics?.players.find(a => a.matchPlayerId === p.matchPlayerId)
             const accuracyKnown = statistics?.accuracyStatus === 'Complete' || statistics?.accuracyStatus === 'NoShots'
             const clutches = statistics?.orderedCombatComplete ? statistics.clutches.filter(c => c.matchPlayerId === p.matchPlayerId) : null

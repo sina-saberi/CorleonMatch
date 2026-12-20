@@ -63,12 +63,61 @@ public sealed class SourceFirearmEvidence
     public sealed record Result(string Status, IReadOnlyDictionary<Guid, (int? Shots, int? Hits)> Players,
         IReadOnlyDictionary<Guid, IReadOnlyList<WeaponAccuracyEvidence>>? Weapons = null);
 
+    public sealed record RoundParticipation(IReadOnlySet<Guid> Played, IReadOnlySet<Guid> Survived);
+
+    public bool HasParticipation => _rows.Values.Any(row => row.Text("participation").Length != 0 || row.Kind == "participation");
+
+    public IReadOnlyList<RoundParticipation>? ReadParticipation(IReadOnlyList<MatchPlayer> players,
+        IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores, bool startupRestart)
+    {
+        var rows = VerifiedCapture(scores);
+        if (rows is null || rows[0].Text("participation") != "1" || rows[^1].Text("participation") != "1") return null;
+        var byIdentity = players.ToDictionary(p => p.UserId, p => p.Id, StringComparer.Ordinal);
+        var ends = rows.Where(r => r.Kind == "round_end").ToArray();
+        if (ends.Length != scores.Count || rows.Count(r => r.Kind == "participation") != scores.Count * players.Count) return null;
+        var result = new List<RoundParticipation>();
+        for (var index = 0; index < scores.Count; index++)
+        {
+            var previousEnd = index == 0 ? 0 : ends[index - 1].Sequence;
+            var alpha = index == 0 ? 0 : scores[index - 1].Alpha;
+            var bravo = index == 0 ? 0 : scores[index - 1].Bravo;
+            var end = ends[index];
+            var starts = rows.Where(r => r.Sequence > previousEnd && r.Sequence < end.Sequence &&
+                r.Kind == "round_start" && r.Text("phase") == "Live").ToArray();
+            if (end.Number("round") != index + 1 || end.Number("alpha") != scores[index].Alpha || end.Number("bravo") != scores[index].Bravo ||
+                starts.Length == 0 || (starts.Length != 1 && !(index == 0 && startupRestart && starts.Length == 2)) ||
+                starts.Any(r => r.Number("round") != index + 1 || r.Number("alpha") != alpha || r.Number("bravo") != bravo)) return null;
+            var attendance = rows.Where(r => r.Kind == "participation" && r.Sequence > starts[^1].Sequence && r.Sequence < end.Sequence).ToArray();
+            var seen = new HashSet<Guid>();
+            var played = new HashSet<Guid>();
+            var survived = new HashSet<Guid>();
+            foreach (var row in attendance)
+            {
+                var active = row.Number("played");
+                var alive = row.Number("survived");
+                if (!byIdentity.TryGetValue(row.Text("player"), out var player) || !seen.Add(player) ||
+                    row.Text("phase") != "Live" || row.Number("round") != index + 1 || row.Number("alpha") != alpha || row.Number("bravo") != bravo ||
+                    active is not (0 or 1) || alive is not (0 or 1) || alive > active) return null;
+                if (active == 1) played.Add(player);
+                if (alive == 1) survived.Add(player);
+            }
+            if (seen.Count != players.Count || played.Count == 0) return null;
+            result.Add(new(played, survived));
+        }
+        return result;
+    }
+
     private Row[]? VerifiedRows(IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
         IReadOnlyList<ExtractedRound> official, bool reconciled)
     {
-        if (!reconciled || _invalid || _rows.Count == 0 || scores.Count == 0 || scores.Count != official.Count ||
+        if (!reconciled || scores.Count != official.Count ||
             official.Any(r => !r.Eligible)) return null;
+        return VerifiedCapture(scores);
+    }
 
+    private Row[]? VerifiedCapture(IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores)
+    {
+        if (_invalid || _rows.Count == 0 || scores.Count == 0) return null;
         var rows = _rows.Values.ToArray();
         var begin = rows[0];
         var end = rows[^1];
@@ -89,7 +138,8 @@ public sealed class SourceFirearmEvidence
     public PlayerActivity ReadPlayerActivity(IReadOnlyList<MatchPlayer> players,
         IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams,
         IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores, IReadOnlyList<ExtractedRound> official,
-        IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds, bool reconciled, bool startupRestart)
+        IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds, bool reconciled, bool startupRestart,
+        IReadOnlyList<RoundParticipation>? participation = null)
     {
         var rows = VerifiedRows(scores, official, reconciled);
         if (rows is null) return new(null, null);
@@ -149,6 +199,7 @@ public sealed class SourceFirearmEvidence
                 foreach (var row in rounds)
                 {
                     if (!Resolve(row, "uid", "serial", "team", out var player)) return false;
+                    if (participation is not null && !participation[index].Played.Contains(player.Id)) return false;
                     var amount = 1;
                     if (debit)
                     {
@@ -171,7 +222,7 @@ public sealed class SourceFirearmEvidence
             if (spendingCovered && !Accumulate(purchases, spendingTotals, true))
                 spendingCovered = false;
             if (spendingCovered)
-                foreach (var player in players)
+                foreach (var player in players.Where(p => participation is null || participation[index].Played.Contains(p.Id)))
                     purchaseRounds[player.Id].Add(new(official[index].Sequence,
                         teams[player.Id].ToString() == official[index].CounterTerroristTeam ? "ct" : "t", roundSpending[player.Id],
                         teams[player.Id].ToString() == official[index].Winner,
@@ -250,7 +301,7 @@ public sealed class SourceFirearmEvidence
     public Result Calculate(IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> sessions,
         IReadOnlyDictionary<Guid, TeamSide> teams, IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
         IReadOnlyList<ExtractedRound> official, IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds,
-        bool reconciled, bool startupRestart)
+        bool reconciled, bool startupRestart, IReadOnlyList<RoundParticipation>? participation = null)
     {
         var unavailable = new Result("IncompleteEvidence", new Dictionary<Guid, (int?, int?)>());
         if (_rows.Count == 0) return new("NotRecorded", unavailable.Players);
@@ -313,6 +364,7 @@ public sealed class SourceFirearmEvidence
             foreach (var shot in shots)
             {
                 if (!Resolve(shot.Number("uid"), shot.Number("serial"), shot.Number("team"), official[index].CounterTerroristTeam, out var owner)) return unavailable;
+                if (participation is not null && !participation[index].Played.Contains(owner.Id)) return unavailable;
                 shotOwners.Add(shot.Sequence, owner);
             }
             // Impacts independently corroborate the observed discharges. Several

@@ -10,7 +10,8 @@ public static class SourceCombatBreakdown
     // side in this round; frozen Alpha/Bravo membership never changes at halftime.
     public static PlayerCombatBreakdown Build(Guid playerId, IReadOnlyList<SourceRound> rounds,
         IReadOnlyList<ExtractedRound> official, IReadOnlyDictionary<int, MatchPlayer> sessions,
-        IReadOnlyDictionary<Guid, TeamSide> teams)
+        IReadOnlyDictionary<Guid, TeamSide> teams,
+        IReadOnlyList<SourceFirearmEvidence.RoundParticipation>? participation = null)
     {
         var sides = new List<PlayerSideResult>();
         foreach (var side in new[] { "ct", "t" })
@@ -20,11 +21,11 @@ public static class SourceCombatBreakdown
             var headshots = 0;
             var played = 0;
             var weapons = new Dictionary<string, (int Kills, int Headshots)>(StringComparer.Ordinal);
-            foreach (var round in rounds.Where(r => r.Status == "Completed"))
+            foreach (var (round, index) in rounds.Where(r => r.Status == "Completed").Select((round, index) => (round, index)))
             {
                 var evidence = official.Single(r => r.Sequence == round.Sequence && r.Eligible);
                 var ct = evidence.CounterTerroristTeam == teams[playerId].ToString();
-                if ((side == "ct") != ct) continue;
+                if ((side == "ct") != ct || participation is not null && !participation[index].Played.Contains(playerId)) continue;
                 played++;
                 foreach (var e in round.CombatEvents.Where(e => e.Name == "player_death"))
                 {

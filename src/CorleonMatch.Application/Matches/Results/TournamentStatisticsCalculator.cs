@@ -29,7 +29,7 @@ public static class TournamentStatisticsCalculator
     public static TournamentStatisticsReport Build(IReadOnlyList<TournamentMapResult> source)
     {
         var maps = source.Where(m => m.Completed).ToArray();
-        var identities = maps.SelectMany(m => m.Players).GroupBy(p => p.UserId).Select(g => g.Last()).ToArray();
+        var identities = maps.SelectMany(m => m.Players).Where(p => p.Rounds != 0).GroupBy(p => p.UserId).Select(g => g.Last()).ToArray();
         var players = identities.Select(p => Player(p, maps)).ToArray();
         var tournamentComplete = source.Count > 0 && source.All(m => m.Completed);
         var pending = !tournamentComplete || maps.Length == 0 || maps.Any(m => m.AnalysisStatus is "Pending" or "Processing" or "AwaitingUpload" or "NotCaptured");
@@ -65,7 +65,7 @@ public static class TournamentStatisticsCalculator
             m.Rounds.Count(r => r.Eligible && r.Winner == "Alpha") == m.AlphaScore && m.Rounds.Count(r => r.Eligible && r.Winner == "Bravo") == m.BravoScore);
         var teams = new[] { "Alpha", "Bravo" }.Select(team =>
         {
-            var own = maps.SelectMany(m => m.Players.Where(p => p.Team == team).Select(p => Player(p, [m]))).ToArray();
+            var own = maps.SelectMany(m => m.Players.Where(p => p.Team == team && p.Rounds != 0).Select(p => Player(p, [m]))).ToArray();
             StatisticMetric Total(string key) => own.Length > 0 && own.All(p => p.Metrics[key].Status == "Complete") ? Known(own.Sum(p => p.Metrics[key].Value!.Value)) : Missing(missing);
             var rounds = maps.SelectMany(m => m.Rounds.Where(r => r.Eligible)).ToArray();
             var openers = maps.Select(m => m.Rounds.Where(r => r.Eligible).ToArray()).Select(r => r.Where((x,i) => i == 0 || x.CounterTerroristTeam != r[i-1].CounterTerroristTeam).ToArray()).ToArray();
@@ -89,7 +89,7 @@ public static class TournamentStatisticsCalculator
             .Select(w => new StatisticsWeapon(w.Weapon, Known(w.Kills), Known(w.HS), Ratio(w.HS, w.Kills, "NoKills", missing), Ratio(w.Kills, totalKills, "NoKills", missing))).ToArray() : [];
         return new(CorleonRating.Version, maps.Where(m => m.Analysis != null).Select(m => m.Analysis!.Id).ToArray(), players, teams, awards, weapons,
             weaponsKnown ? totalKills == 0 ? Missing("NoKills") : Known(totalKills) : Missing(missing),
-            maps.Select(m => new StatisticsMap(m.TournamentMapId, m.Name, m.Players.Select(p => Player(p, [m])).ToArray())).ToArray());
+            maps.Select(m => new StatisticsMap(m.TournamentMapId, m.Name, m.Players.Where(p => p.Rounds != 0).Select(p => Player(p, [m])).ToArray())).ToArray());
     }
 
     private static StatisticsPlayer Player(TournamentPlayerResult identity, IReadOnlyList<TournamentMapResult> maps)
@@ -97,7 +97,7 @@ public static class TournamentStatisticsCalculator
         var unknownRoster = maps.Any(m => m.Players.Count == 0);
         // An absent roster row means nonparticipation, not a minimum-coverage rule.
         // A map with no frozen roster still blocks tournament-wide award comparison.
-        maps = maps.Where(m => m.Players.Any(p => p.UserId == identity.UserId)).ToArray();
+        maps = maps.Where(m => m.Players.Any(p => p.UserId == identity.UserId && p.Rounds != 0)).ToArray();
         var entries = maps.Select(m => m.Players.SingleOrDefault(p => p.UserId == identity.UserId)).ToArray();
         var pending = maps.Count == 0 || maps.Any(m => m.AnalysisStatus is "Pending" or "Processing" or "AwaitingUpload" or "NotCaptured");
         var missing = pending ? "PendingAnalysis" : "IncompleteEvidence";

@@ -40,6 +40,15 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private ServerEvidence? _playerSnapshot;
     private LivePlayerState[] _livePlayers = [];
     private DateTime _playersReceivedUtc;
+    private PlayerAbsence[]? _attendance;
+    public IReadOnlyList<PlayerAbsence> Attendance => _attendance ?? [];
+    public bool CanChangeAttendance(AgentTournamentDetail? detail) => detail?.Tournament.CanManage == true &&
+        OwnsCheckpoint && TournamentId == detail.Tournament.Id && !Busy &&
+        _server is { HasExited: false } && _attendance is not null &&
+        Evidence?.Phase is "Warmup" or "Live" or "Paused";
+    private bool ReadyToStart(IReadOnlyList<LivePlayerState> players) =>
+        _saved is not null && (_playerSnapshot?.AbsenceCount is null || _attendance is not null) &&
+        LivePlayerSnapshot.RosterReady(_saved.Detail.Roster, players, Attendance.Where(a => a.Absent).Select(a => a.PlayerId).ToArray());
     public IReadOnlyList<LivePlayerState> LivePlayers => _server is { HasExited: false } &&
         LivePlayerSnapshot.IsCurrent(Evidence,_playerSnapshot,_playersReceivedUtc,DateTime.UtcNow) ? _livePlayers : [];
     public IReadOnlyCollection<int> ObservedWarmupMaps => _saved?.WarmupMaps ?? [];
@@ -83,7 +92,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             !string.IsNullOrWhiteSpace(detail.ServerEndpoint) && phase is "Prepared" or "Warmup" or "Live" or "Paused") ||
             (selected && phase is "Prepared" or "Warmup" or "Live" or "Paused"));
         return new(action, canOperate && AgentWarmupFlow.IsConfigured(detail) && action is not null &&
-                (action != "start" || (selected && LivePlayerSnapshot.RosterReady(_saved!.Detail.Roster, LivePlayers))),
+                (action != "start" || (selected && ReadyToStart(LivePlayers))),
             canOperate && phase == "Live", canOperate && phase == "Paused", canJoin,
             canOperate && selected && CanRecoverServer);
     }
@@ -96,7 +105,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     }
     public event Action? Changed;
     public event Action? DemoPreserved;
-    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null);
+    private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null,string[]? AbsentPlayers=null);
     public TournamentOperationalCoordinator(AuthenticationClient api,AgentRealtimeConnection realtime,Func<string> game,Func<string> storage,Func<string> user,AgentLog log)
     {
         _api=api;_realtime=realtime;_game=game;_storage=storage;_user=user;_log=log;
@@ -232,7 +241,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if(action=="start" && before.Phase!="Live" && !AgentWarmupFlow.CanStartOfficial(before.Phase))
                 throw new InvalidOperationException("Start warmup before starting the official match.");
             if (action == "start" && before.Phase != "Live" &&
-                !LivePlayerSnapshot.RosterReady(_saved.Detail.Roster, _livePlayers))
+                !ReadyToStart(_livePlayers))
                 throw new InvalidOperationException("Every roster player must be connected, on the assigned team and spawned before official start.");
             if (action == "warmup")
             {
@@ -281,6 +290,36 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             return false;
         }
         finally { if(acquired)_gate.Release();Busy=false;Changed?.Invoke(); }
+    }
+
+    public async Task SetAttendanceAsync(AgentTournamentDetail detail, string playerId, bool absent)
+    {
+        if (!CanChangeAttendance(detail)) return;
+        Busy = true; Changed?.Invoke();
+        var acquired = false;
+        try
+        {
+            acquired = await _gate.WaitAsync(TimeSpan.FromSeconds(10), _lifetime.Token);
+            if (!acquired) throw new InvalidOperationException("Server synchronization is still in progress.");
+            var fresh = await _realtime.GetTournamentAsync(detail.Tournament.Id, _lifetime.Token);
+            if (!fresh.Tournament.CanManage || !OwnsCheckpoint || TournamentId != fresh.Tournament.Id ||
+                !Regex.IsMatch(playerId, "^[A-Za-z0-9_-]{1,128}$") || !_saved!.Detail.Roster.Any(p => p.UserId == playerId))
+                throw new InvalidOperationException("Operator permission and a frozen roster identity are required.");
+            Evidence = await ReadStateAsync();
+            if (_attendance is null || Evidence.Phase is not ("Warmup" or "Live" or "Paused"))
+                throw new InvalidOperationException("Attendance changes require warmup or an active map.");
+            var reply = await _server!.CommandAsync($"cm_attendance {playerId} {(absent ? 1 : 0)}", _lifetime.Token);
+            if (reply.Contains("CM_ERROR", StringComparison.Ordinal) || reply.Contains("Unknown command", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(reply.Trim());
+            Evidence = await ReadStateAsync();
+            if (_attendance is null || (_attendance.Any(p => p.PlayerId == playerId && p.RequestedAbsent) != absent))
+                throw new InvalidOperationException("Server attendance change was not confirmed.");
+            Save();
+            _log.Info(absent ? "Player marked temporarily absent." : "Player restored to the assigned team.");
+        }
+        catch (Exception error) when (IsOperationalError(error))
+        { _log.Error("Attendance change requires attention: " + error.Message); }
+        finally { if (acquired) _gate.Release(); Busy = false; Changed?.Invoke(); }
     }
 
     private async Task StartClaimedServerAsync()
@@ -477,6 +516,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             text.AppendLine(Quote(i.ToString(CultureInfo.InvariantCulture))+"\n{");
             Field("id",p.UserId);Field("name",p.DisplayName);Field("gameId",p.GameId??"");
             Field("bot",p.IsBot?1:0);Field("team",p.Team=="Alpha"?3:2);
+            Field("absent",_saved.AbsentPlayers?.Contains(p.UserId)==true?1:0);
             if(p.IsBot)Field("difficulty",TournamentBotDifficulty.ForPlayer(p.UserId));
             text.AppendLine("}");
         }
@@ -500,6 +540,16 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var state=JsonSerializer.Deserialize<ServerEvidence>(raw,Json) ?? throw new InvalidDataException("Invalid server state.");
         if(state.RunId!=_saved!.RunId)throw new InvalidOperationException("Server run identity differs from local ownership.");
         _livePlayers=LivePlayerSnapshot.Parse(response,state,_saved.Detail.Roster);
+        _attendance=LivePlayerSnapshot.ParseAttendance(response,state,_saved.Detail.Roster);
+        if (_attendance is not null && state.Phase != "Idle")
+        {
+            var requested = _attendance.Where(p => p.RequestedAbsent).Select(p => p.PlayerId).Order(StringComparer.Ordinal).ToArray();
+            if (!( _saved.AbsentPlayers ?? []).SequenceEqual(requested))
+            {
+                _saved = _saved with { AbsentPlayers = requested };
+                Save();
+            }
+        }
         _playerSnapshot=state;
         _playersReceivedUtc=DateTime.UtcNow;
         if(state.Phase=="Warmup" && !ObservedWarmupMaps.Contains(state.MapIndex))
@@ -537,7 +587,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         var saved = _saved!;
         if (saved.RequestedStartMapIndex != state.MapIndex ||
             !AgentWarmupFlow.CanStartOfficial(state.Phase) || saved.OfficialStartMapIndex == state.MapIndex) return;
-        if (!LivePlayerSnapshot.RosterReady(saved.Detail.Roster, _livePlayers)) return;
+        if (!ReadyToStart(_livePlayers)) return;
         // Persist the explicit request as consumed before sending RCON. Lost acknowledgements must not replay a start.
         _saved = saved with { OfficialStartMapIndex = state.MapIndex, RequestedStartMapIndex = null };
         Save();

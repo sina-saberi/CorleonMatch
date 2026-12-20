@@ -14,13 +14,16 @@ public static class SourceAdvancedStatistics
         IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> authoritative, SourceServerCombatDecoder combat,
         IReadOnlyList<ExtractedPlayerResult> totals, bool combatComplete, bool damageComplete,
         SourceEntityStatisticsCollector entities, IReadOnlyList<SourceGameEvent> events,
-        double? demoSecondsPerTick = null, SourceFirearmEvidence.PlayerActivity? activity = null)
+        double? demoSecondsPerTick = null, SourceFirearmEvidence.PlayerActivity? activity = null,
+        IReadOnlyList<SourceFirearmEvidence.RoundParticipation>? participation = null)
     {
         var completed = rounds.Where(r => official.Any(o => o.Sequence == r.Sequence && o.Eligible)).ToArray();
         var stable = !completed.Any(r => events.Any(e => e.Tick > r.StartTick && e.Tick < r.EndTick &&
             e.Name is "player_disconnect" or "player_team" or "player_spawn" &&
-            e.Fields.TryGetValue("userid", out var user) && user is int uid && sessions.ContainsKey(uid))) && completed.All(r =>
-            entities.AliveAtStart.TryGetValue(r.StartTick, out var alive) && players.All(p => sessions.Any(s => s.Value.Id == p.Id && alive.Contains(s.Key))));
+            e.Fields.TryGetValue("userid", out var user) && user is int uid && sessions.ContainsKey(uid))) && completed.Select((r,index) => (r,index)).All(entry =>
+            entities.AliveAtStart.TryGetValue(entry.r.StartTick, out var alive) &&
+            (participation?[entry.index].Played ?? players.Select(p => p.Id).ToHashSet()).All(id =>
+                sessions.Any(s => s.Value.Id == id && alive.Contains(s.Key))));
         var orderedDeaths = combatComplete && SourceKillReconciliation.Ordered(completed, authoritative, combat, sessions, teams);
         var ordered = orderedDeaths && stable;
         var survived = players.ToDictionary(p => p.Id, _ => 0);
@@ -78,7 +81,7 @@ public static class SourceAdvancedStatistics
             }
             if (ordered)
             {
-                var alive = players.Select(p => p.Id).ToHashSet();
+                var alive = participation?[index].Played.ToHashSet() ?? players.Select(p => p.Id).ToHashSet();
                 var candidates = new Dictionary<Guid, (int N, int Tick)>();
                 void ObserveClutch(int tick)
                 {
@@ -95,6 +98,12 @@ public static class SourceAdvancedStatistics
                     var victim = sessions[(int)e.Fields["userid"]];
                     alive.Remove(victim.Id);
                     ObserveClutch(e.Tick);
+                }
+                if (participation is not null && !alive.SetEquals(participation[index].Survived))
+                {
+                    ordered = false;
+                    clutches.Clear();
+                    continue;
                 }
                 foreach (var id in alive) survived[id]++;
                 foreach (var (id, candidate) in candidates)
@@ -140,7 +149,8 @@ public static class SourceAdvancedStatistics
         var advanced = players.Select(p =>
         {
             var t = totals.Single(t => t.MatchPlayerId == p.Id);
-            int? survival = ordered ? survived[p.Id] : null;
+            int? survival = participation is not null ? participation.Count(round => round.Survived.Contains(p.Id)) :
+                ordered ? survived[p.Id] : null;
             return new AdvancedPlayerStatistics(p.Id, survival, orderedDeaths ? best[p.Id] : null,
                 heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version,
                 orderedDeaths ? openingKills[p.Id] : null, orderedDeaths ? openingDeaths[p.Id] : null,

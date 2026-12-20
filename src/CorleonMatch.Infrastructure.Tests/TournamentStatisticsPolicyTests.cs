@@ -37,6 +37,20 @@ public sealed class TournamentStatisticsPolicyTests
     }
 
     [Fact]
+    public void VerifiedZeroParticipationMapsDoNotSuppressRatingsOrAwards()
+    {
+        var first = ReportMap(2, 2, 1, 150, 1);
+        var second = ReportMap(8, 1, 0, 200, 3);
+        var absent = second.Players[0] with { Rounds = 0, Kills = 0, Deaths = 0, Assists = 0, EffectiveEnemyDamage = 0 };
+        second = second with { Players = [absent, second.Players[1]] };
+        var report = TournamentStatisticsCalculator.Build([first, second]);
+        var player = report.Players.Single(p => p.UserId == absent.UserId);
+        Assert.Equal(CorleonRating.Calculate(2, 2, 1, 150, 1), player.Metrics["rating"].Value);
+        Assert.DoesNotContain(report.Maps[1].Players, p => p.UserId == absent.UserId);
+        Assert.NotEmpty(report.Awards.Single(a => a.Key == "mvp").Winners);
+    }
+
+    [Fact]
     public void DenominatorStatesAndDynamicWeaponSharesRemainHonest()
     {
         var map = ReportMap(4, 0, 0, 0, 4);

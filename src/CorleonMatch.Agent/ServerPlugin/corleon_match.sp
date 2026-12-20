@@ -6,18 +6,20 @@
 #include <cstrike>
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.7" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.8" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
 int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
+bool absent[32], requestedAbsent[32];
 int botDifficulties[32];
 static const char botDifficultyNames[][] = { "easy", "normal", "hard", "expert" };
 int captureSession, captureSequence, captureRound, lastFire[MAXPLAYERS+1], lastFireTick[MAXPLAYERS+1];
 bool captureOpen;
 bool captureRoundActive;
+bool roundParticipated[32];
 bool flashHookReady, purchaseCaptureComplete;
 DynamicDetour purchaseHook;
 int purchaseDepth[MAXPLAYERS+1], purchaseBalance[MAXPLAYERS+1], purchaseSerial[MAXPLAYERS+1];
@@ -44,6 +46,7 @@ public void OnPluginStart() {
     if(setPaused==null||isPaused==null||tickInterval==null||maxClients==null||isDedicated==null)SetFailState("Corleon engine pause interface unavailable");
     RegServerCmd("cm_load",Load); RegServerCmd("cm_status",Status); RegServerCmd("cm_roster",Roster);
     RegServerCmd("cm_warmup",Warmup); RegServerCmd("cm_start",Start); RegServerCmd("cm_pause",Pause); RegServerCmd("cm_resume",Resume); RegServerCmd("cm_stop",Stop);
+    RegServerCmd("cm_attendance",Attendance);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
     CaptureHooks();
     InstallPurchaseObserver();
@@ -94,6 +97,8 @@ public Action Load(int args) {
         if (strlen(gameId) == 17 && StringToInt64(gameId, steamId) == 17 && steamId[1] == 0x01100001)
             steamAccounts[count] = steamId[0];
         teams[count]=cfg.GetNum("team"); bots[count]=cfg.GetNum("bot")!=0;
+        absent[count]=cfg.GetNum("absent")!=0;
+        requestedAbsent[count]=absent[count];
         botDifficulties[count]=cfg.GetNum("difficulty",1);
         if(bots[count] && (botDifficulties[count]<0 || botDifficulties[count]>3)) {
             PrintToServer("CM_ERROR invalid bot difficulty");return Plugin_Handled;
@@ -110,12 +115,53 @@ public Action Load(int args) {
 }
 public Action Status(int args) {
     char map[128]; GetCurrentMap(map,sizeof(map));
-    int tick=GetGameTickCount(),players=0;
+    int tick=GetGameTickCount(),players=0,absenceCount=0;
+    for(int s=0;s<count;s++)if(absent[s]||requestedAbsent[s])absenceCount++;
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)>1)players++;
-    PrintToServer("CM_STATE {\"runId\":\"%s\",\"phase\":\"%s\",\"mapIndex\":%d,\"sequence\":%d,\"alpha\":%d,\"bravo\":%d,\"map\":\"%s\",\"recording\":%s,\"engineTime\":%.3f,\"paused\":%s,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerCount\":%d,\"halftimeComplete\":%s}",run,phase,mapIndex,seq,alpha,bravo,map,recording?"true":"false",GetGameTime(),loaded&&SDKCall(isPaused)?"true":"false",tick,roundSerial,players,halftimeComplete?"true":"false");
+    PrintToServer("CM_STATE {\"runId\":\"%s\",\"phase\":\"%s\",\"mapIndex\":%d,\"sequence\":%d,\"alpha\":%d,\"bravo\":%d,\"map\":\"%s\",\"recording\":%s,\"engineTime\":%.3f,\"paused\":%s,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerCount\":%d,\"halftimeComplete\":%s,\"absenceCount\":%d}",run,phase,mapIndex,seq,alpha,bravo,map,recording?"true":"false",GetGameTime(),loaded&&SDKCall(isPaused)?"true":"false",tick,roundSerial,players,halftimeComplete?"true":"false",absenceCount);
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)>1)
         PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false");
+    for(int s=0;s<count;s++)if(absent[s]||requestedAbsent[s])
+        PrintToServer("CM_ABSENCE {\"playerId\":\"%s\",\"absent\":%s,\"requestedAbsent\":%s}",rosterId[s],absent[s]?"true":"false",requestedAbsent[s]?"true":"false");
     return Plugin_Handled;
+}
+void ApplyAttendance() {
+    bool changed=false;
+    for(int s=0;s<count;s++) {
+        if(absent[s]==requestedAbsent[s])continue;
+        absent[s]=requestedAbsent[s];
+        changed=true;
+        if(absent[s]) {
+            if(pending==s)pending=-1;
+            for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s) {
+                slots[i]=-1;
+                if(IsFakeClient(i))KickClient(i,"Temporarily absent");
+                else EnterSpectator(i);
+            }
+        }
+    }
+    if(changed)for(int i=1;i<=MaxClients;i++)
+        if(IsClientInGame(i)&&!IsFakeClient(i)&&slots[i]<0)Admit(i);
+}
+public Action Attendance(int args) {
+    if(!loaded||args!=2||!(StrEqual(phase,"Warmup")||StrEqual(phase,"Live")||StrEqual(phase,"Paused"))) {
+        PrintToServer("CM_ERROR Attendance changes require warmup or an active map");return Plugin_Handled;
+    }
+    char id[128],value[8];GetCmdArg(1,id,sizeof(id));GetCmdArg(2,value,sizeof(value));
+    if(!StrEqual(value,"0")&&!StrEqual(value,"1")) { PrintToServer("CM_ERROR Invalid attendance value");return Plugin_Handled; }
+    for(int s=0;s<count;s++)if(StrEqual(rosterId[s],id)) {
+        bool exclude=StrEqual(value,"1");
+        if(exclude) {
+            bool teammate=false;
+            for(int other=0;other<count;other++)
+                if(other!=s&&teams[other]==teams[s]&&!requestedAbsent[other])teammate=true;
+            if(!teammate) { PrintToServer("CM_ERROR Each team must retain a playing member");return Plugin_Handled; }
+        }
+        requestedAbsent[s]=exclude;
+        if(StrEqual(phase,"Warmup"))ApplyAttendance();
+        return Plugin_Handled;
+    }
+    PrintToServer("CM_ERROR Unknown roster player");return Plugin_Handled;
 }
 public Action Roster(int args) {
     for(int i=1;i<=MaxClients;i++) if(IsClientInGame(i)&&slots[i]>=0)
@@ -132,8 +178,11 @@ public Action Start(int args) {
     if(!loaded||!StrEqual(phase,"Warmup")) { PrintToServer("CM_ERROR Start warmup before starting the official match"); return Plugin_Handled; }
     bool sourceTv=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&IsClientSourceTV(i))sourceTv=true;
     if(!sourceTv) { PrintToServer("CM_ERROR SourceTV is not connected");return Plugin_Handled; }
-    for(int s=0;s<count;s++) { bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&GetClientTeam(i)==Side(s)&&IsPlayerAlive(i))present=true;
+    int alphaPlayers=0,bravoPlayers=0;
+    for(int s=0;s<count;s++) { if(absent[s])continue; if(teams[s]==3)alphaPlayers++;else bravoPlayers++;
+        bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&GetClientTeam(i)==Side(s)&&IsPlayerAlive(i))present=true;
         if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and spawned"); return Plugin_Handled; } }
+    if(alphaPlayers==0||bravoPlayers==0) { PrintToServer("CM_ERROR Both teams must have a playing roster member");return Plugin_Handled; }
     IntCvar("mp_friendlyfire",cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",cfg.GetNum("freezeTime"));
     FloatCvar("mp_roundtime",float(cfg.GetNum("roundTime"))/60.0); FloatCvar("mp_buytime",float(cfg.GetNum("buyTime"))/60.0);
     IntCvar("mp_c4timer",cfg.GetNum("bombTime")); IntCvar("mp_startmoney",cfg.GetNum("startMoney"));
@@ -161,7 +210,13 @@ public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     roundSerial++;
     if(StrEqual(phase,"Restarting")) ChangePhase("Live");
     if(captureOpen) { captureRoundActive=StrEqual(phase,"Live"); if(captureRoundActive)captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
+    for(int s=0;s<count;s++)roundParticipated[s]=false;
     if(switchPending) SwitchHalftime();
+    if(captureRoundActive) {
+        for(int i=1;i<=MaxClients;i++)
+            if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)==Side(slots[i])&&IsPlayerAlive(i))
+                roundParticipated[slots[i]]=true;
+    }
 }
 void SwitchHalftime() {
     halftimeComplete=false;switchPending=false;
@@ -188,11 +243,24 @@ void SwitchHalftime() {
         int c4=GivePlayerItem(carrier,"weapon_c4");
         if(c4==-1)LogError("Halftime C4 assignment failed for userid %d",GetClientUserId(carrier));
     }
-    halftimeComplete=switched==count;
+    int required=0;
+    for(int s=0;s<count;s++)if(!absent[s])required++;
+    halftimeComplete=switched==required;
 }
 public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
-    if(!StrEqual(phase,"Live")) return;
+    if(!StrEqual(phase,"Live") || captureOpen&&!captureRoundActive) return;
     int winner=event.GetInt("winner"); if(winner!=2&&winner!=3) return;
+    if(captureRoundActive) {
+        for(int s=0;s<count;s++) {
+            bool survived=false;
+            for(int i=1;i<=MaxClients;i++)
+                if(IsClientInGame(i)&&slots[i]==s&&GetClientTeam(i)==Side(s)&&IsPlayerAlive(i))
+                    survived=true;
+            char attendance[192];
+            Format(attendance,sizeof(attendance),"player=%s played=%d survived=%d",rosterId[s],roundParticipated[s]||survived,survived);
+            CaptureRow("participation",attendance);
+        }
+    }
     bool firstHalf=alpha+bravo<switchAfter;
     if((winner==3)==firstHalf)alpha++;else bravo++;
     CaptureRow("round_end", "");
@@ -212,7 +280,7 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
         finalizationChecks=0;
         LogToGame("CORLEON_DRAIN run=%s map=%d stage=begin tick=%d requiredTicks=%d",run,mapIndex,finalizationTick,finalizationDrainTicks);
         CreateTimer(drain,FinalizeRecording,++finalizationGeneration,TIMER_FLAG_NO_MAPCHANGE);
-    }
+    } else ApplyAttendance();
 }
 public Action FinalizeRecording(Handle timer,any generation) {
     if(!loaded||!StrEqual(phase,"Finalizing")||generation!=finalizationGeneration)return Plugin_Stop;
@@ -375,7 +443,7 @@ void Admit(int client) {
         int account = GetSteamAccountID(client, true);
         // Pending/unvalidated identities may observe, but must never match a roster
         // entry (zero also represents an unusable configured account).
-        slots[client]=-1;for(int s=0;s<count;s++)if(account!=0 && !bots[s] && steamAccounts[s] == account) { slots[client]=s;break; }
+        slots[client]=-1;for(int s=0;s<count;s++)if(account!=0 && !bots[s] && !absent[s] && steamAccounts[s] == account) { slots[client]=s;break; }
     }
     if(slots[client]>=0)for(int other=1;other<=MaxClients;other++)if(other!=client&&IsClientInGame(other)&&slots[other]==slots[client]) { slots[client]=-1;break; }
     if(slots[client]<0) { EnterSpectator(client); return; }
@@ -435,6 +503,8 @@ public Action Respawn(Handle timer,any userid) { int client=GetClientOfUserId(us
 public void Spawn(Event event,const char[] name,bool dontBroadcast) {
     int spawned=GetClientOfUserId(event.GetInt("userid"));
     if(FinalCombatLocked()&&spawned>0) { LockFinalPlayer(spawned);return; }
+    if(captureRoundActive&&spawned>0&&slots[spawned]>=0&&GetClientTeam(spawned)==Side(slots[spawned]))
+        roundParticipated[slots[spawned]]=true;
     int client=GetClientOfUserId(event.GetInt("userid"));if(client<=0||!IsPlayerAlive(client)||!StrEqual(phase,"Warmup"))return;
     SetEntProp(client,Prop_Send,"m_iAccount",16000);
     for(int slot=0;slot<5;slot++) { int weapon;while((weapon=GetPlayerWeaponSlot(client,slot))!=-1) { RemovePlayerItem(client,weapon);AcceptEntityInput(weapon,"Kill"); } }
@@ -470,7 +540,7 @@ public Action Tick(Handle timer) {
     EnsureSpectators();
     if(waitForHuman)return Plugin_Continue;
     if(pending>=0) { if(++pendingTicks<10)return Plugin_Continue;pending=-1; }
-    for(int s=0;s<count;s++)if(bots[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
+    for(int s=0;s<count;s++)if(bots[s]&&!absent[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
         if(!present) { pending=s;pendingTicks=0;ServerCommand("%s %s",Side(s)==3?"bot_add_ct":"bot_add_t",botDifficultyNames[botDifficulties[s]]);ServerExecute();break; } }
     if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);
     return Plugin_Continue;
@@ -492,7 +562,7 @@ void CaptureBegin() {
     purchaseCaptureComplete=purchaseHook!=null;
     for(int i=1;i<=MaxClients;i++){lastFire[i]=0;lastFireTick[i]=-1;purchaseDepth[i]=0;}
     char details[128];
-    Format(details,sizeof(details),"accuracy=Unsupported flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1",flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
+    Format(details,sizeof(details),"accuracy=Unsupported flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1 participation=1",flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
     CaptureRow("begin",details);
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0)CaptureIdentity(i);
 }
@@ -506,7 +576,7 @@ void CaptureClose(const char[] outcome) {
     if(!captureOpen)return;
     for(int i=1;i<=MaxClients;i++)if(purchaseDepth[i]>0)purchaseCaptureComplete=false;
     char text[160];
-    Format(text,sizeof(text),"outcome=%s events=%d flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1",outcome,captureSequence+1,flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
+    Format(text,sizeof(text),"outcome=%s events=%d flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1 participation=1",outcome,captureSequence+1,flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
     CaptureRow("end",text);captureOpen=false;
 }
 public void OnPluginEnd() { CaptureClose("plugin_unload"); }

@@ -5,11 +5,12 @@ using CorleonMatch.Agent.Services;
 namespace CorleonMatch.Agent.ViewModels;
 
 public sealed record PhasePreview(string Name, string Detail, string Color, string Background, bool IsCompleted=false, bool IsCurrent=false);
-public sealed record PlayerPreview(string Name, bool? Alive)
+public sealed record PlayerPreview(string Name, bool? Alive, bool IsAbsent = false)
 {
     public bool IsDead => Alive == false;
-    public string LifeState => Alive is true ? "Alive" : Alive is false ? "Dead" : "Unavailable";
+    public string LifeState => IsAbsent ? "Temporarily absent" : Alive is true ? "Alive" : Alive is false ? "Dead" : "Unavailable";
 }
+public sealed record AttendancePreview(string Name, string Team, string State, string Action, RelayCommand Toggle);
 
 public sealed class TournamentViewModel : ViewModelBase
 {
@@ -24,6 +25,8 @@ public sealed class TournamentViewModel : ViewModelBase
     private IReadOnlyList<PhasePreview> _phases = [];
     private IReadOnlyList<PhasePreview> _sequence = [];
     private IReadOnlyList<PlayerPreview> _alpha = [], _bravo = [];
+    private IReadOnlyList<AttendancePreview> _attendanceRows = [];
+    private bool _attendanceOpen;
     private int _visiblePhaseCount = 1;
     public AgentTournamentDetail? Detail { get; private set; }
     public bool IsStale { get; private set; }
@@ -32,6 +35,10 @@ public sealed class TournamentViewModel : ViewModelBase
     public bool ShowReadOnly => !ShowOperatorControls && !ShowJoinControls;
     public bool ShowRecoverServer => ShowOperatorControls && _operations.TournamentId == Detail?.Tournament.Id &&
         _operations.CanRecoverServer;
+    public bool CanManageAttendance => _operations.CanChangeAttendance(Detail);
+    public bool AttendanceOpen { get => _attendanceOpen; set => SetProperty(ref _attendanceOpen, value); }
+    public IReadOnlyList<AttendancePreview> AttendanceRows { get => _attendanceRows; private set => SetProperty(ref _attendanceRows, value); }
+    public RelayCommand ManageAttendanceCommand { get; }
     public bool ShowJoinInstruction => JoinReady && !string.IsNullOrEmpty(JoinInstruction);
     public string JoinInstruction
     {
@@ -68,6 +75,7 @@ public sealed class TournamentViewModel : ViewModelBase
         operations.Changed+=NotifyOperationalState;
         AgentLocalization.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AgentLocalization.Language)) UpdateRoster();NotifyOperationalState(); };
         BackCommand = new RelayCommand(goBack);
+        ManageAttendanceCommand = new RelayCommand(() => AttendanceOpen = !AttendanceOpen, () => CanManageAttendance);
         CopyJoinCommand = new RelayCommand(async()=>
         {
             try
@@ -140,6 +148,8 @@ public sealed class TournamentViewModel : ViewModelBase
         SyncState = "—";
         Notice = "";
         Alpha = Bravo = [];
+        AttendanceRows = [];
+        AttendanceOpen = false;
         _sequence = [];
         UpdateVisiblePhases();
         NotifyCapabilities();
@@ -182,18 +192,33 @@ public sealed class TournamentViewModel : ViewModelBase
     private void UpdateRoster()
     {
         var live=_operations.TournamentId==Detail?.Tournament.Id?_operations.LivePlayers:[];
+        var attendance = _operations.TournamentId == Detail?.Tournament.Id ? _operations.Attendance : [];
         PlayerPreview Preview(AgentRosterMember player) => new(player.DisplayName +
-            (player.IsBot?$" [{AgentLocalization.Instance.Translate("BOT")}]":""),live.FirstOrDefault(p=>p.PlayerId==player.UserId)?.Alive);
+            (player.IsBot?$" [{AgentLocalization.Instance.Translate("BOT")}]":""),live.FirstOrDefault(p=>p.PlayerId==player.UserId)?.Alive,
+            attendance.Any(a => a.PlayerId == player.UserId && a.Absent));
         Alpha = Detail?.Roster.Where(p => p.Team == "Alpha").Select(Preview).ToArray() ?? [];
         Bravo = Detail?.Roster.Where(p => p.Team == "Bravo").Select(Preview).ToArray() ?? [];
+        var selected = Detail;
+        AttendanceRows = selected?.Roster.Select(player =>
+        {
+            var absence = attendance.SingleOrDefault(a => a.PlayerId == player.UserId);
+            var requested = absence?.RequestedAbsent == true;
+            var effective = absence?.Absent == true;
+            var state = requested != effective ? "Next round" : effective ? "Temporarily absent" :
+                live.Any(p => p.PlayerId == player.UserId) ? "Playing" : "Unavailable";
+            return new AttendancePreview(Preview(player).Name, player.Team, state,
+                requested ? "Restore player" : "Mark absent", new RelayCommand(
+                    async () => await _operations.SetAttendanceAsync(selected, player.UserId, !requested), () => CanManageAttendance));
+        }).ToArray() ?? [];
     }
 
     private void NotifyCapabilities()
     {
         foreach (var property in new[] { nameof(ShowOperatorControls), nameof(ShowJoinControls), nameof(ShowReadOnly),
-            nameof(AssignedTeam), nameof(AccessStatus), nameof(StartActionLabel), nameof(ShowWarmupConfigurationWarning), nameof(ShowJoinInstruction), nameof(JoinInstruction), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer) })
+            nameof(AssignedTeam), nameof(AccessStatus), nameof(StartActionLabel), nameof(ShowWarmupConfigurationWarning), nameof(ShowJoinInstruction), nameof(JoinInstruction), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer), nameof(CanManageAttendance) })
             OnPropertyChanged(property);
         StartActionCommand.NotifyCanExecuteChanged();
+        ManageAttendanceCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
         RecoverServerCommand.NotifyCanExecuteChanged();

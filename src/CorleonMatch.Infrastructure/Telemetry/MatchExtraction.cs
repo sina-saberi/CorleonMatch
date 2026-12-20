@@ -151,15 +151,18 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             if (configRounds is < 1 or > 64 || switchAfter < 1 || switchAfter >= configRounds)
                 throw new InvalidDataException("Frozen match settings are invalid.");
 
-            var identityConsistent = server.TryGetRoster(players, out var userIds);
+            var candidates = roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray();
+            var authoritative = server.Rounds.OrderBy(x => x.Sequence).ToArray();
+            var startupRestart = server.RestartTargetSavedEnds > 0 || roundDecoder.Rounds.TakeWhile(r => r.Status != "Completed").Any(r => r.Status == "Restart");
+            var participation = combatLog.FirearmEvidence.ReadParticipation(players, authoritative, startupRestart);
+            var absent = participation is null ? null : players.Where(p => participation.All(round => !round.Played.Contains(p.Id))).Select(p => p.Id).ToHashSet();
+            var identityConsistent = server.TryGetRoster(players, out var userIds, absent);
             var initialSessions = identityConsistent
                 ? server.Players.Values.GroupBy(x => x.PlayerUserId).Select(x => x.First()).ToArray()
                 : Array.Empty<SourceServerEvidenceDecoder.PlayerSession>();
             var teamMapValid = SourceTeamReconciliation.TryResolve(players, userIds, server.SideObservations,
-                switchAfter, configRounds, out var alphaTeamId, out var teamByPlayer);
+                switchAfter, configRounds, out var alphaTeamId, out var teamByPlayer, absent);
 
-            var candidates = roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray();
-            var authoritative = server.Rounds.OrderBy(x => x.Sequence).ToArray();
             var liveSeen = server.FinalStates.Any(x => x.Phase == "Live");
             var finalSeen = server.FinalStates.LastOrDefault(x => x.Phase == "MapComplete");
             var serverLogsComplete = logs.Any(x => x.Role == MatchArtifactRole.ConsoleLog) && logs.Any(x => x.Role == MatchArtifactRole.NativeLog);
@@ -167,6 +170,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 combatLog.Rounds.Count == authoritative.Length && authoritative.All(x => combatLog.Rounds.ContainsKey(x.Sequence));
             var reconciled = integrity == "Complete" && serverLogsComplete && decoder.ErrorCount == 0 && server.InvalidLines == 0 &&
                 identityConsistent && teamMapValid && liveSeen && finalSeen is not null &&
+                (!combatLog.FirearmEvidence.HasParticipation || participation is not null) &&
                 SourceOfficialRoundReconciliation.TryReconcile(roundDecoder.Rounds, roundDecoder.UnmatchedEnds,
                     server.Rounds, server.FinalStates, configRounds, switchAfter, finalAlpha, finalBravo,
                     roundDecoder.LeadingEnds, server.RestartTargetSavedEnds);
@@ -212,23 +216,28 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 decoder.AvailableEvents.Contains("player_death") &&
                 ReconcileKills(roundDecoder.Rounds.Where(x => x.Status == "Completed").ToArray(),
                     authoritative, combatLog, userIds, teamByPlayer);
-            var combatStatsReconciled = reconciled && killEventsReconciled;
+            var attendanceMatchesCombat = participation is null || (candidates.Length == participation.Count &&
+                candidates.Select((round, index) => round.CombatEvents.Where(e => e.Name is "player_death" or "player_hurt").All(e =>
+                    userIds.TryGetValue((int)e.Fields["userid"], out var victim) && participation[index].Played.Contains(victim.Id) &&
+                    (!userIds.TryGetValue((int)e.Fields["attacker"], out var attacker) || participation[index].Played.Contains(attacker.Id)))).All(valid => valid));
+            var combatStatsReconciled = reconciled && killEventsReconciled && attendanceMatchesCombat;
             var demoHasDamageEvents = candidates.SelectMany(x => x.CombatEvents).Any(x => x.Name == "player_hurt");
             var damageEventsReconciled = combatStatsReconciled && decoder.ErrorCount == 0 &&
                 SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds, teamByPlayer, demoHasDamageEvents);
             var eligibleRounds = extractedRounds.Where(r => r.Eligible).ToArray();
-            var startupRestart = server.RestartTargetSavedEnds > 0 || roundDecoder.Rounds.TakeWhile(r => r.Status != "Completed").Any(r => r.Status == "Restart");
+            var verifiedParticipation = combatStatsReconciled ? participation : null;
             var accuracy = combatLog.FirearmEvidence.Calculate(players, userIds, teamByPlayer, authoritative,
-                eligibleRounds, combatLog.Rounds, combatStatsReconciled && combatLogsComplete, startupRestart);
+                eligibleRounds, combatLog.Rounds, combatStatsReconciled && combatLogsComplete, startupRestart, verifiedParticipation);
             var activity = combatLog.FirearmEvidence.ReadPlayerActivity(players, userIds, teamByPlayer, authoritative,
-                eligibleRounds, combatLog.Rounds, reconciled && combatLogsComplete, startupRestart);
+                eligibleRounds, combatLog.Rounds, reconciled && combatLogsComplete &&
+                (!combatLog.FirearmEvidence.HasParticipation || verifiedParticipation is not null), startupRestart, verifiedParticipation);
             var extractedPlayers = BuildPlayerResults(players, userIds, roundDecoder.Rounds, decoder,
-                combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer, extractedRounds, accuracy);
+                combatLog, combatLogsComplete, reconciled, combatStatsReconciled, damageEventsReconciled, teamByPlayer, extractedRounds, accuracy, verifiedParticipation);
             var statistics = SourceAdvancedStatistics.Build(players, userIds, teamByPlayer, roundDecoder.Rounds,
                 extractedRounds, authoritative, combatLog, extractedPlayers, combatStatsReconciled,
                 damageEventsReconciled, entityStatistics, gameEvents,
                 header.GetProperty("duration").GetDouble() / header.GetProperty("ticks").GetInt32(),
-                activity) with { AccuracyStatus = accuracy.Status };
+                activity, verifiedParticipation) with { AccuracyStatus = accuracy.Status };
             statistics = statistics with { Players = statistics.Players.Select(p => p with
                 { WeaponAccuracy = accuracy.Weapons?.GetValueOrDefault(p.MatchPlayerId) }).ToArray() };
             var diagnostics = JsonSerializer.Serialize(new
@@ -258,6 +267,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 roundsReconciled = reconciled,
                 killEventsReconciled,
                 combatStatsReconciled,
+                participationVerified = verifiedParticipation is not null,
                 damageEventsReconciled,
                 damageEvidenceSource = damageEventsReconciled ? (demoHasDamageEvents ? "ServerLog+SourceTV" : "ServerLog" ) : "Unavailable",
                 worldDamageEvents = combatLog.Rounds.Values.Sum(r => r.Events.OfType<SourceServerCombatDecoder.WorldDamageEvent>().Count()),
@@ -348,7 +358,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> userIds,
         IReadOnlyList<SourceRound> rounds, SourceEventDecoder decoder, SourceServerCombatDecoder combatLog,
         bool combatLogsComplete, bool roundsReconciled, bool combatStatsReconciled, bool damageEventsReconciled,
-        IReadOnlyDictionary<Guid, TeamSide> teamByPlayer, IReadOnlyList<ExtractedRound> official, SourceFirearmEvidence.Result accuracy)
+        IReadOnlyDictionary<Guid, TeamSide> teamByPlayer, IReadOnlyList<ExtractedRound> official, SourceFirearmEvidence.Result accuracy,
+        IReadOnlyList<SourceFirearmEvidence.RoundParticipation>? participation)
     {
         var deaths = players.ToDictionary(x => x.Id, _ => 0);
         var kills = players.ToDictionary(x => x.Id, _ => 0);
@@ -381,7 +392,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         return players.Select(player =>
         {
             var known = sessionsByPlayer.TryGetValue(player.Id, out var sessions);
-            var validCombat = combatStatsReconciled && known && decoder.ErrorCount == 0;
+            var playerRounds = participation?.Count(round => round.Played.Contains(player.Id));
+            var validCombat = combatStatsReconciled && (known || playerRounds == 0) && decoder.ErrorCount == 0;
             var validLogStats = validCombat && combatLogsComplete && damageEventsReconciled;
             var sessionIds = sessions ?? [];
             var unknownDamage = sessionIds.Any(unknownDamageUsers.Contains);
@@ -408,10 +420,10 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 shots = shots is not null ? "Reconciled official firearm events and matching native damage" : accuracy.Status
             }, Json);
             return new ExtractedPlayerResult(player.Id,
-                validCombat ? rounds.Count(x => x.Status == "Completed") : null,
+                validCombat ? playerRounds ?? rounds.Count(x => x.Status == "Completed") : null,
                 validCombat ? kills[player.Id] : null, validCombat ? deaths[player.Id] : null,
                 validLogStats && combatLog.AssistCoverageComplete ? assists : null, validCombat ? headshots[player.Id] : null,
-                validLogStats && !unknownDamage ? enemyDamage : null, shots, hits, coverage, validCombat ? SourceCombatBreakdown.Build(player.Id, rounds, official, userIds, teamByPlayer) : null);
+                validLogStats && !unknownDamage ? enemyDamage : null, shots, hits, coverage, validCombat ? SourceCombatBreakdown.Build(player.Id, rounds, official, userIds, teamByPlayer, participation) : null);
         }).ToArray();
     }
 
