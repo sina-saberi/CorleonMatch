@@ -18,6 +18,8 @@
 
 All checklist implementations are committed locally in focused feature commits. Solution build, frontend strict TypeScript build, lint, Orval drift check and SourcePawn compilation passed. The full backend suite passed 200/200 against the isolated PostgreSQL test database, temporary MinIO and retained demo fixture. Actual game client, remote LAN, browser visual acceptance and real Telegram delivery are still outstanding. Existing historical captures have not been reprocessed by this work.
 
+Visual Studio's root ClientApp TypeScript configuration now explicitly uses the same ES2022 target, ES2023/DOM libraries and strict checking as the application project. The project already runs both application and tooling TypeScript checks before the Vite production build. Root TypeScript compilation, `npm run typecheck`, frontend build, lint, 17 report tests, three statistics tests and API drift check passed. Visual Studio's live error list has not been inspected since the configuration change.
+
 ## 2026-12-20 — Remaining job: missing custom maps and Mirage naming
 
 - [ ] Owner reports the Mirage map/version and naming used by the project are not part of the default game installation. Players may therefore lack the required map; this can apply to other maps as well. Treat this as an owner-reported compatibility/distribution requirement, not a verified inventory of stock maps.
