@@ -25,6 +25,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private bool _refreshPending;
     private bool _refreshing;
+    private readonly System.Windows.Threading.DispatcherTimer _telemetryTimer;
 
     public MainWindowViewModel(AgentLog log)
     {
@@ -57,7 +58,18 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _realtime.SessionHeartbeat += Settings.RefreshIdentity;
         _realtime.SessionHeartbeat += () => _ = _uploads.DrainAsync(_lifetime.Token);
         Operations.DemoPreserved += () => _ = _uploads.DrainAsync(_lifetime.Token);
-        Tournament = new TournamentViewModel(ShowStatus,Operations);
+        Tournament = new TournamentViewModel(ShowStatus,Operations, _uploads, () => Settings.StorageReady ? Settings.StoragePath : null);
+        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        _uploads.Changed += () =>
+        {
+            if (_disposed || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
+            dispatcher.BeginInvoke(() =>
+            {
+                if (!_disposed && !_signingOut && CurrentUser is not null) Tournament.Transfers.RefreshUploads();
+            });
+        };
+        _telemetryTimer = new(TimeSpan.FromSeconds(5), System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) => RefreshTelemetry(), dispatcher);
         Settings.OperationalLock=()=>Operations.HasActive;
         Operations.Changed+=()=>Status.UpdateOperational(Operations.Evidence,Operations.HasActive);
         Startup = new StartupViewModel(RestoreSessionAsync);
@@ -88,6 +100,14 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         NavigationLocked = Settings.RequiresInstallation || !Settings.StorageReady || Settings.IsSearching || Settings.IsSaving;
         HomeCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshTelemetry()
+    {
+        if (_disposed || !_enteredInterface || _signingOut) return;
+        Status.UpdateMetrics(Settings.StorageReady ? Settings.StoragePath : null,
+            _realtime.CanInvoke && Status.ListStatus is not ("Stale" or "Unavailable" or "Not synced"), _lastTournamentSync);
+        _ = Tournament.RefreshTransfersAsync();
     }
 
     public async Task InitializeAsync()
@@ -161,6 +181,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (_disposed) return;
         CurrentUser = user;
+        _uploads.ResetStatus();
         Status.SetActivities(_log.Entries);
         _log.Success("Backend sign-in completed.");
         _realtime.Start();
@@ -332,6 +353,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         _realtime.Stop();
         CurrentUser = null;
+        _uploads.ResetStatus();
         _identityDecision = null;
         _lastTournamentSync = null;
         _navigationRevision++;
@@ -435,5 +457,5 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { _detailBusy = false; Status.IsLoading = false; }
     }
 
-    public void Dispose() { _disposed = true; _realtime.Stop(); _lifetime.Cancel(); Operations.Dispose(); _authentication.Dispose(); _lifetime.Dispose(); }
+    public void Dispose() { _disposed = true; _telemetryTimer.Stop(); _realtime.Stop(); _lifetime.Cancel(); Operations.Dispose(); _authentication.Dispose(); _lifetime.Dispose(); }
 }

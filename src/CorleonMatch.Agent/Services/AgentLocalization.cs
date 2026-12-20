@@ -14,9 +14,40 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly string PreferencePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "language.txt");
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
+        ["No saved captures"] = ("LocTelemetry0", "هیچ ضبطی ذخیره نشده"),
+        ["Waiting for map completion"] = ("LocTelemetry1", "در انتظار پایان نقشه"),
+        ["No queued files"] = ("LocTelemetry2", "فایلی در صف نیست"),
+        ["Checking captures"] = ("LocTelemetry3", "بررسی ضبط‌ها"),
+        ["Reading local storage"] = ("LocTelemetry4", "خواندن فضای محلی"),
+        ["files"] = ("LocTelemetry5", "فایل"),
+        ["Storage unavailable"] = ("LocTelemetry6", "فضای ذخیره‌سازی در دسترس نیست"),
+        ["Check storage settings"] = ("LocTelemetry7", "تنظیمات ذخیره‌سازی را بررسی کنید"),
+        ["No tournament run"] = ("LocTelemetry8", "تورنمنت اجرا نشده"),
+        ["Capture needs attention"] = ("LocTelemetry9", "ضبط نیاز به بررسی دارد"),
+        ["Saved file missing or changed"] = ("LocTelemetry10", "فایل ذخیره‌شده گم یا تغییر کرده"),
+        ["Saved locally"] = ("LocTelemetry11", "ذخیره‌شده در دستگاه"),
+        ["Cache unavailable"] = ("LocTelemetry12", "داده محلی در دسترس نیست"),
+        ["Cannot read saved captures"] = ("LocTelemetry13", "خواندن ضبط‌ها ممکن نیست"),
+        ["Uploading"] = ("LocTelemetry14", "در حال بارگذاری"),
+        ["Confirming upload"] = ("LocTelemetry15", "در انتظار تأیید بارگذاری"),
+        ["Upload deferred"] = ("LocTelemetry16", "بارگذاری به تعویق افتاد"),
+        ["Uploads confirmed"] = ("LocTelemetry17", "بارگذاری‌ها تأیید شد"),
+        ["Checking uploads"] = ("LocTelemetry18", "بررسی بارگذاری‌ها"),
+        ["files confirmed"] = ("LocTelemetry19", "فایل تأییدشده"),
+        ["Upload status unavailable"] = ("LocTelemetry20", "وضعیت بارگذاری در دسترس نیست"),
+        ["Awaiting upload check"] = ("LocTelemetry21", "در انتظار بررسی بارگذاری"),
+        ["Check local captures"] = ("LocTelemetry22", "ضبط‌های محلی را بررسی کنید"),
+        ["Completed maps upload automatically"] = ("LocTelemetry23", "نقشه‌های پایان‌یافته خودکار بارگذاری می‌شوند"),
+        ["No active server"] = ("LocTelemetry24", "سرور فعالی وجود ندارد"),
+        ["Waiting for server"] = ("LocTelemetry25", "در انتظار سرور"),
+        ["Waiting for first sync"] = ("LocTelemetry26", "در انتظار اولین همگام‌سازی"),
+        ["free"] = ("LocTelemetry27", "آزاد"),
+        ["No map selected"] = ("LocTelemetry28", "نقشه‌ای انتخاب نشده"),
+        ["Unassigned"] = ("LocTelemetry29", "تعیین نشده"),
+        ["No tournament selected"] = ("LocTelemetry30", "تورنمنتی انتخاب نشده"),
+        ["Cached tournament configuration"] = ("LocTelemetry31", "تنظیمات ذخیره‌شده تورنمنت"),
         ["Alive"] = ("LocPlayerAlive", "زنده"),
         ["Dead"] = ("LocPlayerDead", "کشته‌شده"),
-        ["In progress"] = ("LocPhaseCurrent", "در حال اجرا"),
         ["Not recorded"] = ("LocPhaseUnknown", "ثبت نشده"),
         ["Warmup must be enabled for every map before starting this tournament."] = ("LocWarmupRequired", "پیش از شروع این تورنمنت، گرم‌کردن باید برای همه نقشه‌ها فعال باشد."),
         ["Start warmup before starting the official match."] = ("LocWarmupFirst", "پیش از شروع بازی رسمی، گرم‌کردن را آغاز کنید."),
@@ -210,6 +241,23 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }
+
+    private string LocalizeDigits(string text) => _language == "Persian"
+        ? string.Concat(text.Select(c => c >= '0' && c <= '9' ? (char)('۰' + c - '0') : c)) : text;
+
+    public string FormatBytes(long bytes)
+    {
+        var units = new[] { "B", "KiB", "MiB", "GiB", "TiB" };
+        var value = (double)bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
+        return LocalizeDigits(value.ToString(unit == 0 ? "N0" : "N1", CultureInfo.GetCultureInfo(_language == "Persian" ? "fa-IR" : "en-US"))) + " " + units[unit];
+    }
+
+    public string FormatPercent(double fraction) => LocalizeDigits(fraction.ToString("P0",
+        CultureInfo.GetCultureInfo(_language == "Persian" ? "fa-IR" : "en-US")));
+
+    public string FormatTime(DateTimeOffset value) => LocalizeDigits(value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture));
 
     public string FormatCount(int value)
     {

@@ -35,12 +35,51 @@
                 </ControlTemplate></Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="HeaderButton" TargetType="Button">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource BorderBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.42"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="32"/></Grid.RowDefinitions>
         <Grid Margin="12,8,12,10">
             <Grid.RowDefinitions>
-                <RowDefinition Height="26"/><RowDefinition Height="58"/>
+                <RowDefinition Height="28"/><RowDefinition Height="Auto" MinHeight="58"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="96"/>
             </Grid.RowDefinitions>
@@ -50,7 +89,7 @@
                     <TextBlock Text="{DynamicResource Loc19}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="AttendanceButton" Command="{Binding ManageAttendanceCommand}" Visibility="{Binding ShowOperatorControls, Converter={StaticResource BoolVisibility}}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Padding="8,2" Content="{DynamicResource LocAttendance}" AutomationProperties.Name="{DynamicResource LocAttendance}"/>
+            <Button x:Name="AttendanceButton" Command="{Binding ManageAttendanceCommand}" Visibility="{Binding ShowOperatorControls, Converter={StaticResource BoolVisibility}}" Style="{StaticResource HeaderButton}" HorizontalAlignment="Right" Content="{DynamicResource LocAttendance}" AutomationProperties.Name="{DynamicResource LocAttendance}"/>
             <Popup PlacementTarget="{Binding ElementName=AttendanceButton}" Placement="Bottom" IsOpen="{Binding AttendanceOpen, Mode=TwoWay}" StaysOpen="False" AllowsTransparency="True">
                 <Border Style="{StaticResource Panel}" Width="340" Padding="10">
                     <StackPanel>
@@ -76,13 +115,6 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconTrophy}" Width="26" Height="26" Stroke="{StaticResource AccentBrush}"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <DockPanel LastChildFill="True">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                            <Button Command="{Binding CopyJoinCommand}" Visibility="{Binding ShowJoinInstruction, Converter={StaticResource BoolVisibility}}" Style="{StaticResource SecondaryButton}" Padding="8,3" Height="27" ToolTip="{DynamicResource LocCopyConnect}" AutomationProperties.Name="{DynamicResource LocCopyConnect}">
-                                <TextBlock Text="{Binding JoinInstruction}" FlowDirection="LeftToRight" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
-                            </Button>
-                            <TextBlock Text="{Binding CopyFeedback, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                        </StackPanel>
                         <TextBlock Text="{Binding Status}" FlowDirection="LeftToRight" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -95,13 +127,22 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="{DynamicResource Loc25}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                        <TextBlock Text="{Binding Map}" FlowDirection="LeftToRight" FontSize="11" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Text="{DynamicResource Loc26}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                        <Border Background="#30271F" CornerRadius="8" Padding="7,1"><TextBlock Text="{Binding Phase, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
-                    </StackPanel>
+                    <WrapPanel Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="24">
+                            <TextBlock VerticalAlignment="Center" Text="{DynamicResource Loc25}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                            <TextBlock VerticalAlignment="Center" Text="{Binding Map, Converter={StaticResource AgentTranslationConverter}}" FlowDirection="LeftToRight" FontSize="11" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                            <TextBlock VerticalAlignment="Center" Text="{DynamicResource Loc26}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                            <Border VerticalAlignment="Center" Background="#30271F" CornerRadius="8" Padding="7,1"><TextBlock Text="{Binding Phase, Converter={StaticResource AgentTranslationConverter}}" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
+                        </StackPanel>
+                        <Button Command="{Binding CopyJoinCommand}" Visibility="{Binding ShowJoinInstruction, Converter={StaticResource BoolVisibility}}"
+                                Style="{StaticResource HeaderButton}" Margin="6,0,0,0"
+                                ToolTip="{DynamicResource LocCopyConnect}" AutomationProperties.Name="{DynamicResource LocCopyConnect}">
+                            <TextBlock Text="{Binding JoinInstruction}" FlowDirection="LeftToRight" FontSize="11"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        </Button>
+                        <TextBlock Text="{Binding CopyFeedback, Converter={StaticResource AgentTranslationConverter}}" FontSize="11"
+                                   VerticalAlignment="Center" Margin="6,0,0,0" TextWrapping="Wrap"/>
+                    </WrapPanel>
                 </StackPanel>
             </Grid>
             <Grid Grid.Row="2">
@@ -118,18 +159,58 @@
                         <TextBlock Text="{DynamicResource Loc27}" FontSize="13" FontWeight="SemiBold"/>
                         <StackPanel Grid.Row="1">
                         <Grid>
+                            <Grid.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontSize" Value="11"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Style>
+                                <Style TargetType="Path" BasedOn="{StaticResource OutlineIcon}">
+                                    <Setter Property="Width" Value="13"/>
+                                    <Setter Property="Height" Value="13"/>
+                                    <Setter Property="Margin" Value="0,0,5,0"/>
+                                    <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Style>
+                            </Grid.Resources>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="4"/><RowDefinition Height="34"/><RowDefinition Height="4"/><RowDefinition Height="34"/></Grid.RowDefinitions>
-                            <Button Grid.Row="0" Grid.Column="0" Command="{Binding StartActionCommand}" Style="{StaticResource PrimaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="#101217"/><TextBlock Text="{Binding StartActionLabel, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" FontWeight="SemiBold" Foreground="#101217"/></StackPanel></Button>
-                            <Button Grid.Row="0" Grid.Column="2" Command="{Binding ResetMapCommand}" Style="{StaticResource SecondaryButton}" Height="34" Content="{DynamicResource LocResetMap}"/>
-                            <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPause}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc31}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
-                            <Button Grid.Row="2" Grid.Column="2" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButton}" Height="34"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconPlay}" Width="13" Height="13" Margin="0,0,5,0" Stroke="{StaticResource ForegroundBrush}"/><TextBlock Text="{DynamicResource Loc32}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/></StackPanel></Button>
-                        <Button Grid.Row="4" Grid.Column="0" Command="{Binding LaunchJoinCommand}" Style="{StaticResource SecondaryButton}" Height="34">
-                            <TextBlock Text="{DynamicResource Loc114}" Foreground="{StaticResource ForegroundBrush}" FontWeight="SemiBold" FontSize="11"/>
-                        </Button>
-                        <Button Grid.Row="4" Grid.Column="2" Command="{Binding RecoverServerCommand}"
-                                Style="{StaticResource SecondaryButton}" Height="34"
-                                Content="{DynamicResource LocOperation17}"/>
+                            <Button Grid.Row="0" Grid.Column="0" Command="{Binding StartActionCommand}" Style="{StaticResource PrimaryButton}" Height="34">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconPlay}"/>
+                                    <TextBlock Text="{Binding StartActionLabel, Converter={StaticResource AgentTranslationConverter}}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="0" Grid.Column="2" Command="{Binding ResetMapCommand}" Style="{StaticResource SecondaryButton}" Height="34">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconSync}"/>
+                                    <TextBlock Text="{DynamicResource LocResetMap}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconPause}"/>
+                                    <TextBlock Text="{DynamicResource Loc31}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="2" Grid.Column="2" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButton}" Height="34">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconPlay}"/>
+                                    <TextBlock Text="{DynamicResource Loc32}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="4" Grid.Column="0" Command="{Binding LaunchJoinCommand}" Style="{StaticResource SecondaryButton}" Height="34">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconLogout}"/>
+                                    <TextBlock Text="{DynamicResource Loc114}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="4" Grid.Column="2" Command="{Binding RecoverServerCommand}" Style="{StaticResource SecondaryButton}" Height="34">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconServer}"/>
+                                    <TextBlock Text="{DynamicResource LocOperation17}"/>
+                                </StackPanel>
+                            </Button>
                         </Grid>
                         <TextBlock Visibility="{Binding ShowWarmupConfigurationWarning, Converter={StaticResource BoolVisibility}}" Text="{DynamicResource LocWarmupRequired}" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <TextBlock Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolVisibility}}" Text="{DynamicResource Loc115}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,6,0,6"/>
@@ -172,13 +253,13 @@
             <Grid Grid.Row="3" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource Panel}" Padding="7">
-                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconStorage}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc34}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="—" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="{DynamicResource Loc107}" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconStorage}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc34}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="{Binding Transfers.CacheValue}" ToolTip="{Binding Transfers.CacheValue}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="{Binding Transfers.CacheDetail}" ToolTip="{Binding Transfers.CacheDetail}" TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="7">
                     <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconSync}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc37}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="{Binding LastSync, Converter={StaticResource AgentTranslationConverter}}" FontSize="11" Margin="0,7,0,2"/><TextBlock Text="{Binding SyncState, Converter={StaticResource AgentTranslationConverter}}" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel>
                 </Border>
                 <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="7">
-                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUpload}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc40}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="—" FontSize="11" Margin="0,7,0,4"/><ProgressBar Value="0" Maximum="100" Height="6" Foreground="{StaticResource AccentBrush}" Background="{StaticResource BorderBrush}" BorderThickness="0"/><TextBlock Text="{DynamicResource Loc107}" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><Path Style="{StaticResource OutlineIcon}" Data="{StaticResource IconUpload}" Width="14" Height="14" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource Loc40}" FontSize="11" FontWeight="SemiBold"/></StackPanel><TextBlock Text="{Binding Transfers.UploadValue}" ToolTip="{Binding Transfers.UploadValue}" TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,7,0,4"/><ProgressBar Value="{Binding Transfers.Progress, Mode=OneWay}" IsIndeterminate="{Binding Transfers.IsIndeterminate, Mode=OneWay}" Maximum="100" Height="6" Foreground="{StaticResource AccentBrush}" Background="{StaticResource BorderBrush}" BorderThickness="0"/><TextBlock Text="{Binding Transfers.UploadDetail}" ToolTip="{Binding Transfers.UploadDetail}" TextTrimming="CharacterEllipsis" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/></StackPanel>
                 </Border>
             </Grid>
         </Grid>
@@ -188,7 +269,7 @@
                 <Ellipse DockPanel.Dock="Left" Fill="{StaticResource AccentBrush}" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{DynamicResource Loc95}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,5,0"/>
-                    <TextBlock Text="{Binding GameIdentity.SteamId64, FallbackValue=—, TargetNullValue=—}" FlowDirection="LeftToRight" FontSize="11" Foreground="{StaticResource MutedBrush}" ToolTip="{Binding GameIdentity.SteamId}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding GameIdentity.SteamId64, FallbackValue=Unavailable, TargetNullValue=Unavailable}" FlowDirection="LeftToRight" FontSize="11" Foreground="{StaticResource MutedBrush}" ToolTip="{Binding GameIdentity.SteamId}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </DockPanel>
         </Border>

@@ -914,3 +914,30 @@ Verification:
 - Isolated shutdown step vendor-1-13-control (2026-12-20 00:47:00 local): mode=no-corleon, SourceTV=1, DHooks preload=False, exit=0x0, expected runtime verified=True, accepted=True. Evidence: `artifacts/shutdown-isolation-20261220/vendor-1-13-control/`.
 
 - Isolated shutdown step vendor-1-13-extension-control: incomplete (TimeoutExpired); inspect saved failure/process files. No acceptance claimed.
+
+
+### 2026-12-20 — Agent tournament header polish
+
+- Moved the copyable connection instruction immediately after the phase badge, allowing the metadata row to wrap when needed. The tournament title now has the full available header width.
+- Gave the connection and Attendance controls a compact borderless style, subtle surface hover, pressed state and visible keyboard focus. Attendance now fits its navigation row and both controls honor content padding. Existing copy and attendance commands are preserved.
+- Validation: Release solution build passed with zero warnings/errors; git diff --check passed. Debug build was blocked by output files locked by the running Agent/Web and Visual Studio. Existing processes were preserved. Live visual, hover and clipboard acceptance remain unverified; the running Agent requires reload to display the change.
+
+
+### 2026-12-20 — Consistent Agent action buttons
+
+- Standardized all six tournament controls with 13-pixel outline icons, 11-pixel semibold labels, matching icon spacing and vertical alignment. Added reset, launch/join and recovery icons using the existing icon resources. Shared local styles keep typography and icon dimensions consistent; the primary start action retains its established accent. Commands and enabled states are unchanged.
+- Validation: Release solution build passed with zero warnings/errors; git diff --check passed. Live visual acceptance remains unverified; reload the Agent to display the updated controls.
+
+
+### 2026-12-20 — Replace Agent status placeholders with operational values
+
+- Audited all Agent views and view models. Preserved the existing cards and connected Result Cache to the selected run’s preserved capture manifests, actual file sizes and missing/changed-file detection. Uploads now displays transport bytes for the current file, an awaiting-receipt state, confirmed file counts restored from scoped durable receipts, and deferred/idle/unavailable states. Sending all bytes does not report a confirmed upload. Scope checks isolate queue status by backend, account, storage and run.
+- Last Sync now shows its actual synchronization state beneath the existing fetch timestamp. Server and SourceTV cards derive idle/start/live/recording values from coordinator evidence, including clearing recording status when inactive. Disk capacity and capture status refresh locally every five seconds without network polling. Replaced dash-only identity/map/phase fallbacks with explicit unavailable or unselected states. Added English/Persian telemetry copy and localized byte, percent and time formatting. Removed a duplicate translation dictionary key that could prevent localization initialization.
+- Validation: Release solution build passed with zero warnings/errors; an isolated WPF-capable verification harness passed 22 checks for idle/new-run states, local capture counts, receipt restoration without network, run/account isolation, measured progress versus confirmation, deferred state, changed files, unavailable storage, server/recording transitions, disk/sync values, transport byte preservation, cancellation and Persian formatting. Harness: artifacts/agent-telemetry-check/. No new test framework or external infrastructure was used. Source audit found no remaining sample-value, dash-only or Not monitored indicators in views/view models. git diff --check passed.
+- Remaining verification: live visual acceptance and a real HTTP upload with the updated executable have not been performed. The running Agent/Web/debugging sessions were preserved; reload the Agent to use the changes. No commit, push or persistent tournament-data changes.
+
+
+### 2026-12-20 — Correct read-only upload progress binding
+
+- Fixed the runtime exception when opening the tournament screen: WPF RangeBase.Value defaults to two-way binding, while TransferStatusViewModel.Progress has a private setter. Set the upload progress binding explicitly to OneWay, along with its read-only indeterminate state. Other new telemetry bindings target display-only TextBlock/ToolTip properties.
+- Extended the isolated harness to construct and lay out the compiled TournamentView with its actual theme resources, assert its progress binding mode and verify that a source progress change reaches the rendered ProgressBar. All 24 checks passed. Release solution build passed with zero warnings/errors; git diff --check passed. Existing running processes were preserved.

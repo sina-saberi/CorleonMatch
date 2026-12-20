@@ -17,10 +17,10 @@ public sealed class TournamentViewModel : ViewModelBase
     private GameIdentity? _gameIdentity;
     public GameIdentity? GameIdentity { get => _gameIdentity; set => SetProperty(ref _gameIdentity, value); }
     private string _status = "No tournament selected";
-    private string _map = "—";
-    private string _phase = "—";
+    private string _map = "No map selected";
+    private string _phase = "No tournament selected";
     private string _lastSync = "Not synced";
-    private string _syncState = "—";
+    private string _syncState = "Not synced";
     private string _notice = "";
     private IReadOnlyList<PhasePreview> _phases = [];
     private IReadOnlyList<PhasePreview> _sequence = [];
@@ -56,7 +56,7 @@ public sealed class TournamentViewModel : ViewModelBase
     private string _copyFeedback="";
     public string CopyFeedback { get=>_copyFeedback; private set=>SetProperty(ref _copyFeedback,value); }
     public RelayCommand CopyJoinCommand { get; }
-    public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "—";
+    public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "Unassigned";
     public string AccessStatus => IsStale ? "Stale" : ShowReadOnly ? "Read only" : "";
     private string LivePhase=>_operations.TournamentId==Detail?.Tournament.Id ? _operations.Evidence?.Phase ?? "Starting" : Detail?.Run?.Phase ?? Detail?.Tournament.Status ?? "";
     public string StartActionLabel => LivePhase=="Warmup"?"Start Match":"Start Warmup";
@@ -69,9 +69,11 @@ public sealed class TournamentViewModel : ViewModelBase
     public RelayCommand LaunchJoinCommand { get; }
 
     private readonly TournamentOperationalCoordinator _operations;
-    public TournamentViewModel(Action goBack,TournamentOperationalCoordinator operations)
+    public TransferStatusViewModel Transfers { get; }
+    public TournamentViewModel(Action goBack,TournamentOperationalCoordinator operations, DemoUploadQueue uploads, Func<string?> storage)
     {
         _operations=operations;
+        Transfers = new(uploads, storage);
         operations.Changed+=NotifyOperationalState;
         AgentLocalization.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AgentLocalization.Language)) UpdateRoster();NotifyOperationalState(); };
         BackCommand = new RelayCommand(goBack);
@@ -131,10 +133,10 @@ public sealed class TournamentViewModel : ViewModelBase
         Detail = detail;
         Status = detail.Tournament.Name;
         // Tournament status is not a live game phase. Do not infer a map or half.
-        Map = detail.Tournament.Status == "Upcoming" ? detail.Maps.OrderBy(m => m.Order).FirstOrDefault()?.Name ?? "—" : "—";
+        Map = detail.Tournament.Status == "Upcoming" ? detail.Maps.OrderBy(m => m.Order).FirstOrDefault()?.Name ?? "No map selected" : "No map selected";
         Phase = detail.Tournament.Status;
         UpdateRoster();
-        LastSync = fetchedAt.ToLocalTime().ToString("HH:mm:ss");
+        LastSync = AgentLocalization.Instance.FormatTime(fetchedAt);
         SetStale(stale);
         NotifyOperationalState();
     }
@@ -152,13 +154,15 @@ public sealed class TournamentViewModel : ViewModelBase
         Detail = null;
         IsStale = true;
         Status = "No tournament selected";
-        Map = Phase = "—";
+        Map = "No map selected";
+        Phase = "No tournament selected";
         LastSync = "Not synced";
-        SyncState = "—";
+        SyncState = "Not synced";
         Notice = "";
         Alpha = Bravo = [];
         AttendanceRows = [];
         AttendanceOpen = false;
+        _ = RefreshTransfersAsync();
         _sequence = [];
         UpdateVisiblePhases();
         NotifyCapabilities();
@@ -167,13 +171,17 @@ public sealed class TournamentViewModel : ViewModelBase
     private static string Score(int alpha,int bravo) { var l=AgentLocalization.Instance;return $"{l.Translate("Alpha")} {l.FormatCount(alpha)} : {l.FormatCount(bravo)} {l.Translate("Bravo")}"; }
     private void NotifyOperationalState()
     {
+        _ = RefreshTransfersAsync();
         var state=_operations.TournamentId==Detail?.Tournament.Id?_operations.Evidence:null;
         if(state!=null) { Phase=AgentLocalization.Instance.Translate(state.Phase);Map=state.Map;Notice=Score(state.Alpha,state.Bravo); }
-        else if(Detail?.Run is {} run) { Phase=AgentLocalization.Instance.Translate(run.Phase);Map=Detail.Maps.OrderBy(m=>m.Order).ElementAtOrDefault(run.MapIndex)?.Name ?? "—";Notice=Score(run.Alpha,run.Bravo); }
+        else if(Detail?.Run is {} run) { Phase=AgentLocalization.Instance.Translate(run.Phase);Map=Detail.Maps.OrderBy(m=>m.Order).ElementAtOrDefault(run.MapIndex)?.Name ?? "No map selected";Notice=Score(run.Alpha,run.Bravo); }
         UpdateRoster();
         RefreshOperationalSequence(state);
         NotifyCapabilities();
     }
+
+    public Task RefreshTransfersAsync() => Transfers.RefreshAsync(
+        Detail is null ? null : _operations.TournamentId == Detail.Tournament.Id ? _operations.RunId : Detail.Run?.Id);
 
     private void RefreshOperationalSequence(ServerEvidence? state)
     {

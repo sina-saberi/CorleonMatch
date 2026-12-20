@@ -125,7 +125,7 @@ public sealed class AuthenticationClient : IDisposable
         return new Uri(Endpoint(), "/game-link#" + code).AbsoluteUri;
     }
 
-    public async Task<string> UploadDemoAsync(Guid runId, int mapIndex, string sha256, long bytes, System.IO.Stream stream, CancellationToken token, string? artifactName = null)
+    public async Task<string> UploadDemoAsync(Guid runId, int mapIndex, string sha256, long bytes, System.IO.Stream stream, CancellationToken token, string? artifactName = null, Action<long>? progress = null)
     {
         var csrf = await GetCsrfAsync(token);
         using var client = new HttpClient(new HttpClientHandler { CookieContainer = _cookies, AllowAutoRedirect = false })
@@ -135,7 +135,7 @@ public sealed class AuthenticationClient : IDisposable
         request.Headers.Add("X-CSRF-TOKEN", csrf);
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent(sha256), "sha256");
-        var content = new StreamContent(stream);
+        HttpContent content = progress is null ? new StreamContent(stream) : new UploadStreamContent(stream, bytes, progress);
         content.Headers.ContentLength = bytes;
         form.Add(content, "file", artifactName ?? "match.dem");
         request.Content = form;
