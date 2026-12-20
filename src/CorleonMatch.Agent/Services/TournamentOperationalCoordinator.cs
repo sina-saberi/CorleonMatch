@@ -110,7 +110,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     }
     public event Action? Changed;
     public event Action? DemoPreserved;
-    private sealed record MapReset(Guid AttemptId, ServerEvidence Initial, bool PreviousServerClosed = false);
+    private sealed record MapReset(Guid AttemptId, ServerEvidence Initial, [property: System.Text.Json.Serialization.JsonPropertyName("previousServerClosed")] bool PreviousAttemptClosed = false);
     private sealed record OperationCheckpoint(Guid RunId,string Owner,string Origin,string Installation,AgentTournamentDetail Detail,int ReportSequence,bool Stopped=false,string EndPhase="Stopped",ServerEvidence? LastEvidence=null,int? PendingMapIndex=null,bool LaunchAttempted=false,int? OfficialStartMapIndex=null,ServerEvidence? LastServerEvidence=null,ObserveTournamentRunCommand? PendingObservation=null,int? RequestedStartMapIndex=null,int[]? WarmupMaps=null,int[]? HalftimeMaps=null,string[]? AbsentPlayers=null,Guid? LogAttemptId=null,MapReset? PendingReset=null);
     public TournamentOperationalCoordinator(AuthenticationClient api,AgentRealtimeConnection realtime,Func<string> game,Func<string> storage,Func<string> user,AgentLog log)
     {
@@ -420,7 +420,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         PublishedState = current.Run;
         if (PublishedState?.Id != saved.RunId || PublishedState.Active != true)
             throw new InvalidOperationException("The active backend run no longer belongs to this map reset.");
-        if (!reset.PreviousServerClosed)
+        if (!reset.PreviousAttemptClosed)
         {
             Evidence = reset.Initial with { Phase = "Resetting" };
             await ReportAsync();
@@ -428,11 +428,10 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             if (_server is { HasExited: false })
             {
                 await _server.CommandAsync("cm_stop", _lifetime.Token);
-                await _server.StopAsync(_lifetime.Token);
+                var stopped = await ReadStateAsync();
+                if (stopped.Phase != "Stopped" || stopped.Recording)
+                    throw new InvalidOperationException("The previous map attempt is still recording.");
             }
-            _server?.Dispose();
-            _server = null;
-            DedicatedServerSession.ClearStoppedMarker(saved.Installation, tournament.Id);
 
             var demo = Path.Combine(saved.Installation, "cstrike", $"corleon_{saved.RunId}_{mapIndex}.dem");
             if (File.Exists(demo))
@@ -441,7 +440,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 Directory.CreateDirectory(folder);
                 File.Move(demo, Path.Combine(folder, Path.GetFileName(demo)), overwrite: false);
             }
-            reset = reset with { PreviousServerClosed = true };
+            reset = reset with { PreviousAttemptClosed = true };
             _saved = _saved! with
             {
                 PendingReset = reset, LogAttemptId = reset.AttemptId, OfficialStartMapIndex = null,
@@ -460,13 +459,23 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 map.Name, AvailablePortPair(), _log, _lifetime.Token, saved.Detail.Capacity + 2, reset.AttemptId);
         }
         if (_server.LogAttemptId != reset.AttemptId)
-            throw new InvalidOperationException("Server ownership does not match the pending map reset.");
+            await _server.SwitchLogAttemptAsync(tournament.Id, reset.AttemptId, _lifetime.Token);
         var status = await _server.CommandAsync("cm_status", _lifetime.Token);
         var stateLine = status.Split('\n').SingleOrDefault(line => line.TrimStart().StartsWith("CM_STATE ", StringComparison.Ordinal));
         if (stateLine is null) throw new InvalidOperationException("Server reset status is unavailable.");
         using (var state = JsonDocument.Parse(stateLine.Trim()[9..]))
         {
-            if (state.RootElement.GetProperty("phase").GetString() == "Idle")
+            var phase = state.RootElement.GetProperty("phase").GetString();
+            if (phase == "Stopped")
+            {
+                // Reload the same map through the current dedicated server. Clients
+                // stay connected and the old recording/log attempt has already ended.
+                try { await _server.CommandAsync("changelevel " + map.Name, _lifetime.Token); }
+                catch (Exception error) when (error is IOException or SocketException or OperationCanceledException)
+                { _log.Info("Waiting for the reset map reload."); }
+                return;
+            }
+            if (phase == "Idle")
                 await ConfigureMapAsync(mapIndex, _saved!.ReportSequence + 1, report: false);
             else
                 Evidence = await ReadStateAsync();

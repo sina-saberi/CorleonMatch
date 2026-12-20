@@ -21,7 +21,8 @@ public sealed class DedicatedServerSession : IDisposable
     private readonly int _requestedPort;
     private bool _portConfirmed;
     private readonly AgentLog? _log;
-    public Guid? LogAttemptId { get; }
+    public Guid? LogAttemptId { get; private set; }
+    private CancellationTokenSource? _consoleTail;
     private bool _disposed;
     public int ProcessId => _process.Id;
     public int Port => _port;
@@ -119,7 +120,6 @@ public sealed class DedicatedServerSession : IDisposable
             await JsonSerializer.SerializeAsync(lease, new { TournamentId = tournamentId, Map = map, Phase = "StartIntent", Port = port, LogAttemptId = logAttemptId }, cancellationToken: token);
             lease.Flush(true);
             if (!process.Start()) throw new IOException("Server process did not start.");
-            _ = TailConsoleAsync(process,Path.Combine(root,"cstrike","logs",logDirectory,"console.log"),password,log);
             var instant = process.StartTime.ToUniversalTime();
             lease.Position = 0;
             await JsonSerializer.SerializeAsync(lease, new
@@ -130,6 +130,7 @@ public sealed class DedicatedServerSession : IDisposable
             }, cancellationToken: token);
             lease.Flush(true);
             var session = new DedicatedServerSession(process, lease, password, configuration, port, log, logAttemptId: logAttemptId);
+            session.StartConsoleTail(Path.Combine(root,"cstrike","logs",logDirectory,"console.log"));
             log.Info("Dedicated server started; waiting for RCON readiness.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(45));
@@ -174,21 +175,80 @@ public sealed class DedicatedServerSession : IDisposable
         if (!File.Exists(destination)) File.Copy(source, destination, overwrite: false);
     }
 
-    private static async Task TailConsoleAsync(Process process,string path,string password,AgentLog log,bool fromEnd=false)
+    private void StartConsoleTail(string path, bool fromEnd = false)
+    {
+        if (_log is null) return;
+        _consoleTail?.Cancel();
+        _consoleTail?.Dispose();
+        _consoleTail = new CancellationTokenSource();
+        _ = TailConsoleAsync(_process, path, _password, _log, fromEnd, _consoleTail.Token);
+    }
+
+    private static async Task TailConsoleAsync(Process process,string path,string password,AgentLog log,bool fromEnd,CancellationToken token)
     {
         try {
-            while(!process.HasExited&&!File.Exists(path))await Task.Delay(250);
+            while(!process.HasExited&&!File.Exists(path))await Task.Delay(250,token);
             if(!File.Exists(path))return;
             using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
             if(fromEnd)stream.Seek(0,SeekOrigin.End);
             using var reader=new StreamReader(stream);
             while(!process.HasExited) {
-                var line=await reader.ReadLineAsync();
-                if(line==null) { await Task.Delay(250);continue; }
+                var line=await reader.ReadLineAsync(token);
+                if(line==null) { await Task.Delay(250,token);continue; }
                 if(Regex.IsMatch(line,"(?i)(rcon_password|password|token|secret)"))line="[credential-bearing server output redacted]";
                 var sanitized=line.Replace(password,"[redacted]");log.Info("[server] "+sanitized[..Math.Min(sanitized.Length,1024)]);
             }
-        } catch(Exception e) when(e is IOException or InvalidOperationException or UnauthorizedAccessException) { log.Warning("Server console tail ended; native logs remain on disk."); }
+        } catch(OperationCanceledException) when(token.IsCancellationRequested) { }
+        catch(Exception e) when(e is IOException or InvalidOperationException or UnauthorizedAccessException) { log.Warning("Server console tail ended; native logs remain on disk."); }
+    }
+
+    public async Task SwitchLogAttemptAsync(Guid tournamentId, Guid attemptId, CancellationToken token)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (LogAttemptId == attemptId) return;
+        _lease.Position = 0;
+        var marker = JsonNode.Parse(_lease)?.AsObject() ?? throw new InvalidDataException("Invalid server ownership marker.");
+        if (marker["TournamentId"]?.GetValue<Guid>() != tournamentId || _process.HasExited)
+            throw new InvalidOperationException("The reset does not own this server.");
+        var directory = LogDirectory(tournamentId, attemptId);
+        var game = Path.GetDirectoryName(Path.GetDirectoryName(_configuration)!)!;
+        var logPath = Path.Combine(game, "logs", directory);
+        Directory.CreateDirectory(logPath);
+
+        // The engine executes this configuration again on changelevel. Persist the new
+        // log destination first, preserving the existing private RCON configuration.
+        var content = await File.ReadAllTextAsync(_configuration, token);
+        var changed = Regex.Replace(content, @"(?m)^con_logfile [^\r\n]+", $"con_logfile logs/{directory}/console.log");
+        changed = Regex.Replace(changed, @"(?m)^sv_logsdir [^\r\n]+", $"sv_logsdir logs/{directory}");
+        if (!changed.Contains($"con_logfile logs/{directory}/console.log") || !changed.Contains($"sv_logsdir logs/{directory}"))
+            throw new InvalidDataException("The server logging configuration is missing.");
+        if (changed != content)
+        {
+            var temporary = _configuration + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (File.Create(temporary)) { }
+                new FileInfo(temporary).SetAccessControl(new FileInfo(_configuration).GetAccessControl());
+                await File.WriteAllTextAsync(temporary, changed, token);
+                File.Replace(temporary, _configuration, null);
+            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        }
+        await CommandAsync("log off", token);
+        await CommandAsync("con_logfile \"\"", token);
+        await CommandAsync($"sv_logsdir logs/{directory}", token);
+        await CommandAsync($"con_logfile logs/{directory}/console.log", token);
+        await CommandAsync("log on", token);
+        var status = await CommandAsync("sv_logsdir", token);
+        if (!status.Contains($"logs/{directory}", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The server did not confirm the fresh log directory.");
+        _lease.Position = 0;
+        marker = JsonNode.Parse(_lease)?.AsObject() ?? throw new InvalidDataException("Invalid server ownership marker.");
+        marker["LogAttemptId"] = attemptId;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(marker);
+        _lease.Position = 0; _lease.Write(bytes); _lease.SetLength(bytes.Length); _lease.Flush(true);
+        LogAttemptId = attemptId;
+        StartConsoleTail(Path.Combine(logPath, "console.log"));
     }
 
     public static DedicatedServerSession? Recover(string installation,AgentLog? log=null)
@@ -213,9 +273,10 @@ public sealed class DedicatedServerSession : IDisposable
             var password=Regex.Match(File.ReadAllText(cfg),"rcon_password \"([A-F0-9]+)\"").Groups[1].Value;
             if(password.Length!=64) throw new InvalidDataException("Invalid recovery credentials.");
             var logAttemptId = data.TryGetProperty("LogAttemptId", out var attempt) && attempt.ValueKind != JsonValueKind.Null ? attempt.GetGuid() : (Guid?)null;
-            if(log!=null)_=TailConsoleAsync(process,Path.Combine(root,"cstrike","logs",LogDirectory(data.GetProperty("TournamentId").GetGuid(), logAttemptId),"console.log"),password,log,true);
-            return new(process,lease,password,cfg,data.GetProperty("Port").GetInt32(),log,
+            var session = new DedicatedServerSession(process,lease,password,cfg,data.GetProperty("Port").GetInt32(),log,
                 data.TryGetProperty("RequestedPort",out var requested) ? requested.GetInt32() : null, logAttemptId);
+            session.StartConsoleTail(Path.Combine(root,"cstrike","logs",LogDirectory(data.GetProperty("TournamentId").GetGuid(), logAttemptId),"console.log"), true);
+            return session;
         } catch { lease.Dispose();throw; }
     }
     public static void ClearStoppedMarker(string installation, Guid tournamentId)
@@ -257,7 +318,7 @@ public sealed class DedicatedServerSession : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        _disposed = true; _process.Dispose(); _lease.Dispose();
+        _disposed = true; _consoleTail?.Cancel(); _consoleTail?.Dispose(); _process.Dispose(); _lease.Dispose();
     }
 }
 
