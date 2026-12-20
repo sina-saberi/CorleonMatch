@@ -69,8 +69,9 @@ test('heatmap aggregates measured cells and renders coverage from the selected m
   const {Outlet}=await import('react-router-dom')
   // Use normalized report rows so unrelated map statistics have explicit unknown values.
   const normalized=reportMatches([{tournamentId:'tournament',tournamentName:'Test',result:{name:'de_dust2',mapMatchId:'map',alphaScore:2,bravoScore:0,players:entries.map(p=>({matchPlayerId:p.player.id,userId:p.player.id,name:p.player.name,team:p.team})),statistics:{players:entries.map(p=>({matchPlayerId:p.player.id,locations:p.locations}))}}}])
-  const html=renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,{initialEntries:['/reports/maps']},React.createElement(Routes,null,
-    React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:normalized})},React.createElement(Route,{path:'maps', element:React.createElement(ReportMapsPage)}))))))
+  const tree=React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,{initialEntries:['/reports/maps']},React.createElement(Routes,null,
+    React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:normalized})},React.createElement(Route,{path:'maps', element:React.createElement(ReportMapsPage)})))))
+  const html=renderToStaticMarkup(React.createElement(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},tree))
   assert.ok(html.includes('Position telemetry covers 1 of 2 player-map records.'))
   assert.ok(html.includes('<title>5</title>'))
 })
@@ -82,7 +83,8 @@ test('real acceptance report renders in English and Persian without blank award 
   for(const [language,resource] of [['en',en],['fa',fa]]){
     const instance=i18next.createInstance()
     await instance.init({lng:language,resources:{[language]:{translation:resource}},interpolation:{escapeValue:false}})
-    const html=renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,null,React.createElement(TournamentStatisticsPage))))
+    const cache=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}})
+    const html=renderToStaticMarkup(React.createElement(QueryClientProvider,{client:cache},React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,null,React.createElement(TournamentStatisticsPage)))))
     assert.ok(html.includes(resource.statisticsPage.weaponPerformance))
     const dashStates=['NotRecorded','NoDeaths','NoKills','NoShots','NoWinner']
     if(report.statistics.awards.some(a=>dashStates.includes(a.metric.status))||report.statistics.players.some(p=>['kd','hs','adr','rating'].some(k=>dashStates.includes(p.metrics[k]?.status))))assert.ok(html.includes('>—<'))
@@ -101,7 +103,8 @@ test('directory identities and canonical profile routes resolve real human and b
   const cache=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}})
   const user={id:'human-1',name:'Human Player',roles:['Administrator']}
   const bot={id:'corleon-bot-01',displayName:'Vito',isBot:true}
-  const human={id:user.id,displayName:user.name,isBot:false}
+  const avatarUrl='/api/players/human-1/avatar?version=saved-picture'
+  const human={id:user.id,displayName:user.name,isBot:false,avatarUrl}
   cache.setQueryData(getGetCurrentUserQueryKey(),user)
   cache.setQueryData(getGetTournamentPlayerCatalogQueryKey(),[human,bot])
   cache.setQueryData([...getGetHistoricalResultsQueryKey(),'all-pages'],[])
@@ -110,8 +113,14 @@ test('directory identities and canonical profile routes resolve real human and b
   const render=(url,component)=>renderToStaticMarkup(React.createElement(I18nextProvider,{i18n:instance},React.createElement(QueryClientProvider,{client:cache},React.createElement(MemoryRouter,{initialEntries:[url]},component))))
   const directory=render('/players',React.createElement(PlayersPage))
   for(const player of [human,bot])assert.ok(directory.includes('href="/players/'+player.id+'"'))
+  assert.ok(directory.includes('src="'+avatarUrl+'"'))
+  assert.ok(directory.includes('>VI</span>'))
   const profile=id=>render('/players/'+id,React.createElement(Routes,null,React.createElement(Route,{path:'players/:id',element:React.createElement(PlayerDetailsPage)})))
   assert.ok(profile(human.id).includes('href="/players/human-1/settings"'))
+  assert.ok(profile(human.id).includes('src="'+avatarUrl+'"'))
+  const {AppHeader}=await import('../src/components/organisms/app-header.tsx')
+  const header=render('/',React.createElement(AppHeader,{name:human.displayName,avatarUrl,signingOut:false,onSignOut:()=>{}}))
+  assert.ok(header.includes('src="'+avatarUrl+'"'))
   assert.ok(profile(bot.id).includes(bot.displayName))
   assert.equal(profile(bot.id).includes('href="/players/'+bot.id+'/settings"'),false)
   cache.clear()

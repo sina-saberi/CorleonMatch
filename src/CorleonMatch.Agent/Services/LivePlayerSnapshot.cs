@@ -4,7 +4,7 @@ using CorleonMatch.Realtime.Contracts.Models;
 namespace CorleonMatch.Agent.Services;
 
 public sealed record LivePlayerState(Guid RunId, int MapIndex, int SnapshotTick, int RoundSerial,
-    string PlayerId, int UserId, int Serial, int Team, bool? Alive);
+    string PlayerId, int UserId, int Serial, int Team, bool? Alive, bool? Ready = null);
 public sealed record PlayerAbsence(string PlayerId, bool Absent, bool RequestedAbsent);
 
 public static class LivePlayerSnapshot
@@ -40,7 +40,7 @@ public static class LivePlayerSnapshot
         return requiredRoster.Any(p => p.Team == "Alpha") && requiredRoster.Any(p => p.Team == "Bravo") &&
         players.Count == requiredRoster.Length &&
         roster.Select(p => p.UserId).Distinct().Count() == roster.Count &&
-        requiredRoster.All(required => players.Count(p => p.PlayerId == required.UserId && p.Alive == true &&
+        requiredRoster.All(required => players.Count(p => p.PlayerId == required.UserId && p.Ready == true &&
             p.Team == (required.Team == "Alpha" ? 3 : required.Team == "Bravo" ? 2 : -1)) == 1);
     }
 

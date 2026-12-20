@@ -44,6 +44,8 @@ public sealed class PlayersController(IMessageBus bus) : ControllerBase
     }
 
     [HttpPut("{id}", Name = "UpdatePlayer")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    [ProducesResponseType<ProblemDetails>(413)]
     [ProducesResponseType(204)]
     [ProducesResponseType<ProblemDetails>(400)]
     [ProducesResponseType(401)]

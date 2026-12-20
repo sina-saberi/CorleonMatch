@@ -49,8 +49,8 @@ export function PlayerDetailsPage() {
             <section className="relative isolate overflow-hidden rounded-xl border bg-card p-4 sm:p-6">
                 <div className="absolute inset-0 -z-10 bg-linear-to-r from-primary/10 to-transparent" />
                 <div className="flex items-center gap-4">
-                    <PlayerAvatar name={player.displayName} className="size-20 border-primary/30 text-2xl sm:size-24" />
-                    <div className="min-w-0 flex-1"><h1 dir="auto" className="truncate text-2xl font-bold sm:text-3xl">{player.displayName}</h1><p className="mt-1 text-sm font-medium text-primary">{player.isBot ? t('operations.bot') : t(self ? 'profile.ownProfile' : 'navigation.profile')}</p></div>
+                    <PlayerAvatar name={player.displayName} src={player.avatarUrl??undefined} className="size-20 border-primary/30 text-2xl sm:size-24" />
+                    <div className="min-w-0 flex-1 text-start"><h1 className="truncate text-2xl font-bold sm:text-3xl"><bdi dir="auto">{player.displayName}</bdi></h1><p className="mt-1 text-sm font-medium text-primary">{player.isBot ? t('operations.bot') : t(self ? 'profile.ownProfile' : 'navigation.profile')}</p></div>
                     <PlayerActions player={player} administrator={administrator} self={self} />
                 </div>
             </section>

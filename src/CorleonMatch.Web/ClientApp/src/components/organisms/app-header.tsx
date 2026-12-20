@@ -4,17 +4,19 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/molecules/language-switcher'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
-import { Bell, CalendarDays, LogOut, Mail, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, LogOut, Mail } from 'lucide-react'
+import { PlayerAvatar } from '@/components/atoms/player-avatar'
 import { assets } from '@/constants/assets'
 import { Button } from '@/components/ui/button'
 
 type AppHeaderProps = {
   name: string
+  avatarUrl?: string
   signingOut: boolean
   onSignOut: () => void
 }
 
-export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
+export function AppHeader({ name, avatarUrl, signingOut, onSignOut }: AppHeaderProps) {
   const { t, i18n } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -38,9 +40,7 @@ export function AppHeader({ name, signingOut, onSignOut }: AppHeaderProps) {
         <Button size="icon-lg" variant="ghost" className="hidden sm:inline-flex" disabled aria-label={t('header.messages')}><Mail /></Button>
         <div aria-hidden="true" className="h-9 w-px shrink-0 bg-border" />
         <Link to="/players/me/settings?section=personal" aria-label={t('navigation.profile')} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-white/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
-            <UserRound className="size-5" aria-hidden="true" />
-          </div>
+          <PlayerAvatar name={name} src={avatarUrl} className="size-9 border-primary/40 bg-primary/10 text-xs text-primary" />
           <span className="hidden max-w-40 truncate text-sm font-medium sm:block" title={name}>{name}</span>
           <span className="sr-only sm:hidden">{name}</span>
         </Link>

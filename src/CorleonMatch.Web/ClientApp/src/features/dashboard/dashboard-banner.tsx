@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { assets } from '@/constants/assets'
 
 export function DashboardBanner() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   return (
     <section
@@ -28,7 +28,7 @@ export function DashboardBanner() {
         />
         <div className="absolute inset-0 bg-linear-to-t from-background/90 via-transparent to-transparent sm:bg-linear-to-l sm:from-background/40 sm:via-transparent sm:to-transparent" />
       </div>
-      <div className="absolute right-4 bottom-4 left-4 flex flex-col items-end gap-1 text-right sm:right-6 sm:bottom-auto sm:left-auto sm:top-1/2 sm:-translate-y-1/2 lg:right-8">
+      <div dir={i18n.dir()} className="absolute right-4 bottom-4 left-4 flex flex-col items-end gap-1 text-right rtl:items-start sm:right-6 sm:bottom-auto sm:left-auto sm:top-1/2 sm:-translate-y-1/2 lg:right-8">
         <h1 dir="ltr" className="font-sans text-xl font-black italic tracking-tight text-foreground sm:text-3xl xl:text-4xl">
           CORLEON <span className="text-primary">MATCH</span>
         </h1>

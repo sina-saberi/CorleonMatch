@@ -36,6 +36,88 @@ public sealed class AccountAdmissionCollection;
 public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
     [Fact]
+    public async Task AvatarSurvivesFreshScopesAndReplacementWithoutAllowingUnauthorizedWrites()
+    {
+        var authentication = new TestAuthentication { Actor = new("avatar-administrator", "Administrator", [SystemRoles.Administrator]) };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = fixture.ConnectionString,
+            ["Minio:Endpoint"] = Environment.GetEnvironmentVariable("CORLEONMATCH_TEST_MINIO_ENDPOINT"),
+            ["Minio:AccessKey"] = Environment.GetEnvironmentVariable("CORLEONMATCH_TEST_MINIO_ACCESS_KEY"),
+            ["Minio:SecretKey"] = Environment.GetEnvironmentVariable("CORLEONMATCH_TEST_MINIO_SECRET_KEY")
+        }).Build();
+        var storage = new AvatarTestStorage(new CorleonMatch.Infrastructure.Storage.MinioPlayerAvatarStorage(configuration));
+        using var host = Host.CreateDefaultBuilder().AddApplication().ConfigureServices(services =>
+        {
+            services.AddInfrastructure(configuration);
+            services.AddSingleton<IAuthenticationService>(authentication);
+            services.AddSingleton<CorleonMatch.Application.Players.Interfaces.IPlayerAvatarStorage>(storage);
+        }).Build();
+        await IdentitySetup.InitializeAsync(host.Services, configuration);
+        await host.StartAsync();
+        try
+        {
+            async Task<T> Read<T>(object command)
+            {
+                using var scope = host.Services.CreateScope();
+                return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<T>(command);
+            }
+            async Task Send(object command)
+            {
+                using var scope = host.Services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(command);
+            }
+            var userName = "avatar-test-" + Guid.NewGuid().ToString("N");
+            var player = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Avatar test", userName, null, SystemRoles.Player));
+            authentication.Actor = new(player.Id, "Avatar test", [SystemRoles.Player]);
+            Assert.Null((await Read<PlayerProfile>(new GetPlayerProfileQuery(player.Id))).AvatarUrl);
+            var save = new UpdatePlayerCommand(player.Id, "Avatar test", userName, null, null, null, PlayerAvatarImageTests.Png);
+            await Send(save);
+            var initial = await Read<PlayerProfile>(new GetPlayerProfileQuery(player.Id));
+            Assert.StartsWith($"/api/players/{player.Id}/avatar?version=", initial.AvatarUrl);
+            var catalog = await Read<IReadOnlyList<PlayerCatalogItem>>(new GetPlayerCatalogQuery());
+            Assert.Equal(initial.AvatarUrl, catalog.Single(p => p.Id == player.Id).AvatarUrl);
+            Assert.All(catalog.Where(p => p.IsBot), p => Assert.Null(p.AvatarUrl));
+            Assert.Equal(PlayerAvatarImageTests.Png, (await Read<PlayerAvatarImage>(new GetPlayerAvatarQuery(player.Id, null))).Content);
+            await Send(save);
+            var replaced = await Read<PlayerProfile>(new GetPlayerProfileQuery(player.Id));
+            Assert.NotEqual(initial.AvatarUrl, replaced.AvatarUrl);
+            Assert.Equal(replaced.AvatarUrl,
+                (await Read<IReadOnlyList<PlayerCatalogItem>>(new GetPlayerCatalogQuery())).Single(p => p.Id == player.Id).AvatarUrl);
+            var previousVersion = initial.AvatarUrl!.Split("version=")[1];
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => Read<PlayerAvatarImage>(new GetPlayerAvatarQuery(player.Id, previousVersion)));
+            await Send(save with { Avatar = null, DisplayName = "Renamed avatar test" });
+            Assert.Equal(replaced.AvatarUrl, (await Read<PlayerProfile>(new GetPlayerProfileQuery(player.Id))).AvatarUrl);
+            storage.FailWrites = true;
+            await Assert.ThrowsAsync<IOException>(() => Send(save));
+            Assert.Equal(replaced.AvatarUrl, (await Read<PlayerProfile>(new GetPlayerProfileQuery(player.Id))).AvatarUrl);
+            storage.FailWrites = false;
+            authentication.Actor = new("outsider", "Outsider", []);
+            var writes = storage.Writes;
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(save));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<PlayerAvatarImage>(new GetPlayerAvatarQuery(player.Id, null)));
+            Assert.Equal(writes, storage.Writes);
+            authentication.Actor = null;
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<PlayerAvatarImage>(new GetPlayerAvatarQuery(player.Id, null)));
+        }
+        finally { await host.StopAsync(); }
+    }
+
+    private sealed class AvatarTestStorage(CorleonMatch.Application.Players.Interfaces.IPlayerAvatarStorage inner)
+        : CorleonMatch.Application.Players.Interfaces.IPlayerAvatarStorage
+    {
+        public bool FailWrites { get; set; }
+        public int Writes { get; private set; }
+        public Task StoreAsync(string key, PlayerAvatarImage image, CancellationToken token)
+        {
+            if (FailWrites) throw new IOException("Isolated storage failure.");
+            Writes++;
+            return inner.StoreAsync(key, image, token);
+        }
+        public Task<byte[]?> ReadAsync(string key, CancellationToken token) => inner.ReadAsync(key, token);
+    }
+
+    [Fact]
     public async Task GameAdmissionBindsOnlyReadyUnlinkedPlayersAndPreservesEarlierMaps()
     {
         var administrator = new AuthenticatedUser("test-administrator", "Administrator", [SystemRoles.Administrator]);

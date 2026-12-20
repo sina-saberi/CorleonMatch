@@ -941,3 +941,159 @@ Verification:
 
 - Fixed the runtime exception when opening the tournament screen: WPF RangeBase.Value defaults to two-way binding, while TransferStatusViewModel.Progress has a private setter. Set the upload progress binding explicitly to OneWay, along with its read-only indeterminate state. Other new telemetry bindings target display-only TextBlock/ToolTip properties.
 - Extended the isolated harness to construct and lay out the compiled TournamentView with its actual theme resources, assert its progress binding mode and verify that a source progress change reaches the rendered ProgressBar. All 24 checks passed. Release solution build passed with zero warnings/errors; git diff --check passed. Existing running processes were preserved.
+
+
+### 2026-12-20 — Stabilize official-start readiness during warmup combat
+
+- Owner observed Start Match repeatedly enabling/disabling; the absent-human start block worked as intended. Source inspection identified simultaneous current-life checks for every required player, including bots, so normal warmup deaths revoked readiness. Owner authorized the correction.
+- Plugin 1.3.10 now records each current client’s valid spawn on its assigned team during this warmup, independently of alive/dead state. Readiness survives warmup deaths and clears on disconnect, client-slot reuse, roster-slot change, team change, exclusion, map/config reload and a fresh warmup. The authoritative cm_start operation uses the same rule and still requires both logical teams, all required connected members and SourceTV. Official play retains its normal round restart.
+- Agent status snapshots carry a separate nullable ready field. Start controls and command execution require explicit server readiness, correct identity/team and existing snapshot freshness. Older plugins without the field fail closed instead of guessing readiness from alive state. Updated the existing operating guide.
+- Validation: 44 AgentPresentationTests passed, including repeated death/respawn stability, unready/missing readiness rejection, legacy-plugin rejection, wrong-team/missing-player rejection and attendance handling. SourcePawn 1.12.0.7264 compilation passed without diagnostics; Release solution build passed with zero warnings/errors; git diff --check passed. The compiler was found in the preserved SourceMod backup after the selected game installation path did not contain it.
+- Live acceptance remains pending: load the updated Agent and bundled plugin in a fresh server session, join/spawn during warmup, observe readiness through deaths, then verify disconnect/rejoin and official start. Existing running processes and active warmup were preserved; no installed runtime plugin replacement, commit or push.
+
+
+### 2026-12-20 — Disabled Start after reset: deployed plugin mismatch
+
+- Owner reported Start Match remained disabled after an in-place reset. Read-only inspection found the current run in Warmup on Dust II, zero scores, ten connected player rows and no exclusions. This alone does not establish per-player readiness.
+- Confirmed the source and Debug Agent bundled plugin are byte-identical to the newly compiled 1.3.10 artifact, while the selected installation E:/Counter-Strike Source still contains a different, earlier corleon_match.smx (23:38 versus bundled 23:53 local modification time). Reset uses changelevel and does not run InstallPluginAsync; the newer Agent requires explicit ready evidence absent from the older protocol. Repeating Reset cannot install the corrected plugin.
+- Operational next step: finish/abort this disposable test through normal controls, allow the owned dedicated server to stop, and start a fresh test with the updated Agent so normal startup installs the matching plugin. Existing processes were not stopped and runtime files were not replaced. Live 1.3.10 readiness acceptance remains pending.
+
+
+### 2026-12-20 — Owner accepted warmup readiness and recovery
+
+- [x] Missing required human blocks official start before joining warmup.
+- [x] Owner reports Recover resolved the disabled Start Match state after reset. This supersedes the earlier recommendation that a fresh tournament was necessary; the exact recovery transition was not independently inspected.
+- [x] Owner confirms Start Match remains enabled through warmup deaths and respawns.
+- [x] Owner confirms disconnect disables Start Match, and reconnecting/spawning restores it.
+- Warmup start-readiness acceptance is complete for these owner-tested behaviors. This does not close separate attendance/withdrawal, live-play reset, map-transition, reporting or native-shutdown acceptance. No runtime changes, commit or push in this update.
+
+
+### 2026-12-20 — Attendance action styling and themed scrolling
+
+- Owner requested consistent Attendance action styling and reuse of the existing themed scrollbars. Replaced the oversized padding-ignoring actions with 28-pixel buttons, 11-pixel semibold labels, 13-pixel pause/restore outline icons, aligned action-column widths, effective padding, restrained hover and keyboard-focus states. Attendance labels retain localization and commands.
+- Attendance now uses the existing SlimScrollViewer/SlimVerticalScrollBar theme used by rosters, logs and dropdowns. Source audit confirms all explicit Agent ScrollViewer controls use this theme; the status tournament list has scrolling disabled. No replacement scrollbar theme introduced.
+- Validation: Release solution build passed with zero warnings/errors; the existing 24-check isolated telemetry/compiled-view harness passed; git diff --check passed. Live popup visual acceptance and the pending warmup absence/restore test remain unverified. Existing processes were preserved; no commit/push.
+
+
+### 2026-12-21 — Last-human absence blocked by suspended bot replenishment
+
+- Failed live acceptance: owner marked themselves absent while disconnected but Start Match remained disabled. Persisted state and a read-only cm_status query confirmed Warmup, zero connected roster players, zero scores and one effective/requested absence. Logs showed all bots removed after the last human left (Punting bot, server is hibernating); the absence command itself was confirmed.
+- Source cause: OnClientDisconnect sets waitForHuman, and Tick previously returned unconditionally while it remained set. Changing attendance did not release this wait, so no remaining bots could reconnect or become ready. Plugin 1.3.11 now releases that wait once every human roster member is effectively absent, allowing the existing roster bot creation path to resume. A disconnected required human still retains the wait; readiness and both-team checks remain enforced.
+- Runtime inspection queried only the selected server’s hibernation/bot variables and status, resolving its private RCON credential in memory without printing it. This game build has no sv_hibernate_when_empty command; no guessed cvar configuration was added. No runtime commands, attendance, plugin installation, current map or processes were mutated by this investigation.
+- Validation: SourcePawn 1.12.0.7264 compilation passed without diagnostics; Release solution build passed with zero warnings/errors; git diff --check passed. Native bot repopulation after the last-human absence remains pending live acceptance with plugin 1.3.11. Current installed plugin was preserved. The warmup absence/restore test remains open.
+
+
+### 2026-12-21 — Owner reports warmup attendance test working
+
+- [x] After the last-human absence diagnosis/correction and supplied retest steps, owner reports that it works. Record owner acceptance of the warmup absence/start-readiness behavior. The exact executed sequence, use of the spectator workaround versus a refreshed 1.3.11 server, and installed runtime version were not independently confirmed; do not treat this report alone as proof of disconnected-only bot repopulation under 1.3.11.
+- Next acceptance test: temporary exclusion and restoration during official play, effective at round boundaries with the same logical team and continued scoring. Separate reset, withdrawal, transition and report checks remain open. No runtime changes in this update.
+
+
+### 2026-12-21 — Start Match native crash; recovery safely blocked
+
+- Failed live acceptance during transition from warmup to official play, before the mid-match absence test could begin. Owner clicked Start Match and srcds_win64.exe PID 33324 exited -1 at 00:10:25 local. Windows Application Error confirms sourcemod.2.css.dll 1.12.0.7264, access violation 0xc0000005, offset 0x173f1. This matches the earlier fault location, but does not establish an identical cause. The new occurrence is at official start, not a confirmed shutdown.
+- Run 7e0cfece-31ac-4217-b206-cad5ab01eb93 remains interrupted on Dust II, map index 0, 0–0. Protected checkpoint records OfficialStartMapIndex=0, LastEvidence=Interrupted and LastServerEvidence=Warmup. The Agent persisted the start intent before sending cm_start and lost the RCON connection without confirming Live. Recovery deliberately rejects this ambiguous-start condition. No start marker/checkpoint was cleared, no recovery guard was relaxed and no automatic restart or data reset was performed.
+- Agent preserved interrupted logs locally and reports incomplete capture with zero verified official rounds. No demo is listed in the latest interrupted manifest; this does not prove that the start command never executed. Current selected-installation, Debug-bundled and source plugin binary hashes match the compiled 1.3.11 artifact, excluding the previous old-plugin mismatch for this occurrence.
+- Preserved the native crash dump, Windows event, current Agent log and exact plugin source/binary under ignored artifacts/start-match-crash-20261221-001025/. Original dump remains at LocalAppData/CrashDumps/srcds_win64.exe.33324.dmp (42,467,942 bytes). Dedicated server is no longer running; Agent remains open. No matching native debugger is currently available through the checked debugger path/commands. Native stack/root cause and a corrective fix remain pending.
+- Mid-match attendance/return acceptance is blocked, not passed. Diagnose the native start crash before another official-start attempt; any abandonment/restart of this attempted map must preserve its evidence and use explicit supported operator action.
+
+
+### 2026-12-21 — Owner accepts subsequent short-tournament attendance flow
+
+- Owner created a subsequent four-round tournament, requested absence in round one, later restored participation after additional rounds, rejoined the team while dead, and observed the next map load. Exact round-boundary timing was unclear to the owner. Owner considers the flow acceptable.
+- [x] Mid-match absence/restore controls and subsequent team admission accepted by owner for this short run; play continued and the map transitioned. This updates the earlier blocked attendance acceptance with the subsequent owner report.
+- [ ] Return spawning at the next round boundary remains unverified: the report does not establish whether the player joined during an already active round, whether a full later round began while they remained dead, or whether the map ended before another spawn opportunity. Do not record this as proven correct spawning or a confirmed new spawn defect.
+- This acceptance does not resolve the separately captured native start/shutdown crash or verify participation-derived reporting. No runtime inspection, restart or application changes were performed for this update. Next independent manual check: pause/resume during official play without resetting scores.
+
+
+### 2026-12-21 — Owner passed Pause / Resume acceptance
+
+- [x] Owner reports the supplied official-play Pause / Resume test passed: pause stops gameplay and the round timer with Paused status; resume continues the same game state without resetting scores, repeated for two cycles. Owner-reported acceptance; no independent runtime inspection performed in this update.
+- Next manual test: connected-client warmup Reset, confirming the same map returns to fresh warmup, zero scores, stopped recording and usable readiness/start controls. Perform on a disposable test map because Reset abandons its current attempt. The earlier native crash remains unresolved.
+
+
+### 2026-12-21 — Owner passed warmup and official-play Reset
+
+- [x] Owner reports Reset works correctly during both warmup and official play. Record acceptance of those two operating modes; this supersedes their previously pending connected-client reset acceptance. No independent runtime inspection performed in this update.
+- Completed-map preservation across a subsequent-map reset remains a separate check, along with exclusion of abandoned attempts from final reports. The previously captured native start/shutdown crash is not resolved by these successful resets.
+- Next manual test: complete map one, record its score, reset map two during warmup, and confirm map one remains intact while only map two returns to fresh warmup.
+
+
+### 2026-12-21 — Owner passed completed-map preservation across Reset
+
+- [x] In response to the map-one preservation/map-two reset checklist, owner reports this was already tested and is correct. Map one included the owner’s absence. Record completed-map preservation as owner-accepted; no independent runtime inspection performed.
+- This confirms preservation behavior, not correctness of participation statistics for the absent player. Participation-derived reporting and abandoned-attempt exclusion remain separate verification items.
+- Next manual test: permanently withdraw a bot through Web Participants during warmup; confirm the bot leaves, no longer blocks readiness, and remaining team assignments are preserved. Use a disposable participant because withdrawal is permanent rather than temporary attendance.
+
+
+### 2026-12-21 — Fix participant withdrawal button navigating to profile
+
+- Failed live withdrawal acceptance: owner reports the Web remove button navigates instead of opening confirmation. Source cause: the button was supplied through PlayerIdentity.trailing and rendered inside its profile Link.
+- Moved the remove button beside the player link in the existing participant row and set type=button. Name/avatar/status retain profile navigation; the independent remove action opens the existing confirmation dialog. No event-cancellation workaround or shared-component redesign.
+- Validation: frontend production build with strict TypeScript checking passed; npm run lint and git diff --check passed. Existing large-bundle warning remains. Browser interaction and actual withdrawal/server reconciliation remain pending owner retest; no participant was removed by this change.
+
+
+### 2026-12-21 — Theme portal-based confirmation dialogs
+
+- Owner confirms the participant action functions after the link fix, but its confirmation appears white. Source cause: the dark theme class existed on the page layout; Radix portals mount under body outside that subtree, inheriting the light root tokens.
+- Applied the existing dark/scheme-dark classes to the HTML document root so dialogs and other portals inherit the approved theme. Preserved all theme tokens and generated primitives. The withdrawal dialog also receives the current localized text direction.
+- Frontend production build with strict type checking, lint and git diff --check passed; existing bundle-size warning remains. Browser theme acceptance remains pending a full page refresh. No participant or tournament data changed.
+
+
+### 2026-12-21 — Warmup unassigned-bot replacement loop after withdrawal
+
+- Owner observed nonstop bot join/kick messages and a rising native CT scoreboard during warmup. Read-only inspection of run 8b6b7a28-557d-4624-9e82-160bc0f0eb8d, Mirage map index 1, confirmed plugin 1.3.11 in Warmup, official score 0–0, eight admitted bots plus the owner, and corleon-bot-05 effectively/requestedly absent. Engine bot_quota remained 9 in normal mode. Each excluded-slot replacement was rejected as Unassigned tournament bot and automatically recreated.
+- Corrected the live transient quota to 8 only after verifying the expected run/map, Warmup/non-recording state and exactly eight admitted bots. Subsequent inspection confirmed quota stayed 8, admitted bot user IDs/serials remained unchanged, and the join/kick spam ceased. No reset, plugin reload, server restart, official-start request or tournament-data mutation was performed. Existing scores/captures were preserved.
+- Plugin 1.3.12 synchronizes engine quota after exclusions and bot disconnects, rejects surplus bots with a corrected quota, and reconciles quota before roster replenishment. One pending admission is reserved; bulk roster initialization and last-required-human waiting are protected from quota callbacks.
+- The current game exposes mp_ignore_round_win_conditions and it was 0 in warmup. Added phase-scoped native warmup win suppression after the initial Game Commencing transition, normal win-condition restoration at load/start/stop, and native warmup score zeroing. The owner-reported native HUD score was not independently read; official application scores were verified 0–0. No win-condition cvar was changed on the running older plugin because it lacks the corresponding official-start restoration.
+- Validation: SourcePawn 1.12.0.7264 compilation passed without diagnostics, 44 AgentPresentationTests passed, Release solution build passed with zero warnings/errors, and git diff --check passed. Live quota repair verified; automatic quota reconciliation and native score suppression in 1.3.12 still require live acceptance after normal deployment. The separate native SourceMod crash remains unresolved.
+
+
+### 2026-12-21 — Routine uploads accepted; disrupted-run acceptance remains
+
+- [x] Owner reports ordinary uploads have succeeded repeatedly and need no repeated basic upload acceptance. This is owner-reported acceptance of the normal upload path.
+- Remaining completion/report check targets the existing disrupted tournament with resets, temporary absences/returns, withdrawal and recovery, rather than a new clean tournament. Verify only final eligible map attempts are uploaded/analyzed as completed results; abandoned/interrupted attempts remain preserved without duplicate scores or statistics. Compare participation and completed-map preservation against retained evidence, not memory of fast round transitions. No new outcome or disrupted-run success is established by this update.
+
+
+### 2026-12-21 — Owner accepts disrupted-tournament completion and results
+
+- [x] In response to the disrupted-run completion/upload/report checklist, owner reports that this also passes. Record owner-reported acceptance of final completion/results after resets and attendance/withdrawal/recovery activity. No independent API/capture audit performed in this update; do not treat this acceptance as independently reconciled participation, awards or abandoned-attempt accounting.
+- Remaining technical follow-up: compare retained captures and attempt history against persisted reports, including absent rounds and the withdrawn bot. The earlier native SourceMod crash and unverified deployment of the automatic 1.3.12 quota/score correction remain separate open items.
+- Next manual test: reprocess this completed tournament, verify busy/spinner/disabled behavior, and ensure the resulting reports retain the same map count and scores without duplicates.
+
+
+### 2026-12-21 — Owner passed reprocessing interaction and duplicate prevention
+
+- [x] Owner reports the completed-tournament reprocessing checklist passed: busy spinner/disabled state prevents another submission, availability returns after analysis, and map counts/scores remain unchanged without duplicate results. Owner-reported acceptance; no independent capture/API comparison performed in this update.
+- Next manual check: dashboard populated state and English/Persian layout using the newly completed results. The native crash, 1.3.12 automatic quota/native-score live acceptance, and independent disrupted-run report reconciliation remain separate open items.
+
+
+### 2026-12-21 — Correct dashboard summary placeholder/loading states
+
+- Dashboard language/populated-state acceptance exposed misleading Awaiting data footers and empty bars despite loaded player counts, active tournaments and personal win rate. Source cause: DashboardStatCard always rendered an unwired optional growth placeholder and a zero-valued bar when progress was absent. These were not actual query loading indicators.
+- Preserved all summary cards and their live values. Removed the unsupported growth footer and fabricated count bars; percentage bars now render only from actual win-rate/readiness values, including verified zero. Pending/error messages follow the relevant dashboard/history query. Readiness without a next tournament explicitly says No upcoming tournament; personal win rate without eligible completed maps says No completed maps. Added matching English/Persian strings. Backend readiness currently refers to the upcoming tournament, not an already completed tournament.
+- Validation: frontend production build with strict TypeScript checking, lint and git diff --check passed; existing bundle-size warning remains. Browser populated/empty/error and language acceptance remain pending owner retest. No API/data or approved theme changes.
+
+
+### 2026-12-21 — Persian badges, banner, tooltips and player-name alignment
+
+- Owner supplied five Persian presentation findings. Added one shared BotBadge atom with non-shrinking/no-wrap layout and Persian-safe line height/padding, reused across player lists and tournament participant badges. Preserved the existing translated bot label.
+- PlayerIdentity and the player profile heading now keep locale-based text alignment while isolating the unchanged player name in bdi dir=auto, so Latin names remain readable without moving to the opposite edge of RTL rows/banners. Isolated Alpha/Bravo within localized team headings.
+- Dashboard banner text restores correct RTL alignment while retaining the approved artwork and English branding direction. Replaced the corrupted Persian description with مرکز مدیریت و برگزاری مسابقات.
+- Added a shared localized chart-tooltip wrapper and used it across dashboard, tournament statistics, player progression and report charts. Tooltips inherit the selected language direction independently of the charts’ deliberate LTR plotting coordinates; generated shadcn primitives remain unchanged.
+- Validation: frontend strict TypeScript/production build and lint passed; git diff --check passed. The first rendering-suite invocation failed because STATISTICS_RENDER_REPORT was unset (two passed/four skipped). Re-ran using the retained real first-tournament-v13 report and category-v14 historical rows: four rendering tests passed, zero failed, three telemetry-fixture-specific tests skipped. Existing large-bundle warning remains. Browser visual verification of glyph clearance, alignment and hover tooltips in both languages remains pending owner retest. No data, identities, assets, palette or API contracts changed.
+
+
+### 2026-12-21 — Implement editable, persistent profile pictures
+
+- Owner reported the profile picture control was disabled and requested an avatar-mounted edit button, file selection preview and persistence after Save/refresh. Replaced the exposed disabled file input with an accessible pencil button on the avatar and a hidden PNG/JPEG/WebP picker. Selection previews through a temporary object URL; Save uses the existing personal-profile update operation. Pending saves block repeated submissions/selection and report failures. Preview URLs are released when replaced, saved or unmounted. Added English/Persian copy and logical overlay positioning. Settings and the profile banner now display the persisted image URL.
+- Extended the existing profile update contract with optional base64 image bytes, capped its HTTP request at 3 MiB and validated decoded uploads at 2 MiB with PNG/JPEG/static-WebP header/dimension checks (maximum 4096 × 4096). Existing self/users.manage checks and antiforgery remain enforced. The existing AvatarObjectKey stores an immutable private object reference; a new private avatar bucket uses the existing MinIO configuration. Profile metadata exposes an authorized same-origin image URL with a changing version. GET enforces the same visibility policy and sends the detected image type with nosniff/no-store. Failed storage does not replace the saved reference. Old objects are retained; no automatic deletion or schema migration.
+- Regenerated OpenAPI/Orval models and image query/hooks; documented the image response as binary and taught the common transport to return Blob for image responses. Added Visual Studio Players.http requests for saving/reloading/retrieving an image, obsolete versions, missing/bot avatars and CSRF/invalid-content expectations. Existing generated primitives, assets and theme were preserved.
+- Verification: seven focused avatar tests passed, including validation boundaries and real PostgreSQL corleonmatch_test + existing local MinIO persistence across fresh scopes, replacement/version changes, omission preserving the image, storage failure preserving the prior reference and anonymous/unrelated-user denial. A broader account run passed eight and failed two: existing game-admission test encountered IX_TournamentRun_ActiveSlot conflict in the populated test database; Telegram poll test failed its readiness assertion. Those failures were not resolved or represented as a full-suite pass. Only isolated test accounts/objects were created; normal user/tournament data was not modified.
+- Release solution build passed with zero warnings/errors; frontend strict TypeScript/production build and lint passed; npm run api:generate and explicit api:check passed. Existing frontend bundle-size and offline-export missing-wwwroot warnings remain. Initial lint warnings from the image URL effect/helper export were corrected. git diff --check passed. Live browser file-picker/preview/save/refresh acceptance and HTTP execution remain pending a rebuild/restart of the running Web application; the existing debugging processes were preserved. No commit/push.
+
+### 2026-12-21 — Reuse saved player avatars across Web
+
+- Shared player identities now display saved profile pictures in the directory, tournament participants/teams/statistics, dashboard leaders and reports. The signed-in account header also uses the saved picture, and profile/settings retain their saved-image behavior. Existing two-letter initials remain the fallback for absent or failed images; no unrelated icons were replaced.
+- Added optional avatar URLs to the existing player catalog using one bulk Identity lookup. The authenticated layout loads that authorized catalog once; shared rows observe its React Query cache without individual profile requests. The current user's header reads the existing self-profile query. Existing save invalidation refreshes both catalog and profile metadata. Preserved permissions, private storage, theme and unrelated changes.
+- Verification: frontend production build/typecheck and lint passed; explicit api:check passed after generation. Release solution build passed with zero warnings/errors. Seven focused avatar validation/persistence tests passed against the current local PostgreSQL test database and MinIO, including catalog URLs following replacement and bots retaining no picture. Rendering suite passed four tests (directory/profile/header images and initials included), with three unavailable telemetry-fixture tests skipped. Initial integration invocation used stale Aspire container addresses; refreshed discovery and reran successfully. Existing frontend bundle-size and offline-export missing-wwwroot warnings remain. Browser visual/save/refresh acceptance remains pending; running Web/debug sessions were preserved. No commit/push.

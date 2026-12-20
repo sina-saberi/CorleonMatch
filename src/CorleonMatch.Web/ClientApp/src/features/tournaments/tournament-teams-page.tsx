@@ -83,7 +83,7 @@ export function TournamentTeamsPage() {
     </Card>
     <div className="grid gap-3 sm:grid-cols-2">
       {teams.map((team, index) => <Card key={index} className="min-w-0 border ring-0">
-        <CardHeader><CardTitle className={cn('flex items-center justify-between gap-2', index === 0 ? 'text-sky-400' : 'text-primary')}><span>{t('tournamentDetails.team')} {index === 0 ? 'Alpha' : 'Bravo'}</span><span className="text-xs font-normal text-muted-foreground">{number(team.length)} / {number(Math.ceil(tournament.capacity/2))}</span></CardTitle></CardHeader>
+        <CardHeader><CardTitle className={cn('flex items-center justify-between gap-2', index === 0 ? 'text-sky-400' : 'text-primary')}><span>{t('tournamentDetails.team')} <bdi dir="ltr">{index === 0 ? 'Alpha' : 'Bravo'}</bdi></span><span className="text-xs font-normal text-muted-foreground">{number(team.length)} / {number(Math.ceil(tournament.capacity/2))}</span></CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-2">
           {team.map(name => <div key={name}
             onDragOver={event => { if (!editable || !dragging || dragging === name) return; event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setTarget(name) }}

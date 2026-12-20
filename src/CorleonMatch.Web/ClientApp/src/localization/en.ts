@@ -759,6 +759,8 @@ export const en = {
 
     "winRate": "Overall win rate",
 
+    "noUpcomingTournament": "No upcoming tournament",
+    "noCompletedMaps": "No completed maps",
     "playerReadiness": "Player readiness",
 
     "dataUnavailable": "Awaiting data",
@@ -1159,6 +1161,11 @@ export const en = {
 
     "personal": "Personal information",
 
+    "editAvatar": "Edit profile picture",
+    "avatarHint": "PNG, JPEG or static WebP, up to 2 MB and 4096 × 4096 pixels.",
+    "avatarUnsaved": "Save your profile to keep this picture.",
+    "avatarInvalid": "Choose a PNG, JPEG or WebP picture up to 2 MB.",
+    "avatarReadFailed": "Could not read the picture. Select it again.",
     "avatar": "Profile picture",
 
     "removeAvatar": "Remove picture",

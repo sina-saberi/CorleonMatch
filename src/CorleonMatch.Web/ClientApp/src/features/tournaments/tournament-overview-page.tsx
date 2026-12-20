@@ -1,3 +1,4 @@
+import { BotBadge } from '@/components/atoms/bot-badge'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -45,9 +46,24 @@ export function TournamentOverviewPage() {
       <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><Map className="size-4 text-primary" />{t('tournaments.maps')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">
         {config.maps.map((id, index) => { const map = mapCatalog.find(item => item.id === id); return <div key={id} className="flex items-center gap-3 overflow-hidden rounded-lg border bg-background/30 p-2"><span className="w-5 text-center font-semibold text-primary">{number(index + 1)}</span>{map?.image ? <img src={map.image} alt="" className="h-12 w-20 shrink-0 rounded object-cover" /> : <div className="grid h-12 w-20 shrink-0 place-items-center rounded bg-muted"><Map className="size-5 text-muted-foreground" /></div>}<div className="min-w-0 flex-1"><p className="font-medium">{map?.name ?? id}</p><p className="text-xs text-muted-foreground">{number(config.rounds)} {t('tournamentDetails.roundCount')}</p></div><span className="text-xs text-muted-foreground">{tournament.matchEvidenceAvailable === false && !tournament.mapProgressAvailable && !upcoming ? '—' : t(index < tournament.completedMatches ? 'tournaments.completed' : tournament.status === 'ongoing' && index === tournament.completedMatches ? 'tournaments.ongoing' : 'tournaments.upcoming')}</span></div> })}
       </CardContent></Card>
-      <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><UsersRound className="size-4 text-primary" />{t('tournamentDetails.participants')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">{detail.participants.map(player => <PlayerIdentity key={player.userId} playerId={player.userId} name={player.displayName} variant="row" trailing={<div className="flex items-center gap-2"><span className={player.status === 'Ready' ? 'text-xs text-emerald-400' : 'text-xs text-muted-foreground'}>{player.isBot && <span className="me-2 rounded border bg-muted/40 px-1.5 py-0.5 text-xs">{t('operations.bot')}</span>}{t(player.status === 'Ready' ? 'tournamentDetails.ready' : 'tournamentDetails.notReady')}</span>{canRemove && <Button variant="ghost" size="icon-sm" aria-label={t('operations.removeParticipant', { name: player.displayName })} disabled={withdraw.isPending} onClick={() => { withdraw.reset(); setSelected(player) }}><X /></Button>}</div>} />)}</CardContent></Card>
+      <Card className="border ring-0">
+        <CardHeader><CardTitle className="flex items-center gap-2"><UsersRound className="size-4 text-primary" />{t('tournamentDetails.participants')}</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {detail.participants.map(player => <div key={player.userId} className="flex min-w-0 items-center gap-2">
+            <PlayerIdentity playerId={player.userId} name={player.displayName} variant="row" className="flex-1" trailing={
+              <span className={player.status === 'Ready' ? 'text-xs text-emerald-400' : 'text-xs text-muted-foreground'}>
+                {player.isBot && <BotBadge className="me-2" />}
+                {t(player.status === 'Ready' ? 'tournamentDetails.ready' : 'tournamentDetails.notReady')}
+              </span>
+            } />
+            {canRemove && <Button type="button" variant="ghost" size="icon-sm" className="shrink-0"
+              aria-label={t('operations.removeParticipant', { name: player.displayName })} disabled={withdraw.isPending}
+              onClick={() => { withdraw.reset(); setSelected(player) }}><X /></Button>}
+          </div>)}
+        </CardContent>
+      </Card>
       <Dialog open={selected !== null} onOpenChange={open => { if (!open && !withdraw.isPending) setSelected(null) }}>
-        <DialogContent>
+        <DialogContent dir={i18n.dir()}>
           <DialogHeader><DialogTitle>{t('operations.removeParticipant', { name: selected?.displayName ?? '' })}</DialogTitle><DialogDescription>{t('participantWithdrawal.confirm')}</DialogDescription></DialogHeader>
           {withdraw.isError && <p role="alert" className="text-sm text-destructive">{t('participantWithdrawal.error')}</p>}
           <DialogFooter>

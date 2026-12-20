@@ -6,11 +6,12 @@
 #include <cstrike>
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.9" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.12" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
+bool resettingBotRoster;
 int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 bool absent[32], requestedAbsent[32];
@@ -34,6 +35,7 @@ float lockedNextAttack[MAXPLAYERS+1];
 bool spectatorEntry[MAXPLAYERS+1], enteringSpectator[MAXPLAYERS+1];
 bool linkRequested[MAXPLAYERS+1], linkOffered[MAXPLAYERS+1];
 int observerButtons[MAXPLAYERS+1];
+int warmupSpawnTeam[MAXPLAYERS+1];
 public void OnPluginStart() {
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
     GameData data=new GameData("corleon_match.games");
@@ -51,6 +53,7 @@ public void OnPluginStart() {
     RegServerCmd("cm_linkpanel",LinkPanel); RegServerCmd("cm_bind_identity",BindIdentity);
     RegConsoleCmd("sm_link",RequestLink);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
+    HookEvent("player_team",ReadinessTeamChanged);
     CaptureHooks();
     InstallPurchaseObserver();
     AddCommandListener(Join,"jointeam");AddCommandListener(JoinGame,"joingame");
@@ -70,7 +73,7 @@ void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=nul
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
 void ChangePhase(const char[] value) { strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
+public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
     // SourceTV reserves an additional engine slot outside SourceMod's playable limit.
@@ -110,10 +113,13 @@ public Action Load(int args) {
     } while(cfg.GotoNextKey()); }
     cfg.Rewind(); loaded=true; recording=false;switchPending=false; pending=-1;
     IntCvar("mp_forcecamera",1); IntCvar("mp_fadetoblack",0); IntCvar("mp_allowspectators",1);
+    resettingBotRoster=true;
     IntCvar("mp_autoteambalance",0); IntCvar("mp_limitteams",0); IntCvar("bot_quota",0); IntCvar("bot_auto_vacate",0); IntCvar("bot_join_after_player",0);
+    IntCvar("mp_ignore_round_win_conditions",0);
     ConVar quota=FindConVar("bot_quota_mode"); if(quota!=null)quota.SetString("normal");
     ServerCommand("bot_kick"); ServerExecute();
-    for(int i=1;i<=MaxClients;i++) { slots[i]=-1; if(IsClientInGame(i)&&!IsFakeClient(i)) Admit(i); }
+    for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0; if(IsClientInGame(i)&&!IsFakeClient(i)) Admit(i); }
+    resettingBotRoster=false;
     ChangePhase("Prepared"); return Plugin_Handled;
 }
 public Action Status(int args) {
@@ -123,7 +129,7 @@ public Action Status(int args) {
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)>1)players++;
     PrintToServer("CM_STATE {\"runId\":\"%s\",\"phase\":\"%s\",\"mapIndex\":%d,\"sequence\":%d,\"alpha\":%d,\"bravo\":%d,\"map\":\"%s\",\"recording\":%s,\"engineTime\":%.3f,\"paused\":%s,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerCount\":%d,\"halftimeComplete\":%s,\"absenceCount\":%d}",run,phase,mapIndex,seq,alpha,bravo,map,recording?"true":"false",GetGameTime(),loaded&&SDKCall(isPaused)?"true":"false",tick,roundSerial,players,halftimeComplete?"true":"false",absenceCount);
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)>1)
-        PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false");
+        PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s,\"ready\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false",WarmupReady(i)?"true":"false");
     for(int s=0;s<count;s++)if(absent[s]||requestedAbsent[s])
         PrintToServer("CM_ABSENCE {\"playerId\":\"%s\",\"absent\":%s,\"requestedAbsent\":%s}",rosterId[s],absent[s]?"true":"false",requestedAbsent[s]?"true":"false");
     for(int i=1;i<=MaxClients;i++)if(linkRequested[i]&&CanOfferLink(i))
@@ -139,6 +145,7 @@ void ApplyAttendance() {
         if(absent[s]) {
             if(pending==s)pending=-1;
             for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s) {
+                warmupSpawnTeam[i]=0;
                 slots[i]=-1;
                 if(IsFakeClient(i))KickClient(i,"Temporarily absent");
                 else EnterSpectator(i);
@@ -147,6 +154,17 @@ void ApplyAttendance() {
     }
     if(changed)for(int i=1;i<=MaxClients;i++)
         if(IsClientInGame(i)&&!IsFakeClient(i)&&slots[i]<0)Admit(i);
+    if(changed)SyncBotQuota();
+}
+void SyncBotQuota() {
+    // bot_add raises the engine quota. A later KickClient does not lower it,
+    // so the engine otherwise refills excluded slots outside our admission path.
+    if(resettingBotRoster)return;
+    if(waitForHuman) { IntCvar("bot_quota",0);return; }
+    int quota=pending>=0?1:0;
+    for(int i=1;i<=MaxClients;i++)
+        if(IsClientConnected(i)&&IsFakeClient(i)&&!IsClientSourceTV(i)&&slots[i]>=0&&!absent[slots[i]])quota++;
+    IntCvar("bot_quota",quota);
 }
 public Action Attendance(int args) {
     if(!loaded||args!=2||!(StrEqual(phase,"Warmup")||StrEqual(phase,"Live")||StrEqual(phase,"Paused"))) {
@@ -175,8 +193,12 @@ public Action Roster(int args) {
 }
 public Action Warmup(int args) {
     if(!loaded||!StrEqual(phase,"Prepared")||cfg.GetNum("warmupEnabled",1)==0) return Plugin_Handled;
+    for(int i=1;i<=MaxClients;i++)warmupSpawnTeam[i]=0;
     if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
     IntCvar("mp_friendlyfire",cfg.GetNum("warmupFriendlyFire")); IntCvar("mp_freezetime",0); IntCvar("mp_startmoney",16000);
+    // Permit the initial native Game Commencing transition before suppressing wins.
+    IntCvar("mp_ignore_round_win_conditions",gameCommenced?1:0);
+    CS_SetTeamScore(2,0);CS_SetTeamScore(3,0);SetTeamScore(2,0);SetTeamScore(3,0);
     ChangePhase("Warmup"); ServerCommand("mp_restartgame 1"); ServerExecute(); return Plugin_Handled;
 }
 public Action Start(int args) {
@@ -185,9 +207,10 @@ public Action Start(int args) {
     if(!sourceTv) { PrintToServer("CM_ERROR SourceTV is not connected");return Plugin_Handled; }
     int alphaPlayers=0,bravoPlayers=0;
     for(int s=0;s<count;s++) { if(absent[s])continue; if(teams[s]==3)alphaPlayers++;else bravoPlayers++;
-        bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&GetClientTeam(i)==Side(s)&&IsPlayerAlive(i))present=true;
-        if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and spawned"); return Plugin_Handled; } }
+        bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&WarmupReady(i))present=true;
+        if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and have spawned during this warmup"); return Plugin_Handled; } }
     if(alphaPlayers==0||bravoPlayers==0) { PrintToServer("CM_ERROR Both teams must have a playing roster member");return Plugin_Handled; }
+    IntCvar("mp_ignore_round_win_conditions",0);
     IntCvar("mp_friendlyfire",cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",cfg.GetNum("freezeTime"));
     FloatCvar("mp_roundtime",float(cfg.GetNum("roundTime"))/60.0); FloatCvar("mp_buytime",float(cfg.GetNum("buyTime"))/60.0);
     IntCvar("mp_c4timer",cfg.GetNum("bombTime")); IntCvar("mp_startmoney",cfg.GetNum("startMoney"));
@@ -205,6 +228,7 @@ public Action Resume(int args) {
     if(StrEqual(phase,"Paused")) { SDKCall(setPaused,false); if(!SDKCall(isPaused))ChangePhase("Live");else PrintToServer("CM_ERROR Engine did not resume"); } return Plugin_Handled;
 }
 public Action Stop(int args) {
+    IntCvar("mp_ignore_round_win_conditions",0);
     finalizationGeneration++;
     if(SDKCall(isPaused)) SDKCall(setPaused,false);
     if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
@@ -213,6 +237,9 @@ public Action Stop(int args) {
 }
 public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     roundSerial++;
+    if(StrEqual(phase,"Warmup")) {
+        CS_SetTeamScore(2,0);CS_SetTeamScore(3,0);SetTeamScore(2,0);SetTeamScore(3,0);
+    }
     if(StrEqual(phase,"Restarting")) ChangePhase("Live");
     if(captureOpen) { captureRoundActive=StrEqual(phase,"Live"); if(captureRoundActive)captureRound=alpha+bravo+1; CaptureRow("round_start", ""); }
     for(int s=0;s<count;s++)roundParticipated[s]=false;
@@ -432,7 +459,11 @@ void CleanWarmupFloor() {
 }
 public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     // The engine must finish its native Game Commencing transition even during warmup.
-    if(reason==CSRoundEnd_GameStart) { gameCommenced=true;return Plugin_Continue; }
+    if(reason==CSRoundEnd_GameStart) {
+        gameCommenced=true;
+        if(loaded&&StrEqual(phase,"Warmup"))IntCvar("mp_ignore_round_win_conditions",1);
+        return Plugin_Continue;
+    }
     if(StrEqual(phase,"Live") && alpha+bravo==rounds-1) {
         ConVar tvDelay=FindConVar("tv_delay");
         float safeDelay=5.0+(tvDelay==null?0.0:tvDelay.FloatValue);
@@ -499,6 +530,7 @@ public Action BindIdentity(int args) {
 }
 void Admit(int client) {
     if(!loaded||IsClientSourceTV(client))return;
+    int previousSlot=slots[client];
     if(!IsFakeClient(client)) {
         // The account native checks Steam validation and works on builds that cannot render SteamID64.
         int account = GetSteamAccountID(client, true);
@@ -507,6 +539,7 @@ void Admit(int client) {
         slots[client]=-1;for(int s=0;s<count;s++)if(account!=0 && !bots[s] && !absent[s] && steamAccounts[s] == account) { slots[client]=s;break; }
     }
     if(slots[client]>=0)for(int other=1;other<=MaxClients;other++)if(other!=client&&IsClientInGame(other)&&slots[other]==slots[client]) { slots[client]=-1;break; }
+    if(slots[client]!=previousSlot)warmupSpawnTeam[client]=0;
     if(slots[client]<0) { EnterSpectator(client);OfferLink(client); return; }
     spectatorEntry[client]=false;
     if(GetClientTeam(client)!=Side(slots[client]))CS_SwitchTeam(client,Side(slots[client]));
@@ -516,12 +549,13 @@ void Admit(int client) {
     CaptureIdentity(client);
 }
 public void OnClientPutInServer(int client) {
+    warmupSpawnTeam[client]=0;
     linkRequested[client]=false;linkOffered[client]=false;
     lockedSerial[client]=0;
     slots[client]=-1;spectatorEntry[client]=false;enteringSpectator[client]=false;observerButtons[client]=0; HookPlayer(client);
     if (!IsFakeClient(client)) waitForHuman = false;
     if(IsFakeClient(client)&&!IsClientSourceTV(client)&&loaded) {
-        if(pending<0) { KickClient(client,"Unassigned tournament bot");return; }
+        if(pending<0) { SyncBotQuota();KickClient(client,"Unassigned tournament bot");return; }
         slots[client]=pending; pending=-1;
     }
     Admit(client);
@@ -529,13 +563,15 @@ public void OnClientPutInServer(int client) {
 public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame(client))Admit(client); }
 public void OnClientPostAdminCheck(int client) { Admit(client); }
 public void OnClientDisconnect(int client) {
+    warmupSpawnTeam[client]=0;
     linkRequested[client]=false;linkOffered[client]=false;
     lockedSerial[client]=0;
     if(purchaseDepth[client]>0)purchaseCaptureComplete=false;
     purchaseDepth[client]=0;
     if(captureOpen)CaptureIdentity(client);
     slots[client] = -1;
-    if (!loaded || IsFakeClient(client)) return;
+    if (!loaded) return;
+    if(IsFakeClient(client)) { SyncBotQuota();return; }
     for (int other = 1; other <= MaxClients; other++)
         if (other != client && IsClientConnected(other) && !IsFakeClient(other)) return;
 
@@ -563,12 +599,22 @@ public Action Join(int client,const char[] command,int argc) {
 }
 public void Death(Event event,const char[] name,bool dontBroadcast) { if(StrEqual(phase,"Warmup"))CreateTimer(gameCommenced?0.2:4.0,Respawn,event.GetInt("userid")); }
 public Action Respawn(Handle timer,any userid) { int client=GetClientOfUserId(userid);if(client>0&&IsClientInGame(client)&&GetClientTeam(client)>1&&!IsPlayerAlive(client)&&StrEqual(phase,"Warmup"))CS_RespawnPlayer(client);return Plugin_Stop; }
+bool WarmupReady(int client) {
+    if(!loaded||!StrEqual(phase,"Warmup")||!IsClientInGame(client)||slots[client]<0)return false;
+    int slot=slots[client],team=GetClientTeam(client);
+    return !absent[slot]&&team==Side(slot)&&warmupSpawnTeam[client]==team;
+}
+public void ReadinessTeamChanged(Event event,const char[] name,bool dontBroadcast) {
+    int client=GetClientOfUserId(event.GetInt("userid"));
+    if(client>0&&event.GetInt("team")!=event.GetInt("oldteam"))warmupSpawnTeam[client]=0;
+}
 public void Spawn(Event event,const char[] name,bool dontBroadcast) {
     int spawned=GetClientOfUserId(event.GetInt("userid"));
     if(FinalCombatLocked()&&spawned>0) { LockFinalPlayer(spawned);return; }
     if(captureRoundActive&&spawned>0&&slots[spawned]>=0&&GetClientTeam(spawned)==Side(slots[spawned]))
         roundParticipated[slots[spawned]]=true;
     int client=GetClientOfUserId(event.GetInt("userid"));if(client<=0||!IsPlayerAlive(client)||!StrEqual(phase,"Warmup"))return;
+    if(slots[client]>=0&&!absent[slots[client]]&&GetClientTeam(client)==Side(slots[client]))warmupSpawnTeam[client]=GetClientTeam(client);
     SetEntProp(client,Prop_Send,"m_iAccount",16000);
     for(int slot=0;slot<5;slot++) { int weapon;while((weapon=GetPlayerWeaponSlot(client,slot))!=-1) { RemovePlayerItem(client,weapon);AcceptEntityInput(weapon,"Kill"); } }
     GivePlayerItem(client,"weapon_knife");char weapons[32][32];int n=ExplodeString(allowed,",",weapons,32,32);
@@ -601,8 +647,16 @@ public Action Tick(Handle timer) {
     }
     if(StrEqual(phase,"Warmup"))CleanWarmupFloor();
     EnsureSpectators();
-    if(waitForHuman)return Plugin_Continue;
+    if(waitForHuman) {
+        // A disconnected required human still gates the roster. Explicitly
+        // excluding every human permits the remaining bot teams to play.
+        bool requiredHuman=false;
+        for(int s=0;s<count;s++)if(!bots[s]&&!absent[s])requiredHuman=true;
+        if(requiredHuman)return Plugin_Continue;
+        waitForHuman=false;
+    }
     if(pending>=0) { if(++pendingTicks<10)return Plugin_Continue;pending=-1; }
+    SyncBotQuota();
     for(int s=0;s<count;s++)if(bots[s]&&!absent[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
         if(!present) { pending=s;pendingTicks=0;ServerCommand("%s %s",Side(s)==3?"bot_add_ct":"bot_add_t",botDifficultyNames[botDifficulties[s]]);ServerExecute();break; } }
     if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);

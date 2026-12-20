@@ -19,7 +19,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CorleonMatch.Infrastructure.Authentication;
 
 public sealed class PlayerAccountService(UserManager<ApplicationUser> users, ApplicationDbContext context, RoleManager<ApplicationRole> roles,
-    IRepository<Player> players, IRepository<AuditLog> audit) : IPlayerAccountService
+    IRepository<Player> players, IRepository<AuditLog> audit, IPlayerAvatarStorage avatars) : IPlayerAccountService
 {
     public async Task<PlayerAccountDetails?> GetAsync(string id, CancellationToken token)
     {
@@ -48,13 +48,19 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
         return new(user.Id, password);
     }
 
-    public async Task UpdateAsync(string id, string displayName, string userName, string? email, string? role, bool? isDisabled, AuthenticatedUser actor, CancellationToken token)
+    public async Task UpdateAsync(string id, string displayName, string userName, string? email, string? role, bool? isDisabled, AuthenticatedUser actor, CancellationToken token, PlayerAvatarImage? avatar = null)
     {
         Validate(displayName, userName, email, role);
         var (player, user) = await FindHumanAsync(id, token);
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         if (role is not null && !await roles.RoleExistsAsync(role)) throw new ArgumentException("Unknown role.");
         var before = await AuditSnapshotAsync(user);
+        if (avatar is not null)
+        {
+            var key = $"avatars/{Guid.NewGuid():N}.{avatar.Extension}";
+            await avatars.StoreAsync(key, avatar, token);
+            user.AvatarObjectKey = key;
+        }
         var now = DateTime.UtcNow;
         player.Rename(displayName);
         user.DisplayName = player.DisplayName;
@@ -78,6 +84,31 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
             before, await AuditSnapshotAsync(user)));
         await context.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
+    }
+
+    public async Task<string?> GetAvatarUrlAsync(string id, CancellationToken token)
+    {
+        var key = await context.Users.AsNoTracking().Where(u => u.Id == id).Select(u => u.AvatarObjectKey).SingleOrDefaultAsync(token);
+        return key is null ? null : AvatarUrl(id, key);
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> GetAvatarUrlsAsync(IReadOnlyCollection<string> ids, CancellationToken token)
+    {
+        if (ids.Count == 0) return new Dictionary<string, string>();
+        var usersWithPictures = await context.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && u.AvatarObjectKey != null)
+            .Select(u => new { u.Id, Key = u.AvatarObjectKey! }).ToListAsync(token);
+        return usersWithPictures.ToDictionary(u => u.Id, u => AvatarUrl(u.Id, u.Key));
+    }
+
+    private static string AvatarUrl(string id, string key) =>
+        $"/api/players/{Uri.EscapeDataString(id)}/avatar?version={Uri.EscapeDataString(Path.GetFileNameWithoutExtension(key))}";
+
+    public async Task<PlayerAvatarImage?> GetAvatarAsync(string id, string? version, CancellationToken token)
+    {
+        var key = await context.Users.AsNoTracking().Where(u => u.Id == id).Select(u => u.AvatarObjectKey).SingleOrDefaultAsync(token);
+        if (key is null || (version is not null && version != Path.GetFileNameWithoutExtension(key))) return null;
+        var content = await avatars.ReadAsync(key, token);
+        return content is null ? null : PlayerAvatarImage.Parse(content);
     }
 
     public async Task<PlayerPasswordReceipt> ResetPasswordAsync(string id, AuthenticatedUser actor, CancellationToken token)
@@ -112,7 +143,7 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
 
     private async Task<string> AuditSnapshotAsync(ApplicationUser user) => JsonSerializer.Serialize(new
     {
-        user.DisplayName, user.IsDisabled, Roles = (await users.GetRolesAsync(user)).Order(StringComparer.Ordinal)
+        user.DisplayName, user.IsDisabled, HasAvatar = user.AvatarObjectKey is not null, Roles = (await users.GetRolesAsync(user)).Order(StringComparer.Ordinal)
     });
 
     private async Task<(Player Player, ApplicationUser User)> FindHumanAsync(string id, CancellationToken token)

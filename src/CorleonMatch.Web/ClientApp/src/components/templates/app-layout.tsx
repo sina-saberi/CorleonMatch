@@ -8,19 +8,20 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 type AppLayoutProps = {
   children: ReactNode
   name: string
+  avatarUrl?: string
   signingOut: boolean
   signOutError: string
   onSignOut: () => void
 }
 
-export function AppLayout({ children, name, signingOut, signOutError, onSignOut }: AppLayoutProps) {
+export function AppLayout({ children, name, avatarUrl, signingOut, signOutError, onSignOut }: AppLayoutProps) {
   const [mobileActions, setMobileActions] = useState<HTMLDivElement | null>(null)
   return (
     <MobilePageActionsContext.Provider value={mobileActions}>
     <div className="dark scheme-dark [scrollbar-color:var(--border)_var(--background)] [scrollbar-width:thin] flex h-dvh overflow-hidden bg-background text-foreground">
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader name={name} signingOut={signingOut} onSignOut={onSignOut} />
+        <AppHeader name={name} avatarUrl={avatarUrl} signingOut={signingOut} onSignOut={onSignOut} />
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-3 sm:p-5">
           {signOutError && <Alert variant="destructive" className="mb-4"><AlertDescription>{signOutError}</AlertDescription></Alert>}
           {children}

@@ -54,3 +54,40 @@ X-CSRF-TOKEN: {{playerCsrf.response.body.$.token}}
 ### Delete disposable account (204; a referenced player must return 409)
 DELETE {{host}}/api/players/{{createdPlayer.response.body.$.id}}
 X-CSRF-TOKEN: {{playerCsrf.response.body.$.token}}
+
+
+### Fresh CSRF for avatar update (200)
+# @name avatarCsrf
+GET {{host}}/api/auth/csrf
+
+### Save a tiny PNG on the disposable account (204 administrator, 403 unrelated player)
+PUT {{host}}/api/players/{{createdPlayer.response.body.$.id}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{avatarCsrf.response.body.$.token}}
+
+{
+  "id": "{{createdPlayer.response.body.$.id}}",
+  "displayName": "Updated acceptance player",
+  "userName": "{{testUserName}}",
+  "email": null,
+  "role": null,
+  "isDisabled": null,
+  "avatar": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6RzUAAAAASUVORK5CYII="
+}
+
+### Reload profile: persisted avatarUrl must be present (200)
+# @name savedAvatarProfile
+GET {{host}}/api/players/{{createdPlayer.response.body.$.id}}
+
+### Read stored image (200 image/png; without an authenticated session: 401)
+GET {{host}}{{savedAvatarProfile.response.body.$.avatarUrl}}
+
+### Obsolete version never serves a replacement image (404)
+GET {{host}}/api/players/{{createdPlayer.response.body.$.id}}/avatar?version=obsolete
+
+### Bots have no uploaded account avatar (404)
+GET {{host}}/api/players/{{botId}}/avatar
+
+### HTML/SVG or invalid base64 image bytes must be rejected (400)
+# Repeat the PUT with avatar set to a non-image base64 value; the saved picture must remain intact.
+# Omitting X-CSRF-TOKEN on a PUT must return 400, without changing the saved picture.

@@ -15,4 +15,6 @@ export interface UpdatePlayerCommand {
   role: string | null;
   /** @nullable */
   isDisabled: boolean | null;
+  /** @nullable */
+  avatar?: string | null;
 }

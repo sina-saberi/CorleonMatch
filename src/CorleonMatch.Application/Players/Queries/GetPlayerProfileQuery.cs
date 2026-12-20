@@ -20,6 +20,7 @@ public static class GetPlayerProfileHandler
         var player = await players.FindAsync([id], token) ?? throw new KeyNotFoundException();
         var account = !player.IsBot && (id == actor.Id || actor.HasPermission(Permissions.Administration.ManageUsers))
             ? await accounts.GetAsync(id, token) : null;
-        return new(player.Id, player.DisplayName, player.IsBot, account);
+        return new(player.Id, player.DisplayName, player.IsBot, account,
+            player.IsBot ? null : await accounts.GetAvatarUrlAsync(id, token));
     }
 }

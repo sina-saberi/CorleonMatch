@@ -40,6 +40,7 @@ export * from './gameAdmissionReceipt';
 export * from './getAuditLogsParams';
 export * from './getHistoricalResultsParams';
 export * from './getMatchAnalysesParams';
+export * from './getPlayerAvatarParams';
 export * from './historicalMapResult';
 export * from './historicalResultPage';
 export * from './iFormFile';

@@ -85,6 +85,14 @@ PostgreSQL databases or administrator accounts. Back up persistent data before
 updates. MinIO_TAG can be pinned to an approved image release for reproducibility.
 PostgreSQL and MinIO are the current runtime dependencies.
 
+## Profile pictures
+
+In player Settings, the avatar edit button opens the image picker. Selection previews the picture locally; the existing profile Save action persists it together with the other personal fields. PNG, JPEG and static WebP images are limited to 2 MiB and 4096 × 4096 pixels. The server validates image headers and dimensions independently of filenames and browser MIME types.
+
+Saved pictures are reused in the player directory, tournament participant/team lists, rankings, reports, profile banner and signed-in account header. Shared player rows observe the existing player catalog cache; saving a picture refreshes that metadata. Players without a picture, or whose image cannot load, retain the two-letter initials fallback.
+
+Pictures use the private `corleonmatch-avatars` bucket in the existing configured MinIO/S3 service and the existing Identity avatar reference. Authenticated image requests enforce player-view/self/account-management permissions. Replacement changes the image URL version; no public bucket or storage credentials are exposed. Include the avatar bucket in storage backups. Previous objects are retained; automatic avatar cleanup is not configured. No avatar schema migration is required.
+
 ## Run the Agent
 
 From the repository root:
@@ -94,6 +102,10 @@ From the repository root:
 Configure CORLEONMATCH_API_URL for the backend (HTTPS, or HTTP on loopback). Sign in to Web and exactly one Agent with the same operator account. Validate the server installation and storage in Agent settings. Preferred game/RCON and SourceTV ports are 27015 and 27016; the Agent can select a free pair. The engine may listen on different nearby ports: the Agent discovers only listeners owned by its verified server process, authenticates RCON and confirms the actual map; use the confirmed SourceTV port rather than assuming 27016. CORLEONMATCH_SERVER_ADDRESS overrides LAN address selection. Keep RCON protected and configure firewall access only as needed.
 
 Launch & Join initializes a closed client through the selected installation's `Counter-Strike_Source.exe` and its configured `[Loader] ProcName`, waits for the game's command window, then sends the freshly authorized endpoint through targeted IPC. An existing client or starting launcher is reused. Launcher/VAC configuration is preserved. The connection command beside the tournament name copies a freshly authorized `connect IP:port` command for manual fallback, with copy feedback. Confirm actual server admission; process startup or command delivery alone does not establish a connection.
+
+Official start requires each non-excluded roster member to be connected, on the assigned team, and to have spawned during the current warmup. Warmup death/respawn does not revoke readiness. Disconnect, team change, exclusion, a map reload or a fresh warmup clears it; a new valid spawn is required. When the last human disconnects, bot replenishment waits while a human roster member is still required. If every human is explicitly excluded, the remaining bot roster resumes without requiring a spectator connection. Both the Agent and server plugin enforce this rule. Use the matching Agent and plugin (1.3.10 or later); missing readiness evidence keeps official start disabled.
+
+The plugin synchronizes the engine bot quota to admitted roster bots plus a single pending admission, so excluding or withdrawing a bot does not cause automatic unassigned replacements. Warmup disables native round-win conditions after the engine’s initial Game Commencing transition and resets native warmup scores; official start restores normal round-win conditions.
 
 Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 

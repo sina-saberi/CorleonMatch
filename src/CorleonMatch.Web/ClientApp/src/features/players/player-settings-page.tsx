@@ -1,5 +1,5 @@
 import { useGetRoleSettings } from '@/api/generated/roles/roles'
-import { useState, type ReactNode, type FormEvent } from 'react'
+import { useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { UserRound, Gamepad2, Send, Shield, KeyRound, Ban, Trash2, type LucideIcon } from 'lucide-react'
@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { PlayerAvatar } from '@/components/atoms/player-avatar'
+import { PlayerAvatarEditor } from './player-avatar-editor'
+import { readAvatar } from './player-avatar-file'
 import type { PlayerAccountDetails, UpdatePlayerCommand } from '@/api/generated/models'
 import { usePlayerProfile, type PlayerProfileContext } from './player-profile-context'
 import { useUpdateAccount } from './player-queries'
@@ -29,14 +30,25 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
   const [name,setName]=useState(player.displayName)
   const [username,setUsername]=useState(account.userName)
   const [email,setEmail]=useState(account.email??'')
+  const [avatar,setAvatar]=useState<File|null>(null)
+  const [preparing,setPreparing]=useState(false)
+  const [avatarReadError,setAvatarReadError]=useState(false)
+  const savingPersonal=useRef(false)
+  const busy=preparing||update.isPending
   const roles=useGetRoleSettings({ query: { enabled: administrator && !self } })
   const [role,setRole]=useState(account.roles[0] ?? 'Player')
   const [saved,setSaved]=useState<'personal'|'role'|null>(null)
   const [action,setAction]=useState<'reset'|'delete'|'disable'|null>(null)
   const base:UpdatePlayerCommand={id:player.id,displayName:player.displayName,userName:account.userName,email:account.email,role:null,isDisabled:null}
-  const submitPersonal=(event:FormEvent<HTMLFormElement>)=>{
-    event.preventDefault();setSaved(null)
-    update.mutate({id:player.id,data:{...base,displayName:name.trim(),userName:administrator?username.trim():account.userName,email:email.trim()||null}},{onSuccess:()=>setSaved('personal')})
+  const submitPersonal=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault()
+    if(savingPersonal.current||busy)return
+    savingPersonal.current=true;setPreparing(true);setSaved(null);setAvatarReadError(false)
+    let image:string|undefined
+    try { image=avatar?await readAvatar(avatar):undefined }
+    catch { setAvatarReadError(true);setPreparing(false);savingPersonal.current=false;return }
+    setPreparing(false)
+    update.mutate({id:player.id,data:{...base,displayName:name.trim(),userName:administrator?username.trim():account.userName,email:email.trim()||null,avatar:image}},{onSuccess:()=>{setAvatar(null);setSaved('personal')},onSettled:()=>{savingPersonal.current=false}})
   }
   const submitRole=(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setSaved(null)
@@ -48,11 +60,13 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
     <Accordion type="multiple" defaultValue={[initialSection]} className="gap-3" dir={i18n.dir()}>
       <SettingsSection value="personal" title={t('profile.personal')} icon={UserRound}>
         <form className="flex flex-col gap-4" onSubmit={submitPersonal}>
-          <div className="flex flex-wrap items-center gap-3"><PlayerAvatar name={name} className="size-16 text-xl"/><div className="min-w-0 flex-1"><Label htmlFor="avatar">{t('profile.avatar')}</Label><Input id="avatar" type="file" accept="image/png,image/jpeg,image/webp" className="mt-2" disabled/></div></div>
-          <div className="flex flex-col gap-2"><Label htmlFor="name">{t('players.name')}</Label><Input id="name" required maxLength={256} value={name} onChange={e=>updateField(setName,e.target.value)}/></div>
-          <div className="flex flex-col gap-2"><Label htmlFor="username">{t('players.username')}</Label><Input id="username" required maxLength={256} value={username} disabled={!administrator} onChange={e=>updateField(setUsername,e.target.value)}/></div>
-          <div className="flex flex-col gap-2"><Label htmlFor="email">{t('players.email')}</Label><Input id="email" type="email" maxLength={256} value={email} onChange={e=>updateField(setEmail,e.target.value)}/></div>
-          {failure}<div className="flex flex-wrap items-center justify-end gap-3">{saved==='personal'&&<p role="status" className="me-auto text-sm text-emerald-400">{t('profile.saved')}</p>}<Button type="submit" disabled={update.isPending}>{t('players.save')}</Button></div>
+          <PlayerAvatarEditor name={name} src={player.avatarUrl??undefined} file={avatar} disabled={busy}
+            onChange={file=>{setAvatar(file);setSaved(null);setAvatarReadError(false);update.reset()}} />
+          <div className="flex flex-col gap-2"><Label htmlFor="name">{t('players.name')}</Label><Input id="name" required maxLength={256} value={name} disabled={busy} onChange={e=>updateField(setName,e.target.value)}/></div>
+          <div className="flex flex-col gap-2"><Label htmlFor="username">{t('players.username')}</Label><Input id="username" required maxLength={256} value={username} disabled={!administrator||busy} onChange={e=>updateField(setUsername,e.target.value)}/></div>
+          <div className="flex flex-col gap-2"><Label htmlFor="email">{t('players.email')}</Label><Input id="email" type="email" maxLength={256} value={email} disabled={busy} onChange={e=>updateField(setEmail,e.target.value)}/></div>
+          {avatarReadError&&<p role="alert" className="text-sm text-destructive">{t('profile.avatarReadFailed')}</p>}
+          {failure}<div className="flex flex-wrap items-center justify-end gap-3">{saved==='personal'&&<p role="status" className="me-auto text-sm text-emerald-400">{t('profile.saved')}</p>}<Button type="submit" disabled={busy}>{t('players.save')}</Button></div>
         </form>
       </SettingsSection>
       <SettingsSection value="connected" title={t('profile.connected')} icon={Gamepad2}>

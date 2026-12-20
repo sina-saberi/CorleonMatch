@@ -278,9 +278,9 @@ public sealed class AgentPresentationTests
         Assert.True(AgentWarmupFlow.IsConfigured(detail with { Maps=[detail.Maps[0]],Warmup=detail.Warmup with { BeforeEveryMap=false } }));
     }
 
-    private static string Rows(ServerEvidence state, bool? firstAlive = false) => string.Join('\n',
-        new[] { new LivePlayerState(state.RunId, state.MapIndex, state.SnapshotTick!.Value, state.RoundSerial!.Value, "player-a", 2, 123, 3, firstAlive),
-            new LivePlayerState(state.RunId, state.MapIndex, state.SnapshotTick.Value, state.RoundSerial.Value, "player-b", 3, 124, 2, true) }
+    private static string Rows(ServerEvidence state, bool? firstAlive = false, bool? firstReady = true) => string.Join('\n',
+        new[] { new LivePlayerState(state.RunId, state.MapIndex, state.SnapshotTick!.Value, state.RoundSerial!.Value, "player-a", 2, 123, 3, firstAlive, firstReady),
+            new LivePlayerState(state.RunId, state.MapIndex, state.SnapshotTick.Value, state.RoundSerial.Value, "player-b", 3, 124, 2, true, true) }
         .Select(p => "CM_PLAYER_STATE " + JsonSerializer.Serialize(p, new JsonSerializerOptions(JsonSerializerDefaults.Web))));
 
     [Fact]
@@ -295,7 +295,7 @@ public sealed class AgentPresentationTests
     }
 
     [Fact]
-    public void OfficialStartRequiresEveryRosterPlayerAliveOnTheAssignedTeam()
+    public void OfficialStartRequiresEveryRosterPlayerWarmupReadyOnTheAssignedTeam()
     {
         var roster = Detail().Roster;
         var state = State();
@@ -303,9 +303,29 @@ public sealed class AgentPresentationTests
         Assert.True(LivePlayerSnapshot.RosterReady(roster, ready));
         Assert.False(LivePlayerSnapshot.RosterReady([], []));
         Assert.False(LivePlayerSnapshot.RosterReady(roster, ready.Take(1).ToArray()));
-        Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Alive = false }, ready[1]]));
+        Assert.True(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Alive = false }, ready[1]]));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Ready = false }, ready[1]]));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Ready = null }, ready[1]]));
         Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0] with { Team = 2 }, ready[1]]));
         Assert.False(LivePlayerSnapshot.RosterReady(roster, [ready[0], ready[0]]));
+    }
+
+    [Fact]
+    public void WarmupDeathsDoNotToggleReadinessButLostSpawnEvidenceDoes()
+    {
+        var state = State();
+        var roster = Detail().Roster;
+        foreach (var alive in new[] { true, false, false, true })
+        {
+            var players = LivePlayerSnapshot.Parse(Rows(state, alive), state, roster);
+            Assert.True(LivePlayerSnapshot.RosterReady(roster, players));
+        }
+        // A reconnect, team change or fresh map clears the plugin's ready flag.
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, LivePlayerSnapshot.Parse(Rows(state, true, false), state, roster)));
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, LivePlayerSnapshot.Parse(Rows(state, true, null), state, roster)));
+        // Older plugins have no readiness field and cannot enable official start.
+        var legacy = Rows(state, true).Replace(",\"ready\":true", "", StringComparison.Ordinal);
+        Assert.False(LivePlayerSnapshot.RosterReady(roster, LivePlayerSnapshot.Parse(legacy, state, roster)));
     }
 
     [Fact]

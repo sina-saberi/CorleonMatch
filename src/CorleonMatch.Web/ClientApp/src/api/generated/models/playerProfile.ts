@@ -11,4 +11,6 @@ export interface PlayerProfile {
   displayName: string;
   isBot: boolean;
   account: null | PlayerAccountDetails;
+  /** @nullable */
+  avatarUrl?: string | null;
 }

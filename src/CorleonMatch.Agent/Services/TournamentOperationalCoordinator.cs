@@ -263,7 +263,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 throw new InvalidOperationException("Start warmup before starting the official match.");
             if (action == "start" && before.Phase != "Live" &&
                 !ReadyToStart(_livePlayers))
-                throw new InvalidOperationException("Every roster player must be connected, on the assigned team and spawned before official start.");
+                throw new InvalidOperationException("Every roster player must be connected, on the assigned team and have spawned during this warmup before official start.");
             if (action == "warmup")
             {
                 _saved = _saved with { RequestedStartMapIndex = null };

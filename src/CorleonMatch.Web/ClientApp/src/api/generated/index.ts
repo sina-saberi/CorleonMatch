@@ -7,6 +7,7 @@ export * from './authentication/authentication';
 export * from './dashboard/dashboard';
 export * from './game-admission/game-admission';
 export * from './match-analyses/match-analyses';
+export * from './player-avatars/player-avatars';
 export * from './players/players';
 export * from './reports/reports';
 export * from './roles/roles';

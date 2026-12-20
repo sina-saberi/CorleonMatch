@@ -29,5 +29,6 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   }
   const response = await request(url, { ...options, headers })
   if (response.status === 204 || response.status === 205) return undefined as T
+  if (response.headers.get('Content-Type')?.startsWith('image/')) return await response.blob() as T
   return await response.json() as T
 }

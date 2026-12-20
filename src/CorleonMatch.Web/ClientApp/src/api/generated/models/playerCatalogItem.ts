@@ -9,4 +9,6 @@ export interface PlayerCatalogItem {
   id: string;
   displayName: string;
   isBot: boolean;
+  /** @nullable */
+  avatarUrl?: string | null;
 }

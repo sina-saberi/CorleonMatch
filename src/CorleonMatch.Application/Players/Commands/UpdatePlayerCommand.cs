@@ -1,10 +1,11 @@
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Players.Interfaces;
 using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Application.Players.Models;
 
 namespace CorleonMatch.Application.Players.Commands;
 
-public sealed record UpdatePlayerCommand(string Id, string DisplayName, string UserName, string? Email, string? Role, bool? IsDisabled);
+public sealed record UpdatePlayerCommand(string Id, string DisplayName, string UserName, string? Email, string? Role, bool? IsDisabled, byte[]? Avatar = null);
 
 public static class UpdatePlayerHandler
 {
@@ -20,6 +21,7 @@ public static class UpdatePlayerHandler
             var account = await accounts.GetAsync(command.Id, token) ?? throw new KeyNotFoundException();
             if (command.UserName != account.UserName) throw new UnauthorizedAccessException();
         }
-        await accounts.UpdateAsync(command.Id, command.DisplayName, command.UserName, command.Email, command.Role, command.IsDisabled, actor, token);
+        var avatar = command.Avatar is null ? null : PlayerAvatarImage.Parse(command.Avatar);
+        await accounts.UpdateAsync(command.Id, command.DisplayName, command.UserName, command.Email, command.Role, command.IsDisabled, actor, token, avatar);
     }
 }
