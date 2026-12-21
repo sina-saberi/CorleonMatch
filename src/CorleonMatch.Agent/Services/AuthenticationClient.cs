@@ -111,6 +111,20 @@ public sealed class AuthenticationClient : IDisposable
         response.EnsureSuccessStatusCode();return await response.Content.ReadFromJsonAsync<TournamentRunState>(token);
     }
 
+    public async Task<GameAdmissionResult?> RedeemGameLinkCodeAsync(Guid runId, int mapIndex, string gameId, string proof, CancellationToken token)
+    {
+        var csrf = await GetCsrfAsync(token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Endpoint(), $"/api/agent/runs/{runId:D}/game-link-code"));
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        request.Content = JsonContent.Create(new { runId, mapIndex, gameId, proof });
+        using var response = await _http.SendAsync(request, token);
+        if ((int)response.StatusCode is >= 400 and < 500) return new(false);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<GameAdmissionResult>(token);
+    }
+
+    public sealed record GameAdmissionResult(bool Linked);
+
     public async Task<string?> CreateGameAdmissionUrlAsync(Guid runId, int mapIndex, string gameId, CancellationToken token)
     {
         var csrf = await GetCsrfAsync(token);

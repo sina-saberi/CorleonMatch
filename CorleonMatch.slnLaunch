@@ -11,5 +11,14 @@
         "Action": "Start"
       }
     ]
+  },
+  {
+    "Name": "Aspire only (keep Agent running)",
+    "Projects": [
+      {
+        "Path": "src\\CorleonMatch.AppHost\\CorleonMatch.AppHost.csproj",
+        "Action": "Start"
+      }
+    ]
   }
 ]

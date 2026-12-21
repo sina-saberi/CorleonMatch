@@ -6,6 +6,7 @@ export * from './audit-logs/audit-logs';
 export * from './authentication/authentication';
 export * from './dashboard/dashboard';
 export * from './game-admission/game-admission';
+export * from './game-link-codes/game-link-codes';
 export * from './match-analyses/match-analyses';
 export * from './player-avatars/player-avatars';
 export * from './players/players';

@@ -44,7 +44,10 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private DateTime _playersReceivedUtc;
     private PlayerAbsence[]? _attendance;
     private GameLinkRequest[] _linkRequests = [];
-    private sealed record GameLinkRequest(int Serial, int Account);
+    private sealed record GameLinkRequest(int Serial, int Account, string? Proof)
+    {
+        public override string ToString() => "Game linking request";
+    }
     public IReadOnlyList<PlayerAbsence> Attendance => _attendance ?? [];
     public bool CanChangeAttendance(AgentTournamentDetail? detail) => detail?.Tournament.CanManage == true &&
         OwnsCheckpoint && TournamentId == detail.Tournament.Id && !Busy && _saved?.PendingReset is null &&
@@ -769,7 +772,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         return changed ? await ReadStateAsync() : state;
     }
 
-    private async Task OfferGameLinkPanelsAsync(ServerEvidence state)
+    private async Task ProcessGameLinkCodesAsync(ServerEvidence state)
     {
         if (state.Phase is not ("Prepared" or "Warmup") || _linkRequests.Length == 0) return;
         foreach (var request in _linkRequests.Take(4))
@@ -777,13 +780,13 @@ public sealed class TournamentOperationalCoordinator : IDisposable
             try
             {
                 var gameId = (76561197960265728UL + unchecked((uint)request.Account)).ToString(CultureInfo.InvariantCulture);
-                var url = await _api.CreateGameAdmissionUrlAsync(_saved!.RunId, state.MapIndex, gameId, _lifetime.Token) ?? "-";
-                if (url.Length >= 512 || url.Any(c => char.IsControl(c) || c is '"' or ';')) throw new InvalidOperationException("Invalid game admission URL.");
-                await _server!.CommandAsync($"cm_linkpanel {request.Serial} {request.Account} \"{url}\"", _lifetime.Token);
+                if (request.Proof is not { Length: 64 } proof || !proof.All(char.IsAsciiHexDigit)) continue;
+                var result = await _api.RedeemGameLinkCodeAsync(_saved!.RunId, state.MapIndex, gameId, proof, _lifetime.Token);
+                await _server!.CommandAsync($"cm_link_result {request.Serial} {request.Account} {proof} {(result?.Linked == true ? 1 : 0)}", _lifetime.Token);
             }
             catch (Exception error) when (IsOperationalError(error))
             {
-                _log.Warning("Game account panel could not be opened.");
+                _log.Warning("Game linking request could not be checked. It will be retried while warmup remains active.");
                 break;
             }
         }
@@ -906,7 +909,7 @@ public sealed class TournamentOperationalCoordinator : IDisposable
                 return;
             }
             await ReportAsync();
-            await OfferGameLinkPanelsAsync(Evidence);
+            await ProcessGameLinkCodesAsync(Evidence);
             if(Evidence.Phase=="MapComplete") {
                 await PreserveArtifactsAsync("MapComplete");
                 if(Evidence.MapIndex+1>=_saved.Detail.Maps.Count) { await StopCoreAsync("Completed");return; }

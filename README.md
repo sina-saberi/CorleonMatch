@@ -19,6 +19,11 @@ Engineering rules: [AGENTS.md](AGENTS.md). Business decisions, history and remai
 ## Local development
 
 Set CorleonMatch.AppHost as the startup project in Visual Studio and press F5.
+When keeping a manually launched hosting Agent alive, select the solution launch
+profile **Aspire only (keep Agent running)**. The existing **Aspire + Agent**
+profile remains available for starting both. Restarting only the `web` resource
+in Aspire does not launch an Agent. A duplicate Agent launch raises the existing
+instance and exits; it does not replace that process's build or session settings.
 Aspire runs ASP.NET Core and Vite as native processes, with PostgreSQL and MinIO
 as containers. The frontend listens on all network interfaces at port 5173 when launched through Aspire.
 Keep port 5173 free before starting AppHost. Vite proxies
@@ -111,6 +116,15 @@ From the repository root:
 
 Configure CORLEONMATCH_API_URL for the backend (HTTPS, or HTTP on loopback). Sign in to Web and exactly one Agent with the same operator account. Validate the server installation and storage in Agent settings. Preferred game/RCON and SourceTV ports are 27015 and 27016; the Agent can select a free pair. The engine may listen on different nearby ports: the Agent discovers only listeners owned by its verified server process, authenticates RCON and confirms the actual map; use the confirmed SourceTV port rather than assuming 27016. CORLEONMATCH_SERVER_ADDRESS overrides LAN address selection. Keep RCON protected and configure firewall access only as needed.
 
+The Agent automatically synchronizes its local LAN-game identity for the signed-in
+operator; replacing an existing different identity requires confirmation. Use
+the stable backend address (`http://localhost:5072` in local development), rather
+than an Aspire-assigned internal process port. Recovery checkpoints are bound to
+the configured origin and operator account. Closing the Agent window only hides
+it; tray Exit stops an active hosted tournament. Process-loss recovery uses the
+retained checkpoint and verified server ownership. Preserve those files and
+historical match identities when troubleshooting.
+
 Launch & Join initializes a closed client through the selected installation's `Counter-Strike_Source.exe` and its configured `[Loader] ProcName`, waits for the game's command window, then sends the freshly authorized endpoint through targeted IPC. An existing client or starting launcher is reused. Launcher/VAC configuration is preserved. The connection command beside the tournament name copies a freshly authorized `connect IP:port` command for manual fallback, with copy feedback. Confirm actual server admission; process startup or command delivery alone does not establish a connection.
 
 Official start requires each non-excluded roster member to be connected, on the assigned team, and to have spawned during the current warmup. Warmup death/respawn does not revoke readiness. Disconnect, team change, exclusion, a map reload or a fresh warmup clears it; a new valid spawn is required. When the last human disconnects, bot replenishment waits while a human roster member is still required. If every human is explicitly excluded, the remaining bot roster resumes without requiring a spectator connection. Both the Agent and server plugin enforce this rule. Use the matching Agent and plugin (1.3.10 or later); missing readiness evidence keeps official start disabled.
@@ -119,7 +133,20 @@ The plugin synchronizes the engine bot quota to admitted roster bots plus a sing
 
 Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 
-Ready participants can also copy the connection command from the Web tournament page and join without installing the Agent. An unlinked player remains a spectator and can open the account panel during warmup (type `!link` to reopen it). The panel uses the host Agent's configured Web origin, which must be reachable by the game client over trusted HTTPS for remote players. The player supplies their ordinary CorleonMatch credentials in the Web form. The owning host supplies the game-server identity and the backend permits a first association only in a compatible warmup roster slot.
+Ready participants can also copy the connection command from the Web tournament page and join without installing the Agent. An unlinked player remains a spectator. In their own Web profile action menu, **Link game account** opens a dialog with a copyable `!link CODE` command and a local expiry time. Each newly generated code replaces the previous one, expires after 20 minutes, and is consumed atomically after successful linking. Enter the command in game chat during warmup; no embedded browser or password entry is needed in CS:S. Invalid/expired/replaced/used codes leave the player spectating. Code generation requires participation permission and an unlinked, enabled account.
+
+Operations plugin 1.3.13 handles the chat command without broadcasting it and
+passes a SHA-256 verifier, rather than the displayed code, through the owning
+Agent. Its startup checks include standard and code-length hash vectors.
+The host must own the active run; the backend rechecks warmup phase, readiness,
+team membership, identity uniqueness and current/future frozen roster slots.
+Earlier maps are preserved. Failed redemption attempts are limited per observed
+game identity/run/map; five attempts exhaust a 20-minute window. Account security
+stamp changes invalidate outstanding codes. Only verifier/expiry metadata is
+kept in the existing Identity token store, so no database migration is needed.
+Replace the Agent and bundled plugin together through normal startup; do not
+reload a new plugin into an active match. The legacy HTTP admission form remains
+for compatibility but is no longer opened by the normal `!link` flow.
 
 Telegram integration is configurable under Settings. Enable it with a dedicated Telegram bot token, chat ID and optional topic/proxy, then test the connection and destination. Players link their Telegram account in their own profile and use tournament polls to change their readiness. The Web application receives bot updates through long polling, so the bot must be free of other simultaneous pollers or webhooks. Token protection uses the application's persistent Data Protection key ring.
 

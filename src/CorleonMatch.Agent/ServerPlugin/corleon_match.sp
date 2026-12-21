@@ -6,7 +6,8 @@
 #include <cstrike>
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.12" };
+#include "game_link_hash.inc"
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.13" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
@@ -34,9 +35,16 @@ MoveType lockedMoveType[MAXPLAYERS+1];
 float lockedNextAttack[MAXPLAYERS+1];
 bool spectatorEntry[MAXPLAYERS+1], enteringSpectator[MAXPLAYERS+1];
 bool linkRequested[MAXPLAYERS+1], linkOffered[MAXPLAYERS+1];
+char linkProof[MAXPLAYERS+1][65];
+float nextLinkAttempt[MAXPLAYERS+1];
+float linkQueuedAt[MAXPLAYERS+1];
 int observerButtons[MAXPLAYERS+1];
 int warmupSpawnTeam[MAXPLAYERS+1];
 public void OnPluginStart() {
+    char hashCheck[65];GameLinkHash("abc",hashCheck);
+    if(!StrEqual(hashCheck,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))SetFailState("Game linking hash self-test failed");
+    GameLinkHash("0123456789abcdef01234567",hashCheck);
+    if(!StrEqual(hashCheck,"8865fea8edb697169ac2b4f5e6339e16439381033640eeb4f55edbad9bdc2d3d"))SetFailState("Game linking code self-test failed");
     if(GetEngineVersion()!=Engine_CSS) SetFailState("Counter-Strike: Source required");
     GameData data=new GameData("corleon_match.games");
     if(data==null)SetFailState("Corleon pause gamedata is required");
@@ -52,6 +60,7 @@ public void OnPluginStart() {
     RegServerCmd("cm_attendance",Attendance);
     RegServerCmd("cm_linkpanel",LinkPanel); RegServerCmd("cm_bind_identity",BindIdentity);
     RegConsoleCmd("sm_link",RequestLink);
+    RegServerCmd("cm_link_result",LinkResult);
     HookEvent("round_start",RoundStart); HookEvent("round_end",RoundEnd); HookEvent("player_death",Death); HookEvent("player_spawn",Spawn);
     HookEvent("player_team",ReadinessTeamChanged);
     CaptureHooks();
@@ -132,8 +141,12 @@ public Action Status(int args) {
         PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s,\"ready\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false",WarmupReady(i)?"true":"false");
     for(int s=0;s<count;s++)if(absent[s]||requestedAbsent[s])
         PrintToServer("CM_ABSENCE {\"playerId\":\"%s\",\"absent\":%s,\"requestedAbsent\":%s}",rosterId[s],absent[s]?"true":"false",requestedAbsent[s]?"true":"false");
-    for(int i=1;i<=MaxClients;i++)if(linkRequested[i]&&CanOfferLink(i))
-        PrintToServer("CM_LINK_REQUEST {\"serial\":%d,\"account\":%d}",GetClientSerial(i),GetSteamAccountID(i,true));
+    for(int i=1;i<=MaxClients;i++)if(linkRequested[i]&&CanOfferLink(i)) {
+        if(GetEngineTime()-linkQueuedAt[i]>30.0) {
+            linkRequested[i]=false;linkProof[i][0]='\0';
+            PrintToChat(i,"[CorleonMatch] Linking timed out. Please try !link CODE again.");
+        } else PrintToServer("CM_LINK_REQUEST {\"serial\":%d,\"account\":%d,\"proof\":\"%s\"}",GetClientSerial(i),GetSteamAccountID(i,true),linkProof[i]);
+    }
     return Plugin_Handled;
 }
 void ApplyAttendance() {
@@ -485,14 +498,39 @@ bool CanOfferLink(int client) {
 }
 void OfferLink(int client) {
     if(!linkRequested[client]&&!linkOffered[client]&&CanOfferLink(client)) {
-        linkRequested[client]=true;
-        PrintToChat(client,"[CorleonMatch] Link your account in the panel. Type !link to open it again.");
+        linkOffered[client]=true;
+        PrintToChat(client,"[CorleonMatch] Get a linking code from your Web profile menu, then type !link CODE in chat.");
     }
 }
 public Action RequestLink(int client,int args) {
-    if(CanOfferLink(client)) {
-        linkOffered[client]=false;linkRequested[client]=true;
-    } else if(client>0)PrintToChat(client,"[CorleonMatch] Account linking is unavailable for this slot or phase.");
+    char code[256];if(args==1)GetCmdArg(1,code,sizeof(code));
+    SubmitLinkCode(client,code);
+    return Plugin_Handled;
+}
+// Handle before normal chat broadcasting or game chat logs. Never echo codes.
+public Action OnClientSayCommand(int client,const char[] command,const char[] text) {
+    if((StrContains(text,"!link",false)==0||StrContains(text,"/link",false)==0)&&(text[5]==' '||text[5]=='\t'||text[5]==':'||text[5]=='\0')) {
+        char code[256];strcopy(code,sizeof(code),text[5]);TrimString(code);SubmitLinkCode(client,code);return Plugin_Handled;
+    }
+    return Plugin_Continue;
+}
+void SubmitLinkCode(int client,const char[] code) {
+    if(!CanOfferLink(client)) { if(client>0)PrintToChat(client,"[CorleonMatch] Account linking is unavailable for this slot or phase.");return; }
+    if(strlen(code)!=24) { PrintToChat(client,"[CorleonMatch] Use !link CODE with the code from your Web profile menu.");return; }
+    if(GetEngineTime()<nextLinkAttempt[client]||linkRequested[client]) { PrintToChat(client,"[CorleonMatch] Please wait before trying again.");return; }
+    char normalized[25];
+    for(int i=0;i<24;i++) { int ch=CharToLower(code[i]);if(!((ch>='0'&&ch<='9')||(ch>='a'&&ch<='f'))) { PrintToChat(client,"[CorleonMatch] Invalid code format.");return; }normalized[i]=ch; }
+    GameLinkHash(normalized,linkProof[client]);
+    nextLinkAttempt[client]=GetEngineTime()+3.0;linkQueuedAt[client]=GetEngineTime();linkRequested[client]=true;
+    PrintToChat(client,"[CorleonMatch] Checking your linking code...");
+}
+public Action LinkResult(int args) {
+    if(args!=4)return Plugin_Handled;
+    char serial[16],account[16],proof[65],linked[4];GetCmdArg(1,serial,sizeof(serial));GetCmdArg(2,account,sizeof(account));GetCmdArg(3,proof,sizeof(proof));GetCmdArg(4,linked,sizeof(linked));
+    int client=GetClientFromSerial(StringToInt(serial));
+    if(client<=0||!IsClientInGame(client)||GetSteamAccountID(client,true)!=StringToInt(account)||!linkRequested[client]||!StrEqual(proof,linkProof[client]))return Plugin_Handled;
+    linkRequested[client]=false;linkProof[client][0]='\0';
+    PrintToChat(client,StrEqual(linked,"1")?"[CorleonMatch] Account linked. Joining your assigned team...":"[CorleonMatch] Code invalid, expired or unavailable for this roster. Check your Web profile and readiness.");
     return Plugin_Handled;
 }
 public Action LinkPanel(int args) {

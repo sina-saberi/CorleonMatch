@@ -69,31 +69,41 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         if (run is null || !CanLink(run, ticket.MapIndex)) return new(false);
         var currentUser = await users.FindByIdAsync(user.Id);
         if (currentUser is null || currentUser.IsDisabled || currentUser.TwoFactorEnabled || currentUser.SecurityStamp != user.SecurityStamp) return new(false);
+        var result = await BindAsync(db, users, currentUser, run, ticket.GameId, token);
+        if (!result.Linked) return result;
+        db.Remove(ticket);
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return result;
+    }
+
+    internal static async Task<GameAdmissionResult> BindAsync(ApplicationDbContext db, UserManager<ApplicationUser> users,
+        ApplicationUser user, TournamentRun run, string gameId, CancellationToken token)
+    {
+        if (user.IsDisabled || user.TwoFactorEnabled) return new(false);
+        var currentUser = user;
         var actor = await IdentityService.DescribeAsync(currentUser, users, db);
         if (!actor.HasPermission(Permissions.Tournaments.Participate)) return new(false);
         var tournament = await db.Set<Tournament>().FindAsync([run.TournamentId], token);
         if (tournament is null || tournament.Status != TournamentStatus.Ongoing || tournament.IsArchived) return new(false);
         var participant = tournament.Participants.SingleOrDefault(p => p.UserId == user.Id && p.Status == ParticipantStatus.Ready);
         if (participant is null || !tournament.TeamMembers.Any(m => m.ParticipantId == participant.Id)) return new(false);
-        if (await db.ConnectedAccounts.AnyAsync(a => a.Provider == ConnectedAccountProvider.LanGame && (a.UserId == user.Id || a.ExternalId == ticket.GameId), token)) return new(false);
+        if (await db.ConnectedAccounts.AnyAsync(a => a.Provider == ConnectedAccountProvider.LanGame && (a.UserId == user.Id || a.ExternalId == gameId), token)) return new(false);
         var currentAndFuture = tournament.Maps.OrderBy(m => m.Order).Skip(run.MapIndex).Select(m => m.Id).ToArray();
         var mapIds = await db.Set<MapMatch>().Where(m => m.TournamentId == tournament.Id && currentAndFuture.Contains(m.TournamentMapId)).Select(m => m.Id).ToArrayAsync(token);
         var snapshots = await db.Set<MatchPlayer>().Where(p => p.UserId == user.Id && mapIds.Contains(p.MapMatchId)).ToListAsync(token);
         if (snapshots.Count != currentAndFuture.Length || snapshots.Any(p => p.IsBot || p.SteamId64 is not null)) return new(false);
-        foreach (var snapshot in snapshots) snapshot.BindInitialGameIdentity(ticket.GameId);
-        run.ConfirmGameAdmission(ticket.MapIndex);
+        foreach (var snapshot in snapshots) snapshot.BindInitialGameIdentity(gameId);
+        run.ConfirmGameAdmission(run.MapIndex);
         var now = DateTime.UtcNow;
-        db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(user.Id, ticket.GameId, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now)));
+        db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(user.Id, gameId, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now)));
         db.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Configured, AuditResource.Player, actor.Id, actor.Name,
             safeAfterJson: "{\"GameIdentityLinked\":true}"));
-        db.Remove(ticket);
-        await db.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
         return new(true, user.Id, tournament.Id);
     }
 
-    private static bool CanLink(TournamentRun run, int mapIndex) => run.ActiveSlot == 1 && run.MapIndex == mapIndex && run.Phase is "Prepared" or "Warmup";
+    internal static bool CanLink(TournamentRun run, int mapIndex) => run.ActiveSlot == 1 && run.MapIndex == mapIndex && run.Phase is "Prepared" or "Warmup";
     private static string Hash(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
-    private static bool ValidGameId(string id) => id is { Length: 17 } && ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var value) &&
+    internal static bool ValidGameId(string id) => id is { Length: 17 } && ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var value) &&
         value > 76561197960265728UL && value <= 76561197960265728UL + uint.MaxValue && id == value.ToString(CultureInfo.InvariantCulture);
 }

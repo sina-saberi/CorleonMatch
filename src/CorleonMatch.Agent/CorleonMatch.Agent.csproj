@@ -9,6 +9,7 @@
   <ItemGroup>
     <Content Include="ServerPlugin/corleon_match.smx" Condition="Exists('ServerPlugin/corleon_match.smx')" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/corleon_match.sp" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ServerPlugin/game_link_hash.inc" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/corleon_match.games.txt" CopyToOutputDirectory="PreserveNewest" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />

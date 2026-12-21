@@ -2,6 +2,41 @@
 @runId = 00000000-0000-0000-0000-000000000000
 @mapIndex = 0
 @gameId = 76561197960265729
+@codeProof = 0000000000000000000000000000000000000000000000000000000000000000
+
+### Create a profile code as the signed-in unlinked participant (200)
+# Fresh CSRF is required. Anonymous: 401. Missing CSRF: 400.
+# No participation grant: 403. Already linked or concurrent issuance: 409.
+# @name codeCsrf
+GET {{host}}/api/auth/csrf
+
+### Code is returned once; expiry is 20 minutes in separate UTC date/time fields
+# @name profileGameCode
+POST {{host}}/api/game-link-codes
+X-CSRF-TOKEN: {{codeCsrf.response.body.$.token}}
+
+### Issuance without antiforgery (400); use an authenticated session
+POST {{host}}/api/game-link-codes
+
+### Host redemption (200 linked=false with this invalid proof)
+# Use the owning Agent's session and a current warmup run. The plugin supplies
+# SHA-256 of the normalized 24-character code and its observed client identity.
+# Do not put a real code or proof into this tracked file.
+# @name redeemCsrf
+GET {{host}}/api/auth/csrf
+
+### Wrong host: 403. Invalid/expired/replaced/used code: linked=false.
+# Concurrent redemption: at most one linked=true; competing request may be 409.
+POST {{host}}/api/agent/runs/{{runId}}/game-link-code
+Content-Type: application/json
+X-CSRF-TOKEN: {{redeemCsrf.response.body.$.token}}
+
+{
+  "runId": "{{runId}}",
+  "mapIndex": {{mapIndex}},
+  "gameId": "{{gameId}}",
+  "proof": "{{codeProof}}"
+}
 
 ### Anonymous HTML link panel (200)
 GET {{host}}/game-link

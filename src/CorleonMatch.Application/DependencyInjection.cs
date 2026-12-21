@@ -18,6 +18,7 @@ public static class DependencyInjection
         // Identity and EF Core use scoped framework factories that cannot be inlined.
         options.CodeGeneration.AlwaysUseServiceLocationFor<IAuthenticationService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Operations.IGameAdmissionService>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Operations.IGameLinkCodeService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.IRoleSettingsService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.ITelegramSettingsService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.ITelegramLinkService>();

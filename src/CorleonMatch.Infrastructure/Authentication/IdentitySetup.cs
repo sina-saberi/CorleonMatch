@@ -33,6 +33,7 @@ public static class IdentitySetup
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthenticationService, IdentityService>();
         services.AddScoped<CorleonMatch.Application.Agent.Operations.IGameAdmissionService, GameAdmissionService>();
+        services.AddScoped<CorleonMatch.Application.Agent.Operations.IGameLinkCodeService, GameLinkCodeService>();
         services.AddScoped<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService, PlayerAccountService>();
         services.AddSingleton<CorleonMatch.Application.Players.Interfaces.IPlayerAvatarStorage, CorleonMatch.Infrastructure.Storage.MinioPlayerAvatarStorage>();
         services.AddScoped<CorleonMatch.Application.Settings.IRoleSettingsService, RoleSettingsService>();

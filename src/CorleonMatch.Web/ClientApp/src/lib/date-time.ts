@@ -54,3 +54,8 @@ export function utcDayBoundary(value: string, nextDay = false): { date: string; 
   boundary.utc()
   return { date: boundary.format('YYYY-MM-DD'), time: boundary.format('HH:mm:ss') }
 }
+
+export function hasUtcDeadlinePassed(date: string, time: string, now: number): boolean {
+  const deadline = moment.utc(`${date}T${time}Z`, moment.ISO_8601, true)
+  return !deadline.isValid() || now >= deadline.valueOf()
+}
