@@ -935,6 +935,10 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.Property<bool>("WarmupEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("WarmupMapName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TournamentId", "Order")

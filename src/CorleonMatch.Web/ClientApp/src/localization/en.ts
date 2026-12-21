@@ -1433,13 +1433,13 @@ export const en = {
 
   "warmup": {
 
-    "deathmatch": "Deathmatch warmup: instant respawn, unlimited money and a random allowed weapon on every spawn.",
+    "deathmatch": "Deathmatch warmup: random safe spawns, protection until you act or five seconds pass, unlimited money and a random allowed weapon.",
 
     "maps": "Warmup maps",
 
     "sameMaps": "Use tournament maps",
 
-    "mapLimit": "{{selected}} / {{max}} maps selected. Different maps are allowed.",
+    "mapLimit": "{{selected}} / {{max}} maps selected. Warmup maps repeat in order before each match.",
 
     "applyConfig": "Apply configuration",
 

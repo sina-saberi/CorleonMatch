@@ -5708,6 +5708,12 @@
           },
           "warmupEnabled": {
             "type": "boolean"
+          },
+          "warmupMapName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

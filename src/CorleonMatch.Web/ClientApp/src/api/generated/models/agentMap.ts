@@ -11,4 +11,6 @@ export interface AgentMap {
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   order: number | string;
   warmupEnabled: boolean;
+  /** @nullable */
+  warmupMapName?: string | null;
 }

@@ -50,7 +50,8 @@ public static class TournamentRunHandler
             c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint) return State(r);
         if(r.ActiveSlot==null) throw new InvalidOperationException("Run has ended.");
         if(c.MapIndex<0||c.MapIndex>=t.Maps.Count || c.Alpha+c.Bravo>t.Configuration.Rounds) throw new ArgumentException("Invalid map score.");
-        if(c.Phase=="Warmup"&&(!t.Warmup.Enabled||!t.Maps.OrderBy(m=>m.Order).ElementAt(c.MapIndex).WarmupEnabled||(c.MapIndex>0&&!t.Warmup.BeforeEveryMap))) throw new ArgumentException("Warmup is not configured for this map.");
+        // Prepared official maps also use Warmup as the pre-start readiness phase;
+        // they do not run deathmatch when no practice session is configured.
         if(c.Phase=="MapComplete" && c.Alpha+c.Bravo!=t.Configuration.Rounds) throw new ArgumentException("Incomplete map result.");
         if(c.Phase=="Completed" && (r.Phase!="MapComplete" || r.MapIndex!=t.Maps.Count-1 || c.Alpha!=r.Alpha || c.Bravo!=r.Bravo)) throw new InvalidOperationException("All maps must finish before completion.");
         if(!string.IsNullOrEmpty(c.Endpoint) && (!Uri.TryCreate("tcp://"+c.Endpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||endpoint.AbsolutePath!="/"||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!System.Net.IPAddress.TryParse(endpoint.Host.Trim('[',']'),out _)||!string.IsNullOrEmpty(endpoint.UserInfo))) throw new ArgumentException("Invalid endpoint.");

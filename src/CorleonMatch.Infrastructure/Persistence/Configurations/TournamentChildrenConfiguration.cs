@@ -22,6 +22,7 @@ public sealed class TournamentChildrenConfiguration :
     public void Configure(EntityTypeBuilder<TournamentMap> entity)
     {
         entity.ToTable("TournamentMaps");
+        entity.Property(x => x.WarmupMapName).HasMaxLength(128);
         entity.HasKey(x => x.Id);
         entity.Property(x => x.Id).ValueGeneratedNever();
         entity.Property(x => x.MapName).HasMaxLength(128).IsRequired();

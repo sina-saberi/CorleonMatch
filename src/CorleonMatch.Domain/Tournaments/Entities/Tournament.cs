@@ -87,8 +87,10 @@ public sealed class Tournament
             throw new ArgumentOutOfRangeException(nameof(capacity));
         var mapNames = ValidateMaps(maps);
         var warmupNames = warmup.Enabled ? ValidateMaps(warmupMaps ?? mapNames) : [];
-        if (warmupNames.Except(mapNames, StringComparer.Ordinal).Any())
-            throw new ArgumentException("Warmup maps must be selected tournament maps.");
+        if (mapNames.Any(map => map.Equals("aim_warmup", StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Warmup-only maps cannot be used for official matches.");
+        if (warmupNames.Length > mapNames.Length)
+            throw new ArgumentException("Select no more warmup maps than official maps.");
         var allowed = WeaponRestrictions.Validate(warmupWeapons ?? WeaponRestrictions.DefaultWarmupWeapons);
         var banned = WeaponRestrictions.Validate(restrictedWeapons ?? WeaponRestrictions.DefaultRestrictedWeapons);
         if (warmup.Enabled && allowed.Length == 0) throw new ArgumentException("Warmup requires allowed weapons.");
@@ -98,9 +100,11 @@ public sealed class Tournament
         for (var index = 0; index < mapNames.Length; index++)
         {
             var map = mapNames[index];
+            var warmupMap = warmup.Enabled ? warmupNames[index % warmupNames.Length] : null;
+            var warmupEnabled = warmup.Enabled && (index == 0 || warmup.BeforeEveryMap);
             var existing = _maps.SingleOrDefault(m => m.Order == index + 1);
-            if (existing is null) _maps.Add(new TournamentMap(Id, map, index + 1, warmupNames.Contains(map)));
-            else existing.Configure(map, warmupNames.Contains(map));
+            if (existing is null) _maps.Add(new TournamentMap(Id, map, index + 1, warmupEnabled, warmupMap));
+            else existing.Configure(map, warmupEnabled, warmupMap);
         }
         _warmupWeapons.Clear(); _warmupWeapons.AddRange(allowed);
         _restrictedWeapons.Clear(); _restrictedWeapons.AddRange(banned);

@@ -54,7 +54,7 @@ public static class GetAgentTournamentHandler
         return new(summary, t.Capacity,
             new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv),
             new(w.Enabled, w.BeforeEveryMap, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
-            t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled)).ToArray(),
+            t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled, m.WarmupMapName)).ToArray(),
             t.WarmupWeapons, t.RestrictedWeapons, roster, run?.Endpoint, t.Description, t.HostUserId, t.IsArchived, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants, run==null?null:CorleonMatch.Application.Agent.Operations.TournamentRunHandler.State(run));
     }
 }

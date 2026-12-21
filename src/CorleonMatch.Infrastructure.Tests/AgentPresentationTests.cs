@@ -266,13 +266,13 @@ public sealed class AgentPresentationTests
     }
 
     [Fact]
-    public void MandatoryWarmupConfigurationCoversEveryMapBeforeServerStartup()
+    public void WarmupConfigurationSupportsFirstMapOnlyOrEveryMapPractice()
     {
         var detail=Detail();
         Assert.True(AgentWarmupFlow.IsConfigured(detail));
         Assert.False(AgentWarmupFlow.IsConfigured(null));
         Assert.False(AgentWarmupFlow.IsConfigured(detail with { Warmup=detail.Warmup with { Enabled=false } }));
-        Assert.False(AgentWarmupFlow.IsConfigured(detail with { Warmup=detail.Warmup with { BeforeEveryMap=false } }));
+        Assert.True(AgentWarmupFlow.IsConfigured(detail with { Warmup=detail.Warmup with { BeforeEveryMap=false } }));
         Assert.False(AgentWarmupFlow.IsConfigured(detail with { Maps=[detail.Maps[0],detail.Maps[1] with { WarmupEnabled=false }] }));
         Assert.False(AgentWarmupFlow.IsConfigured(detail with { Maps=[] }));
         Assert.True(AgentWarmupFlow.IsConfigured(detail with { Maps=[detail.Maps[0]],Warmup=detail.Warmup with { BeforeEveryMap=false } }));

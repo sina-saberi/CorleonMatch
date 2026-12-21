@@ -38,7 +38,7 @@ export function TournamentMapSelection() {
     <CardHeader><CardTitle className="flex items-center gap-2"><Map className="size-5 text-primary" />{t('createTournament.mapSelection')}</CardTitle><p className="text-xs text-muted-foreground">{t('createTournament.mapHint')}</p></CardHeader>
     <CardContent className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 2xl:grid-cols-4">
-        {mapCatalog.map(map => <SelectableImageCard key={map.id} title={map.name} image={map.image} selected={selected.includes(map.id)} onClick={() => changeMaps(selected.includes(map.id) ? selected.filter(id => id !== map.id) : [...selected, map.id])}>
+        {mapCatalog.filter(map => !map.warmupOnly).map(map => <SelectableImageCard key={map.id} title={map.name} image={map.image} selected={selected.includes(map.id)} onClick={() => changeMaps(selected.includes(map.id) ? selected.filter(id => id !== map.id) : [...selected, map.id])}>
           {map.custom && <span title={t('createTournament.customMap')}><Download className="size-4 text-muted-foreground" /></span>}
         </SelectableImageCard>)}
       </div>

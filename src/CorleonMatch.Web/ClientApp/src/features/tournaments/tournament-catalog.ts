@@ -1,6 +1,6 @@
 import { assets, weaponAssets } from '@/constants/assets'
 
-export const mapCatalog: { id: string; name: string; image?: string; custom: boolean }[] = [
+export const mapCatalog: { id: string; name: string; image?: string; custom: boolean; warmupOnly?: boolean }[] = [
   { id: 'de_dust2', name: 'Dust2', image: assets.tournamentBackground, custom: false },
   { id: 'de_inferno', name: 'Inferno', custom: false },
   { id: 'de_mirage', name: 'Mirage', image: assets.tournamentMirage, custom: true },
@@ -9,6 +9,7 @@ export const mapCatalog: { id: string; name: string; image?: string; custom: boo
   { id: 'de_aztec', name: 'Aztec', custom: false },
   { id: 'de_cache', name: 'Cache', custom: true },
   { id: 'de_overpass', name: 'Overpass', custom: true },
+  { id: 'aim_warmup', name: 'Aim Warmup', custom: true, warmupOnly: true },
 ]
 
 export const weaponCategories = ['pistols', 'rifles', 'snipers', 'smgs', 'shotguns', 'machineGuns'] as const

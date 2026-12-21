@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Pure Agent projections/protocol checks can run without loading WPF or starting a server. -->
+    <Compile Include="../CorleonMatch.Agent/Services/GameIdentityLogReader.cs" Link="AgentSource/GameIdentityLogReader.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/AgentTournamentPresentation.cs" Link="AgentSource/AgentTournamentPresentation.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/AgentWarmupFlow.cs" Link="AgentSource/AgentWarmupFlow.cs" />
     <Compile Include="../CorleonMatch.Agent/Services/LivePlayerSnapshot.cs" Link="AgentSource/LivePlayerSnapshot.cs" />

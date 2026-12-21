@@ -149,8 +149,13 @@ From the repository root:
 
 Configure CORLEONMATCH_API_URL for the backend (HTTPS, or HTTP on loopback). Sign in to Web and exactly one Agent with the same operator account. Validate the server installation and storage in Agent settings. Preferred game/RCON and SourceTV ports are 27015 and 27016; the Agent can select a free pair. The engine may listen on different nearby ports: the Agent discovers only listeners owned by its verified server process, authenticates RCON and confirms the actual map; use the confirmed SourceTV port rather than assuming 27016. CORLEONMATCH_SERVER_ADDRESS overrides LAN address selection. Keep RCON protected and configure firewall access only as needed.
 
-The Agent automatically synchronizes its local LAN-game identity for the signed-in
-operator; replacing an existing different identity requires confirmation. Use
+The Agent automatically links an unlinked operator only when the selected game's
+logs contain one unambiguous identity and no local dedicated server is running.
+Background checks preserve existing account links without replacement prompts.
+To deliberately replace a link, save Agent settings while no tournament or local
+dedicated server is active; an unambiguous different identity requires confirmation.
+Logs containing multiple accounts are ignored because server and client can share
+the same log. Use
 the stable backend address (`http://localhost:5072` in local development), rather
 than an Aspire-assigned internal process port. Recovery checkpoints are bound to
 the configured origin and operator account. Closing the Agent window only hides
@@ -163,6 +168,12 @@ Launch & Join initializes a closed client through the selected installation's `C
 Official start requires each non-excluded roster member to be connected, on the assigned team, and to have spawned during the current warmup. Warmup death/respawn does not revoke readiness. Disconnect, team change, exclusion, a map reload or a fresh warmup clears it; a new valid spawn is required. When the last human disconnects, bot replenishment waits while a human roster member is still required. If every human is explicitly excluded, the remaining bot roster resumes without requiring a spectator connection. Both the Agent and server plugin enforce this rule. Use the matching Agent and plugin (1.3.10 or later); missing readiness evidence keeps official start disabled.
 
 The plugin synchronizes the engine bot quota to admitted roster bots plus a single pending admission, so excluding or withdrawing a bot does not cause automatic unassigned replacements. Warmup disables native round-win conditions after the engine’s initial Game Commencing transition and resets native warmup scores; official start restores normal round-win conditions.
+
+Warmup has its own ordered map selection, up to the number of official maps. All official maps can also be selected for warmup; `aim_warmup` is warmup-only. With Before Every Map enabled, a shorter selection repeats in order (X/Y becomes X/Y/X for three official maps). Without it, only the first map receives a deathmatch practice session. The host needs the BSP files for both selections; prepare NAV files for maps used with bots before hosting. The supplied Aim Warmup BSP and generated NAV are installed locally. Existing client download/FastDL handling covers both selections.
+
+Deathmatch respawns sample navigation areas reachable from either team's spawn points, across the map rather than only near the starting zones. Loose and game-archive NAV files are supported for Source v16 subversions 0/1. Each chosen point is checked against the actual floor, standing clearance, living players, water and hurt volumes; crouch/jump/avoid/transient/obstacle-top/cliff areas are excluded. Missing or unsupported navigation uses the collision-checked expansion fallback, whose coverage can remain near team spawns. If no usable candidate exists, the native spawn remains. Spawn protection blocks damage for at most five seconds and ends immediately on movement, firing, use, reload, jumping or weapon selection. It is cleared before official play.
+
+Start Match on a different warmup map loads the official map first. The explicit start request remains pending until all required players reconnect, join the assigned teams and spawn; deathmatch respawns/protection are disabled during this final readiness stage. Only then does the Agent issue the official start and recording request. Map-load intent is recoverable; an uncertain official start is never automatically replayed. Later maps without a practice session still require an explicit operator start and verified readiness.
 
 Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 
@@ -226,8 +237,8 @@ Restart Aspire. The analysis dispatcher processes pending revisions. Production 
 ## Play and report a tournament
 
 1. Create a tournament, choose installed maps, configure rounds and halftime, assign ready participants to Alpha/Bravo. For a bot smoke run use ten bots, two maps, four rounds per map and switch after two.
-2. Enable warmup for every map (including Before Every Map for multi-map tournaments). In the Agent, use the single Start Warmup action; once warmup is active, that action becomes Start Match. Official play always requires an explicit operator start after admission, including all-bot games. Humans need linked game identities and Launch & Join. Scheduled time does not gate startup; only one active run is allowed. Existing disabled-warmup configurations block startup with an explanation rather than skipping the stage.
-3. Use pause/resume as needed. The Agent reports confirmed scores, switches sides, records each official map and advances maps. Start official play explicitly after each map's warmup; the Agent never automatically converts warmup into official play.
+2. Enable warmup and select its maps; use Before Every Map to repeat the selected practice sequence throughout the tournament. In the Agent, use Start Warmup, then Start Match after admission. Official play requires an explicit operator start, including all-bot games. A separate warmup map changes to the official map and waits for fresh readiness before completing that request. Humans need linked game identities and Launch & Join. Scheduled time does not gate startup; only one active run is allowed. Disabled-warmup configurations still block initial startup.
+3. Use pause/resume as needed. The Agent reports confirmed scores, switches sides, records each official map and advances maps. Each official map requires its own operator start; a pending cross-map start finishes only after fresh readiness, without a second click.
 4. Abort via Actions or safely exit the Agent tray if needed. The active slot remains held until stop acknowledgement. On uncertain replies or interruption, inspect the current run before retrying; do not start a duplicate server.
 5. Completed maps upload demos, native/console logs and manifests to MinIO. Matches displays scores and analysis status; Statistics displays available draft metrics. Unknown metrics are not zero.
 6. Administrators can request tournament reprocessing from its banner without replaying the game. Original captures and prior revisions are retained.

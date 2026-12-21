@@ -27,7 +27,7 @@ export function detailConfiguration(detail: AgentTournamentDetail): TournamentCr
   const local=moment.utc(`${detail.tournament.scheduledDate}T${detail.tournament.scheduledTime}`).local(),s=detail.configuration
   return {name:detail.tournament.name,description:detail.description,date:local.format('YYYY-MM-DD'),time:local.format('HH:mm'),
     capacity:Number(detail.capacity),maps:detail.maps.map(m=>m.name),rounds:Number(s.rounds),switchAfter:Number(s.switchAfter),roundTime:Number(s.roundTime),buyTime:Number(s.buyTime),freezeTime:Number(s.freezeTime),bombTime:Number(s.bombTime),startMoney:Number(s.startMoney),friendlyFire:s.friendlyFire,
-    warmup:{enabled:detail.warmup.enabled,beforeEveryMap:detail.warmup.beforeEveryMap,friendlyFire:detail.warmup.friendlyFire,maps:detail.maps.filter(m=>m.warmupEnabled).map(m=>m.name),allowedWeapons:detail.warmupWeapons},restrictedWeapons:detail.restrictedWeapons}
+    warmup:{enabled:detail.warmup.enabled,beforeEveryMap:detail.warmup.beforeEveryMap,friendlyFire:detail.warmup.friendlyFire,maps:[...new Set(detail.maps.filter(m=>m.warmupEnabled || m.warmupMapName != null).map(m=>m.warmupMapName ?? m.name))],allowedWeapons:detail.warmupWeapons},restrictedWeapons:detail.restrictedWeapons}
 }
 import type { CreateTournamentCommand } from '@/api/generated/models'
 export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alpha: string[], bravo: string[]): CreateTournamentCommand {
@@ -35,7 +35,7 @@ export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alp
   return {hostUserId:detail.hostUserId,name:detail.tournament.name,description:detail.description,
     scheduledDate:detail.tournament.scheduledDate,scheduledTime:detail.tournament.scheduledTime,
     maps:detail.maps.map(m=>m.name),capacity:detail.capacity,...c,warmupEnabled:w.enabled,beforeEveryMap:w.beforeEveryMap,
-    warmupFriendlyFire:w.friendlyFire,warmupMaps:detail.maps.filter(m=>m.warmupEnabled).map(m=>m.name),warmupWeapons:detail.warmupWeapons,restrictedWeapons:detail.restrictedWeapons,alpha,bravo}
+    warmupFriendlyFire:w.friendlyFire,warmupMaps:[...new Set(detail.maps.filter(m=>m.warmupEnabled || m.warmupMapName != null).map(m=>m.warmupMapName ?? m.name))],warmupWeapons:detail.warmupWeapons,restrictedWeapons:detail.restrictedWeapons,alpha,bravo}
 }
 
 export function operationPhaseKey(phase:string) {

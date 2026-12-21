@@ -12,14 +12,14 @@ if ($ApiUrl -and (($ApiUrl.Scheme -ne 'https' -and !($ApiUrl.Scheme -eq 'http' -
 $project = Join-Path $PSScriptRoot '../../src/CorleonMatch.Agent/CorleonMatch.Agent.csproj'
 $pluginSource = Join-Path $PSScriptRoot '../../src/CorleonMatch.Agent/ServerPlugin/corleon_match.sp'
 $pluginBinary = [IO.Path]::ChangeExtension($pluginSource, '.smx')
-$pluginInclude = Join-Path (Split-Path $pluginSource) 'game_link_hash.inc'
+$pluginIncludes = @('game_link_hash.inc', 'warmup-spawns.inc', 'warmup-navigation.inc') | ForEach-Object { Join-Path (Split-Path $pluginSource) $_ }
 if ($SourceModCompiler) {
     $compiler = (Resolve-Path -LiteralPath $SourceModCompiler).Path
     $includes = Join-Path (Split-Path $compiler) 'include'
     & $compiler $pluginSource "-i$includes" "-o$pluginBinary"
     if ($LASTEXITCODE -ne 0) { throw 'Corleon server plugin compilation failed.' }
 }
-if (!(Test-Path -LiteralPath $pluginBinary) -or (Get-Item -LiteralPath $pluginSource).LastWriteTimeUtc -gt (Get-Item -LiteralPath $pluginBinary).LastWriteTimeUtc -or (Get-Item -LiteralPath $pluginInclude).LastWriteTimeUtc -gt (Get-Item -LiteralPath $pluginBinary).LastWriteTimeUtc) {
+if (!(Test-Path -LiteralPath $pluginBinary) -or @(@($pluginSource) + $pluginIncludes | Where-Object { (Get-Item -LiteralPath $_).LastWriteTimeUtc -gt (Get-Item -LiteralPath $pluginBinary).LastWriteTimeUtc }).Count -gt 0) {
     throw 'Compile the current server plugin first, or pass -SourceModCompiler with the installed SourceMod spcomp64.exe path.'
 }
 if (Test-Path -LiteralPath $OutputPath) { throw 'Choose a new release output folder.' }

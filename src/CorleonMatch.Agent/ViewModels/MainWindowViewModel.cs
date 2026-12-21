@@ -20,6 +20,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _disposed;
     private bool _updating;
     private string? _identityDecision;
+    private bool _identitySyncBusy;
     private DateTimeOffset? _lastTournamentSync;
     private bool _detailBusy;
     private int _navigationRevision;
@@ -55,6 +56,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 _ = RefreshFromNotificationAsync();
         };
         _realtime.IdentityChanged += () => _ = SyncGameIdentityAsync();
+        Settings.Saved += () => _ = SyncGameIdentityAsync(allowReplacement: true);
         _uploads = new(_authentication, () => Settings.StoragePath, () => _signingOut ? "" : CurrentUser?.Id ?? "", log);
         _realtime.SessionHeartbeat += Settings.RefreshIdentity;
         _realtime.SessionHeartbeat += () => _ = _uploads.DrainAsync(_lifetime.Token);
@@ -235,18 +237,22 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { _refreshing = false; }
     }
 
-    private async Task SyncGameIdentityAsync()
+    private async Task SyncGameIdentityAsync(bool allowReplacement = false)
     {
-        if (_disposed || _signingOut || CurrentUser is null || Settings.IsSearching || Settings.IsSaving ||
+        if (_disposed || _signingOut || _identitySyncBusy || CurrentUser is not { } user || Settings.IsSearching || Settings.IsSaving ||
             Settings.GameIdentity is not { } identity || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer()) return;
+        _identitySyncBusy = true;
         try
         {
             var linked = await _realtime.GetIdentityAsync(_lifetime.Token);
-            if (_disposed || _signingOut || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer() ||
+            if (_disposed || _signingOut || CurrentUser?.Id != user.Id || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer() ||
                 Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
             if (linked.GameId == identity.SteamId64) return;
-            var decision = $"{CurrentUser.Id}|{linked.GameId}|{identity.SteamId64}";
-            if (_identityDecision == decision) return;
+            // Background observations never propose replacing an established link.
+            // A shared log is not evidence that the operator changed accounts.
+            if (linked.GameId is not null && !allowReplacement) return;
+            var decision = $"{user.Id}|{linked.GameId}|{identity.SteamId64}";
+            if (!allowReplacement && _identityDecision == decision) return;
             if (linked.GameId is not null)
             {
                 // Never silently replace another installation's association.
@@ -257,7 +263,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                     "Link game identity", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
                     System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
             }
-            if (_disposed || _signingOut || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer()) return;
+            if (_disposed || _signingOut || CurrentUser?.Id != user.Id || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer() ||
+                Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
             _identityDecision = decision;
             await _realtime.LinkIdentityAsync(new LinkGameIdentityCommand(identity.SteamId64, linked.GameId), _lifetime.Token);
             _log.Success("LAN game identity linked.");
@@ -270,6 +277,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         {
             if (!_disposed) _log.Warning("LAN game identity synchronization unavailable.");
         }
+        finally { _identitySyncBusy = false; }
     }
 
     private void MarkTournamentSyncStale()

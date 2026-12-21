@@ -11,7 +11,7 @@ export const tournamentCreateSchema = z.object({
   description: z.string().max(1000, 'length'),
   date: z.string().refine(value => moment(value, 'YYYY-MM-DD', true).isValid(), 'date'),
   time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, 'time'),
-  maps: z.array(z.string()).min(1, 'maps').refine(values => new Set(values).size === values.length && values.every(id => mapCatalog.some(map => map.id === id)), 'maps'),
+  maps: z.array(z.string()).min(1, 'maps').refine(values => new Set(values).size === values.length && values.every(id => mapCatalog.some(map => map.id === id && !map.warmupOnly)), 'maps'),
   rounds: integer(2, 60).refine(value => value % 2 === 0, 'even'),
   switchAfter: integer(1, 59),
   capacity: integer(2, 32).refine(value => value % 2 === 0, 'even'),

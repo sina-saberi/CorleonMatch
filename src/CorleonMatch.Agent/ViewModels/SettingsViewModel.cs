@@ -44,6 +44,7 @@ public sealed class SettingsViewModel : ViewModelBase
     public RelayCommand BackCommand { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand DetectCommand { get; }
+    public event Action? Saved;
     public IReadOnlyList<string> Languages { get; } = ["English", "Persian"];
     public string Language
     {
@@ -115,6 +116,7 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public void RefreshIdentity()
     {
+        if (ValidInstallation && GameIdentityReader.HasLocalDedicatedServer()) return;
         GameIdentity = ValidInstallation ? GameIdentityReader.Read(GamePath) : null;
         if (!ValidInstallation)
         {
@@ -210,7 +212,11 @@ public sealed class SettingsViewModel : ViewModelBase
         catch (UnauthorizedAccessException) { SaveFailed = true; _log.Error("Access denied while saving local settings."); }
         catch (InvalidOperationException) { Validate(); }
         finally { IsSaving = false; }
-        if (saved) goBackAfterSave();
+        if (saved)
+        {
+            Saved?.Invoke();
+            goBackAfterSave();
+        }
     }
 
     private readonly Action goBackAfterSave;
