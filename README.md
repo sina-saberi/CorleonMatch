@@ -150,7 +150,17 @@ for compatibility but is no longer opened by the normal `!link` flow.
 
 Telegram integration is configurable under Settings. Enable it with a dedicated Telegram bot token, chat ID and optional topic/proxy, then test the connection and destination. Players link their Telegram account in their own profile and use tournament polls to change their readiness. The Web application receives bot updates through long polling, so the bot must be free of other simultaneous pollers or webhooks. Token protection uses the application's persistent Data Protection key ring.
 
-To distribute the Agent on Windows, run `./scripts/agent/Publish-Agent.ps1` with the installed SourceMod compiler when required (`-SourceModCompiler`). Copy the complete published folder and run `./Install-Agent.ps1 -ApiUrl https://your-tournament-host`. Exit before updating; preserve LocalAppData/CorleonMatch. Use matching Web/Agent releases and trusted certificates.
+To distribute the portable Windows x64 Agent, compile the current SourceMod plugin and publish a self-contained executable:
+
+```powershell
+./scripts/agent/Publish-Agent.ps1 -Version 1.0.0 -SourceModCompiler 'C:\path\to\spcomp64.exe' -ApiUrl https://your-tournament-host
+```
+
+The release is `artifacts/agent/releases/1.0.0/win-x64/CorleonMatch.Agent.exe`. The .NET runtime, Agent artwork, fonts and compiled Corleon plugin are bundled. Omit `-ApiUrl` to prompt for the HTTPS server origin on first launch. The Agent requests administrator privileges at runtime and runs without an installer or Windows startup registration. It still requires a compatible local game installation for game operations.
+
+Sign in to Web as an administrator and open **Administration settings → Agent releases**. Upload the executable with its matching three-part version. Versions must increase. Releases are stored in the private MinIO `corleonmatch-agent-releases` bucket (override with `Minio:AgentReleasesBucket` when isolating a deployment). The authenticated header download menu always downloads the current release. Keep this bucket in the existing object storage backup scope and use trusted HTTPS certificates.
+
+After signing in, portable Agents check for newer releases periodically when idle, ask for approval, verify the downloaded size, SHA-256 and executable version, then replace the executable and restart. An active owned tournament defers the update. Settings, sessions and captures remain under LocalAppData/CorleonMatch or the selected data folder. Publish matching Web and Agent versions and test new releases before uploading them. The executable can also be replaced manually after exiting the Agent.
 
 ## Bot difficulty presets
 

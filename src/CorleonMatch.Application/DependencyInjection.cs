@@ -24,6 +24,7 @@ public static class DependencyInjection
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.ITelegramLinkService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Operations.IRemoteAgentOperations>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Releases.IAgentReleaseStorage>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.DemoUploads.IDemoStorage>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.DemoUploads.CaptureRegistration>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Operations.MatchRosterSnapshot>();

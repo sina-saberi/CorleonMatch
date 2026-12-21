@@ -1,0 +1,41 @@
+@host = http://localhost:5072
+@version = 1.0.0
+
+### Anonymous latest release (401 when logged out)
+GET {{host}}/api/agent/releases/latest
+
+### Anonymous download (401 when logged out)
+GET {{host}}/api/agent/releases/download
+
+### Current release after sign-in (200, latest is null until published)
+GET {{host}}/api/agent/releases/latest
+
+### Current release download after sign-in (200 binary attachment, or 404 before first release)
+GET {{host}}/api/agent/releases/download
+
+### Fresh antiforgery token after administrator sign-in (200)
+# @name agentReleaseCsrf
+GET {{host}}/api/auth/csrf
+
+### Publish a matching portable release (200, 400 invalid executable/version, 403 non-admin, 409 older/equal version)
+# Run this request against the intended release environment. It changes the latest version.
+POST {{host}}/api/agent/releases
+X-CSRF-TOKEN: {{agentReleaseCsrf.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=corleon-agent-release
+
+--corleon-agent-release
+Content-Disposition: form-data; name="version"
+
+{{version}}
+--corleon-agent-release
+Content-Disposition: form-data; name="file"; filename="CorleonMatch.Agent.exe"
+Content-Type: application/octet-stream
+
+< ../../artifacts/agent/releases/1.0.0/win-x64/CorleonMatch.Agent.exe
+--corleon-agent-release--
+
+### Confirm latest release metadata and SHA-256 after upload (200)
+GET {{host}}/api/agent/releases/latest
+
+### Download newly published binary (200)
+GET {{host}}/api/agent/releases/download

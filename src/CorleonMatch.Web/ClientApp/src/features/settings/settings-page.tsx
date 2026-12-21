@@ -1,15 +1,15 @@
-import { Settings, ShieldCheck, Send, ScrollText } from 'lucide-react'
+import { Settings, ShieldCheck, Send, ScrollText, MonitorDown } from 'lucide-react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '@/features/auth/auth-queries'
 import { Button } from '@/components/ui/button'
 
-const tabs=[{key:'roles',icon:ShieldCheck,permission:'roles.manage'},{key:'telegram',icon:Send,permission:'telegram.manage'},{key:'logs',icon:ScrollText,permission:'audit.view'}] as const
+const tabs=[{key:'roles',icon:ShieldCheck,permission:'roles.manage'},{key:'telegram',icon:Send,permission:'telegram.manage'},{key:'logs',icon:ScrollText,permission:'audit.view'},{key:'agent',icon:MonitorDown,permission:null}] as const
 export function SettingsPage(){
  const {t}=useTranslation()
  const {user}=useSession()
  const location=useLocation()
- const allowed=tabs.filter(tab=>user?.grantedPermissions?.includes(tab.permission))
+ const allowed=tabs.filter(tab=>tab.permission === null ? user?.roles?.includes('Administrator') : user?.grantedPermissions?.includes(tab.permission))
  if(!allowed.length)return <Navigate to="/" replace/>
  if(!allowed.some(tab=>location.pathname.endsWith('/'+tab.key)))return <Navigate to={'/settings/'+allowed[0].key} replace/>
  return <div className="flex min-w-0 flex-col gap-4">

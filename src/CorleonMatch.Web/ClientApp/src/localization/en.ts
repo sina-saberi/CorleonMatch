@@ -1,6 +1,18 @@
 import { statisticsEnglish } from './statistics'
 
 export const en = {
+  agentRelease: {
+    agent: 'CorleonMatch Agent', download: 'Download Agent', description: 'The Windows companion for Counter-Strike: Source tournaments.',
+    join: 'Launch and join games with your linked player account.', host: 'Host tournaments and automatically capture match results.',
+    portable: 'Portable Windows x64 executable. Windows requests administrator permission each time you launch it.', releaseInfo: 'Version {{version}} · {{size}} MB',
+    updates: 'Receive new releases and approve updates in the Agent.', serverHint: 'If asked for the server address, enter {{server}}.',
+    noRelease: 'No Agent release is available yet.', unavailable: 'Agent release information is unavailable.',
+    manage: 'Agent releases', adminDescription: 'Publish a new portable Windows executable. All players will receive access to the latest version.',
+    current: 'Current release: {{version}}', version: 'Release version', file: 'Portable Agent executable', publish: 'Publish release',
+    versionFormat: 'Enter three numbers separated by dots, such as 1.2.0.', fileFormat: 'Select an EXE file up to 512 MB.',
+    uploading: 'Uploading release…', published: 'Release published.', versionConflict: 'Choose a version newer than the current release.',
+    uploadFailed: 'Release upload failed. Verify the executable, version and connection.',
+  },
   gameLinkCode: { manualCopy: 'The command is selected. Use your browser’s Copy action.', title: 'Link game account', description: 'Paste this command in game chat during warmup. The code works once, expires after 20 minutes, and replaces any previous code. Keep it private.', command: 'Game chat command', expires: 'Expires at {{time}}', expired: 'This code has expired. Generate a new one.', copy: 'Copy command', copied: 'Copied', regenerate: 'Generate new code', linked: 'Your game account is linked. Return to the game.', failed: 'Could not generate a code. Check your connection, participation permissions and whether your game account is already linked.' },
   chartScroll: { region: 'Scrollable chart', hint: 'Swipe sideways to see the full chart.' },
   participantPicker: { title: 'Select players — {{team}}', hint: 'Check to add a player, uncheck to remove. Players assigned to the other team are unavailable.', noPlayers: 'No players found.' },
@@ -94,6 +106,7 @@ export const en = {
     "description": "Manage access, integrations and administrative activity.",
 
     "roles": "Roles & permissions",
+    "agent": "Agent releases",
 
     "telegram": "Telegram integration",
 

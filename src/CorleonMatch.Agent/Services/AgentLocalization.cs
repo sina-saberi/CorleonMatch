@@ -14,6 +14,14 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly string PreferencePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "language.txt");
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
+        ["Tournament server address"] = ("LocBackendAddress", "نشانی سرور مسابقات"),
+        ["Enter the HTTPS address of the CorleonMatch website."] = ("LocBackendHint", "نشانی HTTPS وب‌سایت CorleonMatch را وارد کنید."),
+        ["Enter a valid server address."] = ("LocBackendInvalid", "نشانی معتبر سرور را وارد کنید."),
+        ["The server address could not be saved."] = ("LocBackendSaveFailed", "ذخیره نشانی سرور امکان‌پذیر نبود."),
+        ["Continue"] = ("LocBackendContinue", "ادامه"),
+        ["Agent update available"] = ("LocAgentUpdateTitle", "نسخه جدید ایجنت در دسترس است"),
+        ["Download and apply Agent version {0}? The Agent will restart."] = ("LocAgentUpdatePrompt", "نسخه {0} ایجنت دانلود و اعمال شود؟ ایجنت دوباره راه‌اندازی خواهد شد."),
+        ["The Agent update failed. You can try again later."] = ("LocAgentUpdateFailure", "به‌روزرسانی ایجنت ناموفق بود. بعداً دوباره تلاش کنید."),
         ["No saved captures"] = ("LocTelemetry0", "هیچ ضبطی ذخیره نشده"),
         ["Waiting for map completion"] = ("LocTelemetry1", "در انتظار پایان نقشه"),
         ["No queued files"] = ("LocTelemetry2", "فایلی در صف نیست"),

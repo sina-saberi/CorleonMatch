@@ -6,17 +6,34 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(PortableAgent)' != 'true'">
     <Content Include="ServerPlugin/corleon_match.smx" Condition="Exists('ServerPlugin/corleon_match.smx')" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/corleon_match.sp" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/game_link_hash.inc" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/corleon_match.games.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Assets\*.png" />
     <Resource Include="Assets\app-icon.ico" />
     <Resource Include="Assets\Fonts\*.ttf" />
-    <None Update="Assets\Fonts\*-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets\Fonts\*-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Condition="'$(PortableAgent)' != 'true'" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(PortableAgent)' == 'true'">
+    <ApplicationManifest>portable.manifest</ApplicationManifest>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PortableAgent)' == 'true'">
+    <EmbeddedResource Include="ServerPlugin/corleon_match.smx" LogicalName="CorleonMatch.Plugin.smx" />
+    <EmbeddedResource Include="ServerPlugin/corleon_match.games.txt" LogicalName="CorleonMatch.Plugin.games.txt" />
+    <EmbeddedResource Include="Assets/Fonts/*-LICENSE.txt" />
+    <AssemblyMetadata Include="PortableAgent" Value="true" />
+    <AssemblyMetadata Include="AgentApiUrl" Value="$(AgentApiUrl)" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../CorleonMatch.Realtime.Contracts/CorleonMatch.Realtime.Contracts.csproj" /></ItemGroup>
   <ItemGroup><PackageReference Include="Microsoft.AspNetCore.SignalR.Client" /></ItemGroup>

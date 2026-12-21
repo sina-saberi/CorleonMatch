@@ -18,6 +18,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _sessionBusy;
     private bool _signingOut;
     private bool _disposed;
+    private bool _updating;
     private string? _identityDecision;
     private DateTimeOffset? _lastTournamentSync;
     private bool _detailBusy;
@@ -40,7 +41,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
         Operations = new TournamentOperationalCoordinator(_authentication,_realtime,()=>Settings.GamePath,()=>Settings.StoragePath,()=>CurrentUser?.Id ?? "",log);
         _realtime.ExecuteOperationAsync = operation =>
-            _signingOut || CurrentUser is null || !Settings.ValidInstallation || !Settings.StorageReady
+            _updating || _signingOut || CurrentUser is null || !Settings.ValidInstallation || !Settings.StorageReady
                 ? Task.FromResult(new AgentOperationReceipt(false, "AgentNotReady"))
                 : Operations.ExecuteRemoteAsync(operation);
         _realtime.ReadOperationControlsAsync = id =>
@@ -369,6 +370,24 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
     // Actual owned-server state will be supplied by the server coordinator.
     public bool HasActiveTournament => Operations.HasActive;
+
+    internal bool CanUpdate => !_disposed && !_updating && !_signingOut && !_sessionBusy && CurrentUser is not null &&
+        !Operations.HasActive && !Operations.Busy;
+
+    internal Task<CorleonMatch.Realtime.Contracts.Models.AgentRelease?> GetLatestReleaseAsync(CancellationToken token) =>
+        _authentication.GetLatestReleaseAsync(token);
+
+    internal Task<string> StageReleaseAsync(CorleonMatch.Realtime.Contracts.Models.AgentRelease release, CancellationToken token) =>
+        PortableAgentUpdater.StageAsync(_authentication, release, token);
+
+    internal bool TryBeginUpdate()
+    {
+        if (!CanUpdate) return false;
+        _updating = true;
+        return true;
+    }
+
+    internal void CancelUpdate() => _updating = false;
 
     public (string Status, bool CanOpenLogs, bool CanOpenSettings) GetTrayState()
     {

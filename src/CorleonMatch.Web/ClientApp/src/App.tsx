@@ -9,6 +9,7 @@ import { ReportsPage } from '@/features/reports/reports-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { SettingsRolesPage } from '@/features/settings/settings-roles-page'
 import { SettingsTelegramPage } from '@/features/settings/settings-telegram-page'
+import { SettingsAgentPage } from '@/features/settings/settings-agent-page'
 import { SettingsLogsPage } from '@/features/settings/settings-logs-page'
 import { ReportRankingsPage } from '@/features/reports/report-rankings-page'
 import { ReportComparisonPage } from '@/features/reports/report-comparison-page'
@@ -58,6 +59,7 @@ function AppRoutes() {
           <Route path="roles" element={<SettingsRolesPage />} />
           <Route path="telegram" element={<SettingsTelegramPage />} />
           <Route path="logs" element={<SettingsLogsPage />} />
+          <Route path="agent" element={<SettingsAgentPage />} />
         </Route>
         <Route path="reports" element={canNavigate(user, "/reports") ? <ReportsPage /> : <Navigate to="/" replace />}>
           <Route index element={<Navigate to="rankings" replace />} />

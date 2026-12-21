@@ -13,6 +13,10 @@ public partial class MainWindow : Window
     private readonly AgentTray _tray;
     private bool _allowExit;
     private bool _shownHideNotice;
+    private readonly CancellationTokenSource _updateLifetime = new();
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private bool _checkingUpdate;
+    private string? _offeredVersion;
 
     public MainWindow()
     {
@@ -41,6 +45,8 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _updateTimer.Stop();
+            _updateLifetime.Cancel();
             _tray.Dispose();
             _viewModel.Dispose();
         };
@@ -79,6 +85,64 @@ public partial class MainWindow : Window
     {
         Loaded -= OnLoaded;
         await _viewModel.InitializeAsync();
+        if (PortableAgent.IsPortable)
+        {
+            _updateTimer.Tick += async (_, _) => await CheckUpdateAsync();
+            _updateTimer.Start();
+            await CheckUpdateAsync();
+        }
+    }
+
+    private async Task CheckUpdateAsync()
+    {
+        if (_allowExit || _checkingUpdate || !_viewModel.CanUpdate) return;
+        _checkingUpdate = true;
+        string? staged = null;
+        var accepted = false;
+        try
+        {
+            var token = _updateLifetime.Token;
+            var release = await _viewModel.GetLatestReleaseAsync(token);
+            if (release is null || !PortableAgentUpdater.IsNewer(release) || release.Version == _offeredVersion || !_viewModel.CanUpdate) return;
+            RestoreFromTray();
+            var localization = AgentLocalization.Instance;
+            _offeredVersion = release.Version;
+            accepted = System.Windows.MessageBox.Show(this,
+                string.Format(localization.Translate("Download and apply Agent version {0}? The Agent will restart."), release.Version),
+                localization.Translate("Agent update available"), MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No) == MessageBoxResult.Yes;
+            if (!accepted) return;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromMinutes(15));
+            staged = await _viewModel.StageReleaseAsync(release, timeout.Token);
+            if (!_viewModel.TryBeginUpdate()) { _offeredVersion = null; return; }
+            IsEnabled = false;
+            PortableAgentUpdater.BeginReplacement(staged);
+            staged = null;
+            _allowExit = true;
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or System.IO.IOException or UnauthorizedAccessException or
+            OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            if (!_allowExit && !_updateLifetime.IsCancellationRequested)
+            {
+                _log.Warning("Agent update check or download failed: " + e.Message);
+                if (accepted)
+                {
+                    _viewModel.CancelUpdate();
+                    IsEnabled = true;
+                    System.Windows.MessageBox.Show(this, AgentLocalization.Instance.Translate("The Agent update failed. You can try again later."),
+                        AgentLocalization.Instance.Translate("Agent update available"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    _offeredVersion = null;
+                }
+            }
+        }
+        finally
+        {
+            if (staged is not null) PortableAgentUpdater.TryDelete(staged);
+            _checkingUpdate = false;
+        }
     }
 
     private void ApplyTitleBarTheme()

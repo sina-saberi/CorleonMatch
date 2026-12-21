@@ -29,7 +29,7 @@ public sealed class AuthenticationClient : IDisposable
     private Uri Endpoint()
     {
         if (_endpoint is not null) return _endpoint;
-        var configured = Environment.GetEnvironmentVariable("CORLEONMATCH_API_URL");
+        var configured = PortableAgent.ConfiguredEndpoint;
         if (!Uri.TryCreate(configured, UriKind.Absolute, out var endpoint) ||
             (endpoint.Scheme != Uri.UriSchemeHttps && !(endpoint.Scheme == Uri.UriSchemeHttp && endpoint.IsLoopback)) ||
             !string.IsNullOrEmpty(endpoint.UserInfo))
@@ -95,6 +95,12 @@ public sealed class AuthenticationClient : IDisposable
         }
         return user;
     }
+
+    public async Task<AgentRelease?> GetLatestReleaseAsync(CancellationToken token) =>
+        (await _http.GetFromJsonAsync<AgentReleaseCatalog>(new Uri(Endpoint(), "/api/agent/releases/latest"), token))?.Latest;
+
+    public Task<HttpResponseMessage> DownloadReleaseAsync(CancellationToken token) =>
+        _http.GetAsync(new Uri(Endpoint(), "/api/agent/releases/download"), HttpCompletionOption.ResponseHeadersRead, token);
 
     public async Task<IReadOnlyList<AgentTournamentSummary>> GetTournamentsAsync(CancellationToken cancellationToken = default) =>
         await _http.GetFromJsonAsync<AgentTournamentSummary[]>(new Uri(Endpoint(), "/api/agent/tournaments"), cancellationToken)

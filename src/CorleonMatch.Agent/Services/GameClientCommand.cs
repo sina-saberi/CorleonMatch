@@ -16,7 +16,7 @@ public static class GameClientCommand
         catch(Win32Exception error) when(error.NativeErrorCode==5)
         {
             // Windows blocks commands into an elevated game. Elevate only this
-            // short-lived, connect-only helper; never elevate the tournament Agent.
+            // short-lived, connect-only helper when the Agent is running without elevation.
             var start=new ProcessStartInfo(Environment.ProcessPath??throw new InvalidOperationException("Agent executable path unavailable."))
                 {UseShellExecute=true,Verb="runas",WindowStyle=ProcessWindowStyle.Hidden};
             foreach(var argument in new[]{HelperArgument,processId.ToString(System.Globalization.CultureInfo.InvariantCulture),installation,address.ToString(),port.ToString(System.Globalization.CultureInfo.InvariantCulture)})start.ArgumentList.Add(argument);

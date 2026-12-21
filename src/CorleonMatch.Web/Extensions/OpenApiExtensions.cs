@@ -50,7 +50,7 @@ public static class OpenApiExtensions
                 if (unsafeMethod)
                     requirement.Add(new OpenApiSecuritySchemeReference(CsrfScheme, context.Document), []);
                 operation.Security = requirement.Count == 0 ? [] : [requirement];
-                if (operation.OperationId == "GetPlayerAvatar" && operation.Responses?.TryGetValue("200", out var imageResponse) == true &&
+                if (operation.OperationId is ("GetPlayerAvatar" or "DownloadLatestAgentRelease") && operation.Responses?.TryGetValue("200", out var imageResponse) == true &&
                     imageResponse.Content is { } imageContent)
                     foreach (var content in imageContent.Values)
                         content.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" };

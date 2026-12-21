@@ -630,6 +630,14 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     private async Task InstallPluginAsync()
     {
         foreach(var name in new[]{"srcds","srcds_win64"})foreach(var process in Process.GetProcessesByName(name))using(process)if(!process.HasExited)throw new InvalidOperationException("A dedicated server already exists. Reconcile ownership first.");
+        if (PortableAgent.IsPortable)
+        {
+            var pluginTarget = Path.Combine(_saved!.Installation, "cstrike", "addons", "sourcemod", "plugins", "corleon_match.smx");
+            var gameDataTarget = Path.Combine(_saved.Installation, "cstrike", "addons", "sourcemod", "gamedata", "corleon_match.games.txt");
+            await PortableAgent.CopyResourceAsync("CorleonMatch.Plugin.smx", pluginTarget, _lifetime.Token);
+            await PortableAgent.CopyResourceAsync("CorleonMatch.Plugin.games.txt", gameDataTarget, _lifetime.Token);
+            return;
+        }
         var source=Path.Combine(AppContext.BaseDirectory,"ServerPlugin","corleon_match.smx");
         var script=Path.Combine(AppContext.BaseDirectory,"ServerPlugin","corleon_match.sp");
         if(!File.Exists(source)||File.GetLastWriteTimeUtc(script)>File.GetLastWriteTimeUtc(source)) {

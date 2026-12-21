@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/molecules/language-switcher'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
-import { Bell, CalendarDays, LogOut, Mail } from 'lucide-react'
+import { CalendarDays, LogOut } from 'lucide-react'
 import { PlayerAvatar } from '@/components/atoms/player-avatar'
 import { assets } from '@/constants/assets'
+import { AgentDownloadMenu } from '@/components/molecules/agent-download-menu'
 import { Button } from '@/components/ui/button'
 
 type AppHeaderProps = {
@@ -36,8 +37,7 @@ export function AppHeader({ name, avatarUrl, signingOut, onSignOut }: AppHeaderP
       </div>
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <LanguageSwitcher />
-        <Button size="icon-lg" variant="ghost" disabled aria-label={t('header.notifications')}><Bell /></Button>
-        <Button size="icon-lg" variant="ghost" className="hidden sm:inline-flex" disabled aria-label={t('header.messages')}><Mail /></Button>
+        <AgentDownloadMenu />
         <div aria-hidden="true" className="h-9 w-px shrink-0 bg-border" />
         <Link to="/players/me/settings?section=personal" aria-label={t('navigation.profile')} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-white/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <PlayerAvatar name={name} src={avatarUrl} className="size-9 border-primary/40 bg-primary/10 text-xs text-primary" />

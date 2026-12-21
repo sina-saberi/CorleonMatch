@@ -13,6 +13,11 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (e.Args.Length > 0 && e.Args[0] == Services.PortableAgentUpdater.HelperArgument)
+        {
+            Shutdown(Services.PortableAgentUpdater.RunHelper(e.Args));
+            return;
+        }
         // Connect-only elevated helper bypasses the normal single-instance/UI path.
         if(e.Args.Length>0&&e.Args[0]==Services.GameClientCommand.HelperArgument)
         {
@@ -46,6 +51,11 @@ public partial class App : System.Windows.Application
         }
 
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, name + ".Activate");
+        if (Services.PortableAgent.IsPortable && string.IsNullOrWhiteSpace(Services.PortableAgent.ConfiguredEndpoint))
+        {
+            Services.AgentLocalization.Instance.Initialize();
+            if (new Views.BackendAddressWindow().ShowDialog() != true) { Shutdown(); return; }
+        }
         var window = new MainWindow();
         MainWindow = window;
         _activationWait = ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) =>
@@ -55,6 +65,8 @@ public partial class App : System.Windows.Application
         }, null, Timeout.Infinite, false);
         SessionEnding += (_, _) => window.AllowSystemShutdown();
         window.Show();
+        if (e.Args.Length > 0 && e.Args[0] == "--cleanup-update")
+            _ = Services.PortableAgentUpdater.CleanupAsync(e.Args);
     }
 
     protected override void OnExit(ExitEventArgs e)
