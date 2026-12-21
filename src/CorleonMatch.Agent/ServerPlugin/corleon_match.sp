@@ -7,12 +7,13 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.13" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.14" };
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
 bool resettingBotRoster;
+bool botQuotaSuspended;
 int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 bool absent[32], requestedAbsent[32];
@@ -82,7 +83,7 @@ void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=nul
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
 void ChangePhase(const char[] value) { strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
+public void OnMapStart() { roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; botQuotaSuspended=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
 public Action Load(int args) {
     if(args!=1 || (loaded && !StrEqual(phase,"MapComplete"))) { PrintToServer("CM_ERROR already configured or missing config"); return Plugin_Handled; }
     // SourceTV reserves an additional engine slot outside SourceMod's playable limit.
@@ -120,7 +121,7 @@ public Action Load(int args) {
         }
         count++;
     } while(cfg.GotoNextKey()); }
-    cfg.Rewind(); loaded=true; recording=false;switchPending=false; pending=-1;
+    cfg.Rewind(); loaded=true; recording=false;switchPending=false; pending=-1; botQuotaSuspended=false;
     IntCvar("mp_forcecamera",1); IntCvar("mp_fadetoblack",0); IntCvar("mp_allowspectators",1);
     resettingBotRoster=true;
     IntCvar("mp_autoteambalance",0); IntCvar("mp_limitteams",0); IntCvar("bot_quota",0); IntCvar("bot_auto_vacate",0); IntCvar("bot_join_after_player",0);
@@ -172,7 +173,7 @@ void ApplyAttendance() {
 void SyncBotQuota() {
     // bot_add raises the engine quota. A later KickClient does not lower it,
     // so the engine otherwise refills excluded slots outside our admission path.
-    if(resettingBotRoster)return;
+    if(resettingBotRoster||botQuotaSuspended)return;
     if(waitForHuman) { IntCvar("bot_quota",0);return; }
     int quota=pending>=0?1:0;
     for(int i=1;i<=MaxClients;i++)
@@ -241,6 +242,8 @@ public Action Resume(int args) {
     if(StrEqual(phase,"Paused")) { SDKCall(setPaused,false); if(!SDKCall(isPaused))ChangePhase("Live");else PrintToServer("CM_ERROR Engine did not resume"); } return Plugin_Handled;
 }
 public Action Stop(int args) {
+    // Let the engine remove clients during teardown without rewriting its quota.
+    botQuotaSuspended=true;
     IntCvar("mp_ignore_round_win_conditions",0);
     finalizationGeneration++;
     if(SDKCall(isPaused)) SDKCall(setPaused,false);
@@ -608,7 +611,7 @@ public void OnClientDisconnect(int client) {
     purchaseDepth[client]=0;
     if(captureOpen)CaptureIdentity(client);
     slots[client] = -1;
-    if (!loaded) return;
+    if (!loaded || botQuotaSuspended) return;
     if(IsFakeClient(client)) { SyncBotQuota();return; }
     for (int other = 1; other <= MaxClients; other++)
         if (other != client && IsClientConnected(other) && !IsFakeClient(other)) return;
@@ -674,7 +677,7 @@ public Action CS_OnBuyCommand(int client,const char[] weapon) {
 }
 public Action CanUse(int client,int weapon) { if(!loaded)return Plugin_Continue;if(FinalCombatLocked())return Plugin_Handled;char name[64];GetEntityClassname(weapon,name,sizeof(name));ReplaceString(name,sizeof(name),"weapon_","");if(Listed(banned,name)||(StrEqual(phase,"Warmup")&&!StrEqual(name,"knife")&&!Listed(allowed,name)))return Plugin_Handled;return Plugin_Continue; }
 public Action Tick(Handle timer) {
-    if(!loaded)return Plugin_Continue;
+    if(!loaded||botQuotaSuspended)return Plugin_Continue;
     if(captureOpen&&captureRoundActive&&StrEqual(phase,"Live")&&!SDKCall(isPaused)) {
         for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&IsPlayerAlive(i)&&GetClientTeam(i)>1) {
             float origin[3]; GetClientAbsOrigin(i,origin);
@@ -735,7 +738,7 @@ void CaptureClose(const char[] outcome) {
     CaptureRow("end",text);captureOpen=false;
 }
 public void OnPluginEnd() { CaptureClose("plugin_unload"); }
-public void OnMapEnd() { CaptureClose("map_change");ReleaseFinalPlayers(); }
+public void OnMapEnd() { botQuotaSuspended=true;CaptureClose("map_change");ReleaseFinalPlayers(); }
 
 void InstallPurchaseObserver() {
     if(GetFeatureStatus(FeatureType_Native,"DynamicDetour.DynamicDetour")!=FeatureStatus_Available ||
