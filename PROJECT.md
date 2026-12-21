@@ -1,5 +1,18 @@
 # CorleonMatch project record
 
+## 2026-12-21 — Persian Telegram announcements and participation buttons
+
+- Telegram announcements, results, highlights, linking replies and test messages now use Persian independently of the website language. Tournament announcements show the Jalali date and retain the stored UTC time. The announcement shows readiness counts and offers Ready and Withdraw buttons while participation is open.
+- The server verifies the current bot, message and destination, resolves the sender's linked CorleonMatch account, and applies the existing participation rules. Unlinked users receive a private Persian alert. Existing tracked messages can be updated in place, and the publisher attempts to close legacy polls.
+- The Release solution build, frontend build and lint, and PostgreSQL regression with a simulated Telegram bot passed. The regression covers unlinked rejection, stale message rejection, authorized readiness and withdrawal, count refresh, and button removal on tournament completion. The owner reported that the feature works. Delivery to the real Docker destination is pending its configuration and test.
+
+## 2026-12-21 — First Docker deployment on the Windows LAN
+
+- Published Web on TCP 8081 because another local service occupies 8080. Docker publishes Web on all host addresses, and PostgreSQL and MinIO remain on the internal network. Documented startup and how to find the current LAN address after DHCP changes in README.md.
+- With the owner's approval, set the trusted Ethernet connection to Private and added a Windows Firewall rule for TCP 8081 from the local subnet. Docker Desktop already starts at Windows sign-in.
+- The first image build hit an Ubuntu package download failure over HTTP. The HTTPS build with retries succeeded. Vite reported the existing large-chunk warning, and npm reported an advisory about the esbuild install script policy.
+- Backed up the existing production PostgreSQL volume before startup. The application applied the pending migrations and retained the existing user. PostgreSQL and MinIO passed their health checks. Web served the login page and compiled JavaScript on the LAN address, including after a Web container restart. The login page also returned HTTP 200 from a separate Docker container through the host LAN address. Anonymous access, missing CSRF rejection, administrator login, session lookup and logout passed. A separate physical LAN device, a Windows reboot and actual DHCP reassignment remain unverified.
+
 ## 2026-12-20 — Checklist implementation and acceptance
 
 | Checklist item | Implementation | Remaining live acceptance |

@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ApiError } from '@/lib/api'
 import type { TelegramSettingsView, TelegramSettingsRequest } from '@/api/generated/models'
 import { getGetTelegramSettingsQueryKey, useGetTelegramSettings, useSaveTelegramSettings, useTestTelegramConnection, useSendTelegramTestMessage } from '@/api/generated/telegram-settings/telegram-settings'
 
@@ -21,6 +22,12 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
   const [tokenConfigured, setTokenConfigured] = useState(config.tokenConfigured)
   const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const hasToken = !draft.clearToken && (tokenConfigured || Boolean(draft.botToken?.trim()))
+  const validationError = draft.enabled && !hasToken ? 'adminSettings.telegramTokenRequired'
+    : (draft.enabled || draft.topicId) && !draft.chatId?.trim() ? 'adminSettings.telegramChatRequired'
+      : draft.proxyEnabled && !draft.proxyAddress?.trim() ? 'adminSettings.telegramProxyRequired'
+        : null
   const test = useTestTelegramConnection()
   const testMessage = useSendTelegramTestMessage()
   const save = useSaveTelegramSettings({ mutation: {
@@ -38,6 +45,7 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
     setDraft(old => ({ ...old, [key]: value }))
     setDirty(true)
     setSaved(false)
+    setSubmitted(false)
     save.reset()
     test.reset()
     testMessage.reset()
@@ -50,7 +58,11 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
   const toggle = (key: 'enabled' | 'proxyEnabled' | 'announce' | 'polls' | 'results' | 'highlights' | 'clearToken') =>
     <label key={key} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
       <span>{t(key === 'enabled' ? 'adminSettings.telegramEnabled' : `adminSettings.${key}`)}</span><input type="checkbox" className="size-4 shrink-0 accent-primary" checked={draft[key]} onChange={event => update(key, event.target.checked)}/></label>
-  return <form className="flex min-w-0 flex-col gap-3" onSubmit={event => { event.preventDefault(); save.mutate({ data: draft }) }}>
+  return <form className="flex min-w-0 flex-col gap-3" onSubmit={event => {
+    event.preventDefault()
+    setSubmitted(true)
+    if (!validationError) save.mutate({ data: draft })
+  }}>
     <ConfigSection title={t('adminSettings.bot')} icon={<Bot className="size-5 text-primary"/>}>
       {toggle('enabled')}
       <Label htmlFor="bot-token">{t('adminSettings.token')}</Label>
@@ -75,7 +87,8 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
     </ConfigSection>
     <div className="flex items-center justify-end gap-3">
       {saved && <span role="status" className="text-sm text-emerald-400">{t('adminSettings.saved')}</span>}
-      {save.isError && <span role="alert" className="text-sm text-destructive">{t('players.operationFailed')}</span>}
+      {submitted && validationError && <span role="alert" className="text-sm text-destructive">{t(validationError)}</span>}
+      {save.isError && <span role="alert" className="text-sm text-destructive">{t(save.error instanceof ApiError && save.error.status === 400 ? 'adminSettings.telegramSettingsInvalid' : 'adminSettings.telegramSaveFailed')}</span>}
       <Button type="submit" disabled={!dirty || save.isPending}>{t('adminSettings.save')}</Button>
     </div>
   </form>

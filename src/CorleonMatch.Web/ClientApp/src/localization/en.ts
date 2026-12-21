@@ -203,7 +203,7 @@ export const en = {
 
     "token": "Bot token",
 
-    "tokenHint": "Configure the token through the secure server connection.",
+    "tokenHint": "You can save and test the bot token with integration disabled. Add a Chat ID before enabling it.",
 
     "notConnected": "Not connected",
     "telegramEnabled": "Enable Telegram integration",
@@ -211,6 +211,11 @@ export const en = {
     "tokenConfigured": "Token saved securely.",
     "connected": "Connected",
     "telegramTestFailed": "Telegram request failed. Check the saved token, destination or proxy.",
+    "telegramTokenRequired": "Enter a bot token or disable Telegram integration before saving.",
+    "telegramChatRequired": "Enter a Chat ID to enable Telegram integration or use a Topic ID.",
+    "telegramProxyRequired": "Enter a proxy URL or turn off the proxy before saving.",
+    "telegramSettingsInvalid": "Check the bot token format, Chat ID, Topic ID, and proxy URL before saving.",
+    "telegramSaveFailed": "Could not save Telegram settings. Try again.",
     "messageSent": "Test message sent.",
 
     "testConnection": "Test connection",
@@ -233,7 +238,7 @@ export const en = {
 
     "announce": "Tournament announcements",
 
-    "polls": "Participation polls",
+    "polls": "Ready and withdraw buttons",
 
     "results": "Match results",
 

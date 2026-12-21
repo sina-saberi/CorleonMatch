@@ -46,7 +46,7 @@ internal sealed class TelegramSettingsService(IRepository<TelegramConfiguration>
     {
         var config = await FindAsync(token);
         if (config?.ProtectedBotToken is null || sendMessage && config.ChatId is null) return new(false);
-        var result = sendMessage ? await bot.SendAsync(config, "CorleonMatch connection test.", token)
+        var result = sendMessage ? await bot.SendAsync(config, "پیام آزمایشی اتصال کورلئون‌مچ.", token)
             : await bot.CallAsync(config, "getMe", new { }, token);
         var name = !sendMessage && result is { ValueKind: JsonValueKind.Object } botUser &&
             botUser.TryGetProperty("username", out var username) ? username.GetString() : null;

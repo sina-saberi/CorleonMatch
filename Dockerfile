@@ -30,7 +30,10 @@ RUN dotnet publish src/CorleonMatch.Web/CorleonMatch.Web.csproj -c Release --no-
 
 FROM mirror-docker.runflare.com/dotnet/aspnet:10.0 AS runtime
 # Unprivileged namespace sandbox; extraction stays disabled until host acceptance.
-RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap util-linux && rm -rf /var/lib/apt/lists/*
+RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get -o Acquire::Retries=3 update \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends bubblewrap util-linux \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=publish /app/publish/ ./
 COPY --from=native-extractor /native/output/corleon-extractor /app/native/corleon-extractor

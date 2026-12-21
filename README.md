@@ -63,7 +63,7 @@ with its bundled language service.
 ## Production deployment
 
 Install Docker Engine (or Docker Desktop) with Docker Compose. From the repository
-root, copy the example environment file:
+root, use this command if `.env.production` does not exist.
 
     Copy-Item .env.production.example .env.production
 
@@ -76,11 +76,33 @@ Build and start:
 
     docker compose --env-file .env.production up -d --build
 
-Open http://localhost:8080 (or the configured WEB_PORT) from the host, or use
-the host's LAN address on a trusted network. For Internet-facing deployments,
+On the host, open `http://localhost:8081`. On another device connected to the
+same trusted LAN, open `http://<host-LAN-IPv4>:8081`. Use `WEB_PORT` from
+`.env.production` if you chose a different port. Run `ipconfig` on Windows
+to find the IPv4 address under the active Ethernet or Wi-Fi adapter.
+
+Compose publishes only the Web port on the host. It listens on all host
+addresses, so a DHCP address change requires only sharing the new URL. Users
+may need to sign in again at the new address. For a stable URL, reserve the
+host's address in the router's DHCP settings.
+
+If Windows Firewall blocks access from another device on a trusted LAN, run
+this once in an elevated PowerShell. Replace `8081` if you chose a different port.
+
+    New-NetFirewallRule -Name CorleonMatch-Web-LAN -DisplayName 'CorleonMatch Web (LAN)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8081 -RemoteAddress LocalSubnet -Profile Private
+
+Set the connection's Windows network profile to Private only if you trust that
+network. Keep HTTP on the trusted LAN. For Internet-facing deployments,
 configure HTTPS with a trusted reverse proxy and appropriate forwarded-header
-configuration before exposing the service. PostgreSQL and MinIO have no
-published host ports by default.
+configuration before exposing the service.
+
+For subsequent starts, open Docker Desktop and bring up the stack with this command.
+
+    docker compose --env-file .env.production up -d
+
+To have existing containers resume after a Windows sign-in, enable Docker
+Desktop's start-on-sign-in setting and leave the stack running when you shut
+down. Compose services use `restart: unless-stopped`.
 
 The image builds the SPA with Node and publishes ASP.NET Core with the compiled
 SPA in wwwroot. The final image uses only the ASP.NET Core runtime, running as
@@ -148,7 +170,7 @@ Replace the Agent and bundled plugin together through normal startup; do not
 reload a new plugin into an active match. The legacy HTTP admission form remains
 for compatibility but is no longer opened by the normal `!link` flow.
 
-Telegram integration is configurable under Settings. Enable it with a dedicated Telegram bot token, chat ID and optional topic/proxy, then test the connection and destination. Players link their Telegram account in their own profile and use tournament polls to change their readiness. The Web application receives bot updates through long polling, so the bot must be free of other simultaneous pollers or webhooks. Token protection uses the application's persistent Data Protection key ring.
+Telegram integration is configurable under Settings. Enable it with a dedicated Telegram bot token, chat ID and optional topic/proxy, then test the connection and destination. Announcements are in Persian and display the tournament time in UTC. Players link their Telegram account in their CorleonMatch profile and use the Ready and Withdraw buttons on an upcoming tournament's message. The server verifies the account link and applies the same participation rules as the website. The Web application receives bot updates through long polling, so the bot must be free of other simultaneous pollers or webhooks. Token protection uses the application's persistent Data Protection key ring.
 
 To distribute the portable Windows x64 Agent, compile the current SourceMod plugin and publish a self-contained executable:
 

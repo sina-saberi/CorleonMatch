@@ -45,7 +45,7 @@ internal sealed class TelegramSynchronizationWorker(IServiceScopeFactory scopes,
             offset = config.NextUpdateId,
             timeout = 15,
             limit = 50,
-            allowed_updates = new[] { "message", "poll_answer" }
+            allowed_updates = new[] { "message", "callback_query" }
         }, token);
         if (updates is not { ValueKind: JsonValueKind.Array } array) return;
         foreach (var update in array.EnumerateArray())

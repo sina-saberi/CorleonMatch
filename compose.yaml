@@ -14,7 +14,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8080}:8080"
+      # Publish on all host addresses so DHCP changes need no Compose edits.
+      - "${WEB_PORT:-8081}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Database__Provider: PostgreSql

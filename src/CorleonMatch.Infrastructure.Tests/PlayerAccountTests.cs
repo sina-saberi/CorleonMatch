@@ -217,7 +217,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
     }
 
     [Fact]
-    public async Task TelegramPollsUseVerifiedAccountAndExistingParticipationRules()
+    public async Task TelegramButtonsUseVerifiedAccountAndExistingParticipationRules()
     {
         var administrator = new AuthenticatedUser("test-administrator", "Administrator", [SystemRoles.Administrator]);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -265,30 +265,57 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             }
             using (var scope = host.Services.CreateScope())
                 await scope.ServiceProvider.GetRequiredService<TelegramTournamentPublisher>().PublishAsync(config, default);
-            string pollId;
+            int messageId;
             using (var scope = host.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                var poll = await db.Set<TelegramTournamentMessage>().SingleAsync(x => x.TournamentId == tournamentId);
-                Assert.NotNull(poll.PollId);
-                pollId = poll.PollId!;
-                Assert.Null(poll.MessageId);
+                var message = await db.Set<TelegramTournamentMessage>().SingleAsync(x => x.TournamentId == tournamentId);
+                messageId = Assert.IsType<int>(message.MessageId);
+                Assert.Null(message.PollId);
             }
+            var announcement = bot.Calls.Last(call => call.Method == "sendMessage").Payload;
+            Assert.Contains("آمادگی برای مسابقه", announcement.GetProperty("text").GetString());
+            var buttons = announcement.GetProperty("reply_markup").GetProperty("inline_keyboard")[0];
+            Assert.Equal("tournament:ready", buttons[0].GetProperty("callback_data").GetString());
+            Assert.Equal("tournament:withdraw", buttons[1].GetProperty("callback_data").GetString());
+
             var telegramId = DateTime.UtcNow.Ticks % 1_000_000_000L + 1_000_000_000L;
             var offset = config.NextUpdateId + 100;
-            await Process(new { update_id = offset, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 0 } } });
+            Task Press(long updateId, string action, int postedId) => Process(new
+            {
+                update_id = updateId,
+                callback_query = new
+                {
+                    id = updateId.ToString(),
+                    data = "tournament:" + action,
+                    from = new { id = telegramId },
+                    message = new { message_id = postedId, chat = new { id = -100123456L } }
+                }
+            });
+
+            await Press(offset, "ready", messageId);
+            var rejection = bot.Calls.Last(call => call.Method == "answerCallbackQuery").Payload;
+            Assert.True(rejection.GetProperty("show_alert").GetBoolean());
+            Assert.Contains("متصل کنید", rejection.GetProperty("text").GetString());
             using (var scope = host.Services.CreateScope())
                 Assert.Empty((await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Set<Tournament>().SingleAsync(t => t.Id == tournamentId)).Participants);
             await Process(new { update_id = offset + 1, message = new { chat = new { id = telegramId, type = "private" }, from = new { id = telegramId, username = "player" }, text = "/start " + code } });
-            await Process(new { update_id = offset + 2, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 0 } } });
+            await Press(offset + 2, "ready", messageId + 99);
+            Assert.True(bot.Calls.Last(call => call.Method == "answerCallbackQuery").Payload.GetProperty("show_alert").GetBoolean());
+            await Press(offset + 3, "ready", messageId);
+            Assert.False(bot.Calls.Last(call => call.Method == "answerCallbackQuery").Payload.GetProperty("show_alert").GetBoolean());
+            using (var scope = host.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<TelegramTournamentPublisher>().PublishAsync(config, default);
+            Assert.Contains("آماده: ۱", bot.Calls.Last(call => call.Method == "editMessageText").Payload.GetProperty("text").GetString());
+
             using (var scope = host.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 Assert.Equal(ParticipantStatus.Ready, (await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId)).Participants.Single().Status);
                 Assert.Null(await db.Set<TelegramLinkTicket>().FindAsync(userId));
             }
-            await Process(new { update_id = offset + 3, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 1 } } });
-            await Process(new { update_id = offset + 2, poll_answer = new { poll_id = pollId, user = new { id = telegramId }, option_ids = new[] { 0 } } });
+            await Press(offset + 4, "withdraw", messageId);
+            await Press(offset + 3, "ready", messageId);
             using (var scope = host.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -330,7 +357,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 var message = await db.Set<TelegramTournamentMessage>().SingleAsync(m => m.TournamentId == tournamentId);
-                Assert.True(message.PollClosed);
+                Assert.Empty(bot.Calls.Last(call => call.Method == "editMessageText").Payload.GetProperty("reply_markup").GetProperty("inline_keyboard").EnumerateArray());
                 Assert.NotNull(message.MessageId);
                 Assert.NotNull(message.ResultsMessageId);
                 Assert.NotNull(message.HighlightsMessageId);
@@ -346,16 +373,17 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
 
     private sealed class OfflineTelegramBot : ITelegramBotClient
     {
+        public List<(string Method, JsonElement Payload)> Calls { get; } = [];
         private int messageId = Random.Shared.Next(10_000_000, 1_000_000_000);
         public string ProtectToken(string token) => "offline-protected";
         public Task<JsonElement?> SendAsync(TelegramConfiguration config, string text, CancellationToken token) => CallAsync(config, "sendMessage", new { text }, token);
         public Task<JsonElement?> CallAsync(TelegramConfiguration config, string method, object arguments, CancellationToken token)
         {
+            Calls.Add((method, JsonSerializer.SerializeToElement(arguments)));
             var id = Interlocked.Increment(ref messageId);
             object result = method switch
             {
                 "getMe" => new { username = "offline_bot" },
-                "sendPoll" => new { message_id = id, poll = new { id = Guid.NewGuid().ToString("N") } },
                 _ => new { message_id = id }
             };
             return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(result));
