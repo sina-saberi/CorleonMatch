@@ -1,5 +1,15 @@
 # CorleonMatch project record
 
+## 2026-12-22 — Deferred competitive ranks and permanent rewards
+
+- Owner approved recording this feature for later work; this entry authorizes planning only. No ranking/reward implementation or runtime verification has been performed for this decision.
+- Competitive rank should be difficult to increase and easier to lose. Keep visible competitive standing separate from the internal skill rating used for team balance and from existing performance/reporting ratings; define their exact relationship before implementation.
+- Initial ladder direction: five main ranks with three divisions each for the small LAN community. Names, thresholds and any future expansion remain to be finalized. The earlier seven-rank example was exploratory, not the initial scope.
+- Progress should primarily reward wins, accounting for opponent strength rather than raw kill farming. Placement matches, sustained promotion requirements and a small demotion buffer were discussed as design directions. Exact formulas and protection rules remain pending; +8 for a win / -12 for a loss was illustrative, not an approved formula. Seasons and inactivity decay are not yet decided.
+- Owner explicitly requires permanent ownership of all earned rewards, including skins, medals and other cosmetics. Demotion changes current rank only: never reclaim, disable or require re-earning an awarded item because rank falls. A player demoted from Diamond to Silver may continue using a previously earned Diamond skin. Regaining a rank must not duplicate the same reward grant.
+- Reward candidates include rank-achievement badges, profile frames, custom weapon finishes, seasonal medals and tournament trophies. Exact rewards, unlock criteria and seasonal rules remain pending. Current-rank indicators must reflect current standing; permanent achievement items record past accomplishments.
+- Keep rewards cosmetic without competitive gameplay advantages. Custom per-player weapon-skin distribution, entitlement enforcement and compatibility on the actual CS:S installation require a feasibility prototype; no working implementation or Steam inventory/trading integration is claimed. The earlier suggestion of revocable rank-exclusive cosmetics is explicitly superseded by the owner's permanent-reward requirement.
+
 ## 2026-12-22 — Tonight's commit verification
 
 - Owner authorized recording the deferred character-selection feature and committing/pushing tonight's work. Scope includes identity-prompt protection, independent warmup maps, spawn protection, map-wide navigation spawning, official-map admission/transition fixes, supporting regressions and project records. Deferred names, avatars and character selection remain documentation only.
