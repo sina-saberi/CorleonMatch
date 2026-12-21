@@ -36,7 +36,7 @@ var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName
     .WaitFor(minio)
     .WithEnvironment("Administrator__UserName", adminUser)
     .WithEnvironment("Administrator__Password", adminPassword)
-    .WithEnvironment("Administrator__DisplayName", "sina corleon")
+    .WithEnvironment("Administrator__DisplayName", "سینا صابری")
     .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
 
 // Telemetry settings belong to local AppHost configuration/user secrets, like the

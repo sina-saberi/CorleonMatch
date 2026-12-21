@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -11,6 +12,19 @@ public static class GameIdentityReader
     private static readonly Regex Connection = new(
         @"^(?<time>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})\s+UserConnect\s+SteamID\s*=\s*(?<id>STEAM_[01]:[01]:\d{1,10})(?=\s|$)",
         RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+
+    // The local dedicated server may write remote clients' identities into the same RevEmu log.
+    public static bool HasLocalDedicatedServer()
+    {
+        foreach (var name in new[] { "srcds", "srcds_win64" })
+        {
+            var processes = Process.GetProcessesByName(name);
+            var running = processes.Length > 0;
+            foreach (var process in processes) process.Dispose();
+            if (running) return true;
+        }
+        return false;
+    }
 
     // Only read the selected installation's local client logs. No account secrets,
     // hardware identifiers, unrelated Steam accounts or remote requests are needed.

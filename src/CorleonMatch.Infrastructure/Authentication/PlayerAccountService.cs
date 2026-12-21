@@ -35,7 +35,7 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
     {
         Validate(displayName, userName, email, role);
         var password = GeneratePassword();
-        var user = new ApplicationUser { DisplayName = displayName.Trim(), UserName = userName.Trim(), Email = Optional(email) };
+        var user = new ApplicationUser { DisplayName = displayName.Trim(), UserName = userName.Trim(), Email = Optional(email), MustChangePassword = true };
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         if (!await roles.RoleExistsAsync(role)) throw new ArgumentException("Unknown role.");
         Ensure(await users.CreateAsync(user, password));
@@ -116,6 +116,7 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
         var (_, user) = await FindHumanAsync(id, token);
         var password = GeneratePassword();
         await using var transaction = await context.Database.BeginTransactionAsync(token);
+        user.MustChangePassword = true;
         Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), password));
         audit.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Updated, AuditResource.Player, user.Id, user.DisplayName,
             safeAfterJson: JsonSerializer.Serialize(new { PasswordChanged = true })));

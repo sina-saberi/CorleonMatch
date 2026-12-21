@@ -21,6 +21,7 @@ public static class WebApplicationExtensions
         app.UseStaticFiles();
         app.UseRealtimeOriginCheck();
         app.UseAuthentication();
+        app.UseMiddleware<PasswordChangeMiddleware>();
         app.UseAuthorization();
         return app;
     }

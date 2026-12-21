@@ -48,6 +48,13 @@ public sealed class GameLinkCodeTests(PostgreSqlFixture fixture) : IClassFixture
             hostId = (await accounts.CreateAsync("Host", "code-host", null, SystemRoles.Player, admin, default)).Id;
             playerId = (await accounts.CreateAsync("Player", "code-player", null, SystemRoles.Player, admin, default)).Id;
             outsiderId = (await accounts.CreateAsync("Outsider", "code-outsider", null, SystemRoles.Player, admin, default)).Id;
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            foreach (var id in new[] { hostId, playerId, outsiderId })
+            {
+                var user = (await userManager.FindByIdAsync(id))!;
+                user.MustChangePassword = false;
+                Assert.True((await userManager.UpdateAsync(user)).Succeeded);
+            }
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var tournament = Tournament.Create(hostId, "Link code test", "", DateOnly.FromDateTime(DateTime.UtcNow), new(12, 0), ["de_dust2", "de_nuke"]);
             tournament.Join(hostId); tournament.ConfirmParticipation(hostId);

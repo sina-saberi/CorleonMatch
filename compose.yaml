@@ -9,6 +9,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+      - "seccomp=${TELEMETRY_SECCOMP_PROFILE:-builtin}"
     build:
       context: .
       dockerfile: Dockerfile
@@ -23,10 +24,12 @@ services:
       Minio__Endpoint: http://minio:9000
       Minio__AccessKey: "${MINIO_ROOT_USER:-corleonmatch}"
       Minio__SecretKey: "${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}"
-      Administrator__UserName: "${ADMIN_USERNAME:-admin}"
+      Administrator__UserName: "${ADMIN_USERNAME:-scorleon}"
       Administrator__Password: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}"
-      Administrator__DisplayName: "${ADMIN_DISPLAY_NAME:-Administrator}"
+      Administrator__DisplayName: "${ADMIN_DISPLAY_NAME:-سینا صابری}"
       Administrator__Email: "${ADMIN_EMAIL:-}"
+      Telemetry__EnableIsolatedExtraction: "${TELEMETRY_ENABLE_ISOLATED_EXTRACTION:-false}"
+      Telemetry__ExtractorSha256: "${TELEMETRY_EXTRACTOR_SHA256:-}"
     depends_on:
       postgres:
         condition: service_healthy

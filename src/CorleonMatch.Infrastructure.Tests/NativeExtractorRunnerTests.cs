@@ -123,7 +123,7 @@ public sealed class NativeExtractorRunnerTests
             Assert.Contains("Max cpu time", limits);
             Assert.Contains("120", limits);
             Assert.Contains("Max file size", limits);
-            Assert.Contains("67108864", limits);
+            Assert.Contains("134217728", limits);
             Assert.Contains("Max processes", limits);
             Assert.Contains("1", limits);
         }

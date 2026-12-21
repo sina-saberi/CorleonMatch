@@ -26,6 +26,7 @@ export * from './auditLogEntry';
 export * from './auditLogPage';
 export * from './authenticatedUser';
 export * from './changeMyParticipationCommand';
+export * from './changeTemporaryPasswordCommand';
 export * from './claimTournamentRunCommand';
 export * from './clutchEvidence';
 export * from './createGameAdmissionTicket';

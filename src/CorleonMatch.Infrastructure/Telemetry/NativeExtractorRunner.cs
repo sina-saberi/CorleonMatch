@@ -7,7 +7,7 @@ namespace CorleonMatch.Infrastructure.Telemetry;
 public sealed class NativeExtractorRunner(IConfiguration configuration)
 {
     private readonly SemaphoreSlim _slot = new(1, 1);
-    private const long OutputLimit = 64L * 1024 * 1024;
+    internal const long OutputLimit = 128L * 1024 * 1024;
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
 
     // Caller owns the private job directory and must validate the output before use.
@@ -41,6 +41,8 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
         var directory = Path.GetFullPath(jobDirectory);
         var input = Path.Combine(directory, "match.dem");
         var output = Path.Combine(directory, "native.json");
+        var sandboxOutputDirectory = Path.Combine(directory, "extractor-output");
+        var sandboxOutput = isolated ? Path.Combine(sandboxOutputDirectory, "native.json") : output;
         var pidFile = Path.Combine(directory, "extractor.pid");
         if (!File.Exists(input) || File.Exists(output) || File.Exists(pidFile))
             throw new InvalidOperationException("Extraction workspace is invalid.");
@@ -73,8 +75,9 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             if (isolated)
             {
                 // No network, host home, application configuration or storage credentials are mounted.
-                foreach (var argument in new[] { "--as=805306368", "--cpu=120", "--fsize=67108864", "--nproc=128", "--",
-                    "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv" })
+                Directory.CreateDirectory(sandboxOutputDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                foreach (var argument in new[] { "--as=805306368", "--cpu=120", FormattableString.Invariant($"--fsize={OutputLimit}"), "--nproc=128", "--",
+                    "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--unshare-net", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv" })
                     info.ArgumentList.Add(argument);
                 foreach (var systemPath in new[] { "/usr", "/lib", "/lib64", "/etc/ld.so.cache" })
                 {
@@ -83,7 +86,7 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 }
                 foreach (var argument in new[] { "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
                     "--dir", "/input", "--ro-bind", input, "/input/match.dem", "--ro-bind", executable, "/extractor",
-                    "--bind", directory, "/job", "--chdir", "/job", "--setenv", "TMPDIR", "/tmp", "--",
+                    "--bind", sandboxOutputDirectory, "/job", "--chdir", "/job", "--setenv", "TMPDIR", "/tmp", "--",
                     "/extractor", "/input/match.dem", "--output", "/job/native.json" })
                     info.ArgumentList.Add(argument);
             }
@@ -103,7 +106,8 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                 info.ArgumentList.Add("--wait");
                 info.ArgumentList.Add("/bin/sh");
                 info.ArgumentList.Add("-c");
-                info.ArgumentList.Add("set -eu; echo $$ > \"$1\"; shift; /usr/bin/prlimit --pid $$ --as=805306368 --cpu=120 --fsize=67108864 --nproc=1; exec \"$@\"");
+                info.ArgumentList.Add(FormattableString.Invariant(
+                    $"set -eu; echo $$ > \"$1\"; shift; /usr/bin/prlimit --pid $$ --as=805306368 --cpu=120 --fsize={OutputLimit} --nproc=1; exec \"$@\""));
                 info.ArgumentList.Add("--");
                 info.ArgumentList.Add(ToWslPath(pidFile));
                 info.ArgumentList.Add(executable);
@@ -144,14 +148,20 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                     catch (InvalidOperationException) when (process.HasExited) { break; }
 
                     if (workingSet > 768L * 1024 * 1024 ||
-                        (File.Exists(output) && new FileInfo(output).Length > OutputLimit))
+                        (File.Exists(sandboxOutput) && new FileInfo(sandboxOutput).Length > OutputLimit))
                         throw new IOException("Native extraction resource limit exceeded.");
                     await Task.Delay(100, timeout.Token);
                 }
                 await process.WaitForExitAsync(timeout.Token);
                 await Task.WhenAll(stdout, stderr);
-                if (File.Exists(output) && new FileInfo(output).Length > OutputLimit)
+                if (File.Exists(sandboxOutput) && new FileInfo(sandboxOutput).Length > OutputLimit)
                     throw new IOException("Native extraction output limit exceeded.");
+                if (isolated && process.ExitCode is 0 or 1)
+                {
+                    if (new FileInfo(sandboxOutput).LinkTarget is not null)
+                        throw new IOException("Native extraction output must not be a symbolic link.");
+                    File.Move(sandboxOutput, output);
+                }
                 return process.ExitCode;
             }
             finally

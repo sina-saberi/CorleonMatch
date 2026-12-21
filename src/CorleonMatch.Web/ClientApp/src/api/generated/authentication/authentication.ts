@@ -25,6 +25,7 @@ import type {
 
 import type {
   AuthenticatedUser,
+  ChangeTemporaryPasswordCommand,
   CsrfTokenResponse,
   LoginCommand,
   ProblemDetails
@@ -391,4 +392,71 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLogoutMutationOptions(options), queryClient);
+    }
+    export const getChangeTemporaryPasswordUrl = () => {
+
+
+
+
+  return `/api/auth/change-temporary-password`
+}
+
+export const changeTemporaryPassword = async (changeTemporaryPasswordCommand: ChangeTemporaryPasswordCommand, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getChangeTemporaryPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changeTemporaryPasswordCommand)
+  }
+);}
+
+
+
+
+
+export const getChangeTemporaryPasswordMutationKey = () => ['changeTemporaryPassword'] as const;
+
+export const getChangeTemporaryPasswordMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeTemporaryPassword>>, TError,ChangeTemporaryPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeTemporaryPassword>>, TError,ChangeTemporaryPasswordMutationVariables, TContext> => {
+
+const mutationKey = getChangeTemporaryPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeTemporaryPassword>>, ChangeTemporaryPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  changeTemporaryPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeTemporaryPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof changeTemporaryPassword>>>
+    export type ChangeTemporaryPasswordMutationBody = ChangeTemporaryPasswordCommand
+    export type ChangeTemporaryPasswordMutationError = ProblemDetails
+    export type ChangeTemporaryPasswordMutationVariables = {data: ChangeTemporaryPasswordCommand}
+
+    export const useChangeTemporaryPassword = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeTemporaryPassword>>, TError,ChangeTemporaryPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeTemporaryPassword>>,
+        TError,
+        ChangeTemporaryPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeTemporaryPasswordMutationOptions(options), queryClient);
     }

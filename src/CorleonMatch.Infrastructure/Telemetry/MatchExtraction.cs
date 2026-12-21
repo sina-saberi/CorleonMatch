@@ -104,7 +104,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             if (exit is not (0 or 1)) throw new InvalidDataException("Extractor rejected demo.");
             var nativePath = Path.Combine(directory.FullName, "native.json");
             var nativeInfo = new FileInfo(nativePath);
-            if (!nativeInfo.Exists || nativeInfo.Length is <= 0 or > 64L * 1024 * 1024)
+            if (!nativeInfo.Exists || nativeInfo.Length is <= 0 or > NativeExtractorRunner.OutputLimit)
                 throw new InvalidDataException("Extraction result exceeds validation budget.");
 
             await using var nativeStream = File.OpenRead(nativePath);

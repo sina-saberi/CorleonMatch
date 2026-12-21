@@ -122,6 +122,17 @@ PostgreSQL databases or administrator accounts. Back up persistent data before
 updates. MinIO_TAG can be pinned to an approved image release for reproducibility.
 PostgreSQL and MinIO are the current runtime dependencies.
 
+Production match analysis uses the non-root bubblewrap extractor. After
+verifying namespace isolation and extraction on the deployment host, set
+`TELEMETRY_ENABLE_ISOLATED_EXTRACTION=true`,
+`TELEMETRY_SECCOMP_PROFILE=./deploy/seccomp-bubblewrap.json` and
+`TELEMETRY_EXTRACTOR_SHA256` to the verified image binary's SHA-256 in
+`.env.production`. Reverify the pin after rebuilding the native extractor.
+The profile is based on the Moby default seccomp profile at revision
+`9d58f27ab0a9f63de127e6ab0f6ccc249ef22ec3`, with namespace setup calls
+required by bubblewrap. Its license is included in `deploy/LICENSE.moby`.
+Keep capabilities dropped and no-new-privileges enabled.
+
 ## Profile pictures
 
 In player Settings, the avatar edit button opens the image picker. Selection previews the picture locally; the existing profile Save action persists it together with the other personal fields. PNG, JPEG and static WebP images are limited to 2 MiB and 4096 × 4096 pixels. The server validates image headers and dimensions independently of filenames and browser MIME types.

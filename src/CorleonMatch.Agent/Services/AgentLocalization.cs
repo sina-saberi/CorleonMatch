@@ -15,7 +15,9 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
         ["Tournament server address"] = ("LocBackendAddress", "نشانی سرور مسابقات"),
-        ["Enter the HTTPS address of the CorleonMatch website."] = ("LocBackendHint", "نشانی HTTPS وب‌سایت CorleonMatch را وارد کنید."),
+        ["Connect the Agent to your CorleonMatch website. Use HTTPS for a remote server."] = ("LocBackendHint", "ایجنت را به وب‌سایت کورلئون‌مچ متصل کنید. برای سرور راه دور از HTTPS استفاده کنید."),
+        ["Server URL"] = ("LocBackendUrl", "نشانی سرور"),
+        ["Running Docker on this PC? Use this address with the default Web port."] = ("LocBackendLocalHint", "اگر داکر روی همین رایانه اجرا می‌شود، از این نشانی با پورت پیش‌فرض وب استفاده کنید."),
         ["Enter a valid server address."] = ("LocBackendInvalid", "نشانی معتبر سرور را وارد کنید."),
         ["The server address could not be saved."] = ("LocBackendSaveFailed", "ذخیره نشانی سرور امکان‌پذیر نبود."),
         ["Continue"] = ("LocBackendContinue", "ادامه"),

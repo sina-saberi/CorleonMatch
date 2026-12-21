@@ -1527,7 +1527,16 @@ export const en = {
 
     "invalidCredentials": "Invalid username or password.",
 
-    "signInError": "Unable to sign in. Please try again."
+    "signInError": "Unable to sign in. Please try again.",
+    "changePassword": "Change password",
+    "changePasswordDescription": "Choose your own password before continuing.",
+    "temporaryPassword": "Current temporary password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordRequirements": "Use at least six characters, including a lowercase letter and a number.",
+    "passwordMismatch": "The new passwords do not match.",
+    "passwordUnchanged": "Choose a password different from your temporary password.",
+    "changePasswordError": "Check your current password and the new password requirements, then try again."
 
   }
 

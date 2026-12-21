@@ -238,11 +238,12 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private async Task SyncGameIdentityAsync()
     {
         if (_disposed || _signingOut || CurrentUser is null || Settings.IsSearching || Settings.IsSaving ||
-            Settings.GameIdentity is not { } identity) return;
+            Settings.GameIdentity is not { } identity || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer()) return;
         try
         {
             var linked = await _realtime.GetIdentityAsync(_lifetime.Token);
-            if (_disposed || _signingOut || Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
+            if (_disposed || _signingOut || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer() ||
+                Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
             if (linked.GameId == identity.SteamId64) return;
             var decision = $"{CurrentUser.Id}|{linked.GameId}|{identity.SteamId64}";
             if (_identityDecision == decision) return;
@@ -256,7 +257,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                     "Link game identity", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
                     System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
             }
-            if (_disposed || _signingOut) return;
+            if (_disposed || _signingOut || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer()) return;
             _identityDecision = decision;
             await _realtime.LinkIdentityAsync(new LinkGameIdentityCommand(identity.SteamId64, linked.GameId), _lifetime.Token);
             _log.Success("LAN game identity linked.");

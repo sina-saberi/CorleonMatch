@@ -8,7 +8,13 @@ public partial class BackendAddressWindow : Window
     public BackendAddressWindow()
     {
         InitializeComponent();
+        SourceInitialized += (_, _) => WindowTitleBarTheme.Apply(this);
         Address.Focus();
+    }
+
+    private void AddressChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (Error is not null) Error.Visibility = Visibility.Collapsed;
     }
 
     private void Save(object sender, RoutedEventArgs e)

@@ -18,6 +18,20 @@ public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserM
 
     public Task LogoutAsync() => signIn.SignOutAsync();
 
+    public async Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword)
+    {
+        if (http.HttpContext?.User is not { } principal) return false;
+        var user = await signIn.ValidateSecurityStampAsync(principal);
+        if (user is null || user.IsDisabled || !user.MustChangePassword) return false;
+
+        // Identity persists the password hash, security stamp and this flag in one user update.
+        user.MustChangePassword = false;
+        var result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!result.Succeeded) return false;
+        await signIn.RefreshSignInAsync(user);
+        return true;
+    }
+
     public async Task<AuthenticatedUser?> CurrentUserAsync()
     {
         if (http.HttpContext?.User is not { } principal) return null;
@@ -34,6 +48,7 @@ public sealed class IdentityService(SignInManager<ApplicationUser> signIn, UserM
             .Select(p => p.Permission).Distinct().ToArrayAsync();
         return new(user.Id, string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName! : user.DisplayName, roles)
         {
+            MustChangePassword = user.MustChangePassword,
             GrantedPermissions = permissions.ToArray()
         };
     }

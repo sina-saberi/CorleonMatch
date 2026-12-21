@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, Link, useLocation } from 'react
 import { useTournamentRealtime } from '@/realtime/use-tournament-realtime'
 import { useSession } from '@/features/auth/auth-queries'
 import { LoginPage } from '@/features/auth/login-page'
+import { ChangeTemporaryPasswordPage } from '@/features/auth/change-temporary-password-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { ReportsPage } from '@/features/reports/reports-page'
 import { SettingsPage } from '@/features/settings/settings-page'
@@ -41,7 +42,7 @@ import { Button } from '@/components/ui/button'
 function AppRoutes() {
   const { t } = useTranslation()
   const { user, loading, error, refresh } = useSession()
-  useTournamentRealtime(user?.id, useLocation().pathname)
+  useTournamentRealtime(user?.mustChangePassword ? undefined : user?.id, useLocation().pathname)
   if (loading) return <main className="flex min-h-svh items-center justify-center" role="status">{t('common.loading')}</main>
   if (error) return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-4">
@@ -49,6 +50,10 @@ function AppRoutes() {
       <Button onClick={() => void refresh()}>{t('common.retry')}</Button>
     </main>
   )
+  if (user?.mustChangePassword) return <Routes>
+    <Route path="/change-password" element={<ChangeTemporaryPasswordPage />} />
+    <Route path="*" element={<Navigate to="/change-password" replace />} />
+  </Routes>
   return (
     <Routes>
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
@@ -95,6 +100,7 @@ function AppRoutes() {
         <Route path="tournaments/:id/view" element={canNavigate(user, "/tournaments") ? <TournamentEditPage readOnly /> : <Navigate to="/" replace />} />
       </Route>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route path="/change-password" element={<Navigate to={user ? '/' : '/login'} replace />} />
       <Route path="*" element={
         <main className="flex min-h-svh flex-col items-center justify-center gap-4">
           <h1 className="text-xl font-semibold">{t('common.notFound')}</h1>

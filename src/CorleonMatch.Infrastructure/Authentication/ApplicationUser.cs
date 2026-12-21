@@ -7,6 +7,7 @@ public sealed class ApplicationUser : IdentityUser
     public string DisplayName { get; set; } = "";
     public string? AvatarObjectKey { get; set; }
     public bool IsDisabled { get; set; }
+    public bool MustChangePassword { get; set; }
     // Legacy accounts have no known creation timestamp.
     public ApplicationUser()
     {

@@ -12,7 +12,7 @@ public sealed class RealtimeSessionFilter : IHubFilter
         var caller = invocation.Context;
         var principal = caller.User;
         var signIn = invocation.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>();
-        if (principal is null || await signIn.ValidateSecurityStampAsync(principal) is not { IsDisabled: false })
+        if (principal is null || await signIn.ValidateSecurityStampAsync(principal) is not { IsDisabled: false, MustChangePassword: false })
         {
             caller.Abort();
             throw new HubException("Session expired.");

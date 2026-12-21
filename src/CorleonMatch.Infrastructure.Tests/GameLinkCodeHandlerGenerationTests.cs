@@ -48,5 +48,6 @@ public sealed class GameLinkCodeHandlerGenerationTests
         public Task<AuthenticatedUser?> CurrentUserAsync() => Task.FromResult<AuthenticatedUser?>(null);
         public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
         public Task LogoutAsync() => throw new NotSupportedException();
+        public Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword) => throw new NotSupportedException();
     }
 }

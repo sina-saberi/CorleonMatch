@@ -795,6 +795,15 @@ export const fa = {
     "password": "رمز عبور",
     "signingIn": "در حال ورود…",
     "invalidCredentials": "نام کاربری یا رمز عبور اشتباه است.",
-    "signInError": "ورود ناموفق بود. دوباره تلاش کنید."
+    "signInError": "ورود ناموفق بود. دوباره تلاش کنید.",
+    "changePassword": "تغییر رمز عبور",
+    "changePasswordDescription": "پیش از ادامه، رمز عبور دلخواه خود را انتخاب کنید.",
+    "temporaryPassword": "رمز عبور موقت فعلی",
+    "newPassword": "رمز عبور جدید",
+    "confirmPassword": "تکرار رمز عبور جدید",
+    "passwordRequirements": "حداقل شش کاراکتر شامل یک حرف کوچک انگلیسی و یک عدد وارد کنید.",
+    "passwordMismatch": "رمزهای عبور جدید یکسان نیستند.",
+    "passwordUnchanged": "رمز عبوری متفاوت از رمز عبور موقت انتخاب کنید.",
+    "changePasswordError": "رمز عبور فعلی و شرایط رمز عبور جدید را بررسی کنید و دوباره تلاش کنید."
   }
 } satisfies TranslationShape<typeof en>

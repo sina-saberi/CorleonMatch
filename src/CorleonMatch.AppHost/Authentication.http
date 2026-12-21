@@ -71,3 +71,22 @@ GET {{host}}/api/auth/me
 
 ### 12 - Unknown API route (404)
 GET {{host}}/api/nonexistent
+
+### Temporary-password session (use a disposable newly created Player and its generated password)
+# After login, GET /api/auth/me must report mustChangePassword: true.
+# GET /api/players/me returns 403 until the password has been changed.
+# @name passwordChangeCsrf
+GET {{host}}/api/auth/csrf
+
+### Replace temporary password (204, refreshes the session)
+POST {{host}}/api/auth/change-temporary-password
+Content-Type: application/json
+X-CSRF-TOKEN: {{passwordChangeCsrf.response.body.$.token}}
+
+{
+  "currentPassword": "{{temporaryPassword}}",
+  "newPassword": "{{newPassword}}"
+}
+
+### Confirm normal session (200, mustChangePassword is false)
+GET {{host}}/api/auth/me

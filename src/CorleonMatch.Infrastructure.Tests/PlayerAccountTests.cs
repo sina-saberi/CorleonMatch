@@ -142,6 +142,13 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             operatorAccount = await accounts.CreateAsync("Host", hostName, null, SystemRoles.Player, administrator, default);
             playerAccount = await accounts.CreateAsync("Joining player", playerName, null, SystemRoles.Player, administrator, default);
             outsider = await accounts.CreateAsync("Outsider", outsiderName, null, SystemRoles.Player, administrator, default);
+            var userManager = service.GetRequiredService<UserManager<ApplicationUser>>();
+            foreach (var receipt in new[] { operatorAccount, playerAccount, outsider })
+            {
+                var user = (await userManager.FindByIdAsync(receipt.Id))!;
+                user.MustChangePassword = false;
+                Assert.True((await userManager.UpdateAsync(user)).Succeeded);
+            }
             var db = service.GetRequiredService<ApplicationDbContext>();
             var now = DateTime.UtcNow;
             db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(operatorAccount.Id, knownId, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now)));
@@ -241,6 +248,10 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             var account = await service.GetRequiredService<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService>()
                 .CreateAsync("Telegram player", $"telegram-{Guid.NewGuid():N}", null, SystemRoles.Player, administrator, default);
             userId = account.Id;
+            var userManager = service.GetRequiredService<UserManager<ApplicationUser>>();
+            var linkedUser = (await userManager.FindByIdAsync(userId))!;
+            linkedUser.MustChangePassword = false;
+            Assert.True((await userManager.UpdateAsync(linkedUser)).Succeeded);
             await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, "12345:offline_test_token_1234567890", false, "-100123456", null,
                 false, null, false, true, false, false), administrator, default);
             var db = service.GetRequiredService<ApplicationDbContext>();
@@ -442,6 +453,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             {
                 var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
                 var account = (await users.FindByIdAsync(created.Id))!;
+                Assert.True(account.MustChangePassword);
                 Assert.True(await users.CheckPasswordAsync(account, reset.Password));
                 Assert.False(await users.CheckPasswordAsync(account, created.Password));
             }
@@ -481,6 +493,9 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
                 var services = scope.ServiceProvider;
                 var users = services.GetRequiredService<UserManager<ApplicationUser>>();
                 var account = (await users.FindByIdAsync(customUser.Id))!;
+                Assert.True(account.MustChangePassword);
+                account.MustChangePassword = false;
+                Assert.True((await users.ChangePasswordAsync(account, customUser.Password, "Test-changed-password1!")).Succeeded);
                 var claims = await services.GetRequiredService<SignInManager<ApplicationUser>>().CreateUserPrincipalAsync(account);
                 var http = services.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
                 http.HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { User = claims };
@@ -561,5 +576,6 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
         public Task<AuthenticatedUser?> CurrentUserAsync() => Task.FromResult(Actor);
         public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
         public Task LogoutAsync() => throw new NotSupportedException();
+        public Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword) => throw new NotSupportedException();
     }
 }

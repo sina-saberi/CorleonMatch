@@ -49,4 +49,13 @@ public sealed class AuthenticationController(IMessageBus bus, IAntiforgery antif
         await bus.InvokeAsync(new LogoutCommand());
         return NoContent();
     }
+
+    [HttpPost("change-temporary-password", Name = "ChangeTemporaryPassword")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangeTemporaryPassword(ChangeTemporaryPasswordCommand command, CancellationToken token) =>
+        await bus.InvokeAsync<bool>(command, token)
+            ? NoContent()
+            : Problem(statusCode: StatusCodes.Status400BadRequest, title: "The password could not be changed.");
 }

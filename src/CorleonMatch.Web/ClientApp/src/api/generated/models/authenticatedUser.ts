@@ -9,5 +9,6 @@ export interface AuthenticatedUser {
   id: string;
   name: string;
   roles: string[];
+  mustChangePassword?: boolean;
   grantedPermissions?: string[];
 }
