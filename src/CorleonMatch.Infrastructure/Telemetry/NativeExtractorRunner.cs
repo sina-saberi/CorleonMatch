@@ -76,7 +76,7 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
             {
                 // No network, host home, application configuration or storage credentials are mounted.
                 Directory.CreateDirectory(sandboxOutputDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                foreach (var argument in new[] { "--as=805306368", "--cpu=120", FormattableString.Invariant($"--fsize={OutputLimit}"), "--nproc=128", "--",
+                foreach (var argument in new[] { "--as=805306368", "--cpu=120", FormattableString.Invariant($"--fsize={OutputLimit}"), "--",
                     "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--unshare-net", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv" })
                     info.ArgumentList.Add(argument);
                 foreach (var systemPath in new[] { "/usr", "/lib", "/lib64", "/etc/ld.so.cache" })
@@ -84,10 +84,11 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                     if (!Directory.Exists(systemPath) && !File.Exists(systemPath)) continue;
                     info.ArgumentList.Add("--ro-bind"); info.ArgumentList.Add(systemPath); info.ArgumentList.Add(systemPath);
                 }
+                // Apply the process limit inside the sandbox's user namespace so it does not block namespace creation.
                 foreach (var argument in new[] { "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
                     "--dir", "/input", "--ro-bind", input, "/input/match.dem", "--ro-bind", executable, "/extractor",
                     "--bind", sandboxOutputDirectory, "/job", "--chdir", "/job", "--setenv", "TMPDIR", "/tmp", "--",
-                    "/extractor", "/input/match.dem", "--output", "/job/native.json" })
+                    "/usr/bin/prlimit", "--nproc=128", "--", "/extractor", "/input/match.dem", "--output", "/job/native.json" })
                     info.ArgumentList.Add(argument);
             }
             else if (useWsl)
