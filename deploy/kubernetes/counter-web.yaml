@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: corleonmatch-web
+  namespace: counter
+spec:
+  selector:
+    app: corleonmatch-web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: corleonmatch-web
+  namespace: counter
+spec:
+  # Start Web only after PostgreSQL, MinIO and the key ring have been restored.
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: corleonmatch-web
+  template:
+    metadata:
+      labels:
+        app: corleonmatch-web
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          # Set this to the published image before scaling to one.
+          image: corleonmatch-web:replace-with-published-image
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: Database__Provider
+              value: PostgreSql
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: corleonmatch-postgres
+                  key: password
+            - name: ConnectionStrings__Default
+              value: 'Host=corleonmatch-postgres;Port=5432;Database=corleonmatch;Username=corleonmatch;Password=$(POSTGRES_PASSWORD)'
+            - name: Minio__Endpoint
+              value: http://corleonmatch-minio:9000
+            - name: Minio__AccessKey
+              valueFrom:
+                secretKeyRef:
+                  name: corleonmatch-minio
+                  key: access-key
+            - name: Minio__SecretKey
+              valueFrom:
+                secretKeyRef:
+                  name: corleonmatch-minio
+                  key: secret-key
+            - name: Telemetry__EnableIsolatedExtraction
+              value: 'false'
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: data-protection
+              mountPath: /home/app/.aspnet/DataProtection-Keys
+      volumes:
+        - name: data-protection
+          persistentVolumeClaim:
+            claimName: corleonmatch-data-protection

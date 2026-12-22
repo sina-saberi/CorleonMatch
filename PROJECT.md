@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## 2026-12-22 — K3s deployment and LAN access
+
+- Deployed one Web replica, PostgreSQL 17 and MinIO in `counter` on the single-node K3s server. Restored a checksummed production Docker database dump, cold MinIO archive, and ASP.NET Data Protection key ring onto local-path volumes. Imported the Web image directly into K3s. Docker returned to service after the backup.
+- The owner confirmed the Kubernetes app worked through SSH forwarding. Direct LAN access at `http://192.168.0.219:30080` returned HTTP 200 after the Web NodePort was created. Kubernetes Telegram polling was kept disabled while Docker continued serving. Final traffic cutover and trusted HTTPS access for the Windows Agent remain pending.
+- Added bootstrap, restore and LAN manifests plus the PowerShell Web updater. A local Docker build and mocked transfer and rollout checks passed. The updater has yet to perform a live rollout.
+
 ## 2026-12-22 — Live naming and admission verified after relinking
 
 - The live warmup loaded `scorleon` as the human roster name. The client connected as `sina` with a validated game ID different from the linked ID, so it stayed in spectator mode before the plugin could apply the account username.

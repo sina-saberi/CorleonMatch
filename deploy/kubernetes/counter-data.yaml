@@ -1,0 +1,157 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: corleonmatch-postgres-data
+  namespace: counter
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: corleonmatch-minio-data
+  namespace: counter
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: corleonmatch-data-protection
+  namespace: counter
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: corleonmatch-postgres
+  namespace: counter
+spec:
+  clusterIP: None
+  selector:
+    app: corleonmatch-postgres
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: corleonmatch-postgres
+  namespace: counter
+spec:
+  serviceName: corleonmatch-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: corleonmatch-postgres
+  template:
+    metadata:
+      labels:
+        app: corleonmatch-postgres
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: docker.arvancloud.ir/library/postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_DB
+              value: corleonmatch
+            - name: POSTGRES_USER
+              value: corleonmatch
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: corleonmatch-postgres
+                  key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, corleonmatch, -d, corleonmatch]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: corleonmatch-postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: corleonmatch-minio
+  namespace: counter
+spec:
+  clusterIP: None
+  selector:
+    app: corleonmatch-minio
+  ports:
+    - name: s3
+      port: 9000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: corleonmatch-minio
+  namespace: counter
+spec:
+  serviceName: corleonmatch-minio
+  # Restore the source volume before scaling this StatefulSet to one.
+  replicas: 0
+  selector:
+    matchLabels:
+      app: corleonmatch-minio
+  template:
+    metadata:
+      labels:
+        app: corleonmatch-minio
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: minio
+          image: mirror-docker.runflare.com/minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+          args: [server, /data, --console-address, ':9001']
+          ports:
+            - containerPort: 9000
+              name: s3
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: corleonmatch-minio
+                  key: access-key
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: corleonmatch-minio
+                  key: secret-key
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: corleonmatch-minio-data

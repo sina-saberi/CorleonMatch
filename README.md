@@ -122,6 +122,23 @@ PostgreSQL databases or administrator accounts. Back up persistent data before
 updates. MinIO_TAG can be pinned to an approved image release for reproducibility.
 PostgreSQL and MinIO are the current runtime dependencies.
 
+### Updating Web on the single-node K3s deployment
+
+Run `./deploy/kubernetes/Update-Web.ps1` from the Windows checkout for an
+existing one-replica Web deployment in `counter`. It builds the committed
+revision for Linux amd64, copies the image to the node, imports it into K3s,
+and waits for the Web rollout. Use `-SshTarget user@host` if the node address
+changes. The SSH account needs node access and permission to run `sudo k3s ctr`.
+The upload uses the existing private `~/corleonmatch-migration` directory.
+PostgreSQL, MinIO, and their volumes stay in service during the Web restart.
+
+`deploy/kubernetes/counter-lan.yaml` provides a Web-only NodePort on 30080.
+On this installation, trusted LAN browsers use `http://192.168.0.219:30080`.
+The service stays in place through Web updates. Apply the bootstrap data and
+Web manifests when provisioning a new deployment, and use the updater for
+subsequent Web releases. Remote Windows Agent connections require trusted
+HTTPS.
+
 Production match analysis uses the non-root bubblewrap extractor. After
 verifying namespace isolation and extraction on the deployment host, set
 `TELEMETRY_ENABLE_ISOLATED_EXTRACTION=true`,
