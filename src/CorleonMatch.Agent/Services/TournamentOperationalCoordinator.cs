@@ -987,20 +987,22 @@ public sealed class TournamentOperationalCoordinator : IDisposable
     {
         var next=_saved!.PendingMapIndex!.Value;
         var map=_saved.Detail.Maps.OrderBy(m=>m.Order).ElementAt(next);
+        var target=ServerMap(map);
         var status=await _server!.CommandAsync("status",_lifetime.Token);
-        if(Regex.IsMatch(status,@"(?m)^\s*map\s*:\s*"+Regex.Escape(ServerMap(map))+@"(?:\s|$)",RegexOptions.IgnoreCase)) {
-            var observed=await ReadStateAsync();
+        var observed=await ReadStateAsync();
+        var targetLoaded=Regex.IsMatch(status,@"(?m)^\s*map\s*:\s*"+Regex.Escape(target)+@"(?:\s|$)",RegexOptions.IgnoreCase);
+        if(targetLoaded && (observed.Phase=="Idle" || observed.MapIndex==next)) {
             if(observed.Phase=="Idle")await ConfigureMapAsync(next,_saved.ReportSequence+1);
-            else if(observed.MapIndex!=next)throw new TournamentOperationException("Unexpected server map configuration during recovery.");
             else Evidence=observed;
             _saved=_saved with{PendingMapIndex=null,RequestedStartMapIndex=null};Save();
             if(Evidence?.Phase=="Prepared")await _server.CommandAsync("cm_warmup",_lifetime.Token);
             return;
         }
-        var current=await ReadStateAsync();
-        if(current.Phase!="MapComplete"||current.MapIndex!=next-1)throw new TournamentOperationException("Map transition requires operator reconciliation.");
+        if(observed.Phase!="MapComplete"||observed.MapIndex!=next-1||observed.Recording)
+            throw new TournamentOperationException(targetLoaded ? "Unexpected server map configuration during recovery." : "Map transition requires operator reconciliation.");
         // Retry only a completed-map change, never an official start. The durable intent survives a lost RCON response.
-        try { await _server.CommandAsync("changelevel "+ServerMap(map),_lifetime.Token); }
+        // The next warmup can reuse the previous map's BSP, so its name alone cannot confirm the transition.
+        try { await _server.CommandAsync("changelevel "+target,_lifetime.Token); }
         catch(Exception e) when(e is IOException or SocketException or OperationCanceledException) { _log.Info("Waiting for the owned server's map transition."); }
     }
 

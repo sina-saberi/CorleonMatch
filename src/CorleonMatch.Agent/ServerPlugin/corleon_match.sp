@@ -552,8 +552,6 @@ public Action LinkPanel(int args) {
         PrintToChat(client,"[CorleonMatch] Linking is unavailable for this account. Ask the tournament operator or try !link again.");
         return Plugin_Handled;
     }
-    if(!(StrContains(url,"https://")==0||StrContains(url,"http://localhost:")==0||StrContains(url,"http://localhost/")==0||
-        StrContains(url,"http://127.0.0.1:")==0||StrContains(url,"http://127.0.0.1/")==0||StrContains(url,"http://[::1]:")==0||StrContains(url,"http://[::1]/")==0))return Plugin_Handled;
     linkRequested[client]=false;linkOffered[client]=true;
     ShowMOTDPanel(client,"CorleonMatch account linking",url,MOTDPANEL_TYPE_URL);
     PrintToServer("CM_LINK_PANEL %d",GetClientSerial(client));

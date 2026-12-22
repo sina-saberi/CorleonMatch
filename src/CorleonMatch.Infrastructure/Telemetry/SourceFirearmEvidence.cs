@@ -25,6 +25,7 @@ public sealed class SourceFirearmEvidence
         public int Tick => Number("tick");
         public string Kind => Text("kind");
         public string Weapon => SourceCombatBreakdown.NormalizeWeapon(Text("weapon"));
+        public (int User, int Serial) Owner => (Number("uid"), Number("serial"));
         public (int User, int Serial, int Tick) Shooter => (Number("uid"), Number("serial"), Tick);
     }
 
@@ -298,10 +299,39 @@ public sealed class SourceFirearmEvidence
         };
     }
 
+    private static bool CanReachBurstTick(Row shot, int tick, double tickInterval)
+    {
+        // The second and third burst projectiles are emitted separately by CS:S.
+        // Allow three ticks for frame quantization and delayed event delivery.
+        var burstDuration = shot.Weapon switch { "glock" => 0.10, "famas" => 0.15, _ => 0 };
+        return burstDuration > 0 && double.IsFinite(tickInterval) && tickInterval > 0 && tick > shot.Tick &&
+            tick - shot.Tick <= Math.Ceiling(burstDuration / tickInterval) + 3;
+    }
+
+    private static Dictionary<(int User, int Serial, int Tick), Row>? MatchDelayedBurstImpacts(
+        Row[] fires, Row[] impacts, IReadOnlyDictionary<(int User, int Serial, int Tick), Row> byShooter, double tickInterval)
+    {
+        var sameTickImpacts = impacts.Select(impact => impact.Shooter).Where(byShooter.ContainsKey).ToHashSet();
+        var firesByOwner = fires.ToLookup(fire => fire.Owner);
+        var matched = new Dictionary<(int User, int Serial, int Tick), Row>();
+        foreach (var impact in impacts)
+        {
+            if (byShooter.ContainsKey(impact.Shooter)) continue;
+            var prior = firesByOwner[impact.Owner].TakeWhile(fire => fire.Sequence < impact.Sequence).ToArray();
+            var latest = prior.LastOrDefault();
+            if (latest is null || !sameTickImpacts.Contains(latest.Shooter) || !CanReachBurstTick(latest, impact.Tick, tickInterval) ||
+                prior.Count(fire => CanReachBurstTick(fire, impact.Tick, tickInterval)) != 1)
+                return null;
+            matched[impact.Shooter] = latest;
+        }
+
+        return matched.Values.GroupBy(shot => shot.Sequence).Any(group => group.Count() > 2) ? null : matched;
+    }
+
     public Result Calculate(IReadOnlyList<MatchPlayer> players, IReadOnlyDictionary<int, MatchPlayer> sessions,
         IReadOnlyDictionary<Guid, TeamSide> teams, IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores,
         IReadOnlyList<ExtractedRound> official, IReadOnlyDictionary<int, SourceServerCombatDecoder.Round> nativeRounds,
-        bool reconciled, bool startupRestart, IReadOnlyList<RoundParticipation>? participation = null)
+        bool reconciled, bool startupRestart, double tickInterval, IReadOnlyList<RoundParticipation>? participation = null)
     {
         var unavailable = new Result("IncompleteEvidence", new Dictionary<Guid, (int?, int?)>());
         if (_rows.Count == 0) return new("NotRecorded", unavailable.Players);
@@ -367,9 +397,9 @@ public sealed class SourceFirearmEvidence
                 if (participation is not null && !participation[index].Played.Contains(owner.Id)) return unavailable;
                 shotOwners.Add(shot.Sequence, owner);
             }
-            // Impacts independently corroborate the observed discharges. Several
-            // impacts in one tick may belong to one shell or a penetrating shot.
-            if (relevant.Where(r => r.Kind == "bullet_impact").Any(r => !byShooter.ContainsKey(r.Shooter))) return unavailable;
+            var delayedBursts = MatchDelayedBurstImpacts(fires,
+                relevant.Where(r => r.Kind == "bullet_impact").ToArray(), byShooter, tickInterval);
+            if (delayedBursts is null) return unavailable;
 
             var hurts = relevant.Where(r => r.Kind == "player_hurt" && Firearms.Contains(r.Weapon)).ToArray();
             if (native.Attacks.Any(a => !Firearms.Contains(SourceCombatBreakdown.NormalizeWeapon(a.Weapon)) &&
@@ -389,8 +419,14 @@ public sealed class SourceFirearmEvidence
                 if (!Resolve(attacker, attackerSerial, hurt.Number("attackerTeam"), official[index].CounterTerroristTeam, out var owner) ||
                     !Resolve(hurt.Number("uid"), hurt.Number("serial"), hurt.Number("team"), official[index].CounterTerroristTeam, out var victim)) return unavailable;
                 if (teams[owner.Id] == teams[victim.Id]) continue;
-                if (!byShooter.TryGetValue((attacker, attackerSerial, hurt.Tick), out var shot) || shot.Weapon != hurt.Weapon ||
-                    shot.Sequence != hurt.Number("candidate") || shot.Sequence >= hurt.Sequence) return unavailable;
+                var shooter = (attacker, attackerSerial, hurt.Tick);
+                var candidate = hurt.Number("candidate");
+                if (byShooter.TryGetValue(shooter, out var shot))
+                {
+                    if (shot.Sequence != candidate) return unavailable;
+                }
+                else if (candidate != 0 || !delayedBursts.TryGetValue(shooter, out shot)) return unavailable;
+                if (shot.Weapon != hurt.Weapon || shot.Sequence >= hurt.Sequence) return unavailable;
                 if (hurt.Number("damage") > 0 || hurt.Number("armorDamage") > 0) hit.Add(shot.Sequence);
             }
             foreach (var shot in shots)

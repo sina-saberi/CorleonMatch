@@ -85,7 +85,7 @@ public sealed class NativeExtractorRunner(IConfiguration configuration)
                     info.ArgumentList.Add("--ro-bind"); info.ArgumentList.Add(systemPath); info.ArgumentList.Add(systemPath);
                 }
                 // Apply the process limit inside the sandbox's user namespace so it does not block namespace creation.
-                foreach (var argument in new[] { "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+                foreach (var argument in new[] { "--dev", "/dev", "--tmpfs", "/tmp",
                     "--dir", "/input", "--ro-bind", input, "/input/match.dem", "--ro-bind", executable, "/extractor",
                     "--bind", sandboxOutputDirectory, "/job", "--chdir", "/job", "--setenv", "TMPDIR", "/tmp", "--",
                     "/usr/bin/prlimit", "--nproc=128", "--", "/extractor", "/input/match.dem", "--output", "/job/native.json" })

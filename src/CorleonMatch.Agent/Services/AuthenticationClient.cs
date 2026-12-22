@@ -21,7 +21,8 @@ public sealed class AuthenticationClient : IDisposable
     {
         CookieContainer = _cookies,
         AllowAutoRedirect = false
-    }) { Timeout = TimeSpan.FromSeconds(15) };
+    })
+    { Timeout = TimeSpan.FromSeconds(15) };
 
     public string Origin => Endpoint().GetLeftPart(UriPartial.Authority);
     internal CookieContainer SessionCookies => _cookies;
@@ -40,8 +41,7 @@ public sealed class AuthenticationClient : IDisposable
     private async Task<string> GetCsrfAsync(CancellationToken cancellationToken)
     {
         var csrf = await _http.GetFromJsonAsync<CsrfResponse>(new Uri(Endpoint(), "/api/auth/csrf"), cancellationToken);
-        if (string.IsNullOrWhiteSpace(csrf?.Token))
-            throw new InvalidOperationException("The server did not return a security token.");
+        if (string.IsNullOrWhiteSpace(csrf?.Token)) throw new InvalidOperationException("The server did not return a security token.");
         return csrf.Token;
     }
 
@@ -110,11 +110,11 @@ public sealed class AuthenticationClient : IDisposable
         await _http.GetFromJsonAsync<AgentTournamentDetail>(new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}?useGameNames=true"), cancellationToken)
         ?? throw new InvalidOperationException("Missing tournament details.");
 
-    public async Task<TournamentRunState?> GetRunAsync(Guid tournamentId,CancellationToken token=default)
+    public async Task<TournamentRunState?> GetRunAsync(Guid tournamentId, CancellationToken token = default)
     {
-        using var response=await _http.GetAsync(new Uri(Endpoint(),$"/api/agent/runs/{tournamentId}"),token);
-        if(response.StatusCode==HttpStatusCode.NoContent)return null;
-        response.EnsureSuccessStatusCode();return await response.Content.ReadFromJsonAsync<TournamentRunState>(token);
+        using var response = await _http.GetAsync(new Uri(Endpoint(), $"/api/agent/runs/{tournamentId}"), token);
+        if (response.StatusCode == HttpStatusCode.NoContent) return null;
+        response.EnsureSuccessStatusCode(); return await response.Content.ReadFromJsonAsync<TournamentRunState>(token);
     }
 
     public async Task<GameAdmissionResult?> RedeemGameLinkCodeAsync(Guid runId, int mapIndex, string gameId, string proof, CancellationToken token)

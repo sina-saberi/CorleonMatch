@@ -226,8 +226,9 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 SourceDamageReconciliation.TryReconcile(candidates, authoritative, combatLog, userIds, teamByPlayer, demoHasDamageEvents);
             var eligibleRounds = extractedRounds.Where(r => r.Eligible).ToArray();
             var verifiedParticipation = combatStatsReconciled ? participation : null;
+            var tickInterval = header.GetProperty("duration").GetDouble() / header.GetProperty("ticks").GetInt32();
             var accuracy = combatLog.FirearmEvidence.Calculate(players, userIds, teamByPlayer, authoritative,
-                eligibleRounds, combatLog.Rounds, combatStatsReconciled && combatLogsComplete, startupRestart, verifiedParticipation);
+                eligibleRounds, combatLog.Rounds, combatStatsReconciled && combatLogsComplete, startupRestart, tickInterval, verifiedParticipation);
             var activity = combatLog.FirearmEvidence.ReadPlayerActivity(players, userIds, teamByPlayer, authoritative,
                 eligibleRounds, combatLog.Rounds, reconciled && combatLogsComplete &&
                 (!combatLog.FirearmEvidence.HasParticipation || verifiedParticipation is not null), startupRestart, verifiedParticipation);
@@ -236,7 +237,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var statistics = SourceAdvancedStatistics.Build(players, userIds, teamByPlayer, roundDecoder.Rounds,
                 extractedRounds, authoritative, combatLog, extractedPlayers, combatStatsReconciled,
                 damageEventsReconciled, entityStatistics, gameEvents,
-                header.GetProperty("duration").GetDouble() / header.GetProperty("ticks").GetInt32(),
+                tickInterval,
                 activity, verifiedParticipation) with { AccuracyStatus = accuracy.Status };
             statistics = statistics with { Players = statistics.Players.Select(p => p with
                 { WeaponAccuracy = accuracy.Weapons?.GetValueOrDefault(p.MatchPlayerId) }).ToArray() };

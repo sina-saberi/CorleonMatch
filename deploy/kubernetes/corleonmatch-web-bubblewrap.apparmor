@@ -33,10 +33,11 @@ profile corleonmatch-web-bubblewrap flags=(attach_disconnected,mediate_deleted) 
   pivot_root,
   umount /{,oldroot/},
 
-  mount fstype=proc options in (rw, nosuid, noexec, nodev) -> /newroot/proc/,
   mount fstype=devpts -> /newroot/dev/pts/,
 
   mount options in (rw, bind, rbind, silent) /oldroot/{usr/,lib/,lib64/,etc/ld.so.cache} -> /newroot/{usr/,lib/,lib64/,etc/ld.so.cache},
+  mount options in (rw, bind, rbind, silent) /oldroot/usr/lib/ -> /newroot/lib/,
+  mount options in (rw, bind, rbind, silent) /oldroot/usr/lib64/ -> /newroot/lib64/,
   mount options in (rw, bind, rbind, silent) /oldroot/app/native/corleon-extractor -> /newroot/extractor,
   mount options in (rw, bind, rbind, silent) /oldroot/tmp/corleon-analysis-*/match.dem -> /newroot/input/match.dem,
   mount options in (rw, bind, rbind, silent) /oldroot/tmp/corleon-analysis-*/extractor-output/ -> /newroot/job/,

@@ -3,7 +3,7 @@
     "CorleonMatch.Agent": {
       "commandName": "Project",
       "environmentVariables": {
-        "CORLEONMATCH_API_URL": "http://localhost:5072"
+        "CORLEONMATCH_API_URL": "https://counter.emtedaad.com"
       }
     }
   }
