@@ -1,5 +1,22 @@
 # CorleonMatch project record
 
+## 2026-12-22 — Live naming and admission verified after relinking
+
+- The live warmup loaded `scorleon` as the human roster name. The client connected as `sina` with a validated game ID different from the linked ID, so it stayed in spectator mode before the plugin could apply the account username.
+- With the owner's approval, stopped the test warmup through the running Agent and replaced the account's game link through the authenticated Agent operation. Verified the stopped run and read back the new link. The owner confirmed the fresh test worked. Native logs show the player admitted to CT and renamed to `scorleon`.
+
+## 2026-12-22 — Warmup blocked after an aborted run and empty upload receipts
+
+- The aborted tournament still held the global slot because its interrupted checkpoint was in the Agent's previous data folder. With no local dedicated server running, recovered the checkpoint under its original operator and used the normal Agent stop flow. The backend acknowledged Stopped at sequence 7 and released the slot. The original checkpoint was backed up and captures were preserved. The server confirmed Warmup on the next run.
+- Preserved 16 empty upload receipts under backup names. On the next drain, the running Agent received 404 for four runs absent from the current backend and retained their captures locally. The queue source now treats empty, invalid and mismatched cached receipts as unconfirmed, verifies the original files and retries through the existing idempotent upload operation.
+- Solution build passed with an AppHost YamlDotNet package advisory warning. A loopback test verified replacement of empty and mismatched receipts, reuse of confirmed receipts, and the existing missing-run and transient-conflict behavior.
+
+## 2026-12-22 — Account usernames in CS:S
+
+- Human tournament players use their existing CorleonMatch account username in game. Ordinary players can edit their profile display name. Username changes require Manage Users, including at the account write. No new profile field or database migration is required.
+- The hosting Agent receives usernames in the existing roster name value. Web roster and participant views use display names. Plugin 1.3.18 applies the name after admission and restores it after client-side name changes. The game name uses Source's 31-character limit. A new hosted run takes the current usernames when it loads the roster.
+- Solution build, frontend build and lint, Orval generation and drift check, SourcePawn compilation and 46 focused PostgreSQL and Agent tests passed. Live admission and initial naming passed after relinking. Manual name-change and reconnect checks remain pending.
+
 ## 2026-12-22 — Add players from the Teams tab
 
 - Administrators can search and select human players next to Manage bots for upcoming tournaments. The picker uses a desktop dialog and the shared mobile bottom sheet. Confirmation marks players ready and fills the smaller team first, with existing assignments and tournament settings preserved.
@@ -19,6 +36,11 @@
 
 - Removed the Alpha and Bravo participant pickers and roster inputs from tournament creation. New tournaments start with an empty roster. Existing tournament editing and team assignment remain available while the owner decides the future workflow.
 - Release solution build, frontend build and lint, and Orval generation and drift check passed. The Debug build was blocked by assemblies in use by the running Web and Agent. Live browser and HTTP acceptance remain pending.
+
+## 2026-12-22 — Agent captures for missing tournament runs
+
+- Demo and evidence uploads and run observations return 404 when the run or its tournament is missing. The Agent keeps captures on disk, shows the missing-run upload status and skips further uploads for that run during the current session. A new session rechecks the run, including after a backend restore.
+- Solution build and OpenAPI drift check passed. The PostgreSQL/Wolverine regression and 44 Agent presentation tests passed. A loopback upload test confirmed that the next queue drain skips the missing run, retries a separate run after 409 and retains the local manifests. Live Web and Agent activation remains unverified.
 
 ## 2026-12-22 — Deferred competitive ranks and permanent rewards
 
@@ -1402,6 +1424,5 @@ Verification:
 ### 2026-12-21 — Deferred in-game profile presentation
 
 - Owner requested recording both ideas for later; no implementation or runtime changes are authorized in this step.
-- In-game names: extend the existing bot-name application to linked human roster members, using their CorleonMatch display name without changing their game identity. The Agent already sends roster display names; the plugin currently calls SetClientName only for bots. Human-name synchronization remains unimplemented and unverified. SourceMod API: https://sm.alliedmods.net/new-api/sdktools_functions/SetClientName.
+- The account-username decision and implementation are recorded under “Account usernames in CS:S” above.
 - In-game profile pictures: investigate showing CorleonMatch avatars in the native scoreboard on the owner's Steamless CS:S installation. No working server-only approach has been established. Standard Steam avatar retrieval is identity-based and does not accept an arbitrary CorleonMatch image URL; exact-client support and any client-side customization requirements remain to be assessed. Do not record feasibility or live acceptance as confirmed. Valve API: https://partner.steamgames.com/doc/api/ISteamFriends#GetSmallFriendAvatar.
-- Both items are deferred until the owner resumes them; suggested order is name synchronization first, avatar feasibility separately.

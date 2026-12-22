@@ -40,11 +40,13 @@ public static class TournamentRunHandler
         var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,token)).FirstOrDefault();
         return run==null?null:State(run);
     }
-    public static async Task<TournamentRunState> Handle(ObserveTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IRepository<AuditLog> audit,IUnitOfWork work,CancellationToken token)
+    public static async Task<TournamentRunState?> Handle(ObserveTournamentRunCommand c,IAuthenticationService auth,IRepository<Tournament> tournaments,IRepository<TournamentRun> runs,IRepository<AuditLog> audit,IUnitOfWork work,CancellationToken token)
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        var r=await runs.FindAsync([c.RunId],token) ?? throw new KeyNotFoundException();
-        var t=await tournaments.FindAsync([r.TournamentId],token) ?? throw new KeyNotFoundException();
+        var r = await runs.FindAsync([c.RunId], token);
+        if (r is null) return null;
+        var t = await tournaments.FindAsync([r.TournamentId], token);
+        if (t is null) return null;
         if(r.OwnerUserId!=user.Id || !user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
         if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha &&
             c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint) return State(r);

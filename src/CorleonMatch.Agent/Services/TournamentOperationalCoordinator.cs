@@ -535,10 +535,12 @@ public sealed class TournamentOperationalCoordinator : IDisposable
         }
         if (File.Exists(demo))
             throw new InvalidOperationException("The interrupted map has an official recording and requires operator review.");
-        var gameIds = detail.Roster.Where(player => !player.IsBot)
-            .ToDictionary(player => player.UserId, player => player.GameId);
+        var currentPlayers = detail.Roster.Where(player => !player.IsBot)
+            .ToDictionary(player => player.UserId);
         var roster = saved.Detail.Roster.Select(player => player.IsBot ? player :
-            player with { GameId = gameIds.GetValueOrDefault(player.UserId) }).ToArray();
+            currentPlayers.TryGetValue(player.UserId, out var current)
+                ? player with { GameId = current.GameId, DisplayName = current.DisplayName }
+                : player with { GameId = null }).ToArray();
         var restored = saved.Detail with { Roster = roster };
         ValidateInstallation(restored, saved.Installation);
         var map = restored.Maps.OrderBy(item => item.Order).ElementAt(run.MapIndex);

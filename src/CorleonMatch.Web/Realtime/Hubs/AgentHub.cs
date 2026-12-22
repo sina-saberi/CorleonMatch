@@ -33,7 +33,7 @@ public sealed class AgentHub(IMessageBus bus, TournamentNotifications notificati
 
     [HubMethodName(RealtimeProtocol.GetTournament)]
     public Task<RealtimeResult<AgentTournamentDetail>> GetTournamentAsync(Guid tournamentId) =>
-        InvokeAsync<AgentTournamentDetail>(new GetAgentTournamentQuery(tournamentId));
+        InvokeAsync<AgentTournamentDetail>(new GetAgentTournamentQuery(tournamentId, UseGameNames: true));
 
     [HubMethodName(RealtimeProtocol.GetIdentity)]
     public Task<RealtimeResult<AgentGameIdentity>> GetIdentityAsync() =>

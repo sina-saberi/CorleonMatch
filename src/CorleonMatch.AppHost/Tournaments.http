@@ -35,6 +35,11 @@ X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
 ### Agent eligibility/visibility (200)
 GET {{host}}/api/agent/tournaments
 
+### Tournament roster for game hosting (200)
+# With tournament management permission, human roster names use account usernames.
+# A viewer with only View Tournaments receives display names. Participant names are display names in both responses.
+GET {{host}}/api/agent/tournaments/{{upcomingTournamentId}}?useGameNames=true
+
 # Read the created ID from the response and confirm GET /api/agent/tournaments/{id} returns an empty roster.
 # PUT /api/tournaments/{id} accepts { id, expectedVersion, configuration: <create body plus alpha and bravo player ID arrays> }.
 # Verify old expectedVersion yields 409, duplicate/unknown players 400, non-admin 403.

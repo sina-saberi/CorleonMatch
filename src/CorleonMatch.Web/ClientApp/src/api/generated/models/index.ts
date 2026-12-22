@@ -42,6 +42,7 @@ export * from './extractedStatistics';
 export * from './gameAdmissionReceipt';
 export * from './gameAdmissionResult';
 export * from './gameLinkCodeReceipt';
+export * from './getAgentTournamentParams';
 export * from './getAuditLogsParams';
 export * from './getHistoricalResultsParams';
 export * from './getMatchAnalysesParams';

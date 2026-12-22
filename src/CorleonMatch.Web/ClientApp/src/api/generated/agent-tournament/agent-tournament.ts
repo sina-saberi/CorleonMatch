@@ -22,6 +22,7 @@ import type {
 import type {
   AgentTournamentDetail,
   AgentTournamentSummary,
+  GetAgentTournamentParams,
   ProblemDetails
 } from '../models';
 
@@ -140,17 +141,26 @@ export function useGetAgentTournaments<TData = Awaited<ReturnType<typeof getAgen
 
 
 
-export const getGetAgentTournamentUrl = (id: string,) => {
+export const getGetAgentTournamentUrl = (id: string,
+    params?: GetAgentTournamentParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/agent/tournaments/${id}`
+  return stringifiedParams.length > 0 ? `/api/agent/tournaments/${id}?${stringifiedParams}` : `/api/agent/tournaments/${id}`
 }
 
-export const getAgentTournament = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AgentTournamentDetail> => {
+export const getAgentTournament = async (id: string,
+    params?: GetAgentTournamentParams, options?: Parameters<typeof apiFetch>[1]): Promise<AgentTournamentDetail> => {
 
-  return apiFetch<AgentTournamentDetail>(getGetAgentTournamentUrl(id),
+  return apiFetch<AgentTournamentDetail>(getGetAgentTournamentUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -163,23 +173,25 @@ export const getAgentTournament = async (id: string, options?: Parameters<typeof
 
 
 
-export const getGetAgentTournamentQueryKey = (id: string,) => {
+export const getGetAgentTournamentQueryKey = (id: string,
+    params?: GetAgentTournamentParams,) => {
     return [
-    `/api/agent/tournaments/${id}`
+    `/api/agent/tournaments/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetAgentTournamentQueryOptions = <TData = Awaited<ReturnType<typeof getAgentTournament>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getGetAgentTournamentQueryOptions = <TData = Awaited<ReturnType<typeof getAgentTournament>>, TError = ProblemDetails>(id: string,
+    params?: GetAgentTournamentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetAgentTournamentQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentTournamentQueryKey(id,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentTournament>>> = ({ signal }) => getAgentTournament(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentTournament>>> = ({ signal }) => getAgentTournament(id,params, { signal, ...requestOptions });
 
 
 
@@ -193,7 +205,8 @@ export type GetAgentTournamentQueryError = ProblemDetails
 
 
 export function useGetAgentTournament<TData = Awaited<ReturnType<typeof getAgentTournament>>, TError = ProblemDetails>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>> & Pick<
+ id: string,
+    params: undefined |  GetAgentTournamentParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAgentTournament>>,
           TError,
@@ -203,7 +216,8 @@ export function useGetAgentTournament<TData = Awaited<ReturnType<typeof getAgent
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAgentTournament<TData = Awaited<ReturnType<typeof getAgentTournament>>, TError = ProblemDetails>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>> & Pick<
+ id: string,
+    params?: GetAgentTournamentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAgentTournament>>,
           TError,
@@ -213,15 +227,17 @@ export function useGetAgentTournament<TData = Awaited<ReturnType<typeof getAgent
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAgentTournament<TData = Awaited<ReturnType<typeof getAgentTournament>>, TError = ProblemDetails>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string,
+    params?: GetAgentTournamentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAgentTournament<TData = Awaited<ReturnType<typeof getAgentTournament>>, TError = ProblemDetails>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string,
+    params?: GetAgentTournamentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentTournament>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetAgentTournamentQueryOptions(id,options)
+  const queryOptions = getGetAgentTournamentQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

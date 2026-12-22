@@ -25,12 +25,14 @@ public static class DemoUploadHandler
     public const long MaxLogBytes = 16L * 1024 * 1024;
     public const long MaxTotalLogBytes = 32L * 1024 * 1024;
 
-    public static async Task<DemoUploadReceipt> Handle(UploadDemoCommand command, IAuthenticationService auth,
+    public static async Task<DemoUploadReceipt?> Handle(UploadDemoCommand command, IAuthenticationService auth,
         IRepository<TournamentRun> runs, IRepository<Tournament> tournaments, IDemoStorage storage, CaptureRegistration registration, CancellationToken token)
     {
         var user = await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        var run = await runs.FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
-        var tournament = await tournaments.FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
+        var run = await runs.FindAsync([command.RunId], token);
+        if (run is null) return null;
+        var tournament = await tournaments.FindAsync([run.TournamentId], token);
+        if (tournament is null) return null;
         if (run.OwnerUserId != user.Id || !user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
 

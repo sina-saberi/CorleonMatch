@@ -18,8 +18,8 @@ public sealed class AgentDemosController(IMessageBus bus, TournamentNotification
     [ProducesResponseType(403)]
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
-    public Task<ActionResult<DemoUploadReceipt>> Upload(Guid runId, int mapIndex, [FromForm] string sha256,
-        IFormFile file, CancellationToken token) => StoreAsync(runId, mapIndex, sha256, file, null, token);
+    public Task<ActionResult<DemoUploadReceipt>> Upload(Guid runId, int mapIndex, [FromForm] string sha256, IFormFile file, CancellationToken token) =>
+        StoreAsync(runId, mapIndex, sha256, file, null, token);
 
     [HttpPost("evidence/{artifactName}", Name = "UploadAgentEvidence")]
     [RequestSizeLimit(DemoUploadHandler.MaxLogBytes + 65536)]
@@ -30,21 +30,20 @@ public sealed class AgentDemosController(IMessageBus bus, TournamentNotification
     [ProducesResponseType(403)]
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
-    public Task<ActionResult<DemoUploadReceipt>> UploadEvidence(Guid runId, int mapIndex, string artifactName,
-        [FromForm] string sha256, IFormFile file, CancellationToken token) => StoreAsync(runId, mapIndex, sha256, file, artifactName, token);
+    public Task<ActionResult<DemoUploadReceipt>> UploadEvidence(Guid runId, int mapIndex, string artifactName, [FromForm] string sha256, IFormFile file, CancellationToken token) =>
+        StoreAsync(runId, mapIndex, sha256, file, artifactName, token);
 
-    private async Task<ActionResult<DemoUploadReceipt>> StoreAsync(Guid runId, int mapIndex, string sha256,
-        IFormFile file, string? artifactName, CancellationToken token)
+    private async Task<ActionResult<DemoUploadReceipt>> StoreAsync(Guid runId, int mapIndex, string sha256, IFormFile file, string? artifactName, CancellationToken token)
     {
         try
         {
             await using var stream = file.OpenReadStream();
-            var receipt = await bus.InvokeAsync<DemoUploadReceipt>(new UploadDemoCommand(runId, mapIndex, sha256, file.Length, stream, artifactName), token);
+            var receipt = await bus.InvokeAsync<DemoUploadReceipt?>(new UploadDemoCommand(runId, mapIndex, sha256, file.Length, stream, artifactName), token);
+            if (receipt is null) return NotFound();
             if (!receipt.AlreadyStored) await notifications.ChangedAsync(receipt.TournamentId, operational: true, catalog: false);
             return Ok(receipt);
         }
         catch (UnauthorizedAccessException) { return Forbid(); }
-        catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException e) { return Problem(statusCode: 400, title: e.Message); }
         catch (InvalidOperationException e) { return Problem(statusCode: 409, title: e.Message); }
     }

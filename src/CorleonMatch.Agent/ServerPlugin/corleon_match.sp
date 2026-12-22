@@ -7,13 +7,15 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.17" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.18" };
+#define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
 bool resettingBotRoster;
 bool botQuotaSuspended;
+bool applyingRosterName[MAXPLAYERS+1];
 int teams[32], steamAccounts[32], slots[MAXPLAYERS+1], count, pending=-1, pendingTicks, seq, mapIndex, alpha, bravo, rounds, switchAfter;
 bool bots[32], loaded, recording, switchPending, gameCommenced;
 #include "warmup-spawns.inc"
@@ -589,9 +591,30 @@ void Admit(int client) {
     spectatorEntry[client]=false;
     if(GetClientTeam(client)!=Side(slots[client]))CS_SwitchTeam(client,Side(slots[client]));
     if(IsFakeClient(client))SetClientName(client,names[slots[client]]);
+    else ApplyRosterName(client);
     if(StrEqual(phase,"Warmup")&&!IsPlayerAlive(client))CreateTimer(0.2,Respawn,GetClientUserId(client));
     LogToGame("CORLEON_ID run=%s app=%s userid=%d bot=%d team=%d",run,rosterId[slots[client]],GetClientUserId(client),IsFakeClient(client),GetClientTeam(client));
     CaptureIdentity(client);
+}
+void ApplyRosterName(int client) {
+    int slot = slots[client];
+    if (!loaded || slot < 0 || absent[slot] || names[slot][0] == '\0' || applyingRosterName[client]) return;
+
+    char expected[SOURCE_PLAYER_NAME_SIZE], current[MAX_NAME_LENGTH];
+    strcopy(expected, sizeof(expected), names[slot]);
+    if (!GetClientName(client, current, sizeof(current)) || StrEqual(current, expected)) return;
+
+    applyingRosterName[client] = true;
+    SetClientName(client, expected);
+    applyingRosterName[client] = false;
+}
+public void OnClientSettingsChanged(int client) {
+    if (loaded && IsClientInGame(client) && !IsFakeClient(client) && slots[client] >= 0 && !applyingRosterName[client])
+        RequestFrame(RestoreRosterName, GetClientSerial(client));
+}
+public void RestoreRosterName(any serial) {
+    int client = GetClientFromSerial(serial);
+    if (client > 0 && IsClientInGame(client)) ApplyRosterName(client);
 }
 public void OnClientPutInServer(int client) {
     warmupSpawnTeam[client]=0;

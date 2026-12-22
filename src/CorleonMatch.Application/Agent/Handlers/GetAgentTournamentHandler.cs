@@ -44,9 +44,16 @@ public static class GetAgentTournamentHandler
         }).ToArray();
         var myParticipation = active.SingleOrDefault(p => p.UserId == user.Id);
         var myStatus = myParticipation?.Status.ToString() ?? "NotRegistered";
-        var roster = confirmed.Select(p => new AgentRosterMember(p.UserId, p.Team,
-            links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId,
-            names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, names.SingleOrDefault(n => n.UserId == p.UserId)?.IsBot ?? false)).ToArray();
+        var roster = confirmed.Select(p =>
+        {
+            var name = names.SingleOrDefault(n => n.UserId == p.UserId);
+            var isBot = name?.IsBot ?? false;
+            var rosterName = query.UseGameNames && summary.CanManage && !isBot
+                ? name?.UserName ?? ""
+                : name?.DisplayName ?? p.UserId;
+            return new AgentRosterMember(p.UserId, p.Team,
+                links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId, rosterName, isBot);
+        }).ToArray();
         var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,cancellationToken)).FirstOrDefault();
         var canSeeEndpoint = summary.CanManage || myParticipation is not null;
         var runState = run is null ? null : TournamentRunHandler.State(run);

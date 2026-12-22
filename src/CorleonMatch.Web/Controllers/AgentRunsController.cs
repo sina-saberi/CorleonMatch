@@ -21,7 +21,15 @@ public sealed class AgentRunsController(IMessageBus bus, TournamentNotifications
     public Task<ActionResult<TournamentRunState>> Get(Guid tournamentId,CancellationToken token)=>Invoke(new GetTournamentRunQuery(tournamentId),token);
     private async Task<ActionResult<TournamentRunState>> Invoke(object command,CancellationToken token)
     {
-        try { var result=await bus.InvokeAsync<TournamentRunState?>(command,token); if (result is not null && command is not GetTournamentRunQuery) await notifications.ChangedAsync(result.TournamentId, operational: true, catalog: command is ClaimTournamentRunCommand || result.Phase is "Stopped" or "Completed"); return result==null?NoContent():Ok(result); }
+        try
+        {
+            var result = await bus.InvokeAsync<TournamentRunState?>(command, token);
+            if (result is null) return command is GetTournamentRunQuery ? NoContent() : NotFound();
+            if (command is not GetTournamentRunQuery)
+                await notifications.ChangedAsync(result.TournamentId, operational: true,
+                    catalog: command is ClaimTournamentRunCommand || result.Phase is "Stopped" or "Completed");
+            return Ok(result);
+        }
         catch(UnauthorizedAccessException) { return Forbid(); }
         catch(KeyNotFoundException) { return NotFound(); }
         catch(ArgumentException e) { return Problem(statusCode:400,title:e.Message); }

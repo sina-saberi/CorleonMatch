@@ -1315,6 +1315,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "useGameNames",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {

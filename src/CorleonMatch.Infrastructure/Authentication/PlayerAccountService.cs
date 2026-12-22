@@ -52,6 +52,10 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
     {
         Validate(displayName, userName, email, role);
         var (player, user) = await FindHumanAsync(id, token);
+        var requestedUserName = userName.Trim();
+        var userNameChanged = user.UserName != requestedUserName;
+        if (userNameChanged && !actor.HasPermission(Permissions.Administration.ManageUsers))
+            throw new UnauthorizedAccessException();
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         if (role is not null && !await roles.RoleExistsAsync(role)) throw new ArgumentException("Unknown role.");
         var before = await AuditSnapshotAsync(user);
@@ -64,9 +68,9 @@ public sealed class PlayerAccountService(UserManager<ApplicationUser> users, App
         var now = DateTime.UtcNow;
         player.Rename(displayName);
         user.DisplayName = player.DisplayName;
-        var credentialsChanged = user.UserName != userName.Trim() || user.Email != Optional(email);
+        var credentialsChanged = userNameChanged || user.Email != Optional(email);
         if (user.Email != Optional(email)) user.EmailConfirmed = false;
-        user.UserName = userName.Trim();
+        if (userNameChanged) user.UserName = requestedUserName;
         user.Email = Optional(email);
         if (isDisabled is bool disabled) user.IsDisabled = disabled;
         user.UpdatedDate = DateOnly.FromDateTime(now);

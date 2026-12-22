@@ -1,4 +1,7 @@
 using CorleonMatch.Application;
+using CorleonMatch.Application.Agent.Handlers;
+using CorleonMatch.Application.Agent.Interfaces;
+using CorleonMatch.Application.Agent.Queries;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Application.Players.Commands;
@@ -178,6 +181,29 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
         {
             using (var scope = host.Services.CreateScope())
             {
+                var services = scope.ServiceProvider;
+                var authentication = new TestAuthentication { Actor = administrator };
+                var tournaments = services.GetRequiredService<IRepository<Tournament>>();
+                var accounts = services.GetRequiredService<IRepository<ConnectedAccount>>();
+                var runs = services.GetRequiredService<IRepository<TournamentRun>>();
+                var names = services.GetRequiredService<IAgentPlayerNames>();
+                var webDetail = await GetAgentTournamentHandler.Handle(new(tournamentId),
+                    authentication, tournaments, accounts, runs, names, default);
+                Assert.Equal("Joining player", webDetail!.Roster.Single(p => p.UserId == playerAccount.Id).DisplayName);
+                var gameRoster = new GetAgentTournamentQuery(tournamentId, UseGameNames: true);
+                var hostDetail = await GetAgentTournamentHandler.Handle(gameRoster,
+                    authentication, tournaments, accounts, runs, names, default);
+                Assert.Equal(playerName, hostDetail!.Roster.Single(p => p.UserId == playerAccount.Id).DisplayName);
+                Assert.Equal("Joining player", hostDetail.Participants.Single(p => p.UserId == playerAccount.Id).DisplayName);
+
+                authentication.Actor = new(outsider.Id, "Outsider", [SystemRoles.Player])
+                {
+                    GrantedPermissions = [Permissions.Tournaments.View]
+                };
+                var viewerDetail = await GetAgentTournamentHandler.Handle(gameRoster,
+                    authentication, tournaments, accounts, runs, names, default);
+                Assert.Equal("Joining player", viewerDetail!.Roster.Single(p => p.UserId == playerAccount.Id).DisplayName);
+
                 var admissions = scope.ServiceProvider.GetRequiredService<IGameAdmissionService>();
                 await Assert.ThrowsAsync<UnauthorizedAccessException>(() => admissions.CreateAsync(request, administrator, default));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => admissions.CreateAsync(request with { GameId = knownId }, actor, default));
@@ -444,8 +470,12 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             authentication.Actor = new(created.Id, "Initial player", [SystemRoles.Player]);
             Assert.Equal(created.Id, (await Read<PlayerProfile>(new GetPlayerProfileQuery("me"))).Id);
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(new UpdatePlayerCommand(created.Id, "Escalation", userName, null, SystemRoles.Administrator, null)));
+            var replacementUserName = userName + "-renamed";
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(new UpdatePlayerCommand(created.Id, "Initial player", replacementUserName, null, null, null)));
             await Send(new UpdatePlayerCommand(created.Id, "Renamed player", userName, "test@example.invalid", null, null));
-            Assert.Equal("Renamed player", (await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id))).DisplayName);
+            var renamed = await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id));
+            Assert.Equal("Renamed player", renamed.DisplayName);
+            Assert.Equal(userName, renamed.Account!.UserName);
 
             authentication.Actor = administrator;
             var reset = await Read<PlayerPasswordReceipt>(new ResetPlayerPasswordCommand(created.Id));
@@ -457,8 +487,9 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
                 Assert.True(await users.CheckPasswordAsync(account, reset.Password));
                 Assert.False(await users.CheckPasswordAsync(account, created.Password));
             }
-            await Send(new UpdatePlayerCommand(created.Id, "Renamed player", userName, "test@example.invalid", SystemRoles.Administrator, true));
+            await Send(new UpdatePlayerCommand(created.Id, "Renamed player", replacementUserName, "test@example.invalid", SystemRoles.Administrator, true));
             var updated = (await Read<PlayerProfile>(new GetPlayerProfileQuery(created.Id))).Account!;
+            Assert.Equal(replacementUserName, updated.UserName);
             Assert.True(updated.IsDisabled);
             Assert.Contains(SystemRoles.Administrator, updated.Roles);
             authentication.Actor = new(created.Id, "Renamed player", [SystemRoles.Administrator]);

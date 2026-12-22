@@ -41,6 +41,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Uploading"] = ("LocTelemetry14", "در حال بارگذاری"),
         ["Confirming upload"] = ("LocTelemetry15", "در انتظار تأیید بارگذاری"),
         ["Upload deferred"] = ("LocTelemetry16", "بارگذاری به تعویق افتاد"),
+        [DemoUploadQueue.MissingRunState] = ("LocMissingTournamentRun", "اجرای تورنمنت در سرور پیدا نشد"),
         ["Uploads confirmed"] = ("LocTelemetry17", "بارگذاری‌ها تأیید شد"),
         ["Checking uploads"] = ("LocTelemetry18", "بررسی بارگذاری‌ها"),
         ["files confirmed"] = ("LocTelemetry19", "فایل تأییدشده"),

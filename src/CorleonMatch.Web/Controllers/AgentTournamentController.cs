@@ -26,9 +26,9 @@ public sealed class AgentTournamentController(IMessageBus bus) : ControllerBase
     [ProducesResponseType<AgentTournamentDetail>(200)]
     [ProducesResponseType(404)]
     [ProducesResponseType(401)]
-    public async Task<ActionResult<AgentTournamentDetail>> Get(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<AgentTournamentDetail>> Get(Guid id, CancellationToken cancellationToken, [FromQuery] bool useGameNames = false)
     {
-        var result = await bus.InvokeAsync<AgentTournamentDetail?>(new GetAgentTournamentQuery(id), cancellationToken);
+        var result = await bus.InvokeAsync<AgentTournamentDetail?>(new GetAgentTournamentQuery(id, useGameNames), cancellationToken);
         return result is null ? NotFound() : Ok(result);
     }
 }

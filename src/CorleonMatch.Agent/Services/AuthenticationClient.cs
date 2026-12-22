@@ -107,7 +107,7 @@ public sealed class AuthenticationClient : IDisposable
         ?? throw new InvalidOperationException("Missing tournament list.");
 
     public async Task<AgentTournamentDetail> GetTournamentAsync(Guid id, CancellationToken cancellationToken = default) =>
-        await _http.GetFromJsonAsync<AgentTournamentDetail>(new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}"), cancellationToken)
+        await _http.GetFromJsonAsync<AgentTournamentDetail>(new Uri(Endpoint(), $"/api/agent/tournaments/{id:D}?useGameNames=true"), cancellationToken)
         ?? throw new InvalidOperationException("Missing tournament details.");
 
     public async Task<TournamentRunState?> GetRunAsync(Guid tournamentId,CancellationToken token=default)
@@ -145,7 +145,7 @@ public sealed class AuthenticationClient : IDisposable
         return new Uri(Endpoint(), "/game-link#" + code).AbsoluteUri;
     }
 
-    public async Task<string> UploadDemoAsync(Guid runId, int mapIndex, string sha256, long bytes, System.IO.Stream stream, CancellationToken token, string? artifactName = null, Action<long>? progress = null)
+    public async Task<string?> UploadDemoAsync(Guid runId, int mapIndex, string sha256, long bytes, System.IO.Stream stream, CancellationToken token, string? artifactName = null, Action<long>? progress = null)
     {
         var csrf = await GetCsrfAsync(token);
         using var client = new HttpClient(new HttpClientHandler { CookieContainer = _cookies, AllowAutoRedirect = false })
@@ -160,6 +160,7 @@ public sealed class AuthenticationClient : IDisposable
         form.Add(content, "file", artifactName ?? "match.dem");
         request.Content = form;
         using var response = await client.SendAsync(request, token);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
         var result = await response.Content.ReadAsStringAsync(token);
         using var json = System.Text.Json.JsonDocument.Parse(result);

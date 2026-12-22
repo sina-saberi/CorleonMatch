@@ -9,12 +9,14 @@ namespace CorleonMatch.Agent.Services;
 // The preserved map manifests are the durable queue; receipts are scoped to backend and account.
 public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> storage, Func<string> user, AgentLog log)
 {
+    internal const string MissingRunState = "Tournament run unavailable on server";
     private readonly SemaphoreSlim _gate = new(1, 1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private sealed record Manifest(Guid RunId, string Outcome, ServerEvidence State, Entry[] Artifacts);
     private sealed record Entry(string File, long Bytes, string Sha256);
     private readonly object _stateLock = new();
     private readonly Dictionary<string, UploadMapStatus> _states = [];
+    private readonly HashSet<Guid> _missingRuns = [];
     private string _scope = "";
     public event Action? Changed;
 
@@ -34,8 +36,26 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
 
     public void ResetStatus()
     {
-        lock (_stateLock) { _states.Clear(); _scope = ""; }
+        lock (_stateLock) { _states.Clear(); _missingRuns.Clear(); _scope = ""; }
         Changed?.Invoke();
+    }
+
+    private static async Task<bool> HasMatchingReceiptAsync(string path, Guid runId, int mapIndex, Entry entry, CancellationToken token)
+    {
+        if (!File.Exists(path)) return false;
+        try
+        {
+            using var receipt = JsonDocument.Parse(await File.ReadAllTextAsync(path, token));
+            var value = receipt.RootElement;
+            return value.GetProperty("runId").GetGuid() == runId &&
+                value.GetProperty("mapIndex").GetInt32() == mapIndex &&
+                value.GetProperty("bytes").GetInt64() == entry.Bytes &&
+                string.Equals(value.GetProperty("sha256").GetString(), entry.Sha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     public async Task DrainAsync(CancellationToken token)
@@ -57,6 +77,8 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
                 if (owner != user() || origin != api.Origin) return;
                 try
                 {
+                    lock (_stateLock)
+                        if (_states.TryGetValue(path, out var previous) && previous.State == MissingRunState) continue;
                     if (new FileInfo(path).Length > 2 * 1024 * 1024) continue;
                     var manifest = JsonSerializer.Deserialize<Manifest>(await File.ReadAllTextAsync(path, token), Json);
                     if (manifest is null || manifest.Outcome != "MapComplete" || manifest.State.RunId != manifest.RunId) continue;
@@ -85,18 +107,18 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
                         var receiptFolder = Path.Combine(root, manifest.RunId.ToString("N"), "upload-receipts");
                         var receiptSuffix = isDemo ? "" : "-" + entry.File;
                         var receiptPath = Path.Combine(receiptFolder, $"{scope}-{manifest.State.MapIndex}-{entry.Sha256.ToLowerInvariant()}{receiptSuffix}.json");
-                        if (File.Exists(receiptPath))
+                        if (await HasMatchingReceiptAsync(receiptPath, manifest.RunId, manifest.State.MapIndex, entry, token))
                         {
-                            using var receiptJson = JsonDocument.Parse(await File.ReadAllTextAsync(receiptPath, token));
-                            var receiptRoot = receiptJson.RootElement;
-                            if (receiptRoot.GetProperty("runId").GetGuid() != manifest.RunId ||
-                                receiptRoot.GetProperty("mapIndex").GetInt32() != manifest.State.MapIndex ||
-                                receiptRoot.GetProperty("bytes").GetInt64() != entry.Bytes ||
-                                !string.Equals(receiptRoot.GetProperty("sha256").GetString(), entry.Sha256, StringComparison.OrdinalIgnoreCase))
-                                throw new IOException("Saved upload receipt does not match the capture.");
                             status = status with { Confirmed = status.Confirmed + 1 };
                             Publish(path, status);
                             continue;
+                        }
+                        bool missingRun;
+                        lock (_stateLock) missingRun = _missingRuns.Contains(manifest.RunId);
+                        if (missingRun)
+                        {
+                            status = status with { State = MissingRunState };
+                            break;
                         }
                         await using var verify = File.OpenRead(file);
                         if (verify.Length != entry.Bytes || !string.Equals(Convert.ToHexString(await SHA256.HashDataAsync(verify, token)), entry.Sha256, StringComparison.OrdinalIgnoreCase))
@@ -114,6 +136,17 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
                                     Publish(path, current with { SentBytes = sent, State = sent == entry.Bytes ? "Confirming upload" : "Uploading" });
                             });
                         if (owner != user() || origin != api.Origin) return;
+                        if (receipt is null)
+                        {
+                            lock (_stateLock)
+                            {
+                                if (_scope != scope + root) return;
+                                _missingRuns.Add(manifest.RunId);
+                            }
+                            log.Warning($"The server could not find tournament run {manifest.RunId}. Captures are kept locally.");
+                            status = status with { State = MissingRunState, SentBytes = 0 };
+                            break;
+                        }
                         Directory.CreateDirectory(receiptFolder);
                         var temp = receiptPath + ".tmp";
                         await File.WriteAllTextAsync(temp, receipt, token);
@@ -122,9 +155,9 @@ public sealed class DemoUploadQueue(AuthenticationClient api, Func<string> stora
                         Publish(path, status);
                         log.Success($"{entry.File} upload confirmed for map {manifest.State.MapIndex + 1}.");
                     }
-                    Publish(path, status with { State = "Uploads confirmed" });
+                    Publish(path, status.State == MissingRunState ? status : status with { State = "Uploads confirmed" });
                 }
-                catch (HttpRequestException e) when (e.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Conflict)
+                catch (HttpRequestException e) when (e.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Conflict)
                 {
                     if (status is not null) Publish(path, status with { State = "Upload deferred", SentBytes = 0 });
                     log.Warning("Demo upload deferred: " + e.StatusCode);

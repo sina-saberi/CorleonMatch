@@ -92,6 +92,7 @@ public sealed class TransferStatusViewModel(DemoUploadQueue uploads, Func<string
         var total = maps.Sum(x => x.Files);
         var confirmed = maps.Sum(x => x.Confirmed);
         var active = maps.FirstOrDefault(x => x.State is "Uploading" or "Confirming upload");
+        var missingRun = maps.Any(x => x.State == DemoUploadQueue.MissingRunState);
         var deferred = maps.Any(x => x.State == "Upload deferred");
         Progress = total == 0 ? 0 : 100d * confirmed / total;
         IsIndeterminate = false;
@@ -104,9 +105,9 @@ public sealed class TransferStatusViewModel(DemoUploadQueue uploads, Func<string
         }
         else if (total > 0)
         {
-            UploadValue = T(deferred ? "Upload deferred" : confirmed == total ? "Uploads confirmed" : "Checking uploads");
-            UploadDetail = $"{N(confirmed)} / {N(total)} {T("files confirmed")}";
-            IsIndeterminate = !deferred && confirmed != total;
+            UploadValue = T(missingRun ? DemoUploadQueue.MissingRunState : deferred ? "Upload deferred" : confirmed == total ? "Uploads confirmed" : "Checking uploads");
+            UploadDetail = missingRun ? T("Saved locally") : $"{N(confirmed)} / {N(total)} {T("files confirmed")}";
+            IsIndeterminate = !missingRun && !deferred && confirmed != total;
         }
         else
         {

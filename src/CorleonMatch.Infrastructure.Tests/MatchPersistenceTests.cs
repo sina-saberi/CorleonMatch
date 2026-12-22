@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using CorleonMatch.Application;
 using CorleonMatch.Application.Agent.DemoUploads;
+using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Application.Matches.Processing;
 using CorleonMatch.Domain.Matches.Entities;
@@ -14,16 +15,51 @@ using CorleonMatch.Domain.Players;
 using CorleonMatch.Infrastructure.Authentication;
 using CorleonMatch.Infrastructure.Persistence;
 using CorleonMatch.Infrastructure.Storage;
+using CorleonMatch.Realtime.Contracts.Commands;
+using CorleonMatch.Realtime.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Wolverine;
 using Xunit;
 
 namespace CorleonMatch.Infrastructure.Tests;
 
 public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
+    [Fact]
+    public async Task MissingRunReturnsNoReceiptOrObservationThroughWolverine()
+    {
+        using var host = Host.CreateDefaultBuilder().AddApplication().ConfigureServices(services =>
+        {
+            services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(fixture.ConnectionString));
+            services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+            services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
+            services.AddScoped<IAuthenticationService>(_ => new TestAuth("unknown-run-test"));
+            services.AddScoped<CaptureRegistration>();
+            services.AddSingleton<IDemoStorage, UnusedDemoStorage>();
+        }).Build();
+        await host.StartAsync();
+        try
+        {
+            using var scope = host.Services.CreateScope();
+            var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
+            var missingRun = Guid.NewGuid();
+
+            Assert.Null(await bus.InvokeAsync<DemoUploadReceipt?>(new UploadDemoCommand(missingRun, 0, "", 1, Stream.Null)));
+            Assert.Null(await bus.InvokeAsync<DemoUploadReceipt?>(new UploadDemoCommand(missingRun, 0, "", 1, Stream.Null, "manifest.json")));
+            Assert.Null(await bus.InvokeAsync<TournamentRunState?>(new ObserveTournamentRunCommand(missingRun, "MapComplete", 0, 1, 8, 8, "")));
+        }
+        finally { await host.StopAsync(); }
+    }
+
+    public sealed class UnusedDemoStorage : IDemoStorage
+    {
+        public Task<bool> StoreAsync(string key, Stream content, long bytes, string sha256, CancellationToken token) => throw new NotSupportedException();
+        public Task<bool> VerifyAsync(string key, long bytes, string sha256, CancellationToken token) => throw new NotSupportedException();
+    }
+
     [Fact]
     public async Task FailedNewRevisionRetainsLastSuccessfulResultSelection()
     {
@@ -445,6 +481,7 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
                 var receipt = await DemoUploadHandler.Handle(new UploadDemoCommand(graph.Run.Id, 0, hash, bytes.Length,
                     new MemoryStream(bytes), name), new TestAuth(graph.Tournament.HostUserId),
                     new Repository<TournamentRun>(db), new Repository<Tournament>(db), storage, registration, CancellationToken.None);
+                Assert.NotNull(receipt);
                 keys.Add(receipt.ObjectKey);
                 Assert.True(await storage.VerifyAsync(receipt.ObjectKey, bytes.Length, hash, CancellationToken.None));
                 if (name != "manifest.json")
