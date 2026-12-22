@@ -1322,6 +1322,10 @@ export const en = {
     "autoBalance": "Auto-balance",
 
     "addBots": "Manage bots",
+    "addPlayers": "Add players",
+    "addPlayersHint": "Select players to confirm their participation and assign them to teams.",
+    "playerSlots": "{{selected}} selected · {{available}} open tournament slots",
+    "addPlayersError": "Could not add the selected players. Check the available slots and try again.",
 
     "botInstructions": "Select or deselect bots to manage the tournament roster. Maximum bots: {{count}}.",
 

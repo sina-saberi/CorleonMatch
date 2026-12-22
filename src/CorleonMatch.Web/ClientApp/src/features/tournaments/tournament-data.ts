@@ -1,6 +1,6 @@
 import moment from 'moment'
 import { assets } from '@/constants/assets'
-import type { AgentTournamentDetail, TournamentCatalogItem } from '@/api/generated/models'
+import type { AgentTournamentDetail, TournamentCatalogItem, UpdateTournamentConfiguration } from '@/api/generated/models'
 import type { TournamentPreview, TournamentStatus } from './tournament-preview-data'
 import type { TournamentCreateValues } from './tournament-create-schema'
 import { mapCatalog } from './tournament-catalog'
@@ -29,8 +29,7 @@ export function detailConfiguration(detail: AgentTournamentDetail): TournamentCr
     capacity:Number(detail.capacity),maps:detail.maps.map(m=>m.name),rounds:Number(s.rounds),switchAfter:Number(s.switchAfter),roundTime:Number(s.roundTime),buyTime:Number(s.buyTime),freezeTime:Number(s.freezeTime),bombTime:Number(s.bombTime),startMoney:Number(s.startMoney),friendlyFire:s.friendlyFire,
     warmup:{enabled:detail.warmup.enabled,beforeEveryMap:detail.warmup.beforeEveryMap,friendlyFire:detail.warmup.friendlyFire,maps:[...new Set(detail.maps.filter(m=>m.warmupEnabled || m.warmupMapName != null).map(m=>m.warmupMapName ?? m.name))],allowedWeapons:detail.warmupWeapons},restrictedWeapons:detail.restrictedWeapons}
 }
-import type { CreateTournamentCommand } from '@/api/generated/models'
-export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alpha: string[], bravo: string[]): CreateTournamentCommand {
+export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alpha: string[], bravo: string[]): UpdateTournamentConfiguration {
   const c=detail.configuration,w=detail.warmup
   return {hostUserId:detail.hostUserId,name:detail.tournament.name,description:detail.description,
     scheduledDate:detail.tournament.scheduledDate,scheduledTime:detail.tournament.scheduledTime,

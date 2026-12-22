@@ -33,8 +33,7 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
             await notifications.ChangedAsync(id);
             return Created($"/api/agent/tournaments/{id}", id);
         }
-        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid tournament configuration or roster."); }
-        catch (InvalidOperationException) { return Problem(statusCode: 400, title: "Invalid tournament assignment."); }
+        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid tournament configuration."); }
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
     [Authorize]

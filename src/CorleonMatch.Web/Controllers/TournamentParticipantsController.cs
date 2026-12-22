@@ -45,6 +45,24 @@ public sealed class TournamentParticipantsController(IMessageBus bus, Tournament
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
+    [HttpPost("players", Name = "RegisterTournamentPlayers")]
+    [ProducesResponseType<Guid>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(401)]
+    [ProducesResponseType(403)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<ActionResult<Guid>> RegisterPlayers(Guid id, RegisterTournamentPlayersCommand request, CancellationToken token)
+    {
+        if (id != request.Id) return BadRequest();
+        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid player selection."); }
+        catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or has no available slots."); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Tournament changed."); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
     [Authorize]
     [HttpPost("withdraw", Name = "WithdrawTournamentParticipant")]
     [ProducesResponseType<Guid>(200)]

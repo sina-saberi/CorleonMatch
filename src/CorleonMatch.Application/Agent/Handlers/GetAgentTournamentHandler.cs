@@ -1,7 +1,7 @@
-using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Application.Agent.Models;
 using CorleonMatch.Application.Agent.Interfaces;
+using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Application.Agent.Queries;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
@@ -18,12 +18,10 @@ public static class GetAgentTournamentHandler
         IRepository<Tournament> tournaments, IRepository<ConnectedAccount> accounts, IRepository<TournamentRun> runs, IAgentPlayerNames playerNames, CancellationToken cancellationToken)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !(user.HasPermission(Permissions.Tournaments.View) || user.HasPermission(Permissions.Tournaments.Create) || user.HasPermission(Permissions.Tournaments.ManageOwn) || user.CanManageAllAgentTournaments())) return null;
-        var admin = AgentTournamentProjection.CanManageAll(user);
-        var canView = user.HasPermission(Permissions.Tournaments.View) || user.HasPermission(Permissions.Tournaments.Create);
-        var t = (await tournaments.ListAsync(t => t.Id == query.Id &&
-            (admin || t.HostUserId == user.Id || (canView && (((t.Status == TournamentStatus.Upcoming || t.Status == TournamentStatus.Ongoing) && !t.IsArchived) ||
-             t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)))),
+        if (user is null) return null;
+        var canViewAll = user.CanViewAllTournaments();
+        if (!canViewAll && !user.CanViewOwnTournaments()) return null;
+        var t = (await tournaments.ListAsync(t => t.Id == query.Id && (canViewAll || t.HostUserId == user.Id),
             t => t, q => q.OrderBy(t => t.Id), 0, 1, cancellationToken)).SingleOrDefault();
         if (t is null) return null;
         var summary = AgentTournamentProjection.Summary(t, user);
@@ -44,17 +42,21 @@ public static class GetAgentTournamentHandler
             var name = names.SingleOrDefault(n => n.UserId == p.UserId);
             return new TournamentParticipantView(p.UserId, name?.DisplayName ?? p.UserId, name?.IsBot ?? false, p.Status.ToString());
         }).ToArray();
-        var myStatus = active.SingleOrDefault(p => p.UserId == user.Id)?.Status.ToString() ?? "NotRegistered";
+        var myParticipation = active.SingleOrDefault(p => p.UserId == user.Id);
+        var myStatus = myParticipation?.Status.ToString() ?? "NotRegistered";
         var roster = confirmed.Select(p => new AgentRosterMember(p.UserId, p.Team,
             links.SingleOrDefault(a => a.UserId == p.UserId)?.ExternalId,
             names.SingleOrDefault(n => n.UserId == p.UserId)?.DisplayName ?? p.UserId, names.SingleOrDefault(n => n.UserId == p.UserId)?.IsBot ?? false)).ToArray();
         var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,cancellationToken)).FirstOrDefault();
+        var canSeeEndpoint = summary.CanManage || myParticipation is not null;
+        var runState = run is null ? null : TournamentRunHandler.State(run);
+        if (runState is not null && !canSeeEndpoint) runState = runState with { Endpoint = "" };
         var c = t.Configuration;
         var w = t.Warmup;
         return new(summary, t.Capacity,
             new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv),
             new(w.Enabled, w.BeforeEveryMap, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
             t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled, m.WarmupMapName)).ToArray(),
-            t.WarmupWeapons, t.RestrictedWeapons, roster, run?.Endpoint, t.Description, t.HostUserId, t.IsArchived, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants, run==null?null:CorleonMatch.Application.Agent.Operations.TournamentRunHandler.State(run));
+            t.WarmupWeapons, t.RestrictedWeapons, roster, canSeeEndpoint ? run?.Endpoint : null, t.Description, t.HostUserId, t.IsArchived, active.Length, t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants, runState);
     }
 }

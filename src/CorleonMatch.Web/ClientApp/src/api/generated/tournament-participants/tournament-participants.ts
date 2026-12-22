@@ -18,6 +18,7 @@ import type {
   ChangeMyParticipationCommand,
   ProblemDetails,
   RegisterTournamentBotsCommand,
+  RegisterTournamentPlayersCommand,
   WithdrawTournamentParticipantCommand
 } from '../models';
 
@@ -183,6 +184,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRegisterTournamentBotsMutationOptions(options), queryClient);
+    }
+    export const getRegisterTournamentPlayersUrl = (id: string,) => {
+
+
+
+
+  return `/api/tournaments/${id}/participants/players`
+}
+
+export const registerTournamentPlayers = async (id: string,
+    registerTournamentPlayersCommand: RegisterTournamentPlayersCommand, options?: Parameters<typeof apiFetch>[1]): Promise<string> => {
+
+  return apiFetch<string>(getRegisterTournamentPlayersUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerTournamentPlayersCommand)
+  }
+);}
+
+
+
+
+
+export const getRegisterTournamentPlayersMutationKey = () => ['registerTournamentPlayers'] as const;
+
+export const getRegisterTournamentPlayersMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerTournamentPlayers>>, TError,RegisterTournamentPlayersMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerTournamentPlayers>>, TError,RegisterTournamentPlayersMutationVariables, TContext> => {
+
+const mutationKey = getRegisterTournamentPlayersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerTournamentPlayers>>, RegisterTournamentPlayersMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  registerTournamentPlayers(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterTournamentPlayersMutationResult = NonNullable<Awaited<ReturnType<typeof registerTournamentPlayers>>>
+    export type RegisterTournamentPlayersMutationBody = RegisterTournamentPlayersCommand
+    export type RegisterTournamentPlayersMutationError = ProblemDetails
+    export type RegisterTournamentPlayersMutationVariables = {id: string;data: RegisterTournamentPlayersCommand}
+
+    export const useRegisterTournamentPlayers = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerTournamentPlayers>>, TError,RegisterTournamentPlayersMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerTournamentPlayers>>,
+        TError,
+        RegisterTournamentPlayersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterTournamentPlayersMutationOptions(options), queryClient);
     }
     export const getWithdrawTournamentParticipantUrl = (id: string,) => {
 

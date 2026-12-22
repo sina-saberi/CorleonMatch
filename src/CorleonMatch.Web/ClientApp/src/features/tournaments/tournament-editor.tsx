@@ -42,9 +42,18 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
       const request: CreateTournamentCommand = { ...v, hostUserId: host || user!.id,
         scheduledDate: instant.format('YYYY-MM-DD'), scheduledTime: instant.format('HH:mm:ss'),
         warmupEnabled: v.warmup.enabled, beforeEveryMap: v.warmup.beforeEveryMap,
-        warmupFriendlyFire: v.warmup.friendlyFire, warmupMaps: v.warmup.maps, warmupWeapons: v.warmup.allowedWeapons,
-        alpha: Object.keys(teams).filter(id => teams[id] === 'Alpha'), bravo: Object.keys(teams).filter(id => teams[id] === 'Bravo') }
-      const id = detail ? await updateTournament(detail.tournament.id, { id: detail.tournament.id, expectedVersion: detail.tournament.version, configuration: request }) : await createTournament(request)
+        warmupFriendlyFire: v.warmup.friendlyFire, warmupMaps: v.warmup.maps, warmupWeapons: v.warmup.allowedWeapons }
+      const id = detail
+        ? await updateTournament(detail.tournament.id, {
+            id: detail.tournament.id,
+            expectedVersion: detail.tournament.version,
+            configuration: {
+              ...request,
+              alpha: Object.keys(teams).filter(id => teams[id] === 'Alpha'),
+              bravo: Object.keys(teams).filter(id => teams[id] === 'Bravo'),
+            },
+          })
+        : await createTournament(request)
       await cache.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() })
       await cache.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() })
       await cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() })
@@ -63,7 +72,7 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
     {failed && <p role="alert">{t('common.connectionError')}</p>}
     <TournamentForm initialValues={defaults} mode={readOnly ? 'readonly' : detail ? 'edit' : 'create'} back={detail ? `/tournaments/${detail.tournament.id}` : '/tournaments'} onSave={save}
       generalFields={<FormField id="tournament-host" label={t('operations.host')}><Select disabled={readOnly} value={hostId} onValueChange={setHost}><SelectTrigger id="tournament-host" className="w-full"><SelectValue/></SelectTrigger><SelectContent>{hosts.map(p=><SelectItem key={p.id} value={p.id}>{p.displayName}</SelectItem>)}</SelectContent></Select></FormField>}
-      participantFields={<TournamentParticipantFields players={players} teams={teams} onChange={setTeams} disabled={readOnly}/>}
+      participantFields={detail && <TournamentParticipantFields players={players} teams={teams} onChange={setTeams} disabled={readOnly}/>}
  />
   </>
 }

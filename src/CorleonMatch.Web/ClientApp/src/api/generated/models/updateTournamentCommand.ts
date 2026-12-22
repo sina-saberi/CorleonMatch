@@ -4,10 +4,10 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
-import type { CreateTournamentCommand } from './createTournamentCommand';
+import type { UpdateTournamentConfiguration } from './updateTournamentConfiguration';
 
 export interface UpdateTournamentCommand {
   id: string;
   expectedVersion: string;
-  configuration: CreateTournamentCommand;
+  configuration: UpdateTournamentConfiguration;
 }

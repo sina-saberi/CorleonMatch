@@ -35,6 +35,4 @@ export interface CreateTournamentCommand {
   warmupMaps: string[];
   warmupWeapons: string[];
   restrictedWeapons: string[];
-  alpha: string[];
-  bravo: string[];
 }

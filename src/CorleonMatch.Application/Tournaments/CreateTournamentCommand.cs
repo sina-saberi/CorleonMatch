@@ -3,4 +3,4 @@ public sealed record CreateTournamentCommand(string HostUserId, string Name, str
     DateOnly ScheduledDate, TimeOnly ScheduledTime, string[] Maps, int Capacity,
     int Rounds, int SwitchAfter, int RoundTime, int BuyTime, int FreezeTime, int BombTime, int StartMoney,
     bool FriendlyFire, bool WarmupEnabled, bool BeforeEveryMap, bool WarmupFriendlyFire,
-    string[] WarmupMaps, string[] WarmupWeapons, string[] RestrictedWeapons, string[] Alpha, string[] Bravo);
+    string[] WarmupMaps, string[] WarmupWeapons, string[] RestrictedWeapons);

@@ -25,10 +25,10 @@ public static class GetHistoricalResultsHandler
         if (query.Skip < 0) throw new ArgumentOutOfRangeException(nameof(query.Skip));
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.HasPermission(Permissions.Reports.View)) throw new UnauthorizedAccessException();
-        var admin = user.HasPermission(Permissions.Tournaments.ManageAll);
+        var canViewAll = user.CanViewAllTournaments();
+        if (!canViewAll && !user.CanViewOwnTournaments()) throw new UnauthorizedAccessException();
         const int pageSize = 20;
-        var page = await tournaments.ListAsync(t => admin || t.HostUserId == user.Id ||
-            t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn),
+        var page = await tournaments.ListAsync(t => canViewAll || t.HostUserId == user.Id,
             t => new { t.Id, t.Name, t.Status }, q => q.OrderBy(t => t.Id), query.Skip, pageSize + 1, token);
         var output = new List<HistoricalMapResult>();
         foreach (var tournament in page.Take(pageSize))

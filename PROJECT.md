@@ -1,5 +1,25 @@
 # CorleonMatch project record
 
+## 2026-12-22 — Add players from the Teams tab
+
+- Administrators can search and select human players next to Manage bots for upcoming tournaments. The picker uses a desktop dialog and the shared mobile bottom sheet. Confirmation marks players ready and fills the smaller team first, with existing assignments and tournament settings preserved.
+- Release build, frontend build and lint, OpenAPI drift check and desktop picker search passed. The running development API now challenges anonymous requests to the new route with 401. Mobile interaction and authenticated saving remain unverified.
+
+## 2026-12-22 — Historical reports follow tournament read permissions
+
+- The historical Reports feed now uses the same tournament read scope as the catalog and individual results. View Reports remains required. Users with View Tournaments receive completed map records regardless of roster membership, and own-tournament access limits the feed to hosted tournaments.
+- Release solution build, API drift check, Wolverine handler generation, 17 frontend report tests and an in-memory report check passed. The in-memory check covered nonparticipant rows, archived tournaments, pagination and denied grants. Live HTTP verification remains pending.
+
+## 2026-12-22 — Role-based tournament visibility
+
+- The owner confirmed that View Tournaments grants access to the Web catalog and tournament details regardless of roster membership. Completed and archived tournaments are included. Viewing results also requires View Reports. Accounts with only Create Tournaments or Manage Own retain access to tournaments they host. The detail response sends connection addresses only to tournament managers and active participants.
+- Release solution build, API drift check and an in-memory handler check passed. The handler check covered nonparticipant access, own-tournament scope, report permissions and connection address visibility. Live HTTP checks and production rollout remain pending.
+
+## 2026-12-22 — Tournament creation without participant assignment
+
+- Removed the Alpha and Bravo participant pickers and roster inputs from tournament creation. New tournaments start with an empty roster. Existing tournament editing and team assignment remain available while the owner decides the future workflow.
+- Release solution build, frontend build and lint, and Orval generation and drift check passed. The Debug build was blocked by assemblies in use by the running Web and Agent. Live browser and HTTP acceptance remain pending.
+
 ## 2026-12-22 — Deferred competitive ranks and permanent rewards
 
 - Owner approved recording this feature for later work; this entry authorizes planning only. No ranking/reward implementation or runtime verification has been performed for this decision.

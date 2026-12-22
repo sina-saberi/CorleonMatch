@@ -18,6 +18,7 @@ import { updateTournament } from '@/api/generated/tournament-administration/tour
 import { getGetAgentTournamentQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
 import { tournamentUpdateConfiguration } from './tournament-data'
 import { TournamentBotsDialog } from './tournament-bots-dialog'
+import { TournamentAddPlayersDialog } from './tournament-add-players-dialog'
 
 
 export function TournamentTeamsPage() {
@@ -71,7 +72,16 @@ export function TournamentTeamsPage() {
 
   return <div className="flex flex-col gap-3">
     <Card className="border ring-0">
-      <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>{administrator && tournament.status === 'upcoming' && !tournament.archived && <div className="flex flex-wrap items-center gap-2"><TournamentBotsDialog detail={detail} disabled={!editable} /><Button size="sm" disabled={!editable || !canBalance} onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button></div>}</div></CardHeader>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>
+          {canEdit && <div className="flex flex-wrap items-center gap-2">
+            <TournamentBotsDialog detail={detail} disabled={!editable} />
+            <TournamentAddPlayersDialog detail={detail} disabled={!editable} />
+            <Button size="sm" disabled={!editable || !canBalance} onClick={autoBalance}><Shuffle />{t('tournamentTeams.autoBalance')}</Button>
+          </div>}
+        </div>
+      </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{mutation.isError ? t('common.connectionError') : t(canEdit ? 'tournamentTeams.instructions' : 'tournamentTeams.readOnly')}</p>
         {(history.isPending || history.isError) && <p role="status" className="text-xs text-muted-foreground">{t(history.isPending ? 'common.loading' : 'common.connectionError')}</p>}

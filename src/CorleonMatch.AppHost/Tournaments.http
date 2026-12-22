@@ -2,6 +2,10 @@
 # Authenticate using Authentication.http first, with the same cookie session.
 # Set hostUserId to a human ID returned by /api/auth/me; choose a future UTC schedule.
 @hostUserId = replace-with-authenticated-user-id
+@completedTournamentId = replace-with-completed-tournament-id
+@upcomingTournamentId = replace-with-upcoming-tournament-id
+@tournamentVersion = replace-with-current-tournament-version
+@playerId = replace-with-human-player-id
 
 ### Catalog: authenticated user 200, anonymous 401
 GET {{host}}/api/tournaments/players
@@ -10,7 +14,7 @@ GET {{host}}/api/tournaments/players
 # @name tournamentCsrf
 GET {{host}}/api/auth/csrf
 
-### Create mixed/all-bot roster (201); no CSRF 400; bot host/duplicate roster 400
+### Create tournament with an empty roster (201); no CSRF 400; bot host 400
 # @name createdTournament
 POST {{host}}/api/tournaments
 Content-Type: application/json
@@ -25,22 +29,40 @@ X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
   "buyTime": 30, "freezeTime": 5, "bombTime": 35, "startMoney": 800,
   "friendlyFire": true, "warmupEnabled": true, "beforeEveryMap": true,
   "warmupFriendlyFire": false, "warmupMaps": ["de_dust2", "de_inferno"],
-  "warmupWeapons": ["glock", "usp"], "restrictedWeapons": ["g3sg1"],
-  "alpha": ["corleon-bot-01", "corleon-bot-02", "corleon-bot-03", "corleon-bot-04", "corleon-bot-05"],
-  "bravo": ["corleon-bot-06", "corleon-bot-07", "corleon-bot-08", "corleon-bot-09", "corleon-bot-10"]
+  "warmupWeapons": ["glock", "usp"], "restrictedWeapons": ["g3sg1"]
 }
 
-### Agent eligibility/visibility (200); selected detail must contain ten IsBot=true roster entries
+### Agent eligibility/visibility (200)
 GET {{host}}/api/agent/tournaments
 
-# Owner follow-up: read created ID from response, GET /api/agent/tournaments/{id}.
-# PUT /api/tournaments/{id} accepts { id, expectedVersion, configuration: <same create body> }.
+# Read the created ID from the response and confirm GET /api/agent/tournaments/{id} returns an empty roster.
+# PUT /api/tournaments/{id} accepts { id, expectedVersion, configuration: <create body plus alpha and bravo player ID arrays> }.
 # Verify old expectedVersion yields 409, duplicate/unknown players 400, non-admin 403.
 # Replace one bot with a catalog human ID to verify mixed roster and normal capacity enforcement.
 # These requests have not been executed against a live database in this implementation pass.
 
-### Persisted catalog, including historical/archived records visible to current user (200)
+### Add human players to an upcoming tournament (200 administrator; 400 bot or duplicate ID; 409 stale or full; 403 other roles)
+# Use a fresh CSRF token and the current version from the detail endpoint.
+POST {{host}}/api/tournaments/{{upcomingTournamentId}}/participants/players
+Content-Type: application/json
+X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
+
+{
+  "id": "{{upcomingTournamentId}}",
+  "expectedVersion": "{{tournamentVersion}}",
+  "playerIds": ["{{playerId}}"]
+}
+
+### Catalog: View Tournaments includes historical/archived tournaments without roster membership (200)
+# Manage Own without View Tournaments lists hosted tournaments. No tournament grant returns 403.
 GET {{host}}/api/tournaments
+
+### Completed tournament detail as a nonparticipant with View Tournaments (200)
+GET {{host}}/api/agent/tournaments/{{completedTournamentId}}
+
+### Completed tournament results as a nonparticipant with View Tournaments and View Reports (200)
+# With View Tournaments alone, expect 403.
+GET {{host}}/api/tournaments/{{completedTournamentId}}/results
 
 ### Audit logs (200 administrator; 403 other users; 400 invalid filters)
 GET {{host}}/api/settings/audit-logs?Page=0&PageSize=10&Sort=timestamp&Ascending=false&Resource=tournament
