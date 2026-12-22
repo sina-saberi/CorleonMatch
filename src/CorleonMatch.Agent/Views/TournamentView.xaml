@@ -323,5 +323,31 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        <Border Grid.Row="0" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="12" Padding="12" MaxWidth="400" CornerRadius="6" BorderThickness="1"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="#FF9696">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding OperationError}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource LocTournamentOperationFailed}" FontWeight="SemiBold" Foreground="#FF9696"/>
+                    <TextBlock Text="{Binding OperationError}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               AutomationProperties.LiveSetting="Assertive"/>
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource HeaderButton}" Command="{Binding DismissOperationErrorCommand}"
+                        Content="×" Margin="8,0,0,0" VerticalAlignment="Top"
+                        AutomationProperties.Name="{DynamicResource LocDismissOperationError}"
+                        ToolTip="{DynamicResource LocDismissOperationError}"/>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

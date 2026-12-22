@@ -33,6 +33,8 @@ public sealed class AgentRunsController(IMessageBus bus, TournamentNotifications
         catch(UnauthorizedAccessException) { return Forbid(); }
         catch(KeyNotFoundException) { return NotFound(); }
         catch(ArgumentException e) { return Problem(statusCode:400,title:e.Message); }
+        catch(TournamentOperationRejectedException e)
+        { return Problem(statusCode:409,title:e.Message,extensions:new Dictionary<string, object?> { ["code"] = e.Code }); }
         catch(InvalidOperationException e) { return Problem(statusCode:409,title:e.Message); }
         catch(DbUpdateConcurrencyException) { return Problem(statusCode:409,title:"Tournament changed. Refresh and retry."); }
         catch(DbUpdateException e) when(e.InnerException is Npgsql.PostgresException {SqlState:"23505"}) { return Problem(statusCode:409,title:"Another tournament is active; its server must be stopped before starting another."); }

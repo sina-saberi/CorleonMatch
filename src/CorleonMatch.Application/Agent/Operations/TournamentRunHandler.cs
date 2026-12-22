@@ -23,10 +23,14 @@ public static class TournamentRunHandler
         if(c.RunId==Guid.Empty) throw new ArgumentException("Run identifier is required.");
         var previous=await runs.FindAsync([c.RunId],token);
         if(previous!=null) { if(previous.TournamentId!=t.Id || previous.OwnerUserId!=user.Id) throw new UnauthorizedAccessException(); return State(previous); }
-        if(await runs.CountAsync(r=>r.ActiveSlot==1,token)>0) throw new InvalidOperationException("Another tournament is active. Complete or explicitly stop its owned server first.");
-        if(t.Version!=c.ExpectedVersion) throw new InvalidOperationException("Tournament configuration changed; refresh it.");
+        if(await runs.CountAsync(r=>r.ActiveSlot==1,token)>0)
+            throw new TournamentOperationRejectedException("AnotherTournamentActive", "Another tournament is active. Complete or explicitly stop its owned server first.");
+        if(t.Version!=c.ExpectedVersion)
+            throw new TournamentOperationRejectedException("TournamentChanged", "Tournament configuration changed; refresh it.");
         var before = TournamentAudit.Snapshot(t);
-        t.Start(user.Id,admin);
+        try { t.Start(user.Id,admin); }
+        catch (TournamentRosterNotReadyException error)
+        { throw new TournamentOperationRejectedException("RosterNotReady", error.Message); }
         audit.Add(TournamentAudit.Record(user,t,AuditAction.Started,before));
         await snapshot.FreezeAsync(t,token);
         var run=TournamentRun.Claim(c.RunId,t.Id,user.Id); runs.Add(run);

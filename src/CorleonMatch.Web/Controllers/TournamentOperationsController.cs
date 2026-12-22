@@ -35,6 +35,9 @@ public sealed class TournamentOperationsController(IMessageBus bus) : Controller
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid operation."); }
-        catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or another operator owns the active run."); }
+        catch (TournamentOperationRejectedException error)
+        {
+            return Problem(statusCode: 409, title: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+        }
     }
 }

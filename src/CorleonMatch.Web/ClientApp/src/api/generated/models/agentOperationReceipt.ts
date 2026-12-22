@@ -8,4 +8,6 @@
 export interface AgentOperationReceipt {
   succeeded: boolean;
   code: string;
+  /** @nullable */
+  message?: string | null;
 }

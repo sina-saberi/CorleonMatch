@@ -87,8 +87,9 @@ public sealed class AgentHub(IMessageBus bus, TournamentNotifications notificati
         catch (UnauthorizedAccessException) { return new(403); }
         catch (KeyNotFoundException) { return new(404); }
         catch (ArgumentException error) { return new(400, Error: error.Message); }
+        catch (TournamentOperationRejectedException error) { return new(409, Error: error.Message, ErrorCode: error.Code); }
         catch (InvalidOperationException error) { return new(409, Error: error.Message); }
-        catch (DbUpdateConcurrencyException) { return new(409, Error: "The operation changed. Synchronize before retrying."); }
+        catch (DbUpdateConcurrencyException) { return new(409, Error: "The operation changed. Synchronize before retrying.", ErrorCode: "TournamentChanged"); }
         catch (DbUpdateException error) when (error.InnerException is Npgsql.PostgresException { SqlState: "23505" })
         { return new(409, Error: "The requested association or active tournament slot is already in use."); }
     }

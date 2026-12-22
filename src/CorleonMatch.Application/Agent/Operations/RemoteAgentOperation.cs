@@ -19,6 +19,11 @@ public sealed record GetRemoteAgentStatus(Guid TournamentId);
 public sealed record RemoteAgentStatus(bool Available, string Code, AgentOperationControls? Controls = null);
 public sealed record ExecuteRemoteAgentOperation(Guid TournamentId, Guid ExpectedVersion, string Action);
 
+public sealed class TournamentOperationRejectedException(string code, string message) : InvalidOperationException(message)
+{
+    public string Code { get; } = code;
+}
+
 public static class RemoteAgentOperationHandler
 {
     public static async Task<RemoteAgentStatus> Handle(GetRemoteAgentStatus query, IAuthenticationService authentication,
@@ -46,13 +51,15 @@ public static class RemoteAgentOperationHandler
             throw new ArgumentException("Unknown operation.");
         if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||
             tournament.Status is not (TournamentStatus.Upcoming or TournamentStatus.Ongoing))
-            throw new InvalidOperationException("Tournament changed or has ended.");
+            throw new TournamentOperationRejectedException("TournamentChanged", "Tournament changed or has ended.");
         var active = (await runs.ListAsync(x => x.ActiveSlot == 1, x => x,
             q => q.OrderBy(x => x.Id), 0, 1, token)).SingleOrDefault();
-        if (active is not null && (active.TournamentId != tournament.Id || active.OwnerUserId != user.Id))
-            throw new InvalidOperationException("Another operator owns the active run.");
+        if (active is not null && active.TournamentId != tournament.Id)
+            throw new TournamentOperationRejectedException("AnotherTournamentActive", "Another tournament is active. Complete or stop it first.");
+        if (active is not null && active.OwnerUserId != user.Id)
+            throw new TournamentOperationRejectedException("NotOwned", "Another operator owns the active run.");
         if (active is null && command.Action is not ("start" or "warmup"))
-            throw new InvalidOperationException("No active run exists.");
+            throw new TournamentOperationRejectedException("NoActiveRun", "No active run exists.");
         if (active is not null && (command.Action switch
             {
                 "start" => active.Phase is not ("Prepared" or "Warmup"),
@@ -63,7 +70,7 @@ public static class RemoteAgentOperationHandler
                 "recover" => active.Phase != "Interrupted",
                 _ => false
             }))
-            throw new InvalidOperationException("Operation is unavailable in the current phase.");
+            throw new TournamentOperationRejectedException("OperationUnavailableInPhase", "Operation is unavailable in the current phase.");
         return await agents.ExecuteAsync(user.Id, new(tournament.Id, tournament.Version, command.Action), token);
     }
 }

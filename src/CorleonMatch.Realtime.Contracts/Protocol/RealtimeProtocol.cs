@@ -18,7 +18,7 @@ public static class RealtimeProtocol
 }
 
 public sealed record TournamentChange(Guid TournamentId, bool Operational);
-public sealed record RealtimeResult<T>(int Status, T? Value = default, string? Error = null);
+public sealed record RealtimeResult<T>(int Status, T? Value = default, string? Error = null, string? ErrorCode = null);
 
 public interface ITournamentEvents
 {

@@ -3,6 +3,9 @@ using CorleonMatch.Domain.Tournaments.Enums;
 
 namespace CorleonMatch.Domain.Tournaments.Policies;
 
+public sealed class TournamentRosterNotReadyException() :
+    InvalidOperationException("All active participants must be ready and assigned, with players on both teams.");
+
 public static class TournamentStartPolicy
 {
     public static void DemandReady(Tournament tournament)
@@ -12,6 +15,6 @@ public static class TournamentStartPolicy
         if (ready.Count != active || ready.Count < 2 ||
             !ready.SetEquals(tournament.TeamMembers.Select(m => m.ParticipantId)) ||
             tournament.Teams.Any(t => !tournament.TeamMembers.Any(m => m.TeamId == t.Id)))
-            throw new InvalidOperationException("All active participants must be ready and assigned, with players on both teams.");
+            throw new TournamentRosterNotReadyException();
     }
 }

@@ -1,9 +1,11 @@
 export class ApiError extends Error {
   readonly status: number
+  readonly problemCode?: string
 
-  constructor(status: number) {
+  constructor(status: number, problemCode?: string) {
     super(`Request failed (${status})`)
     this.status = status
+    this.problemCode = problemCode
   }
 }
 
@@ -13,7 +15,15 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
     credentials: 'same-origin',
     cache: 'no-store',
   })
-  if (!response.ok) throw new ApiError(response.status)
+  if (!response.ok) {
+    const problem: unknown = response.headers.get('Content-Type')?.startsWith('application/problem+json')
+      ? await response.json().catch(() => null)
+      : null
+    const code = problem && typeof problem === 'object' && 'code' in problem && typeof problem.code === 'string'
+      ? problem.code
+      : undefined
+    throw new ApiError(response.status, code)
+  }
   return response
 }
 

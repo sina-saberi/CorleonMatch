@@ -67,7 +67,16 @@ export const en = {
 
     "NotOwned": "The connected Agent does not own this run.",
 
-    "AgentOperationFailed": "The Agent could not finish this operation. Inspect its logs and refresh the run state.",
+    "operationFailedTitle": "Tournament operation failed",
+    "AgentOperationFailed": "The Agent could not complete the operation.",
+    "AnotherTournamentActive": "Another tournament is active. Complete or stop it first.",
+    "RosterNotReady": "Assign a ready player to each team. All active participants must be ready and assigned.",
+    "NoActiveRun": "No tournament run is active.",
+    "OperationUnavailableInPhase": "This action is unavailable in the current phase.",
+    "TournamentUnavailable": "This tournament or its run is unavailable.",
+    "OperationForbidden": "You do not have permission to run this operation.",
+    "OperationConnectionFailed": "The operation could not reach the server. Check the connection.",
+    "OperationStorageFailed": "The Agent could not read or write a required file. Check host storage.",
 
     "OperationUnconfirmed": "The operation was not confirmed. Inspect the Agent and refresh before issuing another command.",
 

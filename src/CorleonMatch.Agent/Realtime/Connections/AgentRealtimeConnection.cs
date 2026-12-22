@@ -13,6 +13,12 @@ namespace CorleonMatch.Agent.Realtime.Connections;
 
 internal enum AgentConnectionState { Offline, Connecting, Synchronizing, Connected, Reconnecting }
 
+internal sealed class AgentRealtimeRejection(string message, HttpStatusCode statusCode, string errorCode) :
+    HttpRequestException(message, null, statusCode)
+{
+    public string ErrorCode { get; } = errorCode;
+}
+
 public sealed class AgentRealtimeConnection(AuthenticationClient authentication, Dispatcher dispatcher)
 {
     private CancellationTokenSource? _lifetime;
@@ -169,7 +175,10 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
         try { reply = await connection.InvokeCoreAsync<RealtimeResult<TResult>>(method, arguments, timeout.Token); }
         catch (Exception error) when (error is HubException or InvalidOperationException or IOException)
         { throw new HttpRequestException("The realtime operation could not be acknowledged.", error); }
-        return reply.Value ?? throw new HttpRequestException(reply.Error ?? "The server rejected the realtime operation.",
-            null, (HttpStatusCode)reply.Status);
+        if (reply.Value is { } value) return value;
+        var message = reply.Error ?? "The server rejected the realtime operation.";
+        var status = (HttpStatusCode)reply.Status;
+        if (reply.ErrorCode is { } code) throw new AgentRealtimeRejection(message, status, code);
+        throw new HttpRequestException(message, null, status);
     }
 }

@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## 2026-12-22 — Tournament operation error toasts
+
+- Web tournament controls now show action failures from the Agent and backend in a dismissible toast. The Windows Agent shows the same failure on the selected tournament detail page for local and remote commands. Operator-facing reasons include missing host maps, game-server rejections and active-run conflicts. Raw compiler, file and transport diagnostics stay in the Agent log.
+- Operation Obsidian Eagle had no active participants. The backend rejected its run claim for an incomplete roster, and the Agent initially displayed a stale-version message. Run claims now preserve the roster rejection code through the realtime and HTTP responses. The Web and Agent tell operators to assign ready players to both teams. Loopback and Chromium checks verified the roster toast along with the distinct stale-version behavior.
+- Solution build, frontend build and lint, OpenAPI generation and drift checks, and 44 Agent presentation tests passed. A loopback Agent test verified the missing-map receipt, local toast state, dismissal and tournament scoping. A Chromium test with controlled responses verified Web failure details, conflicts, reset failure, dismissal and successful actions. Live deployment of the update remains pending.
+
 ## 2026-12-22 — K3s deployment and LAN access
 
 - Deployed one Web replica, PostgreSQL 17 and MinIO in `counter` on the single-node K3s server. Restored a checksummed production Docker database dump, cold MinIO archive, and ASP.NET Data Protection key ring onto local-path volumes. Imported the Web image directly into K3s. Docker returned to service after the backup.

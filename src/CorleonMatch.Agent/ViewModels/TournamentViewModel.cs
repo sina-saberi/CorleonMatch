@@ -1,6 +1,8 @@
 using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Agent.Commands;
 using CorleonMatch.Agent.Services;
+using CorleonMatch.Realtime.Contracts.Commands;
+using System.Windows.Threading;
 
 namespace CorleonMatch.Agent.ViewModels;
 
@@ -28,6 +30,10 @@ public sealed class TournamentViewModel : ViewModelBase
     private IReadOnlyList<AttendancePreview> _attendanceRows = [];
     private bool _attendanceOpen;
     private int _visiblePhaseCount = 1;
+    private string _operationError = "";
+    private readonly DispatcherTimer _operationErrorTimer = new() { Interval = TimeSpan.FromSeconds(12) };
+    public string OperationError { get => _operationError; private set => SetProperty(ref _operationError, value); }
+    public RelayCommand DismissOperationErrorCommand { get; }
     public AgentTournamentDetail? Detail { get; private set; }
     public bool IsStale { get; private set; }
     public bool ShowOperatorControls => Detail?.Tournament.CanManage == true;
@@ -75,21 +81,27 @@ public sealed class TournamentViewModel : ViewModelBase
         _operations=operations;
         Transfers = new(uploads, storage);
         operations.Changed+=NotifyOperationalState;
+        operations.OperationFailed += ShowOperationFailure;
+        _operationErrorTimer.Tick += (_, _) => DismissOperationError();
+        DismissOperationErrorCommand = new RelayCommand(DismissOperationError);
         AgentLocalization.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AgentLocalization.Language)) UpdateRoster();NotifyOperationalState(); };
         BackCommand = new RelayCommand(goBack);
         ManageAttendanceCommand = new RelayCommand(() => AttendanceOpen = !AttendanceOpen, () => CanManageAttendance);
         CopyJoinCommand = new RelayCommand(async()=>
         {
+            var detail = Detail!;
             try
             {
-                var detail=Detail!;
                 var command=await operations.GetAuthorizedJoinCommandAsync(detail);
                 if(Detail?.Tournament.Id!=detail.Tournament.Id)return;
                 System.Windows.Clipboard.SetText(command);
                 CopyFeedback="Copied";
             }
             catch(Exception error) when(error is InvalidOperationException or System.IO.IOException or System.Net.Http.HttpRequestException or OperationCanceledException or System.Runtime.InteropServices.ExternalException)
-            { CopyFeedback="Copy failed; refresh and try again"; }
+            {
+                ShowOperationFailure(detail.Tournament.Id, new(false, "AgentOperationFailed", "Copy failed; refresh and try again"));
+                return;
+            }
             await Task.Delay(2500);
             CopyFeedback="";
         },()=>ShowJoinInstruction);
@@ -128,8 +140,38 @@ public sealed class TournamentViewModel : ViewModelBase
     public RelayCommand ResetMapCommand { get; }
     public RelayCommand RecoverServerCommand { get; }
 
+    private void ShowOperationFailure(Guid tournamentId, AgentOperationReceipt failure)
+    {
+        if (Detail?.Tournament.Id != tournamentId) return;
+        var message = failure.Message ?? (failure.Code switch
+        {
+            "AgentBusy" => "The Agent is busy. Wait until the current operation finishes.",
+            "AgentNotReady" => "This operation is unavailable in the Agent's current state.",
+            "TournamentChanged" => "The tournament changed. Refresh before operating.",
+            "NotOwned" => "This Agent does not own the current run.",
+            "AnotherTournamentActive" => "Another tournament is active. Complete or stop it first.",
+            "RosterNotReady" => "Assign a ready player to each team. All active participants must be ready and assigned.",
+            "OperationForbidden" => "You do not have permission to run this operation.",
+            "TournamentUnavailable" => "This tournament or its run is unavailable.",
+            "OperationConnectionFailed" => "The operation could not reach the server. Check the connection.",
+            "OperationUnconfirmed" => "The operation was not confirmed. Check the run before trying again.",
+            "OperationStorageFailed" => "The Agent could not read or write a required file. Check host storage.",
+            _ => "The Agent could not complete the operation."
+        });
+        _operationErrorTimer.Stop();
+        OperationError = AgentLocalization.Instance.Translate(message);
+        _operationErrorTimer.Start();
+    }
+
+    private void DismissOperationError()
+    {
+        _operationErrorTimer.Stop();
+        OperationError = "";
+    }
+
     public void Load(AgentTournamentDetail detail, DateTimeOffset fetchedAt, bool stale)
     {
+        if (Detail?.Tournament.Id != detail.Tournament.Id) DismissOperationError();
         Detail = detail;
         Status = detail.Tournament.Name;
         // Tournament status is not a live game phase. Do not infer a map or half.
@@ -151,6 +193,7 @@ public sealed class TournamentViewModel : ViewModelBase
 
     public void Clear()
     {
+        DismissOperationError();
         Detail = null;
         IsStale = true;
         Status = "No tournament selected";
