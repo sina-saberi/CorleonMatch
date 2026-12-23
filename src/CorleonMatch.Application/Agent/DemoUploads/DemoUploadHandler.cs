@@ -29,7 +29,7 @@ public static class DemoUploadHandler
         IRepository<TournamentRun> runs, IRepository<Tournament> tournaments, IDemoStorage storage, CaptureRegistration registration, CancellationToken token)
     {
         var user = await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
-        var run = await runs.FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
+         var run = await runs.FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
         var tournament = await tournaments.FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
         if (run.OwnerUserId != user.Id || !user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
