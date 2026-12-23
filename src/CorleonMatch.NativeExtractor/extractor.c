@@ -161,8 +161,7 @@ static void write_server_configuration(extraction_context *c, packet_net_message
 }
 
 /* Emit message-specific metadata and the original payload. */
-static void write_network_message(extraction_context *c, packet_net_message *m, unsigned i, const char *k,
-                                  dg_bitstream b)
+static void write_network_message(extraction_context *c, packet_net_message *m, unsigned i, const char *k, dg_bitstream b)
 {
     begin_record(c, k);
     fprintf(c->output, ",\"messageIndex\":%u,", i);
