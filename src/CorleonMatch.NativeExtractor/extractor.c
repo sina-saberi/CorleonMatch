@@ -7,12 +7,12 @@
 #include <stdint.h>
 typedef struct
 {
-    FILE *f;
-    int first, tick, stopped, header;
-    unsigned packets, events, updates, errors;
-    int userinfo_table, next_table;
-} ctx;
-static void str(FILE *f, const char *s)
+    FILE *output;
+    int first_record, current_tick, stop_seen, header_seen;
+    unsigned packet_count, game_event_count, entity_update_count, property_error_count;
+    int userinfo_table_id, next_table_id;
+} extraction_context;
+static void write_json_string(FILE *f, const char *s)
 {
     fputc('"', f);
     if (s)
@@ -31,23 +31,23 @@ static void str(FILE *f, const char *s)
         }
     fputc('"', f);
 }
-static void num(FILE *f, double x)
+static void write_json_number(FILE *f, double x)
 {
     if (isfinite(x))
         fprintf(f, "%.9g", x);
     else
         fputs("null", f);
 }
-static void row(ctx *c, const char *k)
+static void begin_record(extraction_context *c, const char *k)
 {
-    if (!c->first)
-        fputc(',', c->f);
-    c->first = 0;
-    fputs("\n{\"kind\":", c->f);
-    str(c->f, k);
-    fprintf(c->f, ",\"tick\":%d", c->tick);
+    if (!c->first_record)
+        fputc(',', c->output);
+    c->first_record = 0;
+    fputs("\n{\"kind\":", c->output);
+    write_json_string(c->output, k);
+    fprintf(c->output, ",\"tick\":%d", c->current_tick);
 }
-static void bits(FILE *f, dg_bitstream b)
+static void write_bitstream(FILE *f, dg_bitstream b)
 {
     fprintf(f, "\"bitLength\":%lld,\"hex\":\"", (long long)dg_bitstream_bits_left(&b));
     while (dg_bitstream_bits_left(&b) > 0)
@@ -57,7 +57,7 @@ static void bits(FILE *f, dg_bitstream b)
     }
     fputc('"', f);
 }
-static void val(FILE *f, dg_sendprop *p, dg_prop_value_inner v)
+static void write_property_value(FILE *f, dg_sendprop *p, dg_prop_value_inner v)
 {
     switch (p->proptype)
     {
@@ -68,28 +68,28 @@ static void val(FILE *f, dg_sendprop *p, dg_prop_value_inner v)
             fprintf(f, "%d", v.signed_val);
         break;
     case sendproptype_float:
-        num(f, dg_prop_to_float(p, v));
+        write_json_number(f, dg_prop_to_float(p, v));
         break;
     case sendproptype_string:
-        str(f, v.str_val ? v.str_val->str : NULL);
+        write_json_string(f, v.str_val ? v.str_val->str : NULL);
         break;
     case sendproptype_vector2:
         fputc('[', f);
-        num(f, dg_prop_to_float(p, v.v2_val->x));
+        write_json_number(f, dg_prop_to_float(p, v.v2_val->x));
         fputc(',', f);
-        num(f, dg_prop_to_float(p, v.v2_val->y));
+        write_json_number(f, dg_prop_to_float(p, v.v2_val->y));
         fputc(']', f);
         break;
     case sendproptype_vector3:
         fputc('[', f);
-        num(f, dg_prop_to_float(p, v.v3_val->x));
+        write_json_number(f, dg_prop_to_float(p, v.v3_val->x));
         fputc(',', f);
-        num(f, dg_prop_to_float(p, v.v3_val->y));
+        write_json_number(f, dg_prop_to_float(p, v.v3_val->y));
         fputc(',', f);
         if (p->flag_normal)
             fprintf(f, "%d", v.v3_val->_sign);
         else
-            num(f, dg_prop_to_float(p, v.v3_val->z));
+            write_json_number(f, dg_prop_to_float(p, v.v3_val->z));
         fputc(']', f);
         break;
     case sendproptype_array:
@@ -98,7 +98,7 @@ static void val(FILE *f, dg_sendprop *p, dg_prop_value_inner v)
         {
             if (i)
                 fputc(',', f);
-            val(f, p->array_prop, v.arr_val->values[i]);
+            write_property_value(f, p->array_prop, v.arr_val->values[i]);
         }
         fputc(']', f);
         break;
@@ -106,50 +106,50 @@ static void val(FILE *f, dg_sendprop *p, dg_prop_value_inner v)
         fputs("null", f);
     }
 }
-static void header(parser_state *s, dg_header *h)
+static void on_header(parser_state *s, dg_header *h)
 {
-    ctx *c = s->client_state;
-    c->header = 1;
-    row(c, "header");
-    fprintf(c->f,
+    extraction_context *c = s->client_state;
+    c->header_seen = 1;
+    begin_record(c, "header");
+    fprintf(c->output,
             ",\"demoProtocol\":%d,\"networkProtocol\":%d,\"ticks\":%d,\"frames\":%d,\"duration\":", h->demo_protocol,
             h->net_protocol, h->tick_count, h->frame_count);
-    num(c->f, h->seconds);
-    fputs(",\"map\":", c->f);
-    str(c->f, h->map_name);
-    fputs(",\"game\":", c->f);
-    str(c->f, h->game_directory);
-    fputs(",\"server\":", c->f);
-    str(c->f, h->server_name);
-    fputs(",\"client\":", c->f);
-    str(c->f, h->client_name);
-    fputc('}', c->f);
+    write_json_number(c->output, h->seconds);
+    fputs(",\"map\":", c->output);
+    write_json_string(c->output, h->map_name);
+    fputs(",\"game\":", c->output);
+    write_json_string(c->output, h->game_directory);
+    fputs(",\"server\":", c->output);
+    write_json_string(c->output, h->server_name);
+    fputs(",\"client\":", c->output);
+    write_json_string(c->output, h->client_name);
+    fputc('}', c->output);
 }
-static void packet(parser_state *s, dg_packet *p)
+static void on_packet(parser_state *s, dg_packet *p)
 {
-    ctx *c = s->client_state;
-    c->tick = p->preamble.tick;
-    c->packets++;
+    extraction_context *c = s->client_state;
+    c->current_tick = p->preamble.tick;
+    c->packet_count++;
 }
-static void identity(ctx *c, dg_sentry *s)
+static void write_identity_snapshots(extraction_context *c, dg_sentry *s)
 {
     for (unsigned i = 0; i < s->values_length; i++)
     {
         dg_sentry_value *v = s->values + i;
-        row(c, "identitySnapshot");
-        fprintf(c->f, ",\"slot\":%u,\"hasUserData\":%s", v->entry_index, v->has_user_data ? "true" : "false");
+        begin_record(c, "identitySnapshot");
+        fprintf(c->output, ",\"slot\":%u,\"hasUserData\":%s", v->entry_index, v->has_user_data ? "true" : "false");
         if (v->has_user_data)
         {
-            fputc(',', c->f);
-            bits(c->f, v->userdata);
+            fputc(',', c->output);
+            write_bitstream(c->output, v->userdata);
         }
-        fputc('}', c->f);
+        fputc('}', c->output);
     }
 }
-static void parsed(parser_state *s, packet_parsed *p)
+static void on_parsed_packet(parser_state *s, packet_parsed *p)
 {
-    ctx *c = s->client_state;
-    c->tick = p->orig.preamble.tick;
+    extraction_context *c = s->client_state;
+    c->current_tick = p->orig.preamble.tick;
     for (unsigned i = 0; i < p->message_count; i++)
     {
         packet_net_message *m = p->messages + i;
@@ -160,7 +160,7 @@ static void parsed(parser_state *s, packet_parsed *p)
         case svc_game_event:
             k = "gameEvent";
             b = m->message_svc_game_event.data;
-            c->events++;
+            c->game_event_count++;
             break;
         case svc_game_event_list:
             k = "eventSchema";
@@ -173,67 +173,68 @@ static void parsed(parser_state *s, packet_parsed *p)
         case svc_create_stringtable:
             if (!strcmp(m->message_svc_create_stringtable.name, "userinfo"))
             {
-                c->userinfo_table = c->next_table;
-                identity(c, &m->message_svc_create_stringtable.stringtable);
+                c->userinfo_table_id = c->next_table_id;
+                write_identity_snapshots(c, &m->message_svc_create_stringtable.stringtable);
             }
-            c->next_table++;
+            c->next_table_id++;
             k = "createStringTable";
             b = m->message_svc_create_stringtable.data;
             break;
         case svc_update_stringtable:
-            if (c->userinfo_table >= 0 && m->message_svc_update_stringtable.table_id == (unsigned)c->userinfo_table)
-                identity(c, &m->message_svc_update_stringtable.parsed_sentry);
+            if (c->userinfo_table_id >= 0 &&
+                m->message_svc_update_stringtable.table_id == (unsigned)c->userinfo_table_id)
+                write_identity_snapshots(c, &m->message_svc_update_stringtable.parsed_sentry);
             k = "updateStringTable";
             b = m->message_svc_update_stringtable.data;
             break;
         case net_setconvar:
-            row(c, "serverConfiguration");
-            fputs(",\"values\":[", c->f);
+            begin_record(c, "serverConfiguration");
+            fputs(",\"values\":[", c->output);
             for (unsigned j = 0; j < m->message_net_setconvar.count; j++)
             {
                 if (j)
-                    fputc(',', c->f);
-                fputs("{\"name\":", c->f);
-                str(c->f, m->message_net_setconvar.convars[j].name);
-                fputs(",\"value\":", c->f);
-                str(c->f, m->message_net_setconvar.convars[j].value);
-                fputc('}', c->f);
+                    fputc(',', c->output);
+                fputs("{\"name\":", c->output);
+                write_json_string(c->output, m->message_net_setconvar.convars[j].name);
+                fputs(",\"value\":", c->output);
+                write_json_string(c->output, m->message_net_setconvar.convars[j].value);
+                fputc('}', c->output);
             }
-            fputs("]}", c->f);
+            fputs("]}", c->output);
             break;
         default:
             break;
         }
         if (k)
         {
-            row(c, k);
-            fprintf(c->f, ",\"messageIndex\":%u,", i);
+            begin_record(c, k);
+            fprintf(c->output, ",\"messageIndex\":%u,", i);
             if (m->mtype == svc_create_stringtable)
             {
-                fputs("\"name\":", c->f);
-                str(c->f, m->message_svc_create_stringtable.name);
-                fputc(',', c->f);
+                fputs("\"name\":", c->output);
+                write_json_string(c->output, m->message_svc_create_stringtable.name);
+                fputc(',', c->output);
             }
             if (m->mtype == svc_update_stringtable)
-                fprintf(c->f, "\"tableId\":%u,", m->message_svc_update_stringtable.table_id);
+                fprintf(c->output, "\"tableId\":%u,", m->message_svc_update_stringtable.table_id);
             if (m->mtype == svc_user_message)
-                fprintf(c->f, "\"messageType\":%u,", m->message_svc_user_message.msg_type);
+                fprintf(c->output, "\"messageType\":%u,", m->message_svc_user_message.msg_type);
             if (m->mtype == svc_game_event_list)
-                fprintf(c->f, "\"eventCount\":%u,", m->message_svc_game_event_list.events);
-            bits(c->f, b);
-            fputc('}', c->f);
+                fprintf(c->output, "\"eventCount\":%u,", m->message_svc_game_event_list.events);
+            write_bitstream(c->output, b);
+            fputc('}', c->output);
         }
     }
 }
-static void entities(parser_state *s, dg_svc_packetentities_parsed *m)
+static void on_entity_updates(parser_state *s, dg_svc_packetentities_parsed *m)
 {
-    ctx *c = s->client_state;
+    extraction_context *c = s->client_state;
     for (size_t i = 0; i < m->data.ent_updates_count; i++)
     {
         dg_ent_update *u = m->data.ent_updates + i;
         if (u->datatable_id < 0 || (unsigned)u->datatable_id >= s->entity_state.serverclass_count)
         {
-            c->errors++;
+            c->property_error_count++;
             continue;
         }
         dg_serverclass_data *d = s->entity_state.class_datas + u->datatable_id;
@@ -241,54 +242,54 @@ static void entities(parser_state *s, dg_svc_packetentities_parsed *m)
         if (!n || !(strstr(n, "Player") || strstr(n, "Weapon") || strstr(n, "Grenade") || strstr(n, "Flashbang") ||
                     strstr(n, "C4") || strstr(n, "Team") || strstr(n, "GameRules") || strstr(n, "Ragdoll")))
             continue;
-        row(c, "entityUpdate");
-        c->updates++;
-        fprintf(c->f, ",\"entity\":%d,\"updateType\":%zu,\"classId\":%d,\"handle\":%d,\"class\":", u->ent_index,
+        begin_record(c, "entityUpdate");
+        c->entity_update_count++;
+        fprintf(c->output, ",\"entity\":%d,\"updateType\":%zu,\"classId\":%d,\"handle\":%d,\"class\":", u->ent_index,
                 u->update_type, u->datatable_id, u->handle);
-        str(c->f, n);
-        fputs(",\"properties\":[", c->f);
+        write_json_string(c->output, n);
+        fputs(",\"properties\":[", c->output);
         int first = 1;
         for (size_t j = 0; j < u->prop_value_array_size; j++)
         {
             prop_value *v = u->prop_value_array + j;
             if (v->prop_index >= d->prop_count)
             {
-                c->errors++;
+                c->property_error_count++;
                 continue;
             }
             dg_sendprop *p = d->props + v->prop_index;
             if (!first)
-                fputc(',', c->f);
+                fputc(',', c->output);
             first = 0;
-            fprintf(c->f, "{\"index\":%u,\"name\":", v->prop_index);
+            fprintf(c->output, "{\"index\":%u,\"name\":", v->prop_index);
             char name[1024];
             if (p->baseclass && p->proptype != sendproptype_datatable)
                 snprintf(name, sizeof name, "%s.%s", p->baseclass->name, p->name);
             else
                 snprintf(name, sizeof name, "%s", p->name);
-            str(c->f, name);
-            fputs(",\"value\":", c->f);
-            val(c->f, p, v->value);
-            fputc('}', c->f);
+            write_json_string(c->output, name);
+            fputs(",\"value\":", c->output);
+            write_property_value(c->output, p, v->value);
+            fputc('}', c->output);
         }
-        fputs("]}", c->f);
+        fputs("]}", c->output);
     }
     for (size_t i = 0; i < m->data.explicit_deletes_count; i++)
     {
-        row(c, "entityDelete");
-        fprintf(c->f, ",\"entity\":%d}", m->data.explicit_deletes[i]);
+        begin_record(c, "entityDelete");
+        fprintf(c->output, ",\"entity\":%d}", m->data.explicit_deletes[i]);
     }
 }
-static void stop(parser_state *s, dg_stop *p)
+static void on_stop(parser_state *s, dg_stop *p)
 {
     (void)p;
-    ((ctx *)s->client_state)->stopped = 1;
+    ((extraction_context *)s->client_state)->stop_seen = 1;
 }
-static uint32_t le32(const unsigned char *p)
+static uint32_t read_little_endian_u32(const unsigned char *p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
-static int preflight(const char *path)
+static int validate_demo_header(const char *path)
 {
     unsigned char h[1072];
     FILE *f = fopen(path, "rb");
@@ -296,7 +297,7 @@ static int preflight(const char *path)
         return 0;
     int ok = fread(h, 1, sizeof h, f) == sizeof h;
     if (ok)
-        ok = !memcmp(h, "HL2DEMO\0", 8) && le32(h + 8) == 3 && le32(h + 12) == 24;
+        ok = !memcmp(h, "HL2DEMO\0", 8) && read_little_endian_u32(h + 8) == 3 && read_little_endian_u32(h + 12) == 24;
     if (ok)
         for (int i = 16; i < 1056; i += 260)
             if (!memchr(h + i, 0, 260))
@@ -306,10 +307,10 @@ static int preflight(const char *path)
     if (ok)
     {
         float duration;
-        uint32_t raw = le32(h + 1056);
+        uint32_t raw = read_little_endian_u32(h + 1056);
         memcpy(&duration, &raw, 4);
-        ok = isfinite(duration) && duration >= 0 && le32(h + 1060) <= INT32_MAX && le32(h + 1064) <= INT32_MAX &&
-             le32(h + 1068) <= INT32_MAX;
+        ok = isfinite(duration) && duration >= 0 && read_little_endian_u32(h + 1060) <= INT32_MAX &&
+             read_little_endian_u32(h + 1064) <= INT32_MAX && read_little_endian_u32(h + 1068) <= INT32_MAX;
     }
     if (ok)
         ok = fseek(f, 0, SEEK_END) == 0;
@@ -329,42 +330,43 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: corleon-extractor input.dem --output match.json\n");
         return 2;
     }
-    if (!preflight(argv[1]))
+    if (!validate_demo_header(argv[1]))
     {
         fprintf(stderr, "invalid or unsupported CS:S demo header\n");
         return 2;
     }
-    ctx c = {0};
-    c.first = 1;
-    c.userinfo_table = -1;
-    c.f = fopen(argv[3], "wbx");
-    if (!c.f)
+    extraction_context c = {0};
+    c.first_record = 1;
+    c.userinfo_table_id = -1;
+    c.output = fopen(argv[3], "wbx");
+    if (!c.output)
     {
         fprintf(stderr, "cannot create exclusive output\n");
         return 2;
     }
-    fputs("{\"schemaVersion\":1,\"extractorVersion\":\"1.0.0\",\"records\":[", c.f);
+    fputs("{\"schemaVersion\":1,\"extractorVersion\":\"1.0.0\",\"records\":[", c.output);
     dg_settings settings;
     dg_settings_init(&settings);
     settings.client_state = &c;
-    settings.header_handler = header;
-    settings.packet_handler = packet;
-    settings.packet_parsed_handler = parsed;
-    settings.packetentities_parsed_handler = entities;
-    settings.stop_handler = stop;
+    settings.header_handler = on_header;
+    settings.packet_handler = on_packet;
+    settings.packet_parsed_handler = on_parsed_packet;
+    settings.packetentities_parsed_handler = on_entity_updates;
+    settings.stop_handler = on_stop;
     dg_parse_result r = dg_parse_file(&settings, argv[1]);
-    int partial = r.error || !c.header || !c.stopped || c.errors;
-    fprintf(c.f,
+    int partial = r.error || !c.header_seen || !c.stop_seen || c.property_error_count;
+    fprintf(c.output,
             "\n],\"captureIntegrity\":\"%s\",\"diagnostics\":{\"packets\":%u,\"gameEvents\":%u,\"entityUpdates\":%u,"
             "\"propertyErrors\":%u,\"stopSeen\":%s,\"parserError\":",
-            partial ? "Partial" : "Complete", c.packets, c.events, c.updates, c.errors, c.stopped ? "true" : "false");
+            partial ? "Partial" : "Complete", c.packet_count, c.game_event_count, c.entity_update_count,
+            c.property_error_count, c.stop_seen ? "true" : "false");
     if (r.error)
-        str(c.f, r.error_message);
+        write_json_string(c.output, r.error_message);
     else
-        fputs("null", c.f);
-    fputs("}}\n", c.f);
-    int bad = ferror(c.f);
-    if (fclose(c.f))
+        fputs("null", c.output);
+    fputs("}}\n", c.output);
+    int bad = ferror(c.output);
+    if (fclose(c.output))
         bad = 1;
     return bad || partial ? 1 : 0;
 }
