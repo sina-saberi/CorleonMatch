@@ -1,5 +1,13 @@
 # CorleonMatch project record
 
+## 2026-12-22 — Report records change when switching English/Persian
+
+- Owner reports that Meysam appears in the Reports Player leaderboard with the English UI but is hidden after switching to Persian. Exact selected filters, affected player identity and underlying response differences have not yet been independently verified.
+- Owner subsequently checked further and reports that report records change based on language, broadening the issue beyond a single player or leaderboard row. This is a report selection/presentation observation; no evidence yet establishes mutation of persisted records. Audit the shared Reports data/filter path and affected report pages rather than treating this as an isolated name-rendering issue.
+- Owner identified the period filter as the explanation: changing language changes the calendar-based period and therefore the included records. Treat this as owner-identified filter semantics, not independently reproduced evidence or a persistence defect. The earlier visibility report is now understood in this context. Decide whether switching language should preserve the selected absolute date range or deliberately select the corresponding localized calendar period; no new behavior has yet been approved.
+- [ ] Reproduce the language switch with the same account and equivalent report filters; trace player inclusion through report data, date/calendar boundaries, search, sorting and rendering. Language alone must not remove a player from equivalent results. Preserve the established localized Gregorian/Jalali calendar behavior while distinguishing an intentional change in date range from a player-visibility defect; do not assume the cause without evidence.
+- Status: owner-reported defect recorded for investigation; no reproduction, fix or runtime verification performed. Acceptance must compare included map/match IDs, player sets and aggregate values across report pages in both languages under equivalent filters, including switching back and refreshing. Verify that only localized presentation changes for equivalent ranges, with Meysam's leaderboard visibility as a specific regression case.
+
 ## 2026-12-22 — Internet hosting through Agent — lowest priority, last work item
 
 - [ ] Investigate and, if proven viable, integrate temporary public UDP game access managed by the hosting Agent, allowing players on different internet connections to join the CS:S dedicated server running on the host PC. Owner does not want the game server hosted in a production pod; the production panel continues to coordinate sessions and advertise the join address.
