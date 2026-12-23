@@ -12,7 +12,26 @@ typedef struct
     unsigned packet_count, game_event_count, entity_update_count, property_error_count;
     int userinfo_table_id, next_table_id;
 } extraction_context;
-/* Write a JSON string using the existing byte-wise escaping policy. */
+/* Return the length of a valid UTF-8 sequence, or zero for an invalid leading byte. */
+static unsigned utf8_sequence_length(const unsigned char *s)
+{
+    unsigned char first = s[0];
+    unsigned length;
+    if (first >= 0xc2 && first <= 0xdf) length = 2;
+    else if (first >= 0xe0 && first <= 0xef) length = 3;
+    else if (first >= 0xf0 && first <= 0xf4) length = 4;
+    else return 0;
+
+    for (unsigned i = 1; i < length; i++)
+    {
+        if (s[i] < 0x80 || s[i] > 0xbf) return 0;
+        if (i == 1 && ((first == 0xe0 && s[i] < 0xa0) || (first == 0xed && s[i] > 0x9f) ||
+                       (first == 0xf0 && s[i] < 0x90) || (first == 0xf4 && s[i] > 0x8f))) return 0;
+    }
+    return length;
+}
+
+/* Preserve valid UTF-8 and escape controls and invalid bytes for valid JSON output. */
 static void write_json_string(FILE *f, const char *s)
 {
     fputc('"', f);
@@ -25,7 +44,17 @@ static void write_json_string(FILE *f, const char *s)
                 fputc(92, f);
                 fputc(c, f);
             }
-            else if (c < 32 || c >= 127)
+            else if (c >= 128)
+            {
+                unsigned length = utf8_sequence_length((const unsigned char *)s);
+                if (length)
+                {
+                    fwrite(s, 1, length, f);
+                    s += length - 1;
+                }
+                else fprintf(f, "\\u%04x", c);
+            }
+            else if (c < 32 || c == 127)
                 fprintf(f, "\\u%04x", c);
             else
                 fputc(c, f);

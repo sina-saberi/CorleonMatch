@@ -5,7 +5,7 @@ cases=["clean-combat.dem","combat-demo-snapshot.dem","economy/economy.dem","econ
 def run(src,out):
     r=subprocess.run([str(exe),str(src),"--output",str(out)],capture_output=True,timeout=120)
     if not out.exists():return (r.returncode,None,None)
-    with out.open() as f:d=json.load(f)
+    with out.open(encoding='utf-8') as f:d=json.load(f)
     assert d["schemaVersion"]==1 and d["extractorVersion"]=="1.0.0"
     q=d["diagnostics"]
     assert sum(x["kind"]=="gameEvent" for x in d["records"])==q["gameEvents"]
@@ -30,6 +30,22 @@ with tempfile.TemporaryDirectory() as temp:
         code,d,h=run(src,tmp/(name+".json"))
         assert code!=0 and (d is None or d["captureIntegrity"]=="Partial"),name
         print(name,"rejected or partial",code,flush=True)
+    # Modify only the server-name header field to exercise JSON string encoding.
+    encoding_cases = [
+        ("persian", "\u0633\u0644\u0627\u0645".encode(), "\u0633\u0644\u0627\u0645"),
+        ("unicode", "\u00e9\u4e2d\U0001f600".encode(), "\u00e9\u4e2d\U0001f600"),
+        ("escapes", b'A"\\\x01\x7f', 'A"\\\x01\x7f'),
+        ("invalid", b'\xc0\xaf\xed\xa0\x80\xf4\x90\x80\x80\xe2\x82',
+         '\xc0\xaf\xed\xa0\x80\xf4\x90\x80\x80\xe2\x82'),
+        ("ascii", b"Plain server", "Plain server"),
+    ]
+    for name, raw, expected in encoding_cases:
+        src = tmp / ("encoding-" + name + ".dem")
+        src.write_bytes(clean[:16] + raw.ljust(260, b'\0') + clean[276:])
+        code, d, _ = run(src, tmp / ("encoding-" + name + ".json"))
+        assert code == 0 and d["captureIntegrity"] == "Complete", name
+        assert next(r["server"] for r in d["records"] if r["kind"] == "header") == expected, name
+        print("encoding", name, "PASS", flush=True)
     sentinel=tmp/"existing.json";sentinel.write_text("unchanged")
     r=subprocess.run([str(exe),str(root/cases[0]),"--output",str(sentinel)],capture_output=True)
     assert r.returncode!=0 and sentinel.read_text()=="unchanged"
