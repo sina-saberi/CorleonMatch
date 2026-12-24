@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.IO;
 using System.Windows.Threading;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Authentication;
 using CorleonMatch.Realtime.Contracts.Models;
 using CorleonMatch.Realtime.Contracts.Commands;
 using CorleonMatch.Realtime.Contracts.Protocol;

@@ -13,15 +13,15 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        if (e.Args.Length > 0 && e.Args[0] == Services.PortableAgentUpdater.HelperArgument)
+        if (e.Args.Length > 0 && e.Args[0] == Updates.PortableAgentUpdater.HelperArgument)
         {
-            Shutdown(Services.PortableAgentUpdater.RunHelper(e.Args));
+            Shutdown(Updates.PortableAgentUpdater.RunHelper(e.Args));
             return;
         }
         // Connect-only elevated helper bypasses the normal single-instance/UI path.
-        if(e.Args.Length>0&&e.Args[0]==Services.GameClientCommand.HelperArgument)
+        if(e.Args.Length>0&&e.Args[0]==GameClient.GameClientCommand.HelperArgument)
         {
-            Shutdown(Services.GameClientCommand.RunHelper(e.Args));
+            Shutdown(GameClient.GameClientCommand.RunHelper(e.Args));
             return;
         }
         base.OnStartup(e);
@@ -51,9 +51,9 @@ public partial class App : System.Windows.Application
         }
 
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, name + ".Activate");
-        if (Services.PortableAgent.IsPortable && string.IsNullOrWhiteSpace(Services.PortableAgent.ConfiguredEndpoint))
+        if (Updates.PortableAgent.IsPortable && string.IsNullOrWhiteSpace(Updates.PortableAgent.ConfiguredEndpoint))
         {
-            Services.AgentLocalization.Instance.Initialize();
+            Localization.AgentLocalization.Instance.Initialize();
             if (new Views.BackendAddressWindow().ShowDialog() != true) { Shutdown(); return; }
         }
         var window = new MainWindow();
@@ -66,7 +66,7 @@ public partial class App : System.Windows.Application
         SessionEnding += (_, _) => window.AllowSystemShutdown();
         window.Show();
         if (e.Args.Length > 0 && e.Args[0] == "--cleanup-update")
-            _ = Services.PortableAgentUpdater.CleanupAsync(e.Args);
+            _ = Updates.PortableAgentUpdater.CleanupAsync(e.Args);
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -1,6 +1,9 @@
 using CorleonMatch.Agent.Commands;
 using System.IO;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Diagnostics;
+using CorleonMatch.Agent.GameClient;
+using CorleonMatch.Agent.Localization;
+using CorleonMatch.Agent.Persistence;
 
 namespace CorleonMatch.Agent.ViewModels;
 

@@ -1,4 +1,4 @@
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Tournaments;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.ValueObjects;
 using CorleonMatch.Realtime.Contracts.Models;

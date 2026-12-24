@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Win32;
 using CorleonMatch.Agent.ViewModels;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Localization;
 
 namespace CorleonMatch.Agent.Views;
 

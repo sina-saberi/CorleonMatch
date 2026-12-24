@@ -1,5 +1,6 @@
 using System.Net.Http;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Authentication;
+using CorleonMatch.Agent.Diagnostics;
 
 namespace CorleonMatch.Agent.ViewModels;
 

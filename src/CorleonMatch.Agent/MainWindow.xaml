@@ -1,7 +1,7 @@
 <Window x:Class="CorleonMatch.Agent.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:loc="clr-namespace:CorleonMatch.Agent.Services"
+        xmlns:loc="clr-namespace:CorleonMatch.Agent.Localization"
         xmlns:vm="clr-namespace:CorleonMatch.Agent.ViewModels"
         xmlns:views="clr-namespace:CorleonMatch.Agent.Views"
         Icon="Assets/app-icon.ico" Title="{DynamicResource Loc0}" Height="640" Width="480"

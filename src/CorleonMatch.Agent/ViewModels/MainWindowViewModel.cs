@@ -1,6 +1,11 @@
 using CorleonMatch.Agent.Commands;
 using CorleonMatch.Agent.Realtime.Connections;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Artifacts;
+using CorleonMatch.Agent.Authentication;
+using CorleonMatch.Agent.Diagnostics;
+using CorleonMatch.Agent.GameClient;
+using CorleonMatch.Agent.Tournaments;
+using CorleonMatch.Agent.Updates;
 using CorleonMatch.Realtime.Contracts.Commands;
 
 namespace CorleonMatch.Agent.ViewModels;

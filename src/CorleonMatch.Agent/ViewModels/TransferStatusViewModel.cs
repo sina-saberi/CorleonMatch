@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Artifacts;
+using CorleonMatch.Agent.Localization;
 
 namespace CorleonMatch.Agent.ViewModels;
 

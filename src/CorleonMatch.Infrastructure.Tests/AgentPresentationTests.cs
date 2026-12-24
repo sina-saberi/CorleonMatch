@@ -1,7 +1,8 @@
 using System.Text.Json;
 using System.Net;
 using System.Net.Http.Headers;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.GameServer;
+using CorleonMatch.Agent.Tournaments;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Realtime.Contracts.Models;

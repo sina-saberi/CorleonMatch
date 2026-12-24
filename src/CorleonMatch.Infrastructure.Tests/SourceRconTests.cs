@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.GameServer;
 using Xunit;
 
 namespace CorleonMatch.Infrastructure.Tests;

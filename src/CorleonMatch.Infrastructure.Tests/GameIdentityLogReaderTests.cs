@@ -1,4 +1,4 @@
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.GameClient;
 using Xunit;
 
 namespace CorleonMatch.Infrastructure.Tests;

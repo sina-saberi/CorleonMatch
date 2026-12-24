@@ -1,5 +1,7 @@
 using System.Windows;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Desktop;
+using CorleonMatch.Agent.Localization;
+using CorleonMatch.Agent.Updates;
 
 namespace CorleonMatch.Agent.Views;
 

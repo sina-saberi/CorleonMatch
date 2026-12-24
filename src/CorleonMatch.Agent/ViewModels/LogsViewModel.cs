@@ -1,5 +1,5 @@
 using CorleonMatch.Agent.Commands;
-using CorleonMatch.Agent.Services;
+using CorleonMatch.Agent.Diagnostics;
 using System.Collections.ObjectModel;
 
 namespace CorleonMatch.Agent.ViewModels;

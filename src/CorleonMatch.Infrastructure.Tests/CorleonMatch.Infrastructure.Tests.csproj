@@ -20,17 +20,17 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Pure Agent projections/protocol checks can run without loading WPF or starting a server. -->
-    <Compile Include="../CorleonMatch.Agent/Services/GameIdentityLogReader.cs" Link="AgentSource/GameIdentityLogReader.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/AgentTournamentPresentation.cs" Link="AgentSource/AgentTournamentPresentation.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/AgentWarmupFlow.cs" Link="AgentSource/AgentWarmupFlow.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/LivePlayerSnapshot.cs" Link="AgentSource/LivePlayerSnapshot.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/TournamentRunState.cs" Link="AgentSource/TournamentRunState.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/SourceRcon.cs" Link="AgentSource/SourceRcon.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/OwnedServerPorts.cs" Link="AgentSource/OwnedServerPorts.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/GameClientLauncher.cs" Link="AgentSource/GameClientLauncher.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/GameClientCommand.cs" Link="AgentSource/GameClientCommand.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/StartupRecoveryPolicy.cs" Link="AgentSource/StartupRecoveryPolicy.cs" />
-    <Compile Include="../CorleonMatch.Agent/Services/FastMapDownloads.cs" Link="AgentSource/FastMapDownloads.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameClient/GameIdentityLogReader.cs" Link="AgentSource/GameIdentityLogReader.cs" />
+    <Compile Include="../CorleonMatch.Agent/Tournaments/AgentTournamentPresentation.cs" Link="AgentSource/AgentTournamentPresentation.cs" />
+    <Compile Include="../CorleonMatch.Agent/Tournaments/AgentWarmupFlow.cs" Link="AgentSource/AgentWarmupFlow.cs" />
+    <Compile Include="../CorleonMatch.Agent/Tournaments/LivePlayerSnapshot.cs" Link="AgentSource/LivePlayerSnapshot.cs" />
+    <Compile Include="../CorleonMatch.Agent/Tournaments/TournamentRunState.cs" Link="AgentSource/TournamentRunState.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameServer/SourceRcon.cs" Link="AgentSource/SourceRcon.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameServer/OwnedServerPorts.cs" Link="AgentSource/OwnedServerPorts.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameClient/GameClientLauncher.cs" Link="AgentSource/GameClientLauncher.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameClient/GameClientCommand.cs" Link="AgentSource/GameClientCommand.cs" />
+    <Compile Include="../CorleonMatch.Agent/Tournaments/StartupRecoveryPolicy.cs" Link="AgentSource/StartupRecoveryPolicy.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameServer/FastMapDownloads.cs" Link="AgentSource/FastMapDownloads.cs" />
   </ItemGroup>
   <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
 </Project>

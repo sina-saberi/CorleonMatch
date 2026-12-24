@@ -13,3 +13,7 @@ src/CorleonMatch.Agent/ServerPlugin/*.smx
 # Local verification build output
 /_verification/
 .aider*
+
+# Agent source files, not generated artifacts
+!/src/CorleonMatch.Agent/Artifacts/
+!/src/CorleonMatch.Agent/Artifacts/*.cs
