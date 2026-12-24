@@ -192,3 +192,15 @@ No existing tournament/server/debugging session was interrupted. Existing docume
 - [x] Keep scores on named map items throughout official play; no map highlight before observed/checkpoint halftime completion. Pending non-score item is labeled Pending; future details are blank.
 - [x] Final Release solution build: zero warnings/errors. Focused Agent tests: 72/72, including fourteen added sequence/recovery/finalization cases. Existing working-tree edits preserved.
 - [x] Done by owner decision on 2026-12-19. Historical scope/verification note: Updated Agent live visual acceptance at a safe restart point; running Agent/Web/debugging session preserved. No server, official play or live plugin reload was triggered for this UI change.
+
+
+## Owner-requested reporting expansion — 2026-12-25
+
+These four new features are explicitly authorized for roadmap inclusion, inspired by CS Demo Manager and adapted to Counter-Strike: Source. This supersedes the earlier no-new-reports restriction only for recording this scope. Implementation and evidence experiments remain paused until owner approval. Retain all existing reports.
+
+- [ ] RPT-NEW-01: Tournament weapon report body heatmap. Display hitgroup distribution on a body diagram. Proposed metrics: hit counts, hit percentages and damage by region; weapon/player/team/map filters. Validate hitgroup and damage evidence before displaying results.
+- [ ] RPT-NEW-02: Duel matrix in both tournament and global reports. Show player-versus-player enemy kills/deaths and proposed duel win percentage; support scope-appropriate filters. Reconcile matrix totals with official enemy kills and exclude self/world/friendly deaths.
+- [ ] RPT-NEW-03: Opening duel statistics in both tournament and global reports. Reuse existing opening-duel calculations where valid; proposed breakdowns include opening kills/deaths, attempts, success rate, T/CT splits and round conversion. Agree eligibility and denominators before implementation.
+- [ ] RPT-NEW-04: Opening duels tactical map, tournament only. Proposed visualization: killer/victim positions, outcome markers, connecting lines and round details with map/player/team/side filters. Validate official opening event order, position evidence and map/version-specific radar transforms.
+
+Acceptance requirements: add dedicated tournament statistics subpages as appropriate and corresponding global report sections for the duel matrix and opening-duel statistics only. Preserve existing report conventions, English/Persian localization and RTL/LTR support. Missing or uncertified evidence must remain unavailable rather than zero. Proposed UI details, filters and metric definitions require owner confirmation; no telemetry capability or implementation completion is claimed. No CS2 support is implied.
