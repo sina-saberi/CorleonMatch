@@ -501,6 +501,16 @@ Approved color codes (sRGB):
 
 ## 11. Verification and workflow
 
+### Git branching policy
+
+- Never implement a development phase directly on master.
+- Before each new phase, start from up-to-date master and create and switch
+  to a dedicated branch named `sina/<task-name>` using a descriptive kebab-case name.
+- Keep related implementation commits on that branch.
+- Merge into master only with explicit owner approval; push master and remove
+  the completed local branch when authorized. Preserve unrelated work.
+
+
 - Inspect git status before editing; preserve unrelated changes.
 - Prefer small focused edits and review the diff before reporting completion.
 - Run dotnet build CorleonMatch.sln for backend changes, and npm run build
