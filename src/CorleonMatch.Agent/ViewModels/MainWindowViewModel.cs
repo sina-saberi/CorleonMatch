@@ -10,9 +10,10 @@ using CorleonMatch.Realtime.Contracts.Commands;
 
 namespace CorleonMatch.Agent.ViewModels;
 
+/// <summary>Maintains shell presentation state and coordinates user-facing session and tournament interactions.</summary>
 public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 {
-    private readonly AuthenticationClient _authentication = new();
+    private readonly AuthenticationClient _authentication;
     private readonly AgentRealtimeConnection _realtime;
     private readonly DemoUploadQueue _uploads;
     private ViewModelBase _currentPage;
@@ -24,8 +25,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _signingOut;
     private bool _disposed;
     private bool _updating;
-    private string? _identityDecision;
-    private bool _identitySyncBusy;
+    private readonly GameIdentitySynchronizer _identitySynchronizer;
+
     private DateTimeOffset? _lastTournamentSync;
     private bool _detailBusy;
     private int _navigationRevision;
@@ -34,10 +35,12 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _refreshing;
     private readonly System.Windows.Threading.DispatcherTimer _telemetryTimer;
 
-    public MainWindowViewModel(AgentLog log)
+    /// <summary>Connects presentation callbacks to the runtime services supplied by the desktop composition root.</summary>
+    internal MainWindowViewModel(AgentLog log, AuthenticationClient authentication, AgentRealtimeConnection realtime, Func<Func<string>, Func<string>, Func<string>, TournamentOperationalCoordinator> createOperations, Func<Func<string>, Func<string>, DemoUploadQueue> createUploads)
     {
         _log = log;
-        _realtime = new(_authentication, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        _authentication = authentication;
+        _realtime = realtime;
         _realtime.SynchronizeAsync = SynchronizeSessionAsync;
         _realtime.StateChanged += OnConnectionStateChanged;
         _authentication.PersistenceWarning += log.Warning;
@@ -45,7 +48,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Logs = new LogsViewModel(log, ShowStatus);
         Settings = new SettingsViewModel(ShowStatus, log);
         Status = new StatusViewModel(OpenTournament, ShowLogin, ShowLogs, ShowSettings);
-        Operations = new TournamentOperationalCoordinator(_authentication,_realtime,()=>Settings.GamePath,()=>Settings.StoragePath,()=>CurrentUser?.Id ?? "",log);
+        Operations = createOperations(() => Settings.GamePath, () => Settings.StoragePath, () => CurrentUser?.Id ?? "");
+        _identitySynchronizer = new GameIdentitySynchronizer(_realtime, Settings, () => CurrentUser, () => _disposed, () => _signingOut, () => Operations.HasActive, log);
         _realtime.ExecuteOperationAsync = operation =>
             _updating || _signingOut || CurrentUser is null || !Settings.ValidInstallation || !Settings.StorageReady
                 ? Task.FromResult(new AgentOperationReceipt(false, "AgentNotReady"))
@@ -62,7 +66,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         };
         _realtime.IdentityChanged += () => _ = SyncGameIdentityAsync();
         Settings.Saved += () => _ = SyncGameIdentityAsync(allowReplacement: true);
-        _uploads = new(_authentication, () => Settings.StoragePath, () => _signingOut ? "" : CurrentUser?.Id ?? "", log);
+        _uploads = createUploads(() => Settings.StoragePath, () => _signingOut ? "" : CurrentUser?.Id ?? "");
         _realtime.SessionHeartbeat += Settings.RefreshIdentity;
         _realtime.SessionHeartbeat += () => _ = _uploads.DrainAsync(_lifetime.Token);
         Operations.DemoPreserved += () => _ = _uploads.DrainAsync(_lifetime.Token);
@@ -242,48 +246,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         finally { _refreshing = false; }
     }
 
-    private async Task SyncGameIdentityAsync(bool allowReplacement = false)
-    {
-        if (_disposed || _signingOut || _identitySyncBusy || CurrentUser is not { } user || Settings.IsSearching || Settings.IsSaving ||
-            Settings.GameIdentity is not { } identity || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer()) return;
-        _identitySyncBusy = true;
-        try
-        {
-            var linked = await _realtime.GetIdentityAsync(_lifetime.Token);
-            if (_disposed || _signingOut || CurrentUser?.Id != user.Id || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer() ||
-                Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
-            if (linked.GameId == identity.SteamId64) return;
-            // Background observations never propose replacing an established link.
-            // A shared log is not evidence that the operator changed accounts.
-            if (linked.GameId is not null && !allowReplacement) return;
-            var decision = $"{user.Id}|{linked.GameId}|{identity.SteamId64}";
-            if (!allowReplacement && _identityDecision == decision) return;
-            if (linked.GameId is not null)
-            {
-                // Never silently replace another installation's association.
-                _identityDecision = decision;
-                if (!System.Windows.Application.Current.MainWindow.IsVisible) { _identityDecision = null; return; }
-                if (System.Windows.MessageBox.Show(System.Windows.Application.Current.MainWindow,
-                    $"Your linked LAN game ID is {linked.GameId}. This installation reports {identity.SteamId64}. Replace the linked ID?",
-                    "Link game identity", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
-                    System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
-            }
-            if (_disposed || _signingOut || CurrentUser?.Id != user.Id || Operations.HasActive || GameIdentityReader.HasLocalDedicatedServer() ||
-                Settings.GameIdentity?.SteamId64 != identity.SteamId64) return;
-            _identityDecision = decision;
-            await _realtime.LinkIdentityAsync(new LinkGameIdentityCommand(identity.SteamId64, linked.GameId), _lifetime.Token);
-            _log.Success("LAN game identity linked.");
-        }
-        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            _log.Warning(ex.Message);
-        }
-        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
-        {
-            if (!_disposed) _log.Warning("LAN game identity synchronization unavailable.");
-        }
-        finally { _identitySyncBusy = false; }
-    }
+    /// <summary>Requests identity synchronization for the current shell session.</summary>
+    private Task SyncGameIdentityAsync(bool allowReplacement = false) => _identitySynchronizer.SynchronizeAsync(allowReplacement, _lifetime.Token);
 
     private void MarkTournamentSyncStale()
     {
@@ -369,7 +333,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _realtime.Stop();
         CurrentUser = null;
         _uploads.ResetStatus();
-        _identityDecision = null;
+        _identitySynchronizer.ResetDecision();
         _lastTournamentSync = null;
         _navigationRevision++;
         Status.SetTournaments([]);

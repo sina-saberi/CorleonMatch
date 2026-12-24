@@ -19,7 +19,8 @@ internal sealed class AgentRealtimeRejection(string message, HttpStatusCode stat
     public string ErrorCode { get; } = errorCode;
 }
 
-public sealed class AgentRealtimeConnection(AuthenticationClient authentication, Dispatcher dispatcher)
+/// <summary>Owns the authenticated SignalR connection, reconnect loop and dispatcher callbacks.</summary>
+public sealed partial class AgentRealtimeConnection(AuthenticationClient authentication, Dispatcher dispatcher)
 {
     private CancellationTokenSource? _lifetime;
     private Task? _loop;
@@ -53,6 +54,7 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
         _subscription = null;
     }
 
+    /// <summary>Reconnects transport and reconciles subscriptions and snapshots without replaying commands.</summary>
     private async Task RunAsync(CancellationToken token)
     {
         var reconnecting = false;
@@ -131,54 +133,4 @@ public sealed class AgentRealtimeConnection(AuthenticationClient authentication,
         StateChanged?.Invoke(state);
     }
 
-    public async Task<bool> SubscribeAsync(Guid? tournamentId, CancellationToken token)
-    {
-        _subscription = tournamentId;
-        var connection = _connection;
-        if (connection?.State != HubConnectionState.Connected) return false;
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        try
-        {
-            var accepted = await connection.InvokeAsync<bool>(RealtimeProtocol.Subscribe, tournamentId, timeout.Token);
-            if (!accepted && _subscription == tournamentId) _subscription = null;
-            return accepted;
-        }
-        catch (Exception error) when (error is HubException or InvalidOperationException or IOException)
-        {
-            throw new HttpRequestException("The tournament subscription could not be acknowledged.", error);
-        }
-    }
-
-    public Task<IReadOnlyList<AgentTournamentSummary>> GetTournamentsAsync(CancellationToken token) =>
-        InvokeAsync<IReadOnlyList<AgentTournamentSummary>>(RealtimeProtocol.GetTournaments, [], token);
-    public Task<AgentTournamentDetail> GetTournamentAsync(Guid id, CancellationToken token) =>
-        InvokeAsync<AgentTournamentDetail>(RealtimeProtocol.GetTournament, [id], token);
-    public Task<AgentGameIdentity> GetIdentityAsync(CancellationToken token) =>
-        InvokeAsync<AgentGameIdentity>(RealtimeProtocol.GetIdentity, [], token);
-    public Task<AgentGameIdentity> LinkIdentityAsync(LinkGameIdentityCommand link, CancellationToken token) =>
-        InvokeAsync<AgentGameIdentity>(RealtimeProtocol.LinkIdentity, [link], token);
-    public Task<TournamentRunState> ClaimAsync(ClaimTournamentRunCommand claim, CancellationToken token) =>
-        InvokeAsync<TournamentRunState>(RealtimeProtocol.ClaimRun, [claim], token);
-    public Task<TournamentRunState> ObserveAsync(ObserveTournamentRunCommand observation, CancellationToken token) =>
-        InvokeAsync<TournamentRunState>(RealtimeProtocol.ObserveRun, [observation], token);
-
-    private async Task<TResult> InvokeAsync<TResult>(string method, object?[] arguments, CancellationToken token)
-        where TResult : class
-    {
-        var connection = _connection;
-        if (connection?.State != HubConnectionState.Connected)
-            throw new HttpRequestException("The realtime connection is offline.");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        RealtimeResult<TResult> reply;
-        try { reply = await connection.InvokeCoreAsync<RealtimeResult<TResult>>(method, arguments, timeout.Token); }
-        catch (Exception error) when (error is HubException or InvalidOperationException or IOException)
-        { throw new HttpRequestException("The realtime operation could not be acknowledged.", error); }
-        if (reply.Value is { } value) return value;
-        var message = reply.Error ?? "The server rejected the realtime operation.";
-        var status = (HttpStatusCode)reply.Status;
-        if (reply.ErrorCode is { } code) throw new AgentRealtimeRejection(message, status, code);
-        throw new HttpRequestException(message, null, status);
-    }
 }

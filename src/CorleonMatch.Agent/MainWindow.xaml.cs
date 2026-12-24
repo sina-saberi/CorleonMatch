@@ -19,11 +19,12 @@ public partial class MainWindow : Window
     private bool _checkingUpdate;
     private string? _offeredVersion;
 
+    /// <summary>Initializes the desktop shell, tray integration and window lifecycle.</summary>
     public MainWindow()
     {
         AgentLocalization.Instance.Initialize();
         _log = new AgentLog(Dispatcher);
-        _viewModel = new MainWindowViewModel(_log);
+        _viewModel = AgentComposition.CreateShell(_log, Dispatcher);
         InitializeComponent();
         DataContext = _viewModel;
         Loaded += OnLoaded;
