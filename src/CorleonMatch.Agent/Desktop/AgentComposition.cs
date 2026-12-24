@@ -21,6 +21,7 @@ internal static class AgentComposition
         var realtime = new AgentRealtimeConnection(authentication, dispatcher);
         return new MainWindowViewModel(log, authentication, realtime,
             (game, storage, user) => new TournamentOperationalCoordinator(authentication, realtime, game, storage, user, log),
-            (storage, user) => new DemoUploadQueue(authentication, storage, user, log));
+            (storage, user) => new DemoUploadQueue(authentication, storage, user, log)
+        );
     }
 }

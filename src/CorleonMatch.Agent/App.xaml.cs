@@ -19,7 +19,7 @@ public partial class App : System.Windows.Application
             return;
         }
         // Connect-only elevated helper bypasses the normal single-instance/UI path.
-        if(e.Args.Length>0&&e.Args[0]==GameClient.GameClientCommand.HelperArgument)
+        if (e.Args.Length > 0 && e.Args[0] == GameClient.GameClientCommand.HelperArgument)
         {
             Shutdown(GameClient.GameClientCommand.RunHelper(e.Args));
             return;
@@ -58,15 +58,21 @@ public partial class App : System.Windows.Application
         }
         var window = new MainWindow();
         MainWindow = window;
-        _activationWait = ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) =>
-        {
-            if (!Dispatcher.HasShutdownStarted)
-                Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(window.RestoreFromTray));
-        }, null, Timeout.Infinite, false);
+        _activationWait = ThreadPool.RegisterWaitForSingleObject(_activate,
+            (_, _) =>
+            {
+                if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(
+                    DispatcherPriority.Normal,
+                    new Action(window.RestoreFromTray)
+                );
+            },
+            null,
+            Timeout.Infinite,
+            false
+        );
         SessionEnding += (_, _) => window.AllowSystemShutdown();
         window.Show();
-        if (e.Args.Length > 0 && e.Args[0] == "--cleanup-update")
-            _ = Updates.PortableAgentUpdater.CleanupAsync(e.Args);
+        if (e.Args.Length > 0 && e.Args[0] == "--cleanup-update") _ = Updates.PortableAgentUpdater.CleanupAsync(e.Args);
     }
 
     protected override void OnExit(ExitEventArgs e)
