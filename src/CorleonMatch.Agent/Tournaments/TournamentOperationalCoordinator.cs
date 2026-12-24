@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CorleonMatch.Agent.Artifacts;
 using CorleonMatch.Agent.Authentication;
 using CorleonMatch.Agent.Diagnostics;
@@ -16,7 +17,6 @@ using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -68,7 +68,6 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
 
         try
         {
-
             var saved = _checkpoints.ReadEnded(run.Id);
             if(saved is null || !saved.Stopped || saved.RunId!=run.Id || saved.Detail.Tournament.Id!=detail.Tournament.Id ||
                 saved.Owner!=_user() || saved.Origin!=_api.Origin)return ([],[]);

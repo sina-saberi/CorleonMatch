@@ -204,3 +204,14 @@ These four new features are explicitly authorized for roadmap inclusion, inspire
 - [ ] RPT-NEW-04: Opening duels tactical map, tournament only. Proposed visualization: killer/victim positions, outcome markers, connecting lines and round details with map/player/team/side filters. Validate official opening event order, position evidence and map/version-specific radar transforms.
 
 Acceptance requirements: add dedicated tournament statistics subpages as appropriate and corresponding global report sections for the duel matrix and opening-duel statistics only. Preserve existing report conventions, English/Persian localization and RTL/LTR support. Missing or uncertified evidence must remain unavailable rather than zero. Proposed UI details, filters and metric definitions require owner confirmation; no telemetry capability or implementation completion is claimed. No CS2 support is implied.
+
+
+## Agent structural refactoring (2026-12-25)
+
+- [x] AGT-01: Feature-based organization (cd23f6b).
+- [x] AGT-02 through AGT-09: Composition, checkpoint storage, artifact preservation, client launch and identity, provisioning, lifecycle, synchronization and reporting (38320e6).
+- [x] AGT-10: Focused source review, formatting and documentation cleanup, existing coverage inventory.
+
+Reading entry point: src/CorleonMatch.Agent/Desktop/AgentComposition.cs, then ViewModels/MainWindowViewModel.cs and Tournaments/TournamentOperationalCoordinator.cs with its partial files.
+
+Verification: Agent build clean; previous focused regression run 87/87. Source review compared checkpoint save/read/recovery/archive and join authorization against cd23f6b. This is not exhaustive behavioral equivalence or live acceptance. Existing tests cover presentation, client launcher, identity log reader, RCON, startup recovery policy and warmup selection; extracted orchestration and DPAPI persistence are not independently certified by that run. Full infrastructure failures remain deferred by owner decision. No new tests or live tournament run in AGT-10.
