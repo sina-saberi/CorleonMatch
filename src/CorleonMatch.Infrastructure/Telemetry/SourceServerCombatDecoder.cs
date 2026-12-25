@@ -27,7 +27,11 @@ public sealed class SourceServerCombatDecoder
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public sealed record Attack(int AttackerUserId, int VictimUserId, string AttackerTeam,
-        string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage);
+        string VictimTeam, string Weapon, int RawDamage, int HealthAfter, int ArmorAfter, int? EffectiveDamage,
+        string? Hitgroup = null);
+    private static readonly Regex HitgroupField = new(
+        """\(hitgroup\s+\x22(?<value>[^\x22]+)\x22\)""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex PlantLine = new("\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><[^>]*>\\x22\\s+triggered \\x22Planted_The_Bomb\\x22", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex DefuseLine = new("\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><CT>\\x22\\s+triggered \\x22Defused_The_Bomb\\x22", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     public sealed record Plant(int Sequence, int UserId);
@@ -208,9 +212,10 @@ public sealed class SourceServerCombatDecoder
                 var health = int.Parse(match.Groups["health"].Value);
                 var armor = int.Parse(match.Groups["armor"].Value);
                 var effective = _current.ObserveDamage(victim, raw, health);
+                var hitgroup = HitgroupField.Match(line);
                 _current.Events.Add(new DamageEvent(new Attack(attacker, victim,
                     match.Groups["at"].Value, match.Groups["vt"].Value, match.Groups["weapon"].Value,
-                    raw, health, armor, effective)));
+                    raw, health, armor, effective, hitgroup.Success ? hitgroup.Groups["value"].Value : null)));
                 continue;
             }
 

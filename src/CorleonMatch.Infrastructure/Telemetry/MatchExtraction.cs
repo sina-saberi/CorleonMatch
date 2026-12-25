@@ -240,7 +240,9 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 tickInterval,
                 activity, verifiedParticipation) with { AccuracyStatus = accuracy.Status };
             statistics = statistics with { Players = statistics.Players.Select(p => p with
-                { WeaponAccuracy = accuracy.Weapons?.GetValueOrDefault(p.MatchPlayerId) }).ToArray() };
+                { WeaponAccuracy = accuracy.Weapons?.GetValueOrDefault(p.MatchPlayerId) }).ToArray(),
+                BodyHits = SourceBodyHitEvidence.Build(combatLog, authoritative, extractedRounds,
+                    userIds, teamByPlayer, damageEventsReconciled) };
             var diagnostics = JsonSerializer.Serialize(new
             {
                 runId,

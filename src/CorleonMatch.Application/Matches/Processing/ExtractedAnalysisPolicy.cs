@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v17";
+    public const string CurrentVersion = "tournament-statistics-v18";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -63,6 +63,7 @@ public static class ExtractedAnalysisPolicy
                  advanced.Players.Sum(p => p.OpeningKills) > result.Rounds.Count(r => r.Eligible)))
                 throw new InvalidDataException("Invalid opening duel coverage.");
             ValidateDuels(result, roster, advanced);
+            ValidateBodyHits(result, roster, advanced.BodyHits);
             if (advanced.AccuracyStatus is not ("Complete" or "NoShots" or "NotRecorded" or "IncompleteEvidence") ||
                 (advanced.AccuracyStatus is "Complete" or "NoShots" && result.PlayerResults.Any(p => p.EligibleShots is null || p.EnemyHitShots is null)) ||
                 (advanced.AccuracyStatus == "NoShots" && result.PlayerResults.Any(p => p.EligibleShots != 0 || p.EnemyHitShots != 0)) ||
@@ -122,6 +123,28 @@ public static class ExtractedAnalysisPolicy
                     throw new InvalidDataException("Invalid combat breakdown.");
             }
         }
+    }
+
+    /// <summary>Rejects body observations outside the frozen roster, eligible rounds or verified HP totals.</summary>
+    private static void ValidateBodyHits(ExtractionResult result, IReadOnlyList<MatchPlayer> roster, BodyHitCoverage? body)
+    {
+        if (body is null) return; // Historical revisions predate body evidence.
+        if (body.HitStatus is not ("Complete" or "IncompleteEvidence") ||
+            body.DamageStatus is not ("Complete" or "IncompleteEvidence") ||
+            body.HitStatus != "Complete" && (body.Hits.Count != 0 || body.DamageStatus == "Complete"))
+            throw new InvalidDataException("Invalid body evidence coverage.");
+        var teams = roster.ToDictionary(p => p.Id, p => p.TournamentTeamId);
+        if (body.Hits.Any(h => !teams.ContainsKey(h.AttackerMatchPlayerId) || !teams.ContainsKey(h.VictimMatchPlayerId) ||
+            teams[h.AttackerMatchPlayerId] == teams[h.VictimMatchPlayerId] || h.Hits <= 0 ||
+            !BodyRegions.All.Contains(h.Region) || string.IsNullOrWhiteSpace(h.Weapon) || h.Weapon.Length > 128 ||
+            h.EffectiveEnemyDamage < 0 || (body.DamageStatus == "Complete") != (h.EffectiveEnemyDamage is not null) ||
+            !result.Rounds.Any(r => r.Eligible && r.Sequence == h.RoundSequence)) ||
+            body.Hits.GroupBy(h => (h.AttackerMatchPlayerId, h.VictimMatchPlayerId, h.RoundSequence, h.Weapon, h.Region)).Any(g => g.Count() > 1))
+            throw new InvalidDataException("Invalid body hit evidence.");
+        if (body.DamageStatus == "Complete" && result.PlayerResults.Any(p =>
+            p.EffectiveEnemyDamage is null || body.Hits.Where(h => h.AttackerMatchPlayerId == p.MatchPlayerId)
+                .Sum(h => h.EffectiveEnemyDamage) != p.EffectiveEnemyDamage))
+            throw new InvalidDataException("Body damage does not match verified enemy damage.");
     }
 
     /// <summary>Checks directional enemy kill evidence against the frozen roster and verified totals.</summary>
