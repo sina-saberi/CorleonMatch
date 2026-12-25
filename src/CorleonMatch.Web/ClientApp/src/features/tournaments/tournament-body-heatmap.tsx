@@ -62,9 +62,9 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
       <SelectContent><SelectGroup><SelectItem value="all">{all}</SelectItem>{options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectGroup></SelectContent>
     </Select>
   </div>
-  return <div ref={scopeRef} className="flex min-w-0 flex-col gap-3">
-    <h2 className="text-lg font-semibold">{t('bodyHeatmap.title')}</h2>
-    <StickyReportFilters id="body-heatmap-filters" label={t('reports.filters')} scopeRef={scopeRef}>
+  return <Card ref={scopeRef} className="min-w-0 overflow-visible border ring-0">
+    <CardHeader><CardTitle>{t('bodyHeatmap.title')}</CardTitle><p className="text-sm text-muted-foreground">{t('bodyHeatmap.explanation')}</p></CardHeader>
+    <StickyReportFilters id="body-heatmap-filters" label={t('reports.filters')} scopeRef={scopeRef} embedded>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         {select('map', t('reports.map'), t('reports.allMaps'), results.maps.map(m => ({ value: m.tournamentMapId, label: mapCatalog.find(c => c.id === m.name)?.name ?? m.name })))}
         {select('team', t('tournamentDetails.team'), t('bodyHeatmap.allTeams'), ['Alpha', 'Bravo'].map(team => ({ value: team, label: t(team === 'Alpha' ? 'operations.alpha' : 'operations.bravo') })))}
@@ -73,7 +73,6 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
         <Button type="button" variant="outline" className="col-span-2 self-end xl:col-span-1" onClick={() => setFilters(emptyFilters)}><RotateCcw/>{t('reports.reset')}</Button>
       </div>
     </StickyReportFilters>
-    <Card className="min-w-0 border ring-0"><CardHeader><CardTitle>{t('bodyHeatmap.distribution')}</CardTitle><p className="text-sm text-muted-foreground">{t('bodyHeatmap.explanation')}</p></CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('bodyHeatmap.metric')}>
           {data?.hitStatus === 'Complete' && <Button type="button" size="sm" variant={mode === 'hits' ? 'default' : 'outline'} aria-pressed={mode === 'hits'} onClick={() => setMetric('hits')}>{t('bodyHeatmap.hitDistribution')}</Button>}
@@ -106,6 +105,5 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
           </div>
         </>}
       </CardContent>
-    </Card>
-  </div>
+  </Card>
 }
