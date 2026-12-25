@@ -14,7 +14,15 @@ public sealed class BodyHeatmapTests
 {
     [Theory]
     [InlineData("head", "Head")]
+    [InlineData("1", "Head")]
     [InlineData("2", "Chest")]
+    [InlineData("3", "Stomach")]
+    [InlineData("4", "LeftArm")]
+    [InlineData("5", "RightArm")]
+    [InlineData("6", "LeftLeg")]
+    [InlineData("7", "RightLeg")]
+    [InlineData("0", "Generic")]
+    [InlineData("-1", "Unknown")]
     [InlineData("stomach", "Stomach")]
     [InlineData("left arm", "LeftArm")]
     [InlineData("right arm", "RightArm")]
@@ -116,6 +124,54 @@ public sealed class BodyHeatmapTests
         Assert.Equal("PendingAnalysis", BodyHeatmapCalculator.Build([original with { Completed = false }]).HitStatus);
         Assert.Equal("NotRecorded", BodyHeatmapCalculator.Build([original, historical]).HitStatus);
         Assert.Equal(3, BodyHeatmapCalculator.Build([original, historical with { TournamentMapId = Guid.NewGuid() }], original.TournamentMapId).TotalHits);
+    }
+
+    [Theory]
+    [InlineData("region")]
+    [InlineData("duplicate")]
+    [InlineData("unofficial")]
+    [InlineData("self")]
+    [InlineData("friendly")]
+    [InlineData("unknownPlayer")]
+    [InlineData("damage")]
+    [InlineData("coverage")]
+    public void PublicationValidationRejectsInvalidOrUnreconciledBodyEvidence(string defect)
+    {
+        var fixture = new Fixture();
+        var map = fixture.Map();
+        var teams = new Dictionary<string, Guid> { ["Alpha"] = Guid.NewGuid(), ["Bravo"] = Guid.NewGuid() };
+        var roster = map.Players.Select(p => new MatchPlayer { Id = p.MatchPlayerId, UserId = p.UserId, DisplayName = p.Name,
+            MapMatchId = map.MapMatchId!.Value, TournamentId = Guid.NewGuid(), TournamentParticipantId = Guid.NewGuid(), TournamentTeamId = teams[p.Team] }).ToArray();
+        var totals = roster.Select(p => new ExtractedPlayerResult(p.Id, 1, 0, 0, 0, 0, p.UserId == "a" ? 100 : 0, null, null, "{}")).ToArray();
+        var advanced = map.Statistics! with { Players = roster.Select(p =>
+            new AdvancedPlayerStatistics(p.Id, null, null, 0, null, "corleon-rating-v1")).ToArray() };
+        var result = new ExtractionResult("result.json", "{}", [new(7, 0, 0, 100, true, "Alpha", "Alpha", null, "{}")], totals, advanced);
+        ExtractedAnalysisPolicy.Validate(result, roster);
+        var original = advanced.BodyHits!;
+        var hit = original.Hits[0];
+        var broken = defect switch
+        {
+            "region" => hit with { Region = "Neck" },
+            "unofficial" => hit with { RoundSequence = 8 },
+            "self" => hit with { VictimMatchPlayerId = hit.AttackerMatchPlayerId },
+            "friendly" => hit with { VictimMatchPlayerId = roster.Single(p => p.UserId == "friend").Id },
+            "unknownPlayer" => hit with { AttackerMatchPlayerId = Guid.NewGuid() },
+            "damage" => hit with { EffectiveEnemyDamage = 200 },
+            _ => hit
+        };
+        var coverage = original with { Hits = defect == "duplicate" ? [..original.Hits, hit] : [broken, ..original.Hits.Skip(1)],
+            HitStatus = defect == "coverage" ? "IncompleteEvidence" : "Complete" };
+        Assert.Throws<InvalidDataException>(() => ExtractedAnalysisPolicy.Validate(result with { Statistics = advanced with { BodyHits = coverage } }, roster));
+    }
+
+    [Theory]
+    [InlineData("CT", null)]
+    [InlineData(null, "weapon with spaces")]
+    [InlineData(null, "")]
+    public async Task ApiRejectsInvalidFiltersBeforeLoadingData(string? team, string? weapon)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => GetTournamentBodyHeatmapHandler.Handle(
+            new(Guid.NewGuid(), Team: team, Weapon: weapon), null!, CancellationToken.None));
     }
 
     /// <summary>A native log with lethal/nonlethal enemy hits and deliberately excluded observations.</summary>

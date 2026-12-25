@@ -44,6 +44,13 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
   const row = (id: string) => data?.regions.find(r => r.region === id)
   const heat = (r?: BodyRegionStatistics) => mode === 'hits' ? r?.hitPercentage : r?.damagePercentage
   const value = (r?: BodyRegionStatistics) => mode === 'hits' ? r?.hits : r?.effectiveEnemyDamage
+  // Only an explicit measured zero is neutral; a missing region/percentage stays unavailable.
+  const intensity = (id: SilhouetteRegion) => {
+    const r = row(id)
+    const count = value(r)
+    if (status !== 'Complete' || count == null) return null
+    return Number(count) === 0 ? 0 : heat(r) == null ? null : Number(heat(r))
+  }
   const label = (id: Region) => t(`bodyHeatmap.regions.${id}`)
   const description = (id: SilhouetteRegion) => `${label(id)}: ${n(value(row(id)))} · ${n(heat(row(id)), true)}`
   const selected = row(region)
@@ -77,7 +84,7 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
           {data?.hitStatus === 'Complete' && data.damageStatus !== 'Complete' && <p className="text-sm text-muted-foreground">{t('bodyHeatmap.damageUnavailable')}</p>}
           {status === 'Complete' && Number(mode === 'hits' ? data?.totalHits : data?.totalDamage) === 0 && <p role="status" className="text-sm text-muted-foreground">{t('bodyHeatmap.noObservations')}</p>}
           <div className="grid gap-6 md:grid-cols-2">
-            <BodyHeatmap regions={silhouetteRegions.map(id => ({ id, label: label(id), value: status === 'Complete' ? Number(heat(row(id)) ?? 0) : null, description: description(id) }))}
+            <BodyHeatmap regions={silhouetteRegions.map(id => ({ id, label: label(id), value: intensity(id), description: description(id) }))}
               selected={region} onSelect={setRegion} labels={{ title: t('bodyHeatmap.silhouette'), legend: t('bodyHeatmap.intensity'), low: n(0, true), high: n(maximum, true), zero: t('bodyHeatmap.neutral'), unavailable: t('bodyHeatmap.hatched') }}/>
             <div className="flex min-w-0 flex-col gap-4">
               <div aria-live="polite" aria-atomic="true" className="rounded-lg border bg-background/30 p-4">

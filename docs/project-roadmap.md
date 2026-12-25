@@ -202,7 +202,7 @@ No existing tournament/server/debugging session was interrupted. Existing docume
 
 These four new features are explicitly authorized for roadmap inclusion, inspired by CS Demo Manager and adapted to Counter-Strike: Source. This supersedes the earlier no-new-reports restriction only for recording this scope. Implementation and evidence experiments remain paused until owner approval. Retain all existing reports.
 
-- [ ] RPT-NEW-01: Tournament weapon report body heatmap. Display hitgroup distribution on a body diagram. Proposed metrics: hit counts, hit percentages and damage by region; weapon/player/team/map filters. Validate hitgroup and damage evidence before displaying results.
+- [ ] RPT-NEW-01: Tournament weapon body heatmap implemented and verified offline in `sina/body-heatmap`; owner visual/live acceptance remains pending. See the HEAT-01–HEAT-07 record below for evidence, exclusions and verification limits.
 - [ ] RPT-NEW-02: Duel matrix in both tournament and global reports. Show player-versus-player enemy kills/deaths and proposed duel win percentage; support scope-appropriate filters. Reconcile matrix totals with official enemy kills and exclude self/world/friendly deaths.
 - [ ] RPT-NEW-03: Opening duel statistics in both tournament and global reports. Reuse existing opening-duel calculations where valid; proposed breakdowns include opening kills/deaths, attempts, success rate, T/CT splits and round conversion. Agree eligibility and denominators before implementation.
 - [ ] RPT-NEW-04: Opening duels tactical map, tournament only. Proposed visualization: killer/victim positions, outcome markers, connecting lines and round details with map/player/team/side filters. Validate official opening event order, position evidence and map/version-specific radar transforms.
@@ -219,3 +219,29 @@ Acceptance requirements: add dedicated tournament statistics subpages as appropr
 Reading entry point: src/CorleonMatch.Agent/Desktop/AgentComposition.cs, then ViewModels/MainWindowViewModel.cs and Tournaments/TournamentOperationalCoordinator.cs with its partial files.
 
 Verification: Agent build clean; previous focused regression run 87/87. Source review compared checkpoint save/read/recovery/archive and join authorization against cd23f6b. This is not exhaustive behavioral equivalence or live acceptance. Existing tests cover presentation, client launcher, identity log reader, RCON, startup recovery policy and warmup selection; extracted orchestration and DPAPI persistence are not independently certified by that run. Full infrastructure failures remain deferred by owner decision. No new tests or live tournament run in AGT-10.
+
+## RPT-NEW-01 — Tournament weapon body heatmap (2026-12-25)
+
+The owner's RPT-NEW-01 request authorizes this bounded implementation and supersedes the earlier reporting pause for this feature only. No global heatmap, new rating, Agent/capture changes or opening-duel tactical map was added.
+
+Implementation:
+
+- [x] HEAT-01: Validate full native attack observations, including nonfatal hits. SourceTV schemas and kill headshot flags do not prove all-hit coverage. Evidence record: research/body-heatmap-evidence.md.
+- [x] HEAT-02: Retain hitgroups and aggregate seven anatomical regions plus explicit Generic, Unknown and Unsupported buckets. Count recorded eligible enemy damage events; cap effective HP using the existing native health ledger. Exclude warmup, unofficial rounds, self/friendly/world damage. Missing evidence remains unavailable.
+- [x] HEAT-03: Add authorized GET /api/tournaments/{id}/results/body-heatmap with map/team/player/weapon filters, server-computed fractions and separate hit/damage states. Reuse existing tournament access and latest-successful-revision selection. Regenerate Orval; retain existing endpoints/contracts.
+- [x] HEAT-04: Add reusable front-facing SVG silhouette, independently selectable regions, proportional intensity, neutral verified zero, hatched unavailable evidence, accessible labels and pointer/focus/keyboard/touch handlers.
+- [x] HEAT-05: Integrate within tournament statistics beside the existing weapon reporting. Extract and reuse the existing sticky filter shell and its mobile gesture behavior. No second shared-state/filter system.
+- [x] HEAT-06: Typed English/Persian resources, locale-specific numeric formatting, responsive composition and logical RTL/LTR spacing. Calendar utilities unchanged.
+- [x] HEAT-07: Focused evidence/policy/filter/history tests, independent original-source reconciliation, production builds, explicit API drift check and documentation.
+
+Verification:
+
+- [x] Focused backend tests: 85/85. Coverage includes native/numeric hitgroup mapping, hit/damage aggregation, non-body denominators, effective HP/overkill, exclusions, missing fields, API filter validation, publication guards and old/new revision JSON.
+- [x] Independent C# offline replay plus separate Python original-log reconciliation: 224 filtered scopes; Dust II 177 recorded enemy hit events / 3066 HP; Inferno 191 / 3023 HP; four official rounds each. Every region's count, damage and percentages agree. Repeat with research/reconcile-body-heatmap.ps1.
+- [x] Release solution build: zero warnings/errors. Frontend type check, production build and lint passed. Orval generation and explicit api:check passed. Existing bundle-size and offline WebRootPath warnings remain.
+- [x] New SVG/localization/source-render tests 3/3; existing statistics 3/3 and report-data 18/18 passed. These are automated source assertions, not visual acceptance.
+- [ ] The broader existing source-render suite remains red on a stale unrelated player-directory bot-link assertion (unchanged PlayersPage excludes bots); two passes, one failure, four fixture-dependent skips. The tournament acceptance report assertion passed. Unrelated code/tests were left intact.
+- [ ] Debug solution build blocked by running Web/Agent/Visual Studio DLL locks; sessions preserved. Release build passed. Full infrastructure suite and updated HTTP endpoint acceptance were not run.
+- [ ] Owner manual acceptance: run the updated Web frontend/backend, deliberately reprocess a historical tournament through the existing action, verify new revisions and old artifacts/snapshots remain intact, then check filter combinations, hits/damage switching, region hover/focus/touch, neutral zero versus hatched unavailable states, mobile sticky collapse, English/Persian and RTL/LTR layouts. No live or visual acceptance is claimed. No computer use or visual checks were performed, at the owner's instruction.
+
+Limitations: hits mean recorded native damage events, not bullets/pellets/discharges or accuracy. Percentages include Generic/Unknown/Unsupported buckets; zero denominators yield null percentages. Older analyses without BodyHits return NotRecorded until a fresh policy-v18 revision is produced. Existing native reconciliation supports the observed ledger; this phase does not independently certify every engine hit or repair incomplete captures. Original artifacts and stored revisions were not mutated by offline verification; no migration was needed.

@@ -11,6 +11,7 @@
     "test:reports": "node --test scripts/report-data.test.mjs",
     "test:statistics": "node --test scripts/statistics.test.mjs",
     "test:statistics:render": "node --test scripts/render-statistics.test.mjs",
+    "test:body-heatmap": "node --test scripts/body-heatmap.test.mjs",
     "preview": "vite preview",
     "api:generate": "node scripts/api-contract.mjs",
     "api:check": "node scripts/api-contract.mjs --check",
