@@ -1,0 +1,31 @@
+export const bodyHeatmapEnglish = {
+  title: 'Weapon body heatmap', distribution: 'Recorded hit regions',
+  explanation: 'Enemy damage events in official rounds, including nonfatal hits. One event is not necessarily one bullet. Shares include generic and unclassified regions.',
+  allTeams: 'All teams', allPlayers: 'All players', allWeapons: 'All weapons',
+  metric: 'Heatmap metric', hitDistribution: 'Hit distribution', damageDistribution: 'Damage distribution',
+  hits: 'Recorded hits', hitShare: 'Share of hits', damage: 'Enemy HP damage', damageShare: 'Share of damage',
+  region: 'Region', share: 'Share', silhouette: 'Front-facing body; left and right refer to the player’s body',
+  intensity: 'Color intensity · share within the selected scope', neutral: 'Neutral fill: verified zero',
+  hatched: 'Hatched fill: evidence unavailable', unavailable: 'Unavailable',
+  noObservations: 'No eligible observations in this selection. Percentages are undefined.',
+  damageUnavailable: 'Hit counts are available; regional HP damage is unavailable.',
+  totals: 'Selected scope: {{hits}} recorded hits · {{damage}} enemy HP damage',
+  otherRegions: 'Outside the silhouette · included in totals and percentages',
+  regions: { Head: 'Head', Chest: 'Chest', Stomach: 'Stomach', LeftArm: 'Left arm', RightArm: 'Right arm', LeftLeg: 'Left leg', RightLeg: 'Right leg', Generic: 'Generic', Unknown: 'Unknown', Unsupported: 'Unsupported' },
+}
+
+export const bodyHeatmapPersian = {
+  title: 'نقشهٔ حرارتی اصابت سلاح به بدن', distribution: 'ناحیه‌های اصابت ثبت‌شده',
+  explanation: 'رویدادهای آسیب به دشمن در راندهای رسمی، شامل اصابت‌های غیرکشنده. هر رویداد لزوماً یک گلوله نیست. ناحیه‌های عمومی و نامشخص نیز در درصدها محاسبه می‌شوند.',
+  allTeams: 'همهٔ تیم‌ها', allPlayers: 'همهٔ بازیکنان', allWeapons: 'همهٔ سلاح‌ها',
+  metric: 'معیار نقشهٔ حرارتی', hitDistribution: 'توزیع اصابت', damageDistribution: 'توزیع آسیب',
+  hits: 'اصابت‌های ثبت‌شده', hitShare: 'سهم اصابت‌ها', damage: 'آسیب به جان دشمن', damageShare: 'سهم آسیب',
+  region: 'ناحیه', share: 'سهم', silhouette: 'بدن از روبه‌رو؛ چپ و راست به بدن بازیکن اشاره دارند',
+  intensity: 'شدت رنگ · سهم در محدودهٔ انتخاب‌شده', neutral: 'رنگ خنثی: صفر تأییدشده',
+  hatched: 'هاشور: شواهد در دسترس نیست', unavailable: 'در دسترس نیست',
+  noObservations: 'در این انتخاب رویداد واجد شرایطی ثبت نشده است. درصدها تعریف نمی‌شوند.',
+  damageUnavailable: 'تعداد اصابت‌ها در دسترس است؛ آسیب به جان بر اساس ناحیه در دسترس نیست.',
+  totals: 'محدودهٔ انتخاب‌شده: {{hits}} اصابت ثبت‌شده · {{damage}} آسیب به جان دشمن',
+  otherRegions: 'بیرون از شمای بدن · در مجموع و درصدها محاسبه می‌شوند',
+  regions: { Head: 'سر', Chest: 'سینه', Stomach: 'شکم', LeftArm: 'دست چپ', RightArm: 'دست راست', LeftLeg: 'پای چپ', RightLeg: 'پای راست', Generic: 'عمومی', Unknown: 'نامشخص', Unsupported: 'پشتیبانی‌نشده' },
+} satisfies { [K in keyof typeof bodyHeatmapEnglish]: typeof bodyHeatmapEnglish[K] extends string ? string : Record<keyof typeof bodyHeatmapEnglish[K], string> }

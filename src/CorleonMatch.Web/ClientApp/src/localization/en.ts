@@ -1,6 +1,8 @@
 import { statisticsEnglish } from './statistics'
+import { bodyHeatmapEnglish } from './body-heatmap'
 
 export const en = {
+  bodyHeatmap: bodyHeatmapEnglish,
   agentRelease: {
     agent: 'CorleonMatch Agent', download: 'Download Agent', description: 'The Windows companion for Counter-Strike: Source tournaments.',
     join: 'Launch and join games with your linked player account.', host: 'Host tournaments and automatically capture match results.',
@@ -350,6 +352,7 @@ export const en = {
 },
 
   "reports": {
+    filters: 'Filters',
 
     "totalSpending": "Total spending",
 

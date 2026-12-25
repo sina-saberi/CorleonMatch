@@ -1,7 +1,5 @@
 import { useId } from 'react'
-
-export const silhouetteRegions = ['Head', 'Chest', 'Stomach', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg'] as const
-export type SilhouetteRegion = typeof silhouetteRegions[number]
+import { silhouetteRegions, type SilhouetteRegion } from '@/constants/body-regions'
 
 // Anatomical left is the viewer's right in this front-facing projection.
 const paths: Record<SilhouetteRegion, string> = {
@@ -33,7 +31,7 @@ export function BodyHeatmap({ regions, selected, onSelect, labels }: BodyHeatmap
   const id = useId()
   const maximum = Math.max(0, ...regions.flatMap(r => r.value == null ? [] : [r.value]))
   return <figure className="flex min-w-0 flex-col items-center gap-3">
-    <svg viewBox="0 0 200 312" role="group" aria-label={labels.title} dir="ltr" className="h-80 w-full max-w-64">
+    <svg viewBox="0 0 200 312" role="group" aria-label={labels.title} direction="ltr" className="h-80 w-full max-w-64">
       <title>{labels.title}</title>
       <defs><pattern id={id + '-missing'} width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" className="stroke-muted-foreground" strokeWidth="1"/></pattern></defs>
       {silhouetteRegions.map(region => {
@@ -56,7 +54,7 @@ export function BodyHeatmap({ regions, selected, onSelect, labels }: BodyHeatmap
     </svg>
     <figcaption className="flex w-full max-w-64 flex-col gap-2 text-xs text-muted-foreground">
       <span>{labels.legend}</span>
-      <svg viewBox="0 0 200 10" role="img" aria-label={labels.low + ' – ' + labels.high} className="h-2.5 w-full" dir="ltr">
+      <svg viewBox="0 0 200 10" role="img" aria-label={labels.low + ' – ' + labels.high} className="h-2.5 w-full" direction="ltr">
         <defs><linearGradient id={id + '-heat'}><stop offset="0" stopColor="var(--primary)" stopOpacity="0"/><stop offset="1" stopColor="var(--primary)"/></linearGradient></defs>
         <rect width="200" height="10" rx="3" className="fill-muted"/><rect width="200" height="10" rx="3" fill={`url(#${id}-heat)`}/>
       </svg>
