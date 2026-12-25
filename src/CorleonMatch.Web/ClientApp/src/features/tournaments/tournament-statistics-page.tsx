@@ -17,6 +17,7 @@ import { resolveLanguage } from '@/localization/i18n'
 import { weaponCatalog, mapCatalog } from './tournament-catalog'
 import { useTournamentDetails } from './tournament-details-context'
 import { statisticText, sortedStatisticsPlayers } from './statistics-presentation'
+import { TournamentBodyHeatmap } from './tournament-body-heatmap'
 
 const columns = ['kills','deaths','kd','hs','adr','rating'] as const
 type Column = typeof columns[number]
@@ -106,5 +107,6 @@ export function TournamentStatisticsPage() {
         </CardContent></Card>
       </div>
     </div>
+    {results && <TournamentBodyHeatmap results={results}/>}
   </div></TooltipProvider>
 }
