@@ -28,10 +28,9 @@ export function personalPerformance(matches: ReportMatch[]) {
   return [...days.values()].sort((a,b) => a.date.localeCompare(b.date)).map(row => ({ ...row, winRate:100*row.wins/row.matches }))
 }
 
-// Dashboard ranking follows the approved v1 performance rating, including bots.
+// Reuse the global performance ranking, including shared ranks.
 export function ratingLeaderboard(matches: ReportMatch[]) {
-  const ranked = rankPlayers(matches).filter(p => p.rating != null).sort((a,b) => b.rating! - a.rating! || a.player.id.localeCompare(b.player.id))
-  return ranked.map(p => ({ ...p, rank: 1 + ranked.filter(other => other.rating! > p.rating!).length }))
+  return rankPlayers(matches).filter(p => p.rank != null).map(p => ({ ...p, rank: p.rank! }))
 }
 
 export const skillAxes = ['adr','headshots','opening','clutchRate','accuracy'] as const

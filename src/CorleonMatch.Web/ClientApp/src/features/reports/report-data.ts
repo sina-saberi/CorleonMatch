@@ -148,7 +148,7 @@ export function rankPlayers(matches: ReportMatch[]) {
             bestKills: maxKnown(entries.map(e => e.kills)), mvps: sumKnown(entries.map(e => e.mvp)), cups: cupsWon(matches, id),
             killsPerRound: reportRatio(kills, rounds), assistsPerRound: reportRatio(assists, rounds),
         }
-    }).sort((a, b) => compareMetric(a.kills, b.kills, false) || a.player.id.localeCompare(b.player.id)).map((p, i) => ({ ...p, rank: p.kills == null ? null : i + 1 }))
+    }).sort((a, b) => compareMetric(a.rating, b.rating, false) || a.player.id.localeCompare(b.player.id)).map((p, _, players) => ({ ...p, rank: p.rating == null ? null : 1 + players.filter(other => other.rating != null && other.rating > p.rating!).length }))
 }
 export function weaponMetrics(entries: ReportEntry[], weapon: string) {
   const kills = entries.reduce((sum, entry) => sum + Number(entry.weapons?.find(w => w.weapon === weapon)?.kills ?? 0), 0)
