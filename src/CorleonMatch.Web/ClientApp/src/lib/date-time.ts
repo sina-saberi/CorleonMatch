@@ -9,7 +9,7 @@ type DateTimeValue = string | number | Date
 type DateTimeStyle = 'date' | 'shortDate' | 'time' | 'dateTime'
 
 const formats = {
-  en: { date: 'ddd, MMM D, YYYY', shortDate: 'YYYY/MM/DD', time: 'HH:mm', dateTime: 'YYYY/MM/DD HH:mm' },
+  en: { date: 'ddd, jMMMM jD, jYYYY', shortDate: 'jYYYY/jMM/jDD', time: 'HH:mm', dateTime: 'jYYYY/jMM/jDD HH:mm' },
   fa: { date: 'dddd jD jMMMM jYYYY', shortDate: 'jYYYY/jMM/jDD', time: 'HH:mm', dateTime: 'jYYYY/jMM/jDD HH:mm' },
 } as const
 
@@ -27,11 +27,11 @@ export function withinReportPeriod(value: string, period: 'thisMonth'|'lastMonth
   const date = jalaliMoment(parsed.valueOf()).locale(language)
   const now = jalaliMoment().locale(language)
   const month = now.clone()
-  if (language === 'fa') month.jDate(1).startOf('day')
-  else month.startOf('month')
+  month.jDate(1).startOf('day')
+
   const previous = month.clone()
-  if (language === 'fa') previous.jMonth(previous.jMonth()-1)
-  else previous.subtract(1,'month')
+  previous.jMonth(previous.jMonth()-1)
+
   if (period === 'thisMonth') return date.isSameOrAfter(month) && date.isSameOrBefore(now)
   if (period === 'lastMonth') return date.isSameOrAfter(previous) && date.isBefore(month)
   const first = jalaliMoment(from, 'YYYY-MM-DD', true).locale(language).startOf('day')

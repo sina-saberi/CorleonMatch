@@ -1,3 +1,7 @@
+## Current reporting phase - priority zero
+
+- [ ] RPT-CAL-01: Use Jalali calendar boundaries and date pickers in both languages. Preserve ISO API values and identical report membership; language changes presentation only. Complete before new reporting features.
+
 # CorleonMatch project roadmap
 
 This roadmap was explicitly requested by the owner for the tournament statistics phase. It is an authorized exception to the earlier three-document boundary; PROJECT.md retains prior history and unrelated backlog.

@@ -311,7 +311,7 @@ empty folders or artificial wrappers.
   Tailwind spacing and borders. Do not duplicate layouts by language.
 - Use Moment.js for date/time formatting and manipulation, and moment-jalaali
   when Jalali calendar support is required. Centralize formatting in
-  src/lib/date-time.ts; use Gregorian dates and Latin digits in English,
+  src/lib/date-time.ts; use Jalali dates in both languages and Latin digits in English,
   Jalali dates and Persian digits in Persian, with explicit locale per value.
   Do not scatter date formatting, calendar conversions or global locale
   mutations through components. Display dates/times in the user's browser
