@@ -1,3 +1,4 @@
+import { livePlayersKey, type LivePlayerSnapshot } from './live-player-state'
 import { useEffect, useRef } from 'react'
 import { HttpError, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
 import { useQueryClient } from '@tanstack/react-query'
@@ -19,6 +20,11 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
     let retry: ReturnType<typeof setTimeout> | undefined
     let heartbeat: ReturnType<typeof setInterval> | undefined
     let subscription = Promise.resolve()
+    let expiry: ReturnType<typeof setTimeout> | undefined
+    const clearLive = () => {
+      clearTimeout(expiry)
+      queryClient.setQueriesData({ queryKey: ['live-players'] }, null)
+    }
 
     const catalog = () => Promise.all([
       queryClient.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() }),
@@ -29,6 +35,7 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
     const subscribe = () => {
       subscription = subscription.catch(() => undefined).then(async () => {
         if (disposed || connection.state !== HubConnectionState.Connected) return
+        clearLive()
         const id = requested.current
         await connection.invoke<boolean>(realtime.Subscribe, id)
         if (!disposed && id) await detail({ tournamentId: id, operational: false })
@@ -60,8 +67,21 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
     }
     connection.on(realtime.CatalogChanged, () => { if (!disposed) void catalog() })
     connection.on(realtime.TournamentChanged, (change: TournamentChange) => { if (!disposed) void detail(change) })
+    connection.on('LivePlayersChanged', (snapshot: LivePlayerSnapshot) => {
+      if (disposed || snapshot.tournamentId.toLowerCase() !== requested.current?.toLowerCase()) return
+      const key = livePlayersKey(snapshot.tournamentId)
+      const previous = queryClient.getQueryData<LivePlayerSnapshot>(key)
+      if (previous?.runId === snapshot.runId &&
+        (previous.mapIndex > snapshot.mapIndex ||
+          previous.mapIndex === snapshot.mapIndex && (previous.roundSerial > snapshot.roundSerial ||
+            previous.roundSerial === snapshot.roundSerial && previous.snapshotTick >= snapshot.snapshotTick))) return
+      clearTimeout(expiry)
+      queryClient.setQueryData(key, snapshot)
+      expiry = setTimeout(() => queryClient.setQueryData(key, null), 5000)
+    })
+    connection.onreconnecting(clearLive)
     connection.onreconnected(() => { void synchronize().catch(() => undefined) })
-    connection.onclose(retryStart)
+    connection.onclose(() => { clearLive(); retryStart() })
     resubscribe.current = () => { void subscribe().catch(() => undefined) }
     heartbeat = setInterval(() => {
       if (connection.state === HubConnectionState.Connected)
@@ -70,6 +90,7 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
     void start()
     return () => {
       disposed = true
+      clearLive()
       clearTimeout(retry)
       clearInterval(heartbeat)
       resubscribe.current = () => undefined

@@ -72,8 +72,22 @@ public sealed class AgentHub(IMessageBus bus, TournamentNotifications notificati
     {
         var outcome = await InvokeAsync<TournamentRunState>(observation);
         if (outcome.Value is { } run)
+        {
+            var store = Context.GetHttpContext()!.RequestServices.GetRequiredService<LivePlayerSnapshotStore>();
+            if (run.Phase is not ("Live" or "Paused") ||
+                store.Get(run.TournamentId) is { } snapshot && (snapshot.RunId != run.Id || snapshot.MapIndex != run.MapIndex))
+                store.Clear(run.TournamentId);
             await notifications.ChangedAsync(run.TournamentId, operational: true, catalog: run.Phase is "Completed" or "Stopped");
+        }
         return outcome;
+    }
+
+    /// <summary>Receives transient player evidence from the authorized run owner.</summary>
+    [HubMethodName(RealtimeProtocol.PublishLivePlayers)]
+    public async Task PublishLivePlayersAsync(TournamentLivePlayerSnapshot snapshot)
+    {
+        if (await Bus.InvokeAsync<bool>(new ValidateLivePlayers(snapshot), Context.ConnectionAborted))
+            await notifications.LivePlayersAsync(snapshot);
     }
 
     private async Task<RealtimeResult<TResult>> InvokeAsync<TResult>(object message, int missingStatus = 404)

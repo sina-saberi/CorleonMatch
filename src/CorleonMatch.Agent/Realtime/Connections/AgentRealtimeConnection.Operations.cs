@@ -47,6 +47,16 @@ public sealed partial class AgentRealtimeConnection
     public Task<TournamentRunState> ObserveAsync(ObserveTournamentRunCommand observation, CancellationToken token) =>
         InvokeAsync<TournamentRunState>(RealtimeProtocol.ObserveRun, [observation], token);
 
+    /// <summary>Sends transient player evidence without durable retries.</summary>
+    public async Task PublishLivePlayersAsync(TournamentLivePlayerSnapshot snapshot, CancellationToken token)
+    {
+        var connection = _connection;
+        if (connection?.State != HubConnectionState.Connected) return;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(1));
+        await connection.SendAsync(RealtimeProtocol.PublishLivePlayers, snapshot, timeout.Token);
+    }
+
     /// <summary>Invokes a typed realtime operation with the existing timeout and rejection mapping.</summary>
     private async Task<TResult> InvokeAsync<TResult>(string method, object?[] arguments, CancellationToken token)
         where TResult : class

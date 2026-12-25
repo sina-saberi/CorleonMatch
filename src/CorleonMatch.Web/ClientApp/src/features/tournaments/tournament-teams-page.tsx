@@ -1,6 +1,7 @@
+import { useLivePlayers } from '@/realtime/live-player-state'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GripVertical, Shuffle, LockKeyhole, X } from 'lucide-react'
+import { GripVertical, Shuffle, LockKeyhole, X, Skull, Heart } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
@@ -27,6 +28,10 @@ export function TournamentTeamsPage({ canRemove, removing, onRemove }: { canRemo
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const { tournament, detail } = useTournamentDetails()
+  const snapshot = useLivePlayers(tournament.id)
+  const live = detail.run?.phase === 'Live' || detail.run?.phase === 'Paused'
+  const observed = live && snapshot && snapshot.runId === detail.run?.id && snapshot.mapIndex === detail.run?.mapIndex
+    ? new Map(snapshot.players.map(p => [p.playerId, p.alive])) : new Map<string, boolean>()
   const teams = ['Alpha','Bravo'].map(side=>detail.roster.filter(p=>p.team===side).map(p=>p.userId))
   const cache=useQueryClient()
   const mutation=useMutation({mutationFn:(next:string[][])=>updateTournament(tournament.id,{id:tournament.id,expectedVersion:detail.tournament.version,configuration:tournamentUpdateConfiguration(detail,next[0],next[1])}),onSuccess:()=>cache.invalidateQueries({queryKey:getGetAgentTournamentQueryKey(tournament.id)})})
@@ -95,7 +100,7 @@ export function TournamentTeamsPage({ canRemove, removing, onRemove }: { canRemo
     </Card>
     <div className="grid gap-3 sm:grid-cols-2">
       {teams.map((team, index) => <Card key={index} className="min-w-0 border ring-0">
-        <CardHeader><CardTitle className={cn('flex items-center justify-between gap-2', index === 0 ? 'text-sky-400' : 'text-primary')}><span>{t('tournamentDetails.team')} <bdi dir="ltr">{index === 0 ? 'Alpha' : 'Bravo'}</bdi></span><span className="text-xs font-normal text-muted-foreground">{number(team.length)} / {number(Math.ceil(tournament.capacity/2))}</span></CardTitle></CardHeader>
+        <CardHeader><CardTitle className={cn('flex items-center justify-between gap-2', index === 0 ? 'text-sky-400' : 'text-primary')}><span>{t('tournamentDetails.team')} <bdi dir="ltr">{index === 0 ? 'Alpha' : 'Bravo'}</bdi></span><span className="text-xs font-normal text-muted-foreground">{live ? (team.every(id => observed.has(id)) ? number(team.filter(id => observed.get(id) === true).length) + ' / ' + number(team.length) : '—') : number(team.length) + ' / ' + number(Math.ceil(tournament.capacity/2))}</span></CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-2">
           {team.map(name => { const participant = detail.participants.find(p => p.userId === name); return <div key={name}
             onDragOver={event => { if (!editable || !dragging || dragging === name) return; event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setTarget(name) }}
@@ -105,7 +110,7 @@ export function TournamentTeamsPage({ canRemove, removing, onRemove }: { canRemo
             onAnimationEnd={() => setChanged(old => old.filter(player => player !== name))}
             className={cn('flex min-w-0 items-center gap-1 rounded-lg border bg-background/20 p-1.5 text-start text-sm transition-colors duration-200', editable && 'hover:border-primary/50', selected === name && 'border-primary bg-primary/10', target === name && 'border-primary bg-primary/15 ring-1 ring-primary/30', dragging === name && 'opacity-40', changed.includes(name) && 'animate-in fade-in duration-300 motion-reduce:animate-none')}>
             {canEdit && <Button type="button" variant="ghost" size="icon-sm" disabled={!editable} draggable={editable} aria-label={t('tournamentTeams.swapPlayer', { name })} aria-pressed={selected === name} onClick={() => choose(name)} onDragStart={event => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'move'; setDragging(name); setSelected(null) }} className="shrink-0 cursor-grab active:cursor-grabbing"><GripVertical className="size-4 text-muted-foreground" /></Button>}
-            <PlayerIdentity playerId={name} name={detail.roster.find(p=>p.userId===name)?.displayName ?? name} className="flex-1" trailing={<span className="text-xs tabular-nums text-muted-foreground">{detail.roster.find(p=>p.userId===name)?.isBot ? t('operations.bot') + ' · ' : ''}{participant && t(participant.status === 'Ready' ? 'tournamentDetails.ready' : 'tournamentDetails.notReady')}</span>} />
+            <PlayerIdentity playerId={name} name={detail.roster.find(p=>p.userId===name)?.displayName ?? name} className="flex-1" trailing={<span className="text-xs tabular-nums text-muted-foreground">{detail.roster.find(p=>p.userId===name)?.isBot ? t('operations.bot') + ' · ' : ''}{live ? (observed.has(name) ? (observed.get(name) ? <Heart className="inline size-4 text-emerald-500" aria-label={t('operations.alive', { defaultValue: 'Alive' })} /> : <Skull className="inline size-4 text-red-500" aria-label={t('operations.dead', { defaultValue: 'Dead' })} />) : null) : participant && t(participant.status === 'Ready' ? 'tournamentDetails.ready' : 'tournamentDetails.notReady')}</span>} />
             {canRemove && participant && <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" disabled={removing || mutation.isPending} aria-label={t('operations.removeParticipant', { name: participant.displayName })} onClick={() => onRemove(participant)}><X /></Button>}{!canEdit && <LockKeyhole className="size-3 shrink-0 text-muted-foreground" />}
           </div> })}
         </CardContent>

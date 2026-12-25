@@ -11,6 +11,7 @@ public static class DependencyInjection
     public static IServiceCollection AddRealtime(this IServiceCollection services)
     {
         services.AddSignalR(options => options.AddFilter<RealtimeSessionFilter>());
+        services.AddSingleton<LivePlayerSnapshotStore>();
         services.AddSingleton<TournamentNotifications>();
         services.AddSingleton<CorleonMatch.Application.Tournaments.ITournamentChangeNotification>(sp => sp.GetRequiredService<TournamentNotifications>());
         services.AddSingleton<RemoteAgentOperations>();

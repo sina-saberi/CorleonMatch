@@ -29,6 +29,9 @@ public abstract class TournamentSubscriptionHub(IMessageBus bus) : Hub<ITourname
         if (detail is null) return false;
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(tournamentId.Value), Context.ConnectionAborted);
         Context.Items[SubscriptionKey] = tournamentId.Value;
+        var store = Context.GetHttpContext()!.RequestServices.GetRequiredService<CorleonMatch.Web.Realtime.Services.LivePlayerSnapshotStore>();
+        if (store.Get(tournamentId.Value) is { } snapshot)
+            await Clients.Caller.LivePlayersChanged(snapshot);
         return true;
     }
 

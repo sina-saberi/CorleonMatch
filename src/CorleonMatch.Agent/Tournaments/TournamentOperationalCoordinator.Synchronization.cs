@@ -105,6 +105,7 @@ public sealed partial class TournamentOperationalCoordinator
                 return;
             }
             await ReportAsync();
+            await PublishLivePlayersAsync();
             await ProcessGameLinkCodesAsync(Evidence);
             if(Evidence.Phase=="MapComplete") {
                 await PreserveArtifactsAsync("MapComplete");

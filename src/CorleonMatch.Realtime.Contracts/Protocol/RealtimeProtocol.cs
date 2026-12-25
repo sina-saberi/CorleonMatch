@@ -15,6 +15,8 @@ public static class RealtimeProtocol
     public const string LinkIdentity = "LinkIdentity";
     public const string ClaimRun = "ClaimRun";
     public const string ObserveRun = "ObserveRun";
+    public const string PublishLivePlayers = "PublishLivePlayers";
+    public const string LivePlayersChanged = "LivePlayersChanged";
 }
 
 public sealed record TournamentChange(Guid TournamentId, bool Operational);
@@ -25,4 +27,5 @@ public interface ITournamentEvents
     Task CatalogChanged();
     Task TournamentChanged(TournamentChange change);
     Task IdentityChanged();
+    Task LivePlayersChanged(Models.TournamentLivePlayerSnapshot snapshot);
 }

@@ -8,7 +8,7 @@ namespace CorleonMatch.Web.Realtime.Services;
 public sealed class TournamentNotifications(
     IHubContext<TournamentsHub, ITournamentEvents> tournaments,
     IHubContext<AgentHub, ITournamentEvents> agents,
-    ILogger<TournamentNotifications> logger) : ITournamentChangeNotification
+    LivePlayerSnapshotStore livePlayers, ILogger<TournamentNotifications> logger) : ITournamentChangeNotification
 {
     public async Task ChangedAsync(Guid tournamentId, bool operational = false, bool catalog = true)
     {
@@ -25,6 +25,13 @@ public sealed class TournamentNotifications(
         {
             logger.LogWarning(error, "A committed tournament invalidation could not be delivered.");
         }
+    }
+
+    /// <summary>Stores and broadcasts accepted transient evidence.</summary>
+    public async Task LivePlayersAsync(CorleonMatch.Realtime.Contracts.Models.TournamentLivePlayerSnapshot snapshot)
+    {
+        if (livePlayers.TryPublish(snapshot))
+            await tournaments.Clients.Group(TournamentSubscriptionHub.Group(snapshot.TournamentId)).LivePlayersChanged(snapshot);
     }
 
     public async Task IdentityChangedAsync(string userId)
