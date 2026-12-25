@@ -21,7 +21,7 @@ export const en = {
 
   participantWithdrawal: { confirm: 'Remove this player from the tournament permanently?', remove: 'Remove player', error: 'Removal failed. Check the match is in warmup and the team retains a player.' },
 
-  tournamentReportState: { unplayed: 'Tournament not played yet.', inProgress: 'Match in progress.', interrupted: 'Match interrupted.', processing: 'Analysis processing.', missing: 'Match evidence missing.', failed: 'Analysis failed.', disabled: 'Analysis is disabled.' },
+  tournamentReportState: { unplayed: 'Tournament not played yet.', inProgress: 'Match in progress.', interrupted: 'Match interrupted.', processing: 'Analyzing.', missing: 'Match evidence missing.', failed: 'Analysis failed.', disabled: 'Analysis is disabled.' },
 
   statisticsPage: statisticsEnglish,
 
@@ -86,9 +86,9 @@ export const en = {
 
     "Pending": "Analysis pending",
 
-    "Processing": "Analysis processing",
+    "Processing": "Analyzing",
 
-    "Succeeded": "Analysis succeeded (draft)",
+    "Succeeded": "Analyzed",
 
     "Failed": "Analysis failed",
 

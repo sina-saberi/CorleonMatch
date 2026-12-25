@@ -31,7 +31,7 @@ import { TournamentsPage } from '@/features/tournaments/tournaments-page'
 import { TournamentDetailsPage } from '@/features/tournaments/tournament-details-page'
 import { TournamentOverviewPage } from '@/features/tournaments/tournament-overview-page'
 import { TournamentTeamsPage } from '@/features/tournaments/tournament-teams-page'
-import { TournamentMatchesPage } from '@/features/tournaments/tournament-matches-page'
+
 import { TournamentStatisticsPage } from '@/features/tournaments/tournament-statistics-page'
 import { TournamentConfigurationPage } from '@/features/tournaments/tournament-configuration-page'
 import { TournamentEditPage } from '@/features/tournaments/tournament-edit-page'
@@ -92,7 +92,7 @@ function AppRoutes() {
           <Route index element={<Navigate to="overview" replace />} />
           <Route path="overview" element={<TournamentOverviewPage />} />
           <Route path="teams" element={<TournamentTeamsPage />} />
-          <Route path="matches" element={<TournamentMatchesPage />} />
+          <Route path="matches" element={<Navigate to="../overview" replace />} />
           <Route path="statistics" element={<TournamentStatisticsPage />} />
           <Route path="configuration" element={<TournamentConfigurationPage />} />
         </Route>

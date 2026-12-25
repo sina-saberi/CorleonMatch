@@ -12,12 +12,13 @@ import { useGetAgentTournament } from '@/api/generated/agent-tournament/agent-to
 import { useGetTournamentResults } from '@/api/generated/tournament-results/tournament-results'
 import { detailPresentation, detailConfiguration, operationPhaseKey } from './tournament-data'
 
+import { completeSum, metricNumber } from './tournament-result-data'
 import { TournamentControls } from './tournament-controls'
 import { TournamentActions } from './tournament-actions'
 import { TournamentReprocessButton } from './tournament-reprocess-button'
 import { TournamentParticipationButton } from './tournament-participation-button'
 
-const tabs = [{ id: 'overview', icon: Trophy }, { id: 'teams', icon: UsersRound }, { id: 'matches', icon: Swords }, { id: 'statistics', icon: ChartNoAxesColumn }, { id: 'configuration', icon: Settings2 }] as const
+const tabs = [{ id: 'overview', icon: Trophy }, { id: 'teams', icon: UsersRound }, { id: 'statistics', icon: ChartNoAxesColumn }, { id: 'configuration', icon: Settings2 }] as const
 
 
 export function TournamentDetailsPage() {
@@ -47,6 +48,10 @@ export function TournamentDetailsPage() {
   if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t(query.isError ? 'common.connectionError' : 'tournaments.notFound')}</Card></div>
   const upcoming = tournament.status === 'upcoming'
   const completed = tournament.status === 'completed'
+  const completedMaps = resultQuery.data?.maps.filter(map => map.completed) ?? []
+  const alphaTotal = completeSum(completedMaps.map(map => metricNumber(map.alphaScore)))
+  const bravoTotal = completeSum(completedMaps.map(map => metricNumber(map.bravoScore)))
+  const finalScore = completed && completedMaps.length === config.maps.length && alphaTotal != null && bravoTotal != null
   const administrator = !!user?.grantedPermissions?.includes('tournaments.manage.all')
   const players = detail.roster.map(player => player.displayName)
   const readyCount = Number(detail.readyCount)
@@ -70,7 +75,7 @@ export function TournamentDetailsPage() {
         <span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" />{formatDateTime(tournament.date, language, 'dateTime')}</span>
         <span className="flex items-center gap-2"><Map className="size-4 text-primary" />{number(config.maps.length)} {t('tournamentDetails.mapCount')}</span>
         <span className="flex items-center gap-2"><Swords className="size-4 text-primary" />{number(config.maps.length * config.rounds)} {t('tournamentDetails.roundCount')}</span>
-        {detail.run && <span className="flex items-center gap-2 tabular-nums"><Trophy aria-hidden="true" className="size-4 shrink-0 text-primary" /><span>{t(operationPhaseKey(detail.run.phase))} · <bdi dir="ltr">{t('operations.alpha')} {number(Number(detail.run.alpha))} : {number(Number(detail.run.bravo))} {t('operations.bravo')}</bdi></span></span>}
+        {detail.run && <span className="flex items-center gap-2 tabular-nums"><Trophy aria-hidden="true" className="size-4 shrink-0 text-primary" /><span>{t(operationPhaseKey(detail.run.phase))}{completed && !finalScore ? null : <> · <bdi dir="ltr">{t('operations.alpha')} {number(finalScore ? alphaTotal! : Number(detail.run.alpha))} : {number(finalScore ? bravoTotal! : Number(detail.run.bravo))} {t('operations.bravo')}</bdi></>}</span></span>}
       </div>
     </section>
     {showControls && <TournamentControls detail={detail} />}
@@ -83,7 +88,7 @@ export function TournamentDetailsPage() {
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {[{ icon: UsersRound, title: t('tournamentDetails.registered'), value: number(tournament.players) + '/' + number(tournament.capacity) }, { icon: CheckCircle2, title: t(upcoming ? 'tournamentDetails.ready' : 'tournaments.matchProgress'), value: upcoming ? number(readyCount) + '/' + number(tournament.capacity) : detail.run ? number(tournament.completedMatches) + '/' + number(config.maps.length) : '—' }, { icon: Trophy, title: t(completed ? 'tournamentDetails.winningTeam' : 'tournamentDetails.mapCount'), value: completed ? tournament.winner ?? '—' : number(config.maps.length) }].map(({ icon: Icon, title, value }) => <Card key={title} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" /><span>{title}</span></div><strong className="break-words text-lg tabular-nums sm:text-2xl">{value}</strong></Card>)}
     </div>
-    <div className="grid grid-cols-5 gap-1 rounded-xl border bg-card p-1" role="group" aria-label={t('tournamentDetails.sections')}>
+    <div className="grid grid-cols-4 gap-1 rounded-xl border bg-card p-1" role="group" aria-label={t('tournamentDetails.sections')}>
       {tabs.map(({ id: key, icon: Icon }) => <Button key={key} asChild variant="ghost" className="h-auto min-h-11 min-w-0 flex-col gap-1 px-0.5 py-2 text-[10px] sm:flex-row sm:gap-2 sm:text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:pointer-events-none aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground dark:aria-[current=page]:hover:bg-primary aria-[current=page]:active:translate-y-0 aria-[current=page]:cursor-default"><NavLink to={key} end><Icon className="size-4 shrink-0" /><span className="truncate">{t(`tournamentDetails.${key}`)}</span></NavLink></Button>)}
     </div>
     <Outlet context={{ tournament, config, upcoming, completed, players, readyCount, detail, results: resultQuery.data, resultsPending: resultQuery.isPending, resultsError: resultQuery.isError }} />

@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { useTournamentDetails } from './tournament-details-context'
-import { formatNumber } from '@/lib/number-format'
-import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog } from './tournament-catalog'
-import { Map, UsersRound, X } from 'lucide-react'
+
+
+import { TournamentMapOrder } from './tournament-matches-page'
+import { UsersRound, X } from 'lucide-react'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -21,7 +21,7 @@ import type { TournamentParticipantView } from '@/api/generated/models'
 
 export function TournamentOverviewPage() {
   const { t, i18n } = useTranslation()
-  const { tournament, config, upcoming, detail } = useTournamentDetails()
+  const { tournament, upcoming, detail } = useTournamentDetails()
   const { user } = useSession()
   const cache = useQueryClient()
   const [selected, setSelected] = useState<TournamentParticipantView | null>(null)
@@ -41,11 +41,8 @@ export function TournamentOverviewPage() {
       ])
     },
   })
-  const number = (value: number) => formatNumber(value, resolveLanguage(i18n.resolvedLanguage))
   return <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-      <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><Map className="size-4 text-primary" />{t('tournaments.maps')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">
-        {config.maps.map((id, index) => { const map = mapCatalog.find(item => item.id === id); return <div key={id} className="flex items-center gap-3 overflow-hidden rounded-lg border bg-background/30 p-2"><span className="w-5 text-center font-semibold text-primary">{number(index + 1)}</span>{map?.image ? <img src={map.image} alt="" className="h-12 w-20 shrink-0 rounded object-cover" /> : <div className="grid h-12 w-20 shrink-0 place-items-center rounded bg-muted"><Map className="size-5 text-muted-foreground" /></div>}<div className="min-w-0 flex-1"><p className="font-medium">{map?.name ?? id}</p><p className="text-xs text-muted-foreground">{number(config.rounds)} {t('tournamentDetails.roundCount')}</p></div><span className="text-xs text-muted-foreground">{tournament.matchEvidenceAvailable === false && !tournament.mapProgressAvailable && !upcoming ? '—' : t(index < tournament.completedMatches ? 'tournaments.completed' : tournament.status === 'ongoing' && index === tournament.completedMatches ? 'tournaments.ongoing' : 'tournaments.upcoming')}</span></div> })}
-      </CardContent></Card>
+      <TournamentMapOrder />
       <Card className="border ring-0">
         <CardHeader><CardTitle className="flex items-center gap-2"><UsersRound className="size-4 text-primary" />{t('tournamentDetails.participants')}</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-2">

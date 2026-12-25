@@ -10,12 +10,12 @@ import { useTournamentDetails } from './tournament-details-context'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { mapCatalog } from './tournament-catalog'
-import { Progress } from '@/components/ui/progress'
+import { Map as MapIcon } from 'lucide-react'
 
-export function TournamentMatchesPage() {
+export function TournamentMapOrder() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
-  const { tournament, config, results, resultsPending, resultsError } = useTournamentDetails()
+  const { tournament, config, results, resultsPending, resultsError, detail } = useTournamentDetails()
   const cache = useQueryClient()
   const requests = useRef(new Map<string, RetryMatchAnalysis>())
   const retry = useMutation({
@@ -32,17 +32,23 @@ export function TournamentMatchesPage() {
     onSettled: () => cache.invalidateQueries({ queryKey: getGetTournamentResultsQueryKey(tournament.id) }),
   })
   const number = (value: number | string) => formatNumber(Number(value), resolveLanguage(i18n.resolvedLanguage))
+  const formatScore = (alpha: number | string, bravo: number | string) => t('operations.alpha') + ' ' + number(alpha) + ' : ' + number(bravo) + ' ' + t('operations.bravo')
   const message = resultsError ? t('common.connectionError') : retry.isError ? t('matchResults.retryError')
     : resultsPending ? t('common.loading') : results && !results.analysisEnabled ? t('matchResults.analysisDisabled')
     : null
-  return <Card className="border ring-0"><CardHeader><CardTitle>{t('tournaments.matchProgress')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3"><Progress value={tournament.completedMatches / Math.max(1, config.maps.length) * 100} />{config.maps.map((id, index) => {
-    const map = results?.maps.find(item => item.name === id)
+  return <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" />{t('tournaments.maps')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">{config.maps.map((id, index) => {
+    const map = results?.maps.find(item => Number(item.mapIndex) === index)
+    const catalog = mapCatalog.find(item => item.id === id)
+    const active = tournament.status === 'ongoing' && !!detail.run && ['Warmup','Live','Paused'].includes(detail.run.phase) && Number(detail.run.mapIndex) === index
     const canRetry = user?.grantedPermissions?.includes('tournaments.manage.all') && map?.analysisStatus === 'Failed' && !!map.analysis
-    const score = map?.alphaScore != null && map.bravoScore != null ? t('matchResults.score', { alpha: number(map.alphaScore), bravo: number(map.bravoScore) }) + ' · ' : ''
-    const state = map ? t(`matchResults.${map.analysisStatus}` as 'matchResults.Pending') : t('tournaments.upcoming')
-    const roundSummary = map?.rounds.map(round => `${number(round.sequence)}: ${round.eligible ? round.winner ?? '—' : '—'}`).join(' · ')
-    const provenance = map?.analysis ? `${map.analysis.extractorVersion} / ${map.analysis.policyVersion}` : ''
-    const title = [canRetry ? t('matchResults.retry') : '', t('matchResults.rounds'), roundSummary, provenance].filter(Boolean).join(' · ')
-    return <div key={id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><span>{number(index + 1)}. {mapCatalog.find(map => map.id === id)?.name ?? id}</span><button type="button" className="text-xs text-muted-foreground" disabled={!canRetry || retry.isPending} onClick={() => { if (map && canRetry) retry.mutate(map) }} title={title} aria-label={canRetry ? `${id}: ${t('matchResults.retry')}` : undefined}>{score}{state}</button></div>
+    const score = active && detail.run ? formatScore(detail.run.alpha, detail.run.bravo) : map?.alphaScore != null && map.bravoScore != null ? formatScore(map.alphaScore, map.bravoScore) : null
+    const analysis = map?.analysisStatus
+    const state = !active && !results ? null : active ? t('operations.phaseLive') : analysis === 'Succeeded' || analysis === 'Processing' || analysis === 'Pending' || analysis === 'Failed' ? t(`matchResults.${analysis}`) : t(map?.completed ? 'tournaments.completed' : 'tournaments.upcoming')
+    return <div key={index} className={'flex items-center gap-3 rounded-lg border p-2 ' + (active ? 'border-primary bg-primary/10' : 'bg-background/30')}>
+      <span className="w-5 text-center font-semibold text-primary">{number(index + 1)}</span>
+      {catalog?.image ? <img src={catalog.image} alt="" className="h-12 w-20 shrink-0 rounded object-cover" /> : <div className="grid h-12 w-20 shrink-0 place-items-center rounded bg-muted"><MapIcon className="size-5 text-muted-foreground" /></div>}
+      <div className="min-w-0 flex-1"><p className="font-medium">{catalog?.name ?? id}</p>{score && <p className="text-xs font-medium tabular-nums">{score}</p>}</div>
+      {state && <button type="button" disabled={!canRetry || retry.isPending} onClick={() => { if (map && canRetry) retry.mutate(map) }} title={canRetry ? t('matchResults.retry') : undefined} className={'shrink-0 rounded-md px-2 py-1 text-xs font-medium ' + (active ? 'bg-primary text-primary-foreground' : analysis === 'Succeeded' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-muted text-muted-foreground')}>{state}</button>}
+    </div>
   })}{message && <p className="text-sm text-muted-foreground" role="status">{message}</p>}</CardContent></Card>
 }

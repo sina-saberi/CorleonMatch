@@ -83,7 +83,7 @@ export function TournamentTeamsPage() {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">{mutation.isError ? t('common.connectionError') : t(canEdit ? 'tournamentTeams.instructions' : 'tournamentTeams.readOnly')}</p>
+        {(mutation.isError || canEdit) && <p className="text-sm text-muted-foreground">{mutation.isError ? t('common.connectionError') : t('tournamentTeams.instructions')}</p>}
         {(history.isPending || history.isError) && <p role="status" className="text-xs text-muted-foreground">{t(history.isPending ? 'common.loading' : 'common.connectionError')}</p>}
         {canBalance && balance.estimated && <p className="text-xs text-muted-foreground">{t('tournamentTeams.estimatedRatings')}</p>}
         <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">{canBalance ? number(ratings[0]) : '—'}</span><span className="text-primary">{canBalance ? number(ratings[1]) : '—'}</span></div>
