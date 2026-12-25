@@ -6,6 +6,7 @@
  */
 import type { AdvancedPlayerStatistics } from './advancedPlayerStatistics';
 import type { ClutchEvidence } from './clutchEvidence';
+import type { DuelEvidence } from './duelEvidence';
 import type { PlantEvidence } from './plantEvidence';
 import type { UtilityEvidence } from './utilityEvidence';
 
@@ -18,4 +19,6 @@ export interface ExtractedStatistics {
   plants: PlantEvidence[];
   utility: UtilityEvidence[];
   accuracyStatus?: string;
+  /** @nullable */
+  duels?: DuelEvidence[] | null;
 }

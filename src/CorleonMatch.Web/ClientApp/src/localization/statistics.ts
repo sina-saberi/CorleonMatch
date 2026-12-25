@@ -1,4 +1,5 @@
 export const statisticsEnglish = {
+  duelMatrix:'Duel Matrix',duelLegend:'Kills / deaths from the row player perspective',duelUnavailable:'Duel evidence unavailable for the selected matches or side',
   weaponPerformance:'Weapon Performance',headshotCount:'HS',utilityTitle:'Best utility · HE damage',utilityDamageTitle:'Enemy HE damage', noEligiblePlayer:'No eligible player', clutchSize:'1v{{countText}}', helpLabel:'About {{statistic}}',
   states:{Complete:'Complete evidence',PendingAnalysis:'Pending analysis',NotRecorded:'Not recorded',IncompleteEvidence:'Incomplete evidence',NoDeaths:'No deaths',NoKills:'No kills',NoShots:'No shots',NoWinner:'No winner'},
   help:{
@@ -23,6 +24,7 @@ export const statisticsEnglish = {
 }
 
 export const statisticsPersian = {
+  duelMatrix:'ماتریس رویارویی',duelLegend:'کشتن / مرگ از دید بازیکن سطر',duelUnavailable:'آمار رویارویی برای مسابقات یا سمت انتخاب‌شده در دسترس نیست',
   weaponPerformance:'عملکرد سلاح‌ها',headshotCount:'هدشات',utilityTitle:'برترین کاربرد ابزار',utilityDamageTitle:'آسیب نارنجک انفجاری به دشمن',noEligiblePlayer:'بازیکن واجد شرایطی نیست',clutchSize:'۱ در برابر {{countText}}',helpLabel:'دربارهٔ {{statistic}}',
   states:{Complete:'شواهد کامل',PendingAnalysis:'در انتظار تحلیل',NotRecorded:'ثبت نشده',IncompleteEvidence:'شواهد ناقص',NoDeaths:'بدون مرگ',NoKills:'بدون کشتن',NoShots:'بدون شلیک',NoWinner:'بدون برنده'},
   help:{

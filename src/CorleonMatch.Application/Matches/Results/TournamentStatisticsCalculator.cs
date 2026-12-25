@@ -12,7 +12,7 @@ public sealed record StatisticsWeapon(string Weapon, StatisticMetric Kills, Stat
 public sealed record StatisticsMap(Guid TournamentMapId, string Name, IReadOnlyList<StatisticsPlayer> Players);
 public sealed record TournamentStatisticsReport(string FormulaVersion, IReadOnlyList<Guid> SourceRevisions,
     IReadOnlyList<StatisticsPlayer> Players, IReadOnlyList<StatisticsTeam> Teams, IReadOnlyList<StatisticsAward> Awards,
-    IReadOnlyList<StatisticsWeapon> Weapons, StatisticMetric WeaponCoverage, IReadOnlyList<StatisticsMap> Maps);
+    IReadOnlyList<StatisticsWeapon> Weapons, StatisticMetric WeaponCoverage, IReadOnlyList<StatisticsMap> Maps, DuelReport? Duels = null);
 
 public static class TournamentStatisticsCalculator
 {
@@ -89,7 +89,7 @@ public static class TournamentStatisticsCalculator
             .Select(w => new StatisticsWeapon(w.Weapon, Known(w.Kills), Known(w.HS), Ratio(w.HS, w.Kills, "NoKills", missing), Ratio(w.Kills, totalKills, "NoKills", missing))).ToArray() : [];
         return new(CorleonRating.Version, maps.Where(m => m.Analysis != null).Select(m => m.Analysis!.Id).ToArray(), players, teams, awards, weapons,
             weaponsKnown ? totalKills == 0 ? Missing("NoKills") : Known(totalKills) : Missing(missing),
-            maps.Select(m => new StatisticsMap(m.TournamentMapId, m.Name, m.Players.Where(p => p.Rounds != 0).Select(p => Player(p, [m])).ToArray())).ToArray());
+            maps.Select(m => new StatisticsMap(m.TournamentMapId, m.Name, m.Players.Where(p => p.Rounds != 0).Select(p => Player(p, [m])).ToArray())).ToArray(), DuelStatisticsCalculator.Build(source));
     }
 
     private static StatisticsPlayer Player(TournamentPlayerResult identity, IReadOnlyList<TournamentMapResult> maps)

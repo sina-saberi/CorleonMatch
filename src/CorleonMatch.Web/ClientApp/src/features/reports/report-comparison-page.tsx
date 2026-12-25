@@ -1,3 +1,4 @@
+import { DuelMatrix } from '@/components/organisms/duel-matrix'
 import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { useState } from 'react'
 import { Plus, X, UsersRound, Check } from 'lucide-react'
@@ -57,6 +58,26 @@ export function ReportComparisonPage(){
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{selected.map((p,i)=><div key={p.player.id} className="flex min-w-0 flex-col gap-3 rounded-xl border bg-background/30 p-3"><div className="flex items-center gap-1"><span className={'size-2.5 shrink-0 rounded-full '+dots[i]}/><PlayerIdentity className="flex-1" name={p.name} playerId={p.player.id} avatar={p.player.avatar}/><Button size="icon-sm" variant="ghost" aria-label={t('reports.removePlayer',{name:p.name})} onClick={()=>setChosen(ids.filter(id=>id!==p.player.id))}><X/></Button></div><div className="grid grid-cols-2 gap-3 border-t pt-3"><div><p className="text-xs text-muted-foreground">{t('reports.rating')}</p><strong className="text-xl tabular-nums">{n(p.rating,2)}</strong></div><div><p className="text-xs text-muted-foreground">{t('reports.kd')}</p><strong className="text-xl tabular-nums">{n(p.kd,2)}</strong></div></div></div>)}
       {selected.length<4&&available.length>0&&<div className="flex min-h-28 items-center justify-center rounded-xl border border-dashed p-3"><Select value="" dir={i18n.dir()} onValueChange={id=>setChosen([...selected.map(p=>p.player.id),id])}><SelectTrigger className="w-full border bg-background dark:bg-background" aria-label={t('reports.addPlayer')}><Plus className="size-4 text-primary"/><SelectValue placeholder={t('reports.addPlayer')}/></SelectTrigger><SelectContent><SelectGroup>{available.map(p=><SelectItem key={p.player.id} value={p.player.id}>{p.name}</SelectItem>)}</SelectGroup></SelectContent></Select></div>}</div>
     </CardContent></Card>
+    <Card className="min-w-0 border ring-0">
+      <CardHeader><CardTitle>{t('statisticsPage.duelMatrix')}</CardTitle></CardHeader>
+      <CardContent>
+        <DuelMatrix
+          rows={ranked.map(p => p.player)}
+          columns={ranked.map(p => p.player)}
+          pairs={matches.flatMap(m => m.duels ?? [])}
+          opponents={matches.flatMap(m => m.players.flatMap(a =>
+            m.players.filter(b => a.team !== b.team && a.player.id !== b.player.id)
+              .map(b => ({ playerId: a.player.id, opponentId: b.player.id }))))}
+          status={!matches.length ? 'Complete' : matches.every(m => m.duels != null) ? 'Complete' : 'IncompleteEvidence'}
+          labels={{
+            player: t('tournamentStats.player'),
+            caption: t('statisticsPage.duelLegend'),
+            unavailable: t('statisticsPage.duelUnavailable'),
+            empty: t('reports.noResults'),
+          }}
+        />
+      </CardContent>
+    </Card>
     {rows.length<2?<Card className="border ring-0"><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground"><UsersRound className="size-9"/><p className="text-sm">{t(ranked.length?'reports.compareMinimum':'reports.noResults')}</p></CardContent></Card>:<>
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
         <Card className="min-w-0 border ring-0">

@@ -19,4 +19,10 @@ public sealed record UtilityEvidence(string Kind, Guid? ThrowerId, Guid? Tournam
     string AttributionStatus, string EvidenceStatus, string RawJson);
 public sealed record ExtractedStatistics(string FormulaVersion, bool OrderedCombatComplete, bool PlantsComplete,
     IReadOnlyList<AdvancedPlayerStatistics> Players, IReadOnlyList<ClutchEvidence> Clutches,
-    IReadOnlyList<PlantEvidence> Plants, IReadOnlyList<UtilityEvidence> Utility, string AccuracyStatus = "NotRecorded");
+    IReadOnlyList<PlantEvidence> Plants, IReadOnlyList<UtilityEvidence> Utility, string AccuracyStatus = "NotRecorded",
+    IReadOnlyList<DuelEvidence>? Duels = null);
+
+/// <summary>Verified directional enemy kills between two match roster players.
+/// Opening kills are a subset of total kills in official rounds.</summary>
+public sealed record DuelEvidence(Guid AttackerMatchPlayerId, Guid VictimMatchPlayerId,
+    int Kills, int OpeningKills);

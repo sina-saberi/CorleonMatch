@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v16";
+    public const string CurrentVersion = "tournament-statistics-v17";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -62,6 +62,7 @@ public static class ExtractedAnalysisPolicy
                  advanced.Players.Sum(p => p.OpeningKills) != advanced.Players.Sum(p => p.OpeningDeaths) ||
                  advanced.Players.Sum(p => p.OpeningKills) > result.Rounds.Count(r => r.Eligible)))
                 throw new InvalidDataException("Invalid opening duel coverage.");
+            ValidateDuels(result, roster, advanced);
             if (advanced.AccuracyStatus is not ("Complete" or "NoShots" or "NotRecorded" or "IncompleteEvidence") ||
                 (advanced.AccuracyStatus is "Complete" or "NoShots" && result.PlayerResults.Any(p => p.EligibleShots is null || p.EnemyHitShots is null)) ||
                 (advanced.AccuracyStatus == "NoShots" && result.PlayerResults.Any(p => p.EligibleShots != 0 || p.EnemyHitShots != 0)) ||
@@ -122,4 +123,29 @@ public static class ExtractedAnalysisPolicy
             }
         }
     }
+
+    /// <summary>Checks directional enemy kill evidence against the frozen roster and verified totals.</summary>
+    private static void ValidateDuels(ExtractionResult result, IReadOnlyList<MatchPlayer> roster, ExtractedStatistics advanced)
+    {
+        if (advanced.Duels is not { } duels) return;
+        var teams = roster.ToDictionary(p => p.Id, p => p.TournamentTeamId);
+        if (duels.Select(d => (d.AttackerMatchPlayerId, d.VictimMatchPlayerId)).Distinct().Count() != duels.Count ||
+            duels.Any(d => !teams.ContainsKey(d.AttackerMatchPlayerId) || !teams.ContainsKey(d.VictimMatchPlayerId) ||
+                teams[d.AttackerMatchPlayerId] == teams[d.VictimMatchPlayerId] ||
+                d.Kills <= 0 || d.OpeningKills < 0 || d.OpeningKills > d.Kills))
+            throw new InvalidDataException("Invalid duel evidence.");
+
+        foreach (var player in advanced.Players)
+        {
+            var totals = result.PlayerResults.Single(p => p.MatchPlayerId == player.MatchPlayerId);
+            var outgoing = duels.Where(d => d.AttackerMatchPlayerId == player.MatchPlayerId).ToArray();
+            var incoming = duels.Where(d => d.VictimMatchPlayerId == player.MatchPlayerId).ToArray();
+            if (totals.Kills is null || totals.Deaths is null ||
+                outgoing.Sum(d => d.Kills) != totals.Kills || incoming.Sum(d => d.Kills) > totals.Deaths ||
+                outgoing.Sum(d => d.OpeningKills) != player.OpeningKills ||
+                incoming.Sum(d => d.OpeningKills) != player.OpeningDeaths)
+                throw new InvalidDataException("Duel totals do not match verified player statistics.");
+        }
+    }
+
 }

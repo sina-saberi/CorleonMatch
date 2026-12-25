@@ -26,6 +26,8 @@ public static class SourceAdvancedStatistics
                 sessions.Any(s => s.Value.Id == id && alive.Contains(s.Key))));
         var orderedDeaths = combatComplete && SourceKillReconciliation.Ordered(completed, authoritative, combat, sessions, teams);
         var ordered = orderedDeaths && stable;
+        var duelKills = new Dictionary<(Guid Attacker, Guid Victim), int>();
+        var duelOpeningKills = new Dictionary<(Guid Attacker, Guid Victim), int>();
         var survived = players.ToDictionary(p => p.Id, _ => 0);
         var streak = players.ToDictionary(p => p.Id, _ => 0);
         var best = players.ToDictionary(p => p.Id, _ => 0);
@@ -67,10 +69,13 @@ public static class SourceAdvancedStatistics
                         if (tradeWindowTicks is double window && latestEnemyKill.TryGetValue(victim.Id, out var precedingTick) &&
                             e.Tick - precedingTick <= window)
                             tradeKills[attacker.Id]++;
+                        var duel = (attacker.Id, victim.Id);
+                        duelKills[duel] = duelKills.GetValueOrDefault(duel) + 1;
                         latestEnemyKill[attacker.Id] = e.Tick;
                         best[attacker.Id] = Math.Max(best[attacker.Id], ++streak[attacker.Id]);
                         if (!openingRecorded)
                         {
+                            duelOpeningKills[duel] = duelOpeningKills.GetValueOrDefault(duel) + 1;
                             openingKills[attacker.Id]++;
                             openingDeaths[victim.Id]++;
                             openingRecorded = true;
@@ -184,6 +189,9 @@ public static class SourceAdvancedStatistics
                 e.Name != "player_blind" && owner != null ? "VerifiedEventIdentity" : "Unresolved", "RecordedEvent", JsonSerializer.Serialize(e.Fields)));
         }
         // Raw weapon-fire events alone do not measure eligible shots or matched hits.
-        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility);
+        // Only reconciled official enemy deaths contribute to directional duel totals.
+        var duels = orderedDeaths ? duelKills.Select(pair =>
+            new DuelEvidence(pair.Key.Attacker, pair.Key.Victim, pair.Value, duelOpeningKills.GetValueOrDefault(pair.Key))).ToArray() : null;
+        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility, Duels: duels);
     }
 }

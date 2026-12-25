@@ -4,6 +4,7 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { DuelReport } from './duelReport';
 import type { StatisticMetric } from './statisticMetric';
 import type { StatisticsAward } from './statisticsAward';
 import type { StatisticsMap } from './statisticsMap';
@@ -20,4 +21,5 @@ export interface TournamentStatisticsReport {
   weapons: StatisticsWeapon[];
   weaponCoverage: StatisticMetric;
   maps: StatisticsMap[];
+  duels?: null | DuelReport;
 }

@@ -1,3 +1,4 @@
+import { DuelMatrix } from '@/components/organisms/duel-matrix'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trophy, Crosshair, Target, Shield, Flame, Bomb, ArrowDownUp, ChartNoAxesColumn, LoaderCircle } from 'lucide-react'
@@ -72,6 +73,23 @@ export function TournamentStatisticsPage() {
       </th>)}</tr></thead><tbody>{sorted.map((p,index)=><tr key={p.userId} className="border-b last:border-0"><td className="whitespace-nowrap p-3"><div className="flex items-center gap-2"><span className="w-5 shrink-0 text-center tabular-nums text-primary">{number(index+1)}</span><PlayerIdentity name={p.name} playerId={p.userId}/></div></td>{columns.map(key=><td key={key} className="p-2 text-center text-xs tabular-nums">{display(p.metrics[key],key==='kd'||key==='rating'?2:0,key==='hs')}</td>)}</tr>)}</tbody></table>
       {!sorted.length&&<p role="status" className="p-4 text-center text-sm text-muted-foreground">{t('statisticsPage.states.PendingAnalysis')}</p>}
     </CardContent></Card>
+    <Card className="min-w-0 border ring-0">
+      <CardHeader><CardTitle>{t('statisticsPage.duelMatrix')}</CardTitle></CardHeader>
+      <CardContent>
+        <DuelMatrix
+          rows={report.players.filter(p => p.team === 'Alpha').map(p => ({ id: p.userId, name: p.name }))}
+          columns={report.players.filter(p => p.team === 'Bravo').map(p => ({ id: p.userId, name: p.name }))}
+          pairs={(report.duels?.pairs ?? []).map(p => ({ ...p, kills: Number(p.kills), openingKills: Number(p.openingKills) }))}
+          status={report.duels?.status ?? 'IncompleteEvidence'}
+          labels={{
+            player: t('tournamentStats.player'),
+            caption: t('statisticsPage.duelLegend'),
+            unavailable: t(report.duels?.status === 'PendingAnalysis' ? 'statisticsPage.states.PendingAnalysis' : 'statisticsPage.states.IncompleteEvidence'),
+            empty: t('statisticsPage.noEligiblePlayer'),
+          }}
+        />
+      </CardContent>
+    </Card>
     <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">
       <Card className="min-w-0 border ring-0"><CardHeader><CardTitle className="flex items-center gap-1">{t('tournamentStats.comparison')}{titleHelp(t('tournamentStats.comparison'),t('statisticsPage.help.comparison'))}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3">
         <div className="flex justify-between text-sm font-semibold"><span className="text-sky-400">{t('operations.alpha')}</span><span className="text-primary">{t('operations.bravo')}</span></div>

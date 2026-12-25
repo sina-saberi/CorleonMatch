@@ -1,3 +1,4 @@
+import type { DuelMatrixPair } from '@/components/organisms/duel-matrix'
 import { withinReportPeriod } from '@/lib/date-time'
 import type { HistoricalMapResult, PlayerCombatBreakdown, PlayerWeaponResult, WeaponAccuracyEvidence, RoundPurchaseEvidence, SpatialEvidence } from '@/api/generated/models'
 
@@ -15,7 +16,7 @@ export type ReportEntry = {
 }
 export type ReportMatch = {
     id: string; date: string; tournament: string; tournamentName: string; map: string; alpha: number; bravo: number;
-    tournamentCompleted: boolean | null; tournamentWinner: string | null; players: ReportEntry[]
+    tournamentCompleted: boolean | null; tournamentWinner: string | null; players: ReportEntry[]; duels?: DuelMatrixPair[] | null
 }
 
 const ratingFormula = 'corleon-rating-v1'
@@ -57,6 +58,14 @@ export function reportMatches(rows: HistoricalMapResult[]): ReportMatch[] {
                 weaponAccuracy: advanced?.weaponAccuracy ?? null, roundPurchases: advanced?.roundPurchases ?? null, locations: advanced?.locations ?? null,
             }
         })
+        const roster = new Map(m.players.map(p => [p.matchPlayerId, p]))
+        const evidence = statistics?.duels
+        const duels = evidence == null || evidence.some(d => !roster.has(d.attackerMatchPlayerId) || !roster.has(d.victimMatchPlayerId))
+            ? null : evidence.map(d => ({
+                attackerUserId: roster.get(d.attackerMatchPlayerId)!.userId,
+                victimUserId: roster.get(d.victimMatchPlayerId)!.userId,
+                kills: Number(d.kills), openingKills: Number(d.openingKills),
+            }))
         const bestRating = maxKnown(players.map(p => p.rating))
         if (bestRating != null) for (const player of players) player.mvp = Number(player.rating === bestRating)
         return {
@@ -64,7 +73,7 @@ export function reportMatches(rows: HistoricalMapResult[]): ReportMatch[] {
             // Capture receipt is the persisted historical clock; reprocessing never changes it.
             date: evidenceReceivedDate && evidenceReceivedTime ? `${evidenceReceivedDate}T${evidenceReceivedTime}Z` : '',
             alpha: Number(m.alphaScore), bravo: Number(m.bravoScore),
-            tournamentCompleted: tournamentCompleted ?? null, tournamentWinner: tournamentWinner ?? null, players,
+            tournamentCompleted: tournamentCompleted ?? null, tournamentWinner: tournamentWinner ?? null, players, duels,
         }
     })
     return [...new Map(mapped.map(m => [m.id, m])).values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
@@ -75,7 +84,7 @@ export function filterMatches(matches: ReportMatch[], filters: ReportFilters, pe
         const valid = withinReportPeriod(match.date, filters.period, filters.from, filters.to, persian ? 'fa' : 'en')
         return valid && (filters.tournament === 'all' || match.tournament === filters.tournament) && (filters.map === 'all' || match.map === filters.map)
     }).map(match => filters.side === 'all' ? match : {
-        ...match, tournamentCompleted: null, tournamentWinner: null, players: match.players.flatMap(p => {
+        ...match, duels: null, tournamentCompleted: null, tournamentWinner: null, players: match.players.flatMap(p => {
             const slice = p.breakdown?.sides.find(s => s.side === filters.side)
             if (slice && Number(slice.rounds) === 0) return []
             const weaponAccuracy = p.weaponAccuracy?.filter(w => w.side === filters.side) ?? null

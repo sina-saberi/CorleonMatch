@@ -7167,6 +7167,92 @@
           }
         }
       },
+      "DuelEvidence": {
+        "required": [
+          "attackerMatchPlayerId",
+          "victimMatchPlayerId",
+          "kills",
+          "openingKills"
+        ],
+        "type": "object",
+        "properties": {
+          "attackerMatchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "victimMatchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "openingKills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DuelPair": {
+        "required": [
+          "attackerUserId",
+          "victimUserId",
+          "kills",
+          "openingKills"
+        ],
+        "type": "object",
+        "properties": {
+          "attackerUserId": {
+            "type": "string"
+          },
+          "victimUserId": {
+            "type": "string"
+          },
+          "kills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "openingKills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DuelReport": {
+        "required": [
+          "status",
+          "pairs"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuelPair"
+            }
+          }
+        }
+      },
       "ExecuteRemoteAgentOperation": {
         "required": [
           "tournamentId",
@@ -7236,6 +7322,15 @@
           "accuracyStatus": {
             "type": "string",
             "default": "NotRecorded"
+          },
+          "duels": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DuelEvidence"
+            }
           }
         }
       },
@@ -8881,6 +8976,16 @@
             "items": {
               "$ref": "#/components/schemas/StatisticsMap"
             }
+          },
+          "duels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DuelReport"
+              }
+            ]
           }
         }
       },
