@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GripVertical, Shuffle, LockKeyhole } from 'lucide-react'
+import { GripVertical, Shuffle, LockKeyhole, X } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
@@ -21,7 +21,9 @@ import { TournamentBotsDialog } from './tournament-bots-dialog'
 import { TournamentAddPlayersDialog } from './tournament-add-players-dialog'
 
 
-export function TournamentTeamsPage() {
+import type { TournamentParticipantView } from '@/api/generated/models'
+
+export function TournamentTeamsPage({ canRemove, removing, onRemove }: { canRemove: boolean; removing: boolean; onRemove: (player: TournamentParticipantView) => void }) {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const { tournament, detail } = useTournamentDetails()
@@ -95,7 +97,7 @@ export function TournamentTeamsPage() {
       {teams.map((team, index) => <Card key={index} className="min-w-0 border ring-0">
         <CardHeader><CardTitle className={cn('flex items-center justify-between gap-2', index === 0 ? 'text-sky-400' : 'text-primary')}><span>{t('tournamentDetails.team')} <bdi dir="ltr">{index === 0 ? 'Alpha' : 'Bravo'}</bdi></span><span className="text-xs font-normal text-muted-foreground">{number(team.length)} / {number(Math.ceil(tournament.capacity/2))}</span></CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {team.map(name => <div key={name}
+          {team.map(name => { const participant = detail.participants.find(p => p.userId === name); return <div key={name}
             onDragOver={event => { if (!editable || !dragging || dragging === name) return; event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setTarget(name) }}
             onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTarget(old => old === name ? null : old) }}
             onDrop={event => { event.preventDefault(); if (dragging) exchange(dragging, name) }}
@@ -103,9 +105,9 @@ export function TournamentTeamsPage() {
             onAnimationEnd={() => setChanged(old => old.filter(player => player !== name))}
             className={cn('flex min-w-0 items-center gap-1 rounded-lg border bg-background/20 p-1.5 text-start text-sm transition-colors duration-200', editable && 'hover:border-primary/50', selected === name && 'border-primary bg-primary/10', target === name && 'border-primary bg-primary/15 ring-1 ring-primary/30', dragging === name && 'opacity-40', changed.includes(name) && 'animate-in fade-in duration-300 motion-reduce:animate-none')}>
             {canEdit && <Button type="button" variant="ghost" size="icon-sm" disabled={!editable} draggable={editable} aria-label={t('tournamentTeams.swapPlayer', { name })} aria-pressed={selected === name} onClick={() => choose(name)} onDragStart={event => { event.dataTransfer.setData('text/plain', name); event.dataTransfer.effectAllowed = 'move'; setDragging(name); setSelected(null) }} className="shrink-0 cursor-grab active:cursor-grabbing"><GripVertical className="size-4 text-muted-foreground" /></Button>}
-            <PlayerIdentity playerId={name} name={detail.roster.find(p=>p.userId===name)?.displayName ?? name} className="flex-1" trailing={<span className="text-xs tabular-nums text-muted-foreground">{detail.roster.find(p=>p.userId===name)?.isBot ? t('operations.bot') : '—'}</span>} />
-            {!canEdit && <LockKeyhole className="size-3 shrink-0 text-muted-foreground" />}
-          </div>)}
+            <PlayerIdentity playerId={name} name={detail.roster.find(p=>p.userId===name)?.displayName ?? name} className="flex-1" trailing={<span className="text-xs tabular-nums text-muted-foreground">{detail.roster.find(p=>p.userId===name)?.isBot ? t('operations.bot') + ' · ' : ''}{participant && t(participant.status === 'Ready' ? 'tournamentDetails.ready' : 'tournamentDetails.notReady')}</span>} />
+            {canRemove && participant && <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" disabled={removing || mutation.isPending} aria-label={t('operations.removeParticipant', { name: participant.displayName })} onClick={() => onRemove(participant)}><X /></Button>}{!canEdit && <LockKeyhole className="size-3 shrink-0 text-muted-foreground" />}
+          </div> })}
         </CardContent>
       </Card>)}
     </div>

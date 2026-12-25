@@ -30,7 +30,7 @@ import { PlayerAccountPage } from '@/features/players/player-account-page'
 import { TournamentsPage } from '@/features/tournaments/tournaments-page'
 import { TournamentDetailsPage } from '@/features/tournaments/tournament-details-page'
 import { TournamentOverviewPage } from '@/features/tournaments/tournament-overview-page'
-import { TournamentTeamsPage } from '@/features/tournaments/tournament-teams-page'
+
 
 import { TournamentStatisticsPage } from '@/features/tournaments/tournament-statistics-page'
 import { TournamentConfigurationPage } from '@/features/tournaments/tournament-configuration-page'
@@ -91,7 +91,7 @@ function AppRoutes() {
         <Route path="tournaments/:id" element={canNavigate(user, "/tournaments") ? <TournamentDetailsPage /> : <Navigate to="/" replace />}>
           <Route index element={<Navigate to="overview" replace />} />
           <Route path="overview" element={<TournamentOverviewPage />} />
-          <Route path="teams" element={<TournamentTeamsPage />} />
+          <Route path="teams" element={<Navigate to="../overview" replace />} />
           <Route path="matches" element={<Navigate to="../overview" replace />} />
           <Route path="statistics" element={<TournamentStatisticsPage />} />
           <Route path="configuration" element={<TournamentConfigurationPage />} />
