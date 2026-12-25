@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react'
 import type { BodyRegionStatistics, TournamentResults } from '@/api/generated/models'
 import { useGetTournamentBodyHeatmap } from '@/api/generated/tournament-results/tournament-results'
 import { BodyHeatmap } from '@/components/organisms/body-heatmap'
+import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
 import { silhouetteRegions, type SilhouetteRegion } from '@/constants/body-regions'
 import { StickyReportFilters } from '@/components/organisms/sticky-report-filters'
 import { Button } from '@/components/ui/button'
@@ -63,7 +64,7 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
     </Select>
   </div>
   return <Card ref={scopeRef} className="min-w-0 overflow-visible border ring-0">
-    <CardHeader><CardTitle>{t('bodyHeatmap.title')}</CardTitle><p className="text-sm text-muted-foreground">{t('bodyHeatmap.explanation')}</p></CardHeader>
+    <CardHeader><CardTitle className="flex items-center gap-1">{t('bodyHeatmap.title')}<StatisticExplanation label={t('statisticsPage.helpLabel', { statistic: t('bodyHeatmap.title') })} explanation={t('bodyHeatmap.explanation')}/></CardTitle></CardHeader>
     <StickyReportFilters id="body-heatmap-filters" label={t('reports.filters')} scopeRef={scopeRef} embedded>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         {select('map', t('reports.map'), t('reports.allMaps'), results.maps.map(m => ({ value: m.tournamentMapId, label: mapCatalog.find(c => c.id === m.name)?.name ?? m.name })))}
@@ -84,7 +85,9 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
           {status === 'Complete' && Number(mode === 'hits' ? data?.totalHits : data?.totalDamage) === 0 && <p role="status" className="text-sm text-muted-foreground">{t('bodyHeatmap.noObservations')}</p>}
           <div className="grid gap-6 md:grid-cols-2">
             <BodyHeatmap regions={silhouetteRegions.map(id => ({ id, label: label(id), value: intensity(id), description: description(id) }))}
-              selected={region} onSelect={setRegion} labels={{ title: t('bodyHeatmap.silhouette'), legend: t('bodyHeatmap.intensity'), low: n(0, true), high: n(maximum, true), zero: t('bodyHeatmap.neutral'), unavailable: t('bodyHeatmap.hatched') }}/>
+              selected={region} onSelect={setRegion}
+              help={<StatisticExplanation label={t('statisticsPage.helpLabel', { statistic: t('bodyHeatmap.distribution') })} explanation={t('bodyHeatmap.silhouette')}/>}
+              labels={{ title: t('bodyHeatmap.distribution'), legend: t('bodyHeatmap.intensity'), low: n(0, true), high: n(maximum, true), zero: t('bodyHeatmap.neutral'), unavailable: t('bodyHeatmap.hatched') }}/>
             <div className="flex min-w-0 flex-col gap-4">
               <div aria-live="polite" aria-atomic="true" className="rounded-lg border bg-background/30 p-4">
                 <h3 className="mb-3 font-semibold">{label(region)}</h3>

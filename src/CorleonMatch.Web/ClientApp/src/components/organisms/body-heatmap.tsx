@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { silhouetteRegions, type SilhouetteRegion } from '@/constants/body-regions'
 
 // Anatomical left is the viewer's right in this front-facing projection.
@@ -23,14 +23,16 @@ interface BodyHeatmapProps {
   regions: readonly BodyHeatmapRegion[]
   selected: SilhouetteRegion
   onSelect: (region: SilhouetteRegion) => void
+  help?: ReactNode
   labels: { title: string; legend: string; low: string; high: string; zero: string; unavailable: string }
 }
 
 /** Keyboard, pointer and touch body-region selection with continuous relative heat intensity. */
-export function BodyHeatmap({ regions, selected, onSelect, labels }: BodyHeatmapProps) {
+export function BodyHeatmap({ regions, selected, onSelect, labels, help }: BodyHeatmapProps) {
   const id = useId()
   const maximum = Math.max(0, ...regions.flatMap(r => r.value == null ? [] : [r.value]))
   return <figure className="flex min-w-0 flex-col items-center gap-3">
+    {help && <div className="flex w-full max-w-64 justify-end">{help}</div>}
     <svg viewBox="0 0 200 312" role="group" aria-label={labels.title} direction="ltr" className="h-80 w-full max-w-64">
       <title>{labels.title}</title>
       <defs><pattern id={id + '-missing'} width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" className="stroke-muted-foreground" strokeWidth="1"/></pattern></defs>
