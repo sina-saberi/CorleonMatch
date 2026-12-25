@@ -51,6 +51,19 @@ GET {{host}}/api/reports/matches?skip=-1
 @tournamentId = 00000000-0000-0000-0000-000000000000
 GET {{host}}/api/tournaments/{{tournamentId}}/results
 
+### Tournament body heatmap (200 View Reports + tournament access; 401 anonymous; 403 unauthorized; 404 unknown tournament)
+# Old revisions return NotRecorded, never fabricated zero regions. Percentages are fractions.
+# @name tournamentBodyHeatmap
+GET {{host}}/api/tournaments/{{tournamentId}}/results/body-heatmap
+
+### Filter body observations by attacker and weapon (200; set IDs from tournament results)
+# mapId is the tournament map ID, player is the application user ID, team is frozen Alpha/Bravo.
+# Add &mapId=<tournament-map-guid>&player=<application-user-id> when reviewing a specific player/map.
+GET {{host}}/api/tournaments/{{tournamentId}}/results/body-heatmap?team=Alpha&weapon=ak47
+
+### Invalid heatmap filter (400)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/body-heatmap?team=CT
+
 ### Reprocess tournament (200 administrator; fresh CSRF; 409 active analysis)
 # Use a fresh nonempty requestId for a deliberate new revision set.
 # Repeating the same requestId must return the same queued count without duplicates.

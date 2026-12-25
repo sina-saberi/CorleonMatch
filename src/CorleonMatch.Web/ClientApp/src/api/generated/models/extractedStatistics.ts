@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AdvancedPlayerStatistics } from './advancedPlayerStatistics';
+import type { BodyHitCoverage } from './bodyHitCoverage';
 import type { ClutchEvidence } from './clutchEvidence';
 import type { DuelEvidence } from './duelEvidence';
 import type { PlantEvidence } from './plantEvidence';
@@ -21,4 +22,5 @@ export interface ExtractedStatistics {
   accuracyStatus?: string;
   /** @nullable */
   duels?: DuelEvidence[] | null;
+  bodyHits?: null | BodyHitCoverage;
 }

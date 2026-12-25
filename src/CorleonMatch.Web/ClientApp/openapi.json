@@ -5449,6 +5449,141 @@
         ]
       }
     },
+    "/api/tournaments/{id}/results/body-heatmap": {
+      "get": {
+        "tags": [
+          "TournamentResults"
+        ],
+        "operationId": "GetTournamentBodyHeatmap",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mapId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "player",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "weapon",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyHeatmapReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyHeatmapReport"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyHeatmapReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/api/tournaments/{id}/results": {
       "get": {
         "tags": [
@@ -6674,6 +6809,174 @@
           }
         }
       },
+      "BodyHeatmapReport": {
+        "required": [
+          "hitStatus",
+          "damageStatus",
+          "totalHits",
+          "totalDamage",
+          "regions"
+        ],
+        "type": "object",
+        "properties": {
+          "hitStatus": {
+            "type": "string"
+          },
+          "damageStatus": {
+            "type": "string"
+          },
+          "totalHits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalDamage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyRegionStatistics"
+            }
+          }
+        }
+      },
+      "BodyHitCoverage": {
+        "required": [
+          "hitStatus",
+          "damageStatus",
+          "hits"
+        ],
+        "type": "object",
+        "properties": {
+          "hitStatus": {
+            "type": "string"
+          },
+          "damageStatus": {
+            "type": "string"
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyHitEvidence"
+            }
+          }
+        }
+      },
+      "BodyHitEvidence": {
+        "required": [
+          "attackerMatchPlayerId",
+          "victimMatchPlayerId",
+          "roundSequence",
+          "weapon",
+          "region",
+          "hits",
+          "effectiveEnemyDamage"
+        ],
+        "type": "object",
+        "properties": {
+          "attackerMatchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "victimMatchPlayerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roundSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weapon": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "hits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "effectiveEnemyDamage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "BodyRegionStatistics": {
+        "required": [
+          "region",
+          "hits",
+          "hitPercentage",
+          "effectiveEnemyDamage",
+          "damagePercentage"
+        ],
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "hits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hitPercentage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "effectiveEnemyDamage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "damagePercentage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ChangeMyParticipationCommand": {
         "required": [
           "id",
@@ -7331,6 +7634,16 @@
             "items": {
               "$ref": "#/components/schemas/DuelEvidence"
             }
+          },
+          "bodyHits": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BodyHitCoverage"
+              }
+            ]
           }
         }
       },

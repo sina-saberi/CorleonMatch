@@ -13,6 +13,21 @@ namespace CorleonMatch.Web.Controllers;
 [Route("api/tournaments/{id:guid}/results")]
 public sealed class TournamentResultsController(IMessageBus bus) : ControllerBase
 {
+    /// <summary>Returns recorded enemy hit and effective HP distributions for the selected tournament scope.</summary>
+    [HttpGet("body-heatmap", Name = "GetTournamentBodyHeatmap")]
+    [ProducesResponseType<BodyHeatmapReport>(200)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(403)]
+    [ProducesResponseType(404)]
+    public async Task<ActionResult<BodyHeatmapReport>> BodyHeatmap(Guid id, [FromQuery] Guid? mapId,
+        [FromQuery] string? team, [FromQuery] string? player, [FromQuery] string? weapon, CancellationToken token)
+    {
+        try { return Ok(await bus.InvokeAsync<BodyHeatmapReport>(new GetTournamentBodyHeatmap(id, mapId, team, player, weapon), token)); }
+        catch (ArgumentException) { return BadRequest(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
     [HttpGet(Name = "GetTournamentResults")]
     [ProducesResponseType<TournamentResults>(200)]
     [ProducesResponseType(403)]
