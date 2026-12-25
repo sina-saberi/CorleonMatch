@@ -355,6 +355,7 @@ export const fa = {
     "totalMatches": "بازی‌های انجام‌شده",
     "totalKills": "مجموع کشتار",
     "averageRating": "میانگین امتیاز",
+    "averageKills": "میانگین کیل در هر مسابقه",
     "leaderboard": "جدول رتبه‌بندی بازیکنان",
     "rank": "رتبه",
     "topThree": "برترین بازیکنان",

@@ -249,3 +249,11 @@ test('rating balance minimizes the equal-size gap and preserves identities throu
   assert.deepEqual(full.map(team=>team.length),[16,16])
   assert.equal(new Set(full.flat()).size,32)
 })
+
+test('average kills per played map respects filters, missing evidence and zero',()=>{
+  const maps=reportMatches([capture('one',{kills:3}),capture('two',{kills:8}),capture('two',{kills:8}),capture('absent',{rounds:0,kills:0})])
+  assert.equal(rankPlayers(maps)[0].averageKills,5.5)
+  assert.equal(rankPlayers(maps.filter(m=>m.id==='one'))[0].averageKills,3)
+  assert.equal(rankPlayers(reportMatches([capture('zero',{kills:0})]))[0].averageKills,0)
+  assert.equal(rankPlayers(reportMatches([capture(),capture('unknown',{kills:null})]))[0].averageKills,null)
+})

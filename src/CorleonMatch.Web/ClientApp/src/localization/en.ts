@@ -651,6 +651,7 @@ export const en = {
 
     "averageRating": "Average rating",
 
+    "averageKills": "Avg. kills / match",
     "leaderboard": "Player leaderboard",
 
     "rank": "Rank",

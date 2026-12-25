@@ -146,7 +146,7 @@ export function rankPlayers(matches: ReportMatch[]) {
             bombDefuses: sumKnown(entries.map(e => e.bombDefuses)), friendlyFireDamage: sumKnown(entries.map(e => e.friendlyFireDamage)), tradeKills: sumKnown(entries.map(e => e.tradeKills)),
             flashThrows: sumKnown(entries.map(e => e.flashThrows)),
             bestKills: maxKnown(entries.map(e => e.kills)), mvps: sumKnown(entries.map(e => e.mvp)), cups: cupsWon(matches, id),
-            killsPerRound: reportRatio(kills, rounds), assistsPerRound: reportRatio(assists, rounds),
+            averageKills: reportRatio(kills, entries.length), killsPerRound: reportRatio(kills, rounds), assistsPerRound: reportRatio(assists, rounds),
         }
     }).sort((a, b) => compareMetric(a.rating, b.rating, false) || a.player.id.localeCompare(b.player.id)).map((p, _, players) => ({ ...p, rank: p.rating == null ? null : 1 + players.filter(other => other.rating != null && other.rating > p.rating!).length }))
 }
