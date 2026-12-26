@@ -4,6 +4,49 @@
 
 # CorleonMatch project roadmap
 
+## RPT-04 — Tactical map and opening duel visualization: calibration gate
+
+The owner's RPT-04 brief authorizes work on the existing
+`sina/reporting-completion` branch and requires stopping before speculative
+implementation if evidence or calibration blocks the feature.
+
+- [x] RPT-04.01: Repository, current CS:S VPK/BSP candidates, historical raw
+  capture compatibility, spatial bins, opening selection, authorized revision
+  selection and npm peer-range audit recorded in
+  `research/tactical-map-evidence.md`. Repeatable read-only inventory:
+  `python research/audit-tactical-map.py` (optional `--game` / `--server`).
+- [ ] Calibration gate: no world-to-image landmark calibration or historical
+  captured-edition binding has been established. Stock Dust II, Inferno, Nuke,
+  Train and Aztec have candidate CS:S overview metadata/images; Mirage embeds
+  differently named port assets. Cache/Overpass have no candidate in the
+  inspected set. No tactical-overlay map is certified supported.
+- [ ] RPT-04.02–RPT-04.10: Not implemented, pending calibration. No TacticalMap,
+  visualization layer, API, Orval regeneration, package installation or database
+  migration. Existing statistics, spatial bins, duel matrix and body heatmap are
+  preserved.
+
+Historical evidence: the older `artifacts/flash-evidence` pair lacks the
+structured event-position stream (eight indexed original artifact hashes and
+sizes verified). The newer `first-evidence` pair retains paired killer/victim
+XYZ: Dust II 8523 unique structured rows / 63 Live enemy deaths, Inferno 8095 /
+53. Each has eight candidate first-enemy-death rounds, with no conflicting
+duplicates. These are inventories, not certified official duel totals. Persisted
+128-unit spatial bins and aggregate duel counts cannot restore event positions.
+Existing/newer analysis JSON would require versioned extraction from original
+sources; no persisted reprocessing was performed.
+
+React Leaflet 5.0.0 / Leaflet 1.9.4 peer ranges fit declared React 19.3.1;
+integration remains untested. No reason to select another map engine was found.
+Executed existing backend regressions: opening selection, native-order mismatch
+and historical serialization, **3/3 passed** (`dotnet test`, Release, focused
+OpeningDuel filter). The test project and its dependencies compiled successfully;
+this is not a full solution build. Read-only inventory and original hash checks
+passed; no production frontend/API changes were made.
+Remaining acceptance starts with a version-bound CS:S overview/BSP pair and
+measured landmark/orientation calibration; older missing evidence stays
+unavailable. UI/API/filter/build/Orval and live/visual acceptance remain pending.
+
+
 This roadmap was explicitly requested by the owner for the tournament statistics phase. It is an authorized exception to the earlier three-document boundary; PROJECT.md retains prior history and unrelated backlog.
 
 ## Agent tournament orchestration — done by owner decision (2026-12-19)

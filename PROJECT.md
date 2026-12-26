@@ -1539,3 +1539,20 @@ Implemented on sina/body-heatmap after verifying a clean, pushed reporting branc
 Independent original-source reconciliation passed 224 filtered scopes: Dust II 177 enemy hit events / 3066 HP, Inferno 191 / 3023 HP (four official rounds each). Focused backend tests 85/85; new frontend source/SVG/localization 3/3, statistics 3/3 and report-data 18/18; Release solution build, frontend typecheck/build/lint and explicit Orval drift check passed. Debug build was blocked by active Web/Agent/Visual Studio DLL locks, processes preserved. The broader existing source-render suite had an unrelated bot-directory expectation failure (two passed, one failed, four fixture skips); no unrelated fix was attempted. Existing bundle-size and offline WebRootPath warnings remain.
 
 Owner requested no computer use or visual checks and will perform manual acceptance. Updated endpoint HTTP authorization/filter checks, deliberate historical persistent reprocessing, hover/touch/keyboard interaction, responsive sticky behavior and English/Persian RTL/LTR acceptance remain pending. See docs/project-roadmap.md and research/body-heatmap-evidence.md for exact status and repeatable offline verification. Original captures/revisions remain intact. Hits count recorded damage events, not bullets or accuracy; missing/legacy evidence remains unavailable.
+
+## RPT-04 — Tactical map research checkpoint
+
+On the owner-specified `sina/reporting-completion` branch, RPT-04.01 inventoried
+actual local CS:S overview/BSP candidates and original historical evidence.
+No calibrated tactical overlay or captured-map edition binding has been
+established; stopped before production implementation under the brief's
+calibration-blocker instruction. Candidate assets are not certified support.
+The older acceptance source pair lacks structured event positions; the newer
+first-evidence pair retains contiguous streams and paired finite XYZ for 63/53
+Live enemy deaths. Existing persisted spatial bins cannot restore event pairs.
+Eight indexed original artifact sizes/hashes verified; three focused existing
+opening-duel backend regressions passed in Release. No full solution/frontend
+build, API/Orval integration or visual/live acceptance was performed. No
+production files, packages, analysis revisions, capture behavior or data changed.
+See `docs/project-roadmap.md` and `research/tactical-map-evidence.md` for the map
+inventory, compatibility limits and calibration requirements before RPT-04.02–10.
