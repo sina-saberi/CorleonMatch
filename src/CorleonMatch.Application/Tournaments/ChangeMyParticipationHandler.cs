@@ -26,6 +26,7 @@ public static class ChangeMyParticipationHandler
         if (await players.CountAsync(p => p.Id == user.Id && !p.IsBot, token) != 1)
             throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([request.Id], token) ?? throw new KeyNotFoundException();
+        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         if (tournament.Version != request.ExpectedVersion || tournament.IsArchived || tournament.Status != TournamentStatus.Upcoming)
             throw new InvalidOperationException("Tournament changed or is not editable.");
         var before = TournamentAudit.Snapshot(tournament);

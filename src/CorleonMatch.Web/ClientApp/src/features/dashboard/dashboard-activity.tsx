@@ -1,9 +1,10 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { Megaphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useHistoricalReports } from '@/features/reports/report-queries'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog } from '@/features/tournaments/tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 
 export function DashboardActivity() {
@@ -22,7 +23,7 @@ export function DashboardActivity() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
-        {(query.isPending || query.isError || !entries.length) && <p role="status" className="text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p>}
+        {(query.isPending || query.isError || !entries.length) && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />}
         {entries.map(({ id, icon: Icon, message, time }) => (
           <div key={id} className="flex min-w-0 items-center gap-2 py-2">
             <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bot } from 'lucide-react'
@@ -44,7 +45,7 @@ export function TournamentBotsDialog({ detail, disabled }: { detail: AgentTourna
       <DialogContent className="dark">
         <DialogHeader><DialogTitle>{t('tournamentTeams.addBots')}</DialogTitle><DialogDescription>{t('tournamentTeams.botInstructions', { count: available })}</DialogDescription></DialogHeader>
         <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-2 p-1">
-          {catalog.isPending ? <p className="text-sm text-muted-foreground">{t('tournamentTeams.loadingBots')}</p> : catalog.isError ? <p role="alert" className="text-sm text-destructive">{t('common.connectionError')}</p> : bots.length === 0 ? <p className="text-sm text-muted-foreground">{t('tournamentTeams.noBots')}</p> : bots.map(bot => <label key={bot.id} className="flex shrink-0 items-center gap-3 rounded-lg border p-3 text-sm">
+          {catalog.isPending ? <ContentState mode="loading" message={t('tournamentTeams.loadingBots')} /> : catalog.isError ? <ContentState mode="error" message={t('common.connectionError')} /> : bots.length === 0 ? <ContentState message={t('tournamentTeams.noBots')} /> : bots.map(bot => <label key={bot.id} className="flex shrink-0 items-center gap-3 rounded-lg border p-3 text-sm">
             <input type="checkbox" className="size-4 accent-primary" checked={selected.includes(bot.id)} disabled={mutation.isPending} onChange={event => { const checked = event.target.checked; setSelected(old => checked ? [...old, bot.id] : old.filter(value => value !== bot.id)) }} />
             <span className="flex-1">{bot.displayName}</span><span className="text-xs text-muted-foreground">{t('operations.bot')}</span>
           </label>)}

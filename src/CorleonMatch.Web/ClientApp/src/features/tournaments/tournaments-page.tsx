@@ -1,9 +1,9 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useMemo, useState } from 'react'
 import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2, Archive, CircleX, ListFilter, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -74,15 +74,11 @@ export function TournamentsPage() {
           </PopoverContent>
         </Popover>
       </div>
-      {query.isPending && <p role="status">{t('common.loading')}</p>}
-      {query.isError && <p role="alert">{t('common.connectionError')}</p>}
-      {filtered.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{filtered.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}</div> : (
-        <Card className="items-center gap-3 border p-8 text-center ring-0">
-          <Trophy className="size-8 text-muted-foreground" />
-          <h2 className="font-semibold">{t('tournaments.empty')}</h2>
-          <Button variant="outline" onClick={() => { setSearch(''); setFilter('all') }}>{t('tournaments.clearFilters')}</Button>
-        </Card>
-      )}
+      {query.isPending && <ContentState mode="loading" page message={t('common.loading')} />}
+      {query.isError && <ContentState mode="error" page onRetry={() => void query.refetch()} message={t('common.connectionError')} />}
+      {!query.isPending && !query.isError && (filtered.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{filtered.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}</div> : (
+        <ContentState page message={t('tournaments.empty')} action={<Button variant="outline" onClick={() => { setSearch(''); setFilter('all') }}>{t('tournaments.clearFilters')}</Button>} />
+      ))}
     </div>
   )
 }

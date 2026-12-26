@@ -25,6 +25,7 @@
     <Compile Include="../CorleonMatch.Agent/Tournaments/AgentWarmupFlow.cs" Link="AgentSource/AgentWarmupFlow.cs" />
     <Compile Include="../CorleonMatch.Agent/Tournaments/LivePlayerSnapshot.cs" Link="AgentSource/LivePlayerSnapshot.cs" />
     <Compile Include="../CorleonMatch.Agent/Tournaments/TournamentRunState.cs" Link="AgentSource/TournamentRunState.cs" />
+    <Compile Include="../CorleonMatch.Agent/GameServer/DeathmatchEquipment.cs" Link="AgentSource/DeathmatchEquipment.cs" />
     <Compile Include="../CorleonMatch.Agent/GameServer/SourceRcon.cs" Link="AgentSource/SourceRcon.cs" />
     <Compile Include="../CorleonMatch.Agent/GameServer/OwnedServerPorts.cs" Link="AgentSource/OwnedServerPorts.cs" />
     <Compile Include="../CorleonMatch.Agent/GameClient/GameClientLauncher.cs" Link="AgentSource/GameClientLauncher.cs" />

@@ -1,0 +1,527 @@
+{
+  "id": 338241,
+  "page": "https://gamebanana.com/mods/338241",
+  "name": "Upscaled Dust2 Textures & Models",
+  "submitter": "Wirmaple7321",
+  "license": "<a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\"><img alt=\"Creative Commons License\" style=\"border-width:0\" src=\"https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png\" /></a><br />This work is licensed under a <a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\">Creative Commons Attribution-NonCommercial-NoDerivs 4.0 Unported License</a>.",
+  "checklist": {
+    "yes": [
+      "Download and install this Mod"
+    ],
+    "ask": [
+      "Redistribute this Mod on other sites",
+      "Modify this Mod and distribute the modified Mod on GameBanana",
+      "Modify this Mod and distribute the modified Mod on another site",
+      "Use parts of this Mod in another Mod and distribute the Mod on GameBanana",
+      "Use parts of this Mod in another Mod and distribute the Mod on another site",
+      "Use this Mod or components of this Mod in adult/NSFW content"
+    ],
+    "no": [
+      "Use this Mod or components of this Mod commercially"
+    ]
+  },
+  "credits": [
+    {
+      "_sGroupName": "~",
+      "_aAuthors": [
+        {
+          "_sRole": "Author",
+          "_idRow": "1639283",
+          "_sName": "Wirmaple7321",
+          "_sProfileUrl": "https://gamebanana.com/members/1639283",
+          "_sAvatarUrl": "https://images.gamebanana.com/static/img/defaults/avatar.gif",
+          "_bIsOnline": false
+        },
+        {
+          "_sRole": "Original Textures",
+          "_sName": "Valve Co."
+        },
+        {
+          "_sRole": "ESRGAN Author",
+          "_sName": "xinntao"
+        },
+        {
+          "_sRole": "Cupscale (ESRGAN's GUI)",
+          "_sName": "n00mkrad"
+        },
+        {
+          "_sRole": "Helped a lot",
+          "_sName": "GameUpscale Discord members"
+        },
+        {
+          "_sRole": "Useful ESRGAN models (SourceTex, Superscale)",
+          "_sName": "NMKD"
+        },
+        {
+          "_sRole": "NoiseToner Poisson ESRGAN Model",
+          "_sName": "Mutin_Choler"
+        },
+        {
+          "_sRole": "Helped a lot",
+          "_sName": "Source Engine Modding Discord members"
+        },
+        {
+          "_sRole": "a few detail textures used in this pack",
+          "_sName": "Crowbar Collective (Black Mesa Developers)"
+        },
+        {
+          "_sRole": "Useful Phong Tutorial",
+          "_idRow": "1232395",
+          "_sName": "Planub",
+          "_sProfileUrl": "https://gamebanana.com/members/1232395",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/_1707-.png",
+          "_bIsOnline": false
+        },
+        {
+          "_sRole": "Useful Phong Tutorial",
+          "_idRow": "335172",
+          "_sName": "SFAriel",
+          "_sProfileUrl": "https://gamebanana.com/members/335172",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/335172.jpg",
+          "_bIsOnline": false
+        },
+        {
+          "_sRole": "Texture Blending Tutorial",
+          "_idRow": "37",
+          "_sName": "natko",
+          "_sUpicUrl": "https://images.gamebanana.com/img/upic/5c34e4708683c.gif",
+          "_sProfileUrl": "https://gamebanana.com/members/37",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/5c34e47d0372f.gif",
+          "_bIsOnline": false
+        },
+        {
+          "_sRole": "Photoshop :)",
+          "_sName": "Adobe"
+        },
+        {
+          "_sRole": "VTFEdit",
+          "_sName": "wunderboy.org"
+        },
+        {
+          "_sRole": "CrazyBump Author",
+          "_sName": "www.crazybump.com (Ryan?)"
+        },
+        {
+          "_sRole": "~",
+          "_sName": "and some others who I forgot to credit"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Title",
+      "_sFile": "619dffca65ac0.jpg",
+      "_sFile220": "220-90_619dffca65ac0.jpg",
+      "_sFile530": "530-90_619dffca65ac0.jpg",
+      "_sFile100": "100-90_619dffca65ac0.jpg",
+      "_hFile220": 124,
+      "_wFile220": 220,
+      "_hFile530": 299,
+      "_wFile530": 530,
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Before",
+      "_sFile": "619dffd9bbcbb.jpg",
+      "_sFile100": "100-90_619dffd9bbcbb.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "After",
+      "_sFile": "619dffdb04cfc.jpg",
+      "_sFile100": "100-90_619dffdb04cfc.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Before",
+      "_sFile": "619dfff591fe6.jpg",
+      "_sFile100": "100-90_619dfff591fe6.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "After",
+      "_sFile": "619dfff58bb0a.jpg",
+      "_sFile100": "100-90_619dfff58bb0a.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Before",
+      "_sFile": "619e001063e02.jpg",
+      "_sFile100": "100-90_619e001063e02.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "After",
+      "_sFile": "619e00117b9e2.jpg",
+      "_sFile100": "100-90_619e00117b9e2.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e006986353.jpg",
+      "_sFile100": "100-90_619e006986353.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e009dcea84.jpg",
+      "_sFile100": "100-90_619e009dcea84.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0106f2fe2.jpg",
+      "_sFile100": "100-90_619e0106f2fe2.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0109d1ba8.jpg",
+      "_sFile100": "100-90_619e0109d1ba8.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01092aaf9.jpg",
+      "_sFile100": "100-90_619e01092aaf9.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e010902dab.jpg",
+      "_sFile100": "100-90_619e010902dab.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0126a8729.jpg",
+      "_sFile100": "100-90_619e0126a8729.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0127d1828.jpg",
+      "_sFile100": "100-90_619e0127d1828.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01360d27d.jpg",
+      "_sFile100": "100-90_619e01360d27d.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0138add70.jpg",
+      "_sFile100": "100-90_619e0138add70.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e013738bbb.jpg",
+      "_sFile100": "100-90_619e013738bbb.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0138cbe83.jpg",
+      "_sFile100": "100-90_619e0138cbe83.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0139186ad.jpg",
+      "_sFile100": "100-90_619e0139186ad.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e013b53eb2.jpg",
+      "_sFile100": "100-90_619e013b53eb2.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e017de5d0b.jpg",
+      "_sFile100": "100-90_619e017de5d0b.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e018118daa.jpg",
+      "_sFile100": "100-90_619e018118daa.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e017e91aee.jpg",
+      "_sFile100": "100-90_619e017e91aee.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01826440a.jpg",
+      "_sFile100": "100-90_619e01826440a.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01831ade3.jpg",
+      "_sFile100": "100-90_619e01831ade3.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e018244bbe.jpg",
+      "_sFile100": "100-90_619e018244bbe.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0184001ed.jpg",
+      "_sFile100": "100-90_619e0184001ed.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01845cdd8.jpg",
+      "_sFile100": "100-90_619e01845cdd8.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01e610c5f.jpg",
+      "_sFile100": "100-90_619e01e610c5f.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01f50224a.jpg",
+      "_sFile100": "100-90_619e01f50224a.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01ec09818.jpg",
+      "_sFile100": "100-90_619e01ec09818.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01f59d331.jpg",
+      "_sFile100": "100-90_619e01f59d331.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01ec71aab.jpg",
+      "_sFile100": "100-90_619e01ec71aab.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01f21291d.jpg",
+      "_sFile100": "100-90_619e01f21291d.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01ece4d44.jpg",
+      "_sFile100": "100-90_619e01ece4d44.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01f3dbd12.jpg",
+      "_sFile100": "100-90_619e01f3dbd12.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01ed4181d.jpg",
+      "_sFile100": "100-90_619e01ed4181d.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e01f30d236.jpg",
+      "_sFile100": "100-90_619e01f30d236.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e027dacd23.jpg",
+      "_sFile100": "100-90_619e027dacd23.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0290ed624.jpg",
+      "_sFile100": "100-90_619e0290ed624.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0287530d2.jpg",
+      "_sFile100": "100-90_619e0287530d2.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0294af498.jpg",
+      "_sFile100": "100-90_619e0294af498.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e028915dab.jpg",
+      "_sFile100": "100-90_619e028915dab.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e0295c6783.jpg",
+      "_sFile100": "100-90_619e0295c6783.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e028939cdb.jpg",
+      "_sFile100": "100-90_619e028939cdb.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e029272a7a.jpg",
+      "_sFile100": "100-90_619e029272a7a.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Phong Support",
+      "_sFile": "619e028ca51a5.jpg",
+      "_sFile100": "100-90_619e028ca51a5.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e028dee00d.jpg",
+      "_sFile100": "100-90_619e028dee00d.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "619e02905192b.jpg",
+      "_sFile100": "100-90_619e02905192b.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    }
+  ]
+}

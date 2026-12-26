@@ -7,6 +7,7 @@ using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Matches.Enums;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 
 namespace CorleonMatch.Application.Matches.Results;
 
@@ -30,6 +31,7 @@ public static class GetTournamentResultsHandler
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.HasPermission(Permissions.Reports.View)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
+        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         if (!user.CanViewTournament(tournament.HostUserId)) throw new UnauthorizedAccessException();
         return await ReadAsync(tournament, runs, matches, revisions, players, results, rounds, extraction, token);
     }

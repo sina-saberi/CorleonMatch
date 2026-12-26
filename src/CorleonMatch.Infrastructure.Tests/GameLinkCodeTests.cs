@@ -8,6 +8,7 @@ using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Identity.Entities;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -145,6 +146,42 @@ public sealed class GameLinkCodeTests(PostgreSqlFixture fixture) : IClassFixture
             Assert.Null(snapshots.Single(p => maps.Single(m => m.Id == p.MapMatchId).TournamentMapId == firstMap).SteamId64);
             Assert.Equal(gameId, snapshots.Single(p => maps.Single(m => m.Id == p.MapMatchId).TournamentMapId == lastMap).SteamId64);
             Assert.Single(await db.ConnectedAccounts.Where(a => a.UserId == playerId).ToArrayAsync());
+        }
+        foreach (var (kind, actor, lateGameId) in new[]
+        {
+            (SessionKind.Casual, outsider, "76561198012345681"),
+            (SessionKind.Deathmatch, owner, "76561198012345682")
+        })
+        {
+            using (var scope = host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var prior = await db.Set<TournamentRun>().FindAsync(runId);
+                prior!.Observe("Stopped", prior.MapIndex, prior.Sequence + 1, prior.Alpha, prior.Bravo, "", prior.ResultsJson);
+                var previousTournament = await db.Set<Tournament>().FindAsync(prior.TournamentId);
+                previousTournament!.Abort(hostId, false);
+                await db.SaveChangesAsync();
+                var standalone = Tournament.CreateCasual(hostId, "Late joining", "de_dust2", kind, "", new(), 10, []);
+                foreach (var id in new[] { hostId, outsiderId }) { standalone.Join(id); standalone.SetReady(id, true); }
+                standalone.AssignTeams(hostId, false, [hostId], [outsiderId]);
+                standalone.Start(hostId, false);
+                db.Add(standalone);
+                await db.SaveChangesAsync();
+                await scope.ServiceProvider.GetRequiredService<MatchRosterSnapshot>().FreezeAsync(standalone, default);
+                var liveRun = TournamentRun.Claim(Guid.NewGuid(), standalone.Id, hostId);
+                liveRun.Observe(kind == SessionKind.Casual ? "Live" : "Paused", 0, 1, 0, 0, "", "[]");
+                db.Add(liveRun);
+                await db.SaveChangesAsync();
+                runId = liveRun.Id;
+            }
+            var lateCode = await Issue(actor);
+            Assert.True((await Redeem(lateCode.Code, mapIndex: 0, id: lateGameId)).Linked);
+            using var verification = host.Services.CreateScope();
+            var database = verification.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var active = await database.Set<TournamentRun>().FindAsync(runId);
+            var snapshot = await database.Set<MatchPlayer>().SingleAsync(p => p.TournamentId == active!.TournamentId && p.UserId == actor.Id);
+            Assert.Equal(lateGameId, snapshot.SteamId64);
+            Assert.False((await Redeem(lateCode.Code, mapIndex: 0, id: lateGameId)).Linked);
         }
     }
 }

@@ -7,20 +7,33 @@ import { FieldError } from '@/components/ui/field'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { cn } from '@/lib/utils'
-import { weaponCatalog, weaponCategories } from './tournament-catalog'
+import { weaponCatalog, weaponCategories } from '@/constants/game-catalog'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
-export function TournamentWeaponSelection() {
+export function TournamentWeaponSelection({ standalone }: { standalone?: boolean }) {
   const { t, i18n } = useTranslation()
   const { control } = useFormContext<TournamentCreateValues>()
   const { field, fieldState } = useController({ control, name: 'restrictedWeapons' })
   const language = resolveLanguage(i18n.resolvedLanguage)
   return <Card className="border ring-0">
-    <CardHeader><CardTitle className="flex items-center gap-2"><ShieldBan className="size-5 text-primary" />{t('createTournament.weaponRestrictions')}</CardTitle><p className="text-xs text-muted-foreground">{t('createTournament.weaponHint')}</p></CardHeader>
+    <CardHeader><CardTitle className="flex items-center gap-2"><ShieldBan className="size-5 text-primary" />{t('createTournament.weaponRestrictions')}</CardTitle><p className="text-xs text-muted-foreground">{t(standalone ? 'casualMatches.weaponHint' : 'createTournament.weaponHint')}</p></CardHeader>
     <CardContent className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2"><span className="text-sm text-muted-foreground">{t('createTournament.restrictedCount', { countText: formatNumber(field.value.length, language) })}</span><Button type="button" variant="outline" size="sm" onClick={() => field.onChange([])}>{t('createTournament.allowAll')}</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm text-muted-foreground">{t('createTournament.restrictedCount', { countText: formatNumber(field.value.length, language) })}</span>
+        <div className="flex gap-2">
+          {standalone && <Button type="button" variant="outline" size="sm"
+            onClick={() => field.onChange(weaponCatalog.map(item => item.id))}>{t('casualMatches.banAll')}</Button>}
+          <Button type="button" variant="outline" size="sm" onClick={() => field.onChange([])}>{t('createTournament.allowAll')}</Button>
+        </div>
+      </div>
       {weaponCategories.map(category => <div key={category} className="flex flex-col gap-2">
-        <h3 className="text-xs font-medium text-muted-foreground">{t(`weapons.${category}` as const)}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">{t(`weapons.${category}` as const)}</h3>
+          {standalone && <Button type="button" variant="outline" size="sm"
+            onClick={() => field.onChange(weaponCatalog.filter(item => item.category !== category).map(item => item.id))}>
+            {t('casualMatches.onlyCategory', { category: t(`weapons.${category}` as const) })}
+          </Button>}
+        </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {weaponCatalog.filter(weapon => weapon.category === category).map(weapon => {
             const banned = field.value.includes(weapon.id)

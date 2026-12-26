@@ -68,11 +68,13 @@ public sealed class TournamentViewModel : ViewModelBase
     public string AssignedTeam => Detail?.Tournament.AssignedTeam ?? "Unassigned";
     public string AccessStatus => IsStale ? "Stale" : ShowReadOnly ? "Read only" : "";
     private string LivePhase=>_operations.TournamentId==Detail?.Tournament.Id ? _operations.Evidence?.Phase ?? "Starting" : Detail?.Run?.Phase ?? Detail?.Tournament.Status ?? "";
-    public string StartActionLabel => LivePhase=="Warmup"?"Start Match":"Start Warmup";
-    public bool ShowWarmupConfigurationWarning => ShowOperatorControls && Detail is not null && !AgentWarmupFlow.IsConfigured(Detail);
+    public string StartActionLabel => Controls.StartAction == "start" ? "Start Match" : "Start Warmup";
+    public bool ShowWarmupConfigurationWarning => ShowOperatorControls && Detail is not null && !AgentWarmupFlow.IsStandalone(Detail) && !AgentWarmupFlow.IsConfigured(Detail);
 
     public bool CanOperate => ShowOperatorControls && !_operations.Busy && (!IsStale || _operations.TournamentId==Detail?.Tournament.Id) && (!_operations.HasActive || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id)) && (Detail?.Run?.Active!=true || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id));
     private CorleonMatch.Realtime.Contracts.Commands.AgentOperationControls Controls => _operations.Controls(Detail, IsStale);
+    public bool ShowDeathmatchFinish => Detail?.Tournament.Kind == "Deathmatch" && ShowOperatorControls;
+    public bool ShowTournamentReset => ShowOperatorControls;
     public bool CanJoin => Controls.CanJoin;
     private bool JoinReady => Detail is not null && ((!IsStale && Detail.Tournament.CanJoin && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint) && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused") || (_operations.TournamentId==Detail.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
     public RelayCommand LaunchJoinCommand { get; }
@@ -110,14 +112,18 @@ public sealed class TournamentViewModel : ViewModelBase
         },()=>ShowJoinInstruction);
         StartActionCommand = new RelayCommand(async()=>
         {
-            if(AgentWarmupFlow.NextAction(LivePhase) is {} action)await operations.ExecuteAsync(Detail!,action);
+            if(Controls.StartAction is {} action)await operations.ExecuteAsync(Detail!,action);
         },()=>Controls.CanStart);
         PauseCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"pause"),()=>Controls.CanPause);
         ResumeCommand = new RelayCommand(async()=>await operations.ExecuteAsync(Detail!,"resume"),()=>Controls.CanResume);
+        FinishDeathmatchCommand = new RelayCommand(async () => await operations.ExecuteAsync(Detail!, "finish"), () => Controls.CanFinish);
         ResetMapCommand = new RelayCommand(async () =>
         {
             var localization = AgentLocalization.Instance;
-            if (System.Windows.MessageBox.Show(localization.Translate("Discard this map attempt and return to warmup?"),
+            var confirmation = Detail is not null && AgentWarmupFlow.IsStandalone(Detail)
+                ? "Discard this match attempt and restart the map?"
+                : "Discard this map attempt and return to warmup?";
+            if (System.Windows.MessageBox.Show(localization.Translate(confirmation),
                 localization.Translate("Reset map"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) ==
                 System.Windows.MessageBoxResult.Yes)
                 await operations.ExecuteAsync(Detail!, "reset");
@@ -140,6 +146,7 @@ public sealed class TournamentViewModel : ViewModelBase
     public RelayCommand StartActionCommand { get; }
     public RelayCommand PauseCommand { get; }
     public RelayCommand ResumeCommand { get; }
+    public RelayCommand FinishDeathmatchCommand { get; }
     public RelayCommand ResetMapCommand { get; }
     public RelayCommand RecoverServerCommand { get; }
 
@@ -278,12 +285,13 @@ public sealed class TournamentViewModel : ViewModelBase
     private void NotifyCapabilities()
     {
         foreach (var property in new[] { nameof(ShowOperatorControls), nameof(ShowJoinControls), nameof(ShowReadOnly),
-            nameof(AssignedTeam), nameof(AccessStatus), nameof(StartActionLabel), nameof(ShowWarmupConfigurationWarning), nameof(ShowJoinInstruction), nameof(JoinInstruction), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer), nameof(CanManageAttendance) })
+            nameof(AssignedTeam), nameof(AccessStatus), nameof(StartActionLabel), nameof(ShowWarmupConfigurationWarning), nameof(ShowJoinInstruction), nameof(JoinInstruction), nameof(CanOperate), nameof(CanJoin), nameof(ShowRecoverServer), nameof(CanManageAttendance), nameof(ShowDeathmatchFinish), nameof(ShowTournamentReset) })
             OnPropertyChanged(property);
         StartActionCommand.NotifyCanExecuteChanged();
         ManageAttendanceCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
+        FinishDeathmatchCommand.NotifyCanExecuteChanged();
         ResetMapCommand.NotifyCanExecuteChanged();
         RecoverServerCommand.NotifyCanExecuteChanged();
         LaunchJoinCommand.NotifyCanExecuteChanged();

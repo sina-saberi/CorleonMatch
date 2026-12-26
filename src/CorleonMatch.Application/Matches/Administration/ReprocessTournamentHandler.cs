@@ -7,6 +7,7 @@ using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Matches.Enums;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 
 namespace CorleonMatch.Application.Matches.Administration;
 
@@ -21,7 +22,8 @@ public static class ReprocessTournamentHandler
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         if (command.RequestId == Guid.Empty) throw new ArgumentException("Request ID is required.");
-        _ = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
+        var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
+        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         var maps = await matches.ListAsync(x => x.TournamentId == command.TournamentId, x => x.Id,
             q => q.OrderBy(x => x.Id), 0, 256, token);
         var count = 0;

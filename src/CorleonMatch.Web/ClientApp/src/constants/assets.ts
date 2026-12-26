@@ -1,4 +1,5 @@
 import ak47 from '@/assets/weapons/ak47.svg'
+import emptyGlock from '@/assets/illustrations/empty-glock.svg'
 import m4a1 from '@/assets/weapons/m4a1.svg'
 import awp from '@/assets/weapons/awp.svg'
 import deagle from '@/assets/weapons/deagle.svg'
@@ -27,6 +28,7 @@ import m249 from '@/assets/weapons/m249.svg'
 export const weaponAssets = { ak47, m4a1, awp, deagle, usp, glock, p228, elite, fiveseven, galil, famas, aug, sg552, scout, g3sg1, sg550, mac10, tmp, mp5navy, ump45, p90, m3, xm1014, m249 } as const
 
 export const assets = {
+  emptyGlock,
   logo: '/corleon-match-logo.png',
   dashboardBannerBackground: '/banner3.png',
   dashboardBannerSoldiers: '/banner2.png',
@@ -34,4 +36,15 @@ export const assets = {
   tournamentBackground: '/Desert Strike_ Tactical Gatefront-6.png',
   tournamentMirage: '/Tactical Strike at Mirage A Site-7.png',
   sidebarBackground: '/Dusty A-Site Crates and Orange Smoke-5.png',
+} as const
+
+export const mapAssets = {
+  dust2: '/maps/dust2.jpg',
+  inferno: '/maps/de_inferno.webp',
+  mirage: '/maps/de_mirage.webp',
+  nuke: '/maps/de_nuke.webp',
+  train: '/maps/de_train.webp',
+  aztec: '/maps/de_aztec.webp',
+  cache: '/maps/de_cache.webp',
+  overpass: '/maps/de_overpass.webp',
 } as const

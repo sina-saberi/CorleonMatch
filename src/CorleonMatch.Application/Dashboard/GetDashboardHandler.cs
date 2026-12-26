@@ -25,12 +25,12 @@ public static class GetDashboardHandler
         var admin = user.HasPermission(Permissions.Tournaments.ManageAll);
         var totalPlayers = user.HasPermission(Permissions.Players.View) ? await players.CountAsync(p => true, token) : 0;
         if (!user.HasPermission(Permissions.Tournaments.View)) return new(totalPlayers, 0, null, null, []);
-        var active = await tournaments.CountAsync(t => t.Status == TournamentStatus.Ongoing &&
+        var active = await tournaments.CountAsync(t => t.Kind == SessionKind.Tournament && t.Status == TournamentStatus.Ongoing &&
             (admin || t.HostUserId == user.Id || t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)), token);
-        var next = (await tournaments.ListAsync(t => t.Status == TournamentStatus.Upcoming && !t.IsArchived,
+        var next = (await tournaments.ListAsync(t => t.Kind == SessionKind.Tournament && t.Status == TournamentStatus.Upcoming && !t.IsArchived,
             t => t, q => q.OrderBy(t => t.ScheduledDate).ThenBy(t => t.ScheduledTime), 0, 1, token)).FirstOrDefault();
-        var recentTournaments = await tournaments.ListAsync(t => admin || t.HostUserId == user.Id ||
-            t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn),
+        var recentTournaments = await tournaments.ListAsync(t => t.Kind == SessionKind.Tournament && (admin || t.HostUserId == user.Id ||
+            t.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)),
             t => t, q => q.OrderByDescending(t => t.UpdatedDate).ThenByDescending(t => t.UpdatedTime), 0, 100, token);
         var ids = recentTournaments.Select(t => t.Id).ToArray();
         var recentRuns = await runs.ListAsync(r => ids.Contains(r.TournamentId), r => r,

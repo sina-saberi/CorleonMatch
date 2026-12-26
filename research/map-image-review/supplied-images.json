@@ -1,0 +1,65 @@
+[
+  {
+    "map": "inferno",
+    "source": "C:\\Users\\sinac\\AppData\\Local\\Temp\\codex-clipboard-caefa791-9919-4360-8a18-0c57fa9fecd5.jpg",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_inferno.webp",
+    "resolution": "1152x864",
+    "quality": 90,
+    "bytes": 269632,
+    "sha256": "6e1f84a30f691134a85e5de909bbc6f4dee2744becf3a811681ef34c3aabd016"
+  },
+  {
+    "map": "mirage",
+    "source": "C:\\Users\\sinac\\AppData\\Local\\Temp\\codex-clipboard-0e0dba76-d0d0-4af3-abad-26765af37117.webp",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_mirage.webp",
+    "resolution": "1000x625",
+    "quality": 90,
+    "bytes": 86246,
+    "sha256": "9f511a15efdf11dc6bf2516ccb49b39c75080011fbe2bbc52445e3e0f050edbe"
+  },
+  {
+    "map": "nuke",
+    "source": "C:\\Users\\sinac\\AppData\\Local\\Temp\\codex-clipboard-ebc62461-70f6-476e-90d6-2288b5fb19e8.jpg",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_nuke.webp",
+    "resolution": "637x358",
+    "quality": 90,
+    "bytes": 37198,
+    "sha256": "eb787798a5b19b4e410d886e818986e5a6beb99aa9ccf087330aa736917774b0"
+  },
+  {
+    "map": "train",
+    "source": "C:\\Users\\sinac\\AppData\\Local\\Temp\\codex-clipboard-4d96b241-d046-4d3e-a9de-a763170ee0b5.webp",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_train.webp",
+    "resolution": "1000x563",
+    "quality": 90,
+    "bytes": 116282,
+    "sha256": "86a7929c6e44bc654012cafe82a591e02011ce29b3ad8d6e894f8c6c44923e04"
+  },
+  {
+    "map": "cache",
+    "source": "C:\\Users\\sinac\\AppData\\Local\\Temp\\codex-clipboard-e0d46be0-ab71-4f2f-b05d-d3055d086ac5.jpg",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_cache.webp",
+    "resolution": "1280x720",
+    "quality": 90,
+    "bytes": 221764,
+    "sha256": "7ba9e43a113f351994305fca49f591adbeb621c6ed0689505d1b88ab7de57840"
+  },
+  {
+    "map": "overpass",
+    "source": "C:\\Users\\sinac\\AppData\\Local\\Temp\\codex-clipboard-1def2606-7e54-4ec4-b24a-5d78653ef7bd.webp",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_overpass.webp",
+    "resolution": "1000x562",
+    "quality": 90,
+    "bytes": 168282,
+    "sha256": "1f329599ee27b0af054ac0b61148f191a81d03e067e7b803ec67f0e05c238e5c"
+  },
+  {
+    "map": "aztec",
+    "source": "C:\\Users\\sinac\\Downloads\\CMdftj_3glhDHjUKjp5ZsvVoLhTEXUFtfWgPmSUDJR_BXElUVkP-lB-nrSUUi8W34hVE_hcWgvdIswzExplcsgkiVdOo41vR9z1ULlLmAxLMZVi6UBVA9RU2XXUsaWxGoA-fS7j-xMz10clQFVrgp-_SMnzJ3806NUGPjdn9ziVqLKpxaCdqDUI_CB80mwyJ.jpg",
+    "output": "src\\CorleonMatch.Web\\ClientApp\\public\\maps\\de_aztec.webp",
+    "resolution": "1152x864",
+    "quality": 90,
+    "bytes": 254440,
+    "sha256": "ae215acbe300916c59fbc1e9fc74b5abd1ecb41266aeb59826f41a0318521105"
+  }
+]

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, PolarRadiusAxis } from 'recharts'
@@ -37,7 +38,7 @@ export function DashboardComparison() {
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" />{t('dashboard.you')}</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-muted-foreground" />{t('dashboard.playerAverage')}</span>
         </div>
-        {(query.isPending || query.isError || !data.length) && <p role="status" className="text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p>}
+        {(query.isPending || query.isError || !data.length) && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />}
         {data.length > 0 && <ChartContainer config={config} className="h-44 w-full aspect-auto" dir="ltr">
           <RadarChart data={data} outerRadius="70%" accessibilityLayer>
             <PolarRadiusAxis domain={[0,100]} tick={false} axisLine={false}/><PolarGrid stroke="var(--border)" />

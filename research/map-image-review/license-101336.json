@@ -1,0 +1,118 @@
+{
+  "id": 101336,
+  "page": "https://gamebanana.com/mods/101336",
+  "name": "De_Cache csgo",
+  "submitter": "Nikosemen",
+  "license": "<a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\"><img alt=\"Creative Commons License\" style=\"border-width:0\" src=\"https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png\" /></a><br />This work is licensed under a <a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\">Creative Commons Attribution-NonCommercial-NoDerivs 4.0 Unported License</a>.",
+  "checklist": {
+    "yes": [
+      "Download and install this Mod"
+    ],
+    "ask": [
+      "Redistribute this Mod on other sites",
+      "Modify this Mod and distribute the modified Mod on GameBanana",
+      "Modify this Mod and distribute the modified Mod on another site",
+      "Use parts of this Mod in another Mod and distribute the Mod on GameBanana",
+      "Use parts of this Mod in another Mod and distribute the Mod on another site",
+      "Use this Mod or components of this Mod in adult/NSFW content"
+    ],
+    "no": [
+      "Use this Mod or components of this Mod commercially"
+    ]
+  },
+  "credits": [
+    {
+      "_sGroupName": "Original Authors",
+      "_aAuthors": [
+        {
+          "_sRole": "mapper csgo",
+          "_idRow": "1340176",
+          "_sName": "FMPONE",
+          "_sProfileUrl": "https://gamebanana.com/members/1340176",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/5150ca63e02b2.png",
+          "_bIsOnline": false
+        },
+        {
+          "_sRole": "mapper cs source",
+          "_sName": "Volcano"
+        },
+        {
+          "_sRole": "Artist",
+          "_sName": "panE"
+        },
+        {
+          "_sRole": "porter",
+          "_idRow": "1511652",
+          "_sName": "Nikosemen",
+          "_sProfileUrl": "https://gamebanana.com/members/1511652",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/5bb09b973beb2.jpg",
+          "_bIsOnline": false
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c5859a39ddf8.jpg",
+      "_sFile530": "530-90_5c5859a39ddf8.jpg",
+      "_sFile100": "100-90_5c5859a39ddf8.jpg",
+      "_sFile220": "220-90_5c5859a39ddf8.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c5859a29d68a.jpg",
+      "_sFile100": "100-90_5c5859a29d68a.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599c49250.jpg",
+      "_sFile100": "100-90_5c58599c49250.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599c53041.jpg",
+      "_sFile100": "100-90_5c58599c53041.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599cb19bc.jpg",
+      "_sFile100": "100-90_5c58599cb19bc.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599cc6c77.jpg",
+      "_sFile100": "100-90_5c58599cc6c77.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599d2d80a.jpg",
+      "_sFile100": "100-90_5c58599d2d80a.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599d22cfe.jpg",
+      "_sFile100": "100-90_5c58599d22cfe.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599d83722.jpg",
+      "_sFile100": "100-90_5c58599d83722.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "5c58599f7557b.jpg",
+      "_sFile100": "100-90_5c58599f7557b.jpg"
+    }
+  ]
+}

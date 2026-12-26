@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useGetRoleSettings } from '@/api/generated/roles/roles'
 import { useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
@@ -79,7 +80,7 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
       {self&&<SettingsSection value="security" title={t('profile.security')} icon={Shield}>
         <div className="flex flex-col gap-4">
           {(['currentPassword','newPassword','confirmPassword'] as const).map(key=><div key={key} className="flex flex-col gap-2"><Label htmlFor={key}>{t(`profile.${key}`)}</Label><Input id={key} type="password" autoComplete={key==='currentPassword'?'current-password':'new-password'} disabled/></div>)}
-          <p className="text-sm text-muted-foreground">{t('profile.passwordChangeUnavailable')}</p><Button disabled className="self-end">{t('profile.changePassword')}</Button>
+          <ContentState mode="error" message={t('profile.passwordChangeUnavailable')} /><Button disabled className="self-end">{t('profile.changePassword')}</Button>
         </div>
       </SettingsSection>}
       {administrator&&<SettingsSection value="administration" title={t('profile.administration')} icon={Shield}>

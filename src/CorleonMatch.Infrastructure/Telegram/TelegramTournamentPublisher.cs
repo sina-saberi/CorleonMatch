@@ -20,7 +20,7 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         if (!config.ChatId.HasValue) return;
         var template = $"tg2:{(config.AnnounceTournaments ? 1 : 0)}{(config.NotifyParticipation ? 1 : 0)}:";
         var messages = db.Set<TelegramTournamentMessage>();
-        var ids = await db.Set<Tournament>().AsNoTracking().Where(t =>
+        var ids = await db.Set<Tournament>().AsNoTracking().Where(t => t.Kind == SessionKind.Tournament && (
             (t.Status == TournamentStatus.Upcoming && !t.IsArchived && (config.AnnounceTournaments || config.NotifyParticipation || config.PublishResults || config.PublishHighlights) &&
                 !messages.Any(m => m.TournamentId == t.Id)) ||
             messages.Any(m => m.TournamentId == t.Id &&
@@ -29,7 +29,7 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
                 (((m.MessageId != null || (t.Status == TournamentStatus.Upcoming && !t.IsArchived && (config.AnnounceTournaments || config.NotifyParticipation))) &&
                     (m.AnnouncementVersion != t.Version || m.AnnouncementHash == null || !m.AnnouncementHash.StartsWith(template))) ||
                 (m.PollMessageId != null && !m.PollClosed) ||
-                (t.Status == TournamentStatus.Completed && (config.PublishResults && m.ResultsMessageId == null || config.PublishHighlights && m.HighlightsMessageId == null)))))))
+                (t.Status == TournamentStatus.Completed && (config.PublishResults && m.ResultsMessageId == null || config.PublishHighlights && m.HighlightsMessageId == null))))))))
             .OrderByDescending(t => t.Status == TournamentStatus.Upcoming).ThenByDescending(t => t.CreatedDate).ThenByDescending(t => t.CreatedTime).Select(t => t.Id).Take(100).ToArrayAsync(token);
         foreach (var id in ids)
         {

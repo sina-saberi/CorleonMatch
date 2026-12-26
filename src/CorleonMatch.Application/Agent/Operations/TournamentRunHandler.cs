@@ -53,26 +53,51 @@ public static class TournamentRunHandler
         if (t is null) return null;
         if(r.OwnerUserId!=user.Id || !user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
         if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha &&
-            c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint) return State(r);
+            c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint)
+        {
+            if (t.Kind != SessionKind.Tournament && c.Phase == "MapComplete")
+            {
+                var final = JsonSerializer.Deserialize<OperationalMapScore[]>(r.ResultsJson)?.SingleOrDefault();
+                if (final?.Players is null || c.PlayerScores is null || !final.Players.SequenceEqual(c.PlayerScores))
+                    throw new InvalidOperationException("The saved match report differs from the retry.");
+            }
+            return State(r);
+        }
         if(r.ActiveSlot==null) throw new InvalidOperationException("Run has ended.");
-        if(c.MapIndex<0||c.MapIndex>=t.Maps.Count || c.Alpha+c.Bravo>t.Configuration.Rounds) throw new ArgumentException("Invalid map score.");
-        // Prepared official maps also use Warmup as the pre-start readiness phase;
-        // they do not run deathmatch when no practice session is configured.
-        if(c.Phase=="MapComplete" && c.Alpha+c.Bravo!=t.Configuration.Rounds) throw new ArgumentException("Incomplete map result.");
+        var expectedRounds = t.Kind == SessionKind.Deathmatch ? 0 : t.Configuration.Rounds;
+        if (c.MapIndex < 0 || c.MapIndex >= t.Maps.Count || c.Alpha < 0 || c.Bravo < 0 ||
+            (long)c.Alpha + c.Bravo > expectedRounds) throw new ArgumentException("Invalid map score.");
+        if (t.Kind != SessionKind.Tournament && c.Phase == "Warmup")
+            throw new ArgumentException("Standalone matches have no warmup.");
+        if (r.Phase == "Resetting" && c.Phase is "Prepared" or "Warmup" &&
+            c.Phase != (t.Kind == SessionKind.Tournament ? "Warmup" : "Prepared"))
+            throw new ArgumentException("The reset must return to the session's initial phase.");
+        if (c.PlayerScores is { } scores)
+        {
+            if (t.Kind == SessionKind.Tournament || c.Phase != "MapComplete" || scores.Count is < 1 or > 32 ||
+                scores.Any(p => p is null || p.Kills < 0 || p.Deaths < 0 ||
+                    !t.Participants.Any(member => member.UserId == p.UserId && member.Status == ParticipantStatus.Ready)) ||
+                scores.Select(p => p.UserId).Distinct(StringComparer.Ordinal).Count() != scores.Count)
+                throw new ArgumentException("Invalid match player scores.");
+        }
+        else if (t.Kind != SessionKind.Tournament && c.Phase == "MapComplete")
+            throw new ArgumentException("Completed standalone matches require player scores.");
+        if(c.Phase=="MapComplete" && c.Alpha+c.Bravo!=expectedRounds) throw new ArgumentException("Incomplete map result.");
         if(c.Phase=="Completed" && (r.Phase!="MapComplete" || r.MapIndex!=t.Maps.Count-1 || c.Alpha!=r.Alpha || c.Bravo!=r.Bravo)) throw new InvalidOperationException("All maps must finish before completion.");
         if(!string.IsNullOrEmpty(c.Endpoint) && (!Uri.TryCreate("tcp://"+c.Endpoint,UriKind.Absolute,out var endpoint)||endpoint.Port is <1 or >65535||endpoint.AbsolutePath!="/"||endpoint.Query.Length!=0||endpoint.Fragment.Length!=0||!System.Net.IPAddress.TryParse(endpoint.Host.Trim('[',']'),out _)||!string.IsNullOrEmpty(endpoint.UserInfo))) throw new ArgumentException("Invalid endpoint.");
         if (c.MapIndex > r.MapIndex && r.Phase != "MapComplete")
             throw new InvalidOperationException("Complete the current map before advancing.");
-        var results=JsonSerializer.Deserialize<List<MapScore>>(r.ResultsJson)!;
+        var results=JsonSerializer.Deserialize<List<OperationalMapScore>>(r.ResultsJson)!;
         if (c.Phase == "Completed" && (results.Count != t.Maps.Count ||
             !results.Select(x => x.MapIndex).Order().SequenceEqual(Enumerable.Range(0, t.Maps.Count)) ||
-            results.Any(x => x.Alpha < 0 || x.Bravo < 0 || x.Alpha + x.Bravo != t.Configuration.Rounds)))
+            results.Any(x => x.Alpha < 0 || x.Bravo < 0 || x.Alpha + x.Bravo != expectedRounds)))
             throw new InvalidOperationException("Every map requires a completed score.");
-        if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo)); }
+        if (t.Kind != SessionKind.Tournament && r.Phase == "MapComplete" && c.Phase is not ("Completed" or "Stopped" or "Interrupted"))
+            throw new InvalidOperationException("The standalone result is already final.");
+        if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo,c.PlayerScores)); }
         r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint ?? "",JsonSerializer.Serialize(results));
         if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) { var before=TournamentAudit.Snapshot(t); t.Abort(user.Id,user.CanManageAllAgentTournaments()); audit.Add(TournamentAudit.Record(user,t,AuditAction.Aborted,before)); }
         if(c.Phase=="Completed") { var before=TournamentAudit.Snapshot(t); t.Complete(user.Id,user.CanManageAllAgentTournaments()); audit.Add(TournamentAudit.Record(user,t,AuditAction.Completed,before)); }
         await work.SaveChangesAsync(token); return State(r);
     }
-    private sealed record MapScore(int MapIndex,int Alpha,int Bravo);
 }

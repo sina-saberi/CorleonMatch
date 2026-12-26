@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { Download, MonitorDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { getDownloadLatestAgentReleaseUrl, useGetLatestAgentRelease } from '@/api/generated/agent-releases/agent-releases'
@@ -30,7 +31,7 @@ export function AgentDownloadMenu() {
           <li>{t('agentRelease.updates')}</li>
         </ul>
         <p className="text-xs text-muted-foreground">{t('agentRelease.serverHint', { server: window.location.origin })}</p>
-        {release.isPending ? <p role="status">{t('common.loading')}</p> : release.isError ? <p role="alert">{t('agentRelease.unavailable')}</p> : latest ? (
+        {release.isPending ? <ContentState mode="loading" message={t('common.loading')} /> : release.isError ? <ContentState mode="error" message={t('agentRelease.unavailable')} /> : latest ? (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">{t('agentRelease.releaseInfo', { version: latest.version, size: formatNumber(Number(latest.size) / 1048576, resolveLanguage(i18n.resolvedLanguage), { maximumFractionDigits: 1 }) })}</p>
             <Button asChild className="w-full"><a href={getDownloadLatestAgentReleaseUrl()} download><Download className="size-4" />{t('agentRelease.download')}</a></Button>

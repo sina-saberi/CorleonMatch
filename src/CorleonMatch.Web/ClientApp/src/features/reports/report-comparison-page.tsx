@@ -1,7 +1,8 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { DuelMatrix } from '@/components/organisms/duel-matrix'
 import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { useState } from 'react'
-import { Plus, X, UsersRound, Check } from 'lucide-react'
+import { Plus, X, Check } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LineChart, Line, CartesianGrid, XAxis, YAxis, BarChart, Bar } from 'recharts'
@@ -78,7 +79,7 @@ export function ReportComparisonPage(){
         />
       </CardContent>
     </Card>
-    {rows.length<2?<Card className="border ring-0"><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground"><UsersRound className="size-9"/><p className="text-sm">{t(ranked.length?'reports.compareMinimum':'reports.noResults')}</p></CardContent></Card>:<>
+    {rows.length<2?<ContentState mode="empty" message={t(ranked.length?'reports.compareMinimum':'reports.noResults')} />:<>
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
         <Card className="min-w-0 border ring-0">
           <CardHeader><CardTitle>{t('reports.verifiedPerformance')}</CardTitle></CardHeader>

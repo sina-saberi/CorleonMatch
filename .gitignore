@@ -14,6 +14,9 @@ src/CorleonMatch.Agent/ServerPlugin/*.smx
 /_verification/
 .aider*
 
+# Local map-image candidates; approved assets and provenance are versioned separately.
+/research/map-image-review/*.jpg
+
 # Agent source files, not generated artifacts
 !/src/CorleonMatch.Agent/Artifacts/
 !/src/CorleonMatch.Agent/Artifacts/*.cs

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { ChartNoAxesColumn } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +52,7 @@ export function DashboardPerformance() {
           </ComposedChart>
         </ScrollableChartContainer>
         {(query.isPending || query.isError) && (
-          <p className="text-xs text-muted-foreground" role="status">{t(query.isPending ? 'common.loading' : 'common.connectionError')}</p>
+          <ContentState mode={query.isPending ? 'loading' : 'error'} message={t(query.isPending ? 'common.loading' : 'common.connectionError')} />
         )}
       </CardContent>
     </Card>

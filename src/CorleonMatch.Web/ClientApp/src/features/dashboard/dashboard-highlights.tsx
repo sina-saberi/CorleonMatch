@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { Crosshair, Crown, Flame, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useHistoricalReports } from '@/features/reports/report-queries'
@@ -39,7 +40,7 @@ export function DashboardHighlights() {
         </CardTitle>
       </CardHeader>
       <CardContent className="grid flex-1 grid-cols-1 content-center gap-2 sm:grid-cols-3">
-        {(query.isPending || query.isError) && <p role="status" className="col-span-full text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : 'common.connectionError')}</p>}
+        {(query.isPending || query.isError) && <ContentState mode={query.isPending ? 'loading' : 'error'} message={t(query.isPending ? 'common.loading' : 'common.connectionError')} />}
         {records.map(({ label, icon: Icon, value, winners }) => (
           <div key={label} className="flex min-w-0 flex-col items-center justify-center gap-3 rounded-lg border bg-background/30 px-1 py-4 text-center">
             <Icon className="size-7 text-primary" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { TournamentParticipantFields } from './tournament-participant-fields'
 import { FormField } from '@/components/molecules/form-field'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
@@ -66,10 +67,10 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
   const hostId=host || user?.id || ''
   if (!hosts.some(p=>p.id===hostId)) hosts.push({id:hostId,displayName:hostId,isBot:false})
   if (!administrator && !readOnly) return <Navigate to="/tournaments" replace />
-  if (administrator && catalog.isPending) return <p role="status">{t('common.loading')}</p>
-  if (administrator && catalog.isError) return <p role="alert">{t('common.connectionError')}</p>
+  if (administrator && catalog.isPending) return <ContentState mode="loading" message={t('common.loading')} />
+  if (administrator && catalog.isError) return <ContentState mode="error" message={t('common.connectionError')} />
   return <>
-    {failed && <p role="alert">{t('common.connectionError')}</p>}
+    {failed && <ContentState mode="error" message={t('common.connectionError')} />}
     <TournamentForm initialValues={defaults} mode={readOnly ? 'readonly' : detail ? 'edit' : 'create'} back={detail ? `/tournaments/${detail.tournament.id}` : '/tournaments'} onSave={save}
       generalFields={<FormField id="tournament-host" label={t('operations.host')}><Select disabled={readOnly} value={hostId} onValueChange={setHost}><SelectTrigger id="tournament-host" className="w-full"><SelectValue/></SelectTrigger><SelectContent>{hosts.map(p=><SelectItem key={p.id} value={p.id}>{p.displayName}</SelectItem>)}</SelectContent></Select></FormField>}
       participantFields={detail && <TournamentParticipantFields players={players} teams={teams} onChange={setTeams} disabled={readOnly}/>}

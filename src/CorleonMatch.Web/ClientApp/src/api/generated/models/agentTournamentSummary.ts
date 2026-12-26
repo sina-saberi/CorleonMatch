@@ -16,4 +16,5 @@ export interface AgentTournamentSummary {
   canJoin: boolean;
   /** @nullable */
   assignedTeam: string | null;
+  kind?: string;
 }

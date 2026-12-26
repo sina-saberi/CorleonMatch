@@ -13,6 +13,8 @@ export const realtime = {
   LinkIdentity: "LinkIdentity",
   ClaimRun: "ClaimRun",
   ObserveRun: "ObserveRun",
+  PublishLivePlayers: "PublishLivePlayers",
+  LivePlayersChanged: "LivePlayersChanged",
 } as const
 
 export interface TournamentChange {

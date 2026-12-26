@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import moment from 'moment'
 import { tournamentPreviews, type TournamentPreview } from './tournament-preview-data'
-import { mapCatalog, weaponCatalog } from './tournament-catalog'
+import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 import type { TournamentCreateValues } from './tournament-create-schema'
 import { initialTeams, balanceTeams, swapPlayers, type TeamAssignments } from './tournament-team-balance'
 import { previewPlayers } from '@/features/players/player-preview-data'

@@ -50,6 +50,7 @@ public sealed partial class TournamentOperationalCoordinator
         var reset = saved.PendingReset!;
         var tournament = saved.Detail.Tournament;
         var mapIndex = reset.Initial.MapIndex;
+        var standalone = AgentWarmupFlow.IsStandalone(saved.Detail);
         var map = saved.Detail.Maps.OrderBy(m => m.Order).ElementAt(mapIndex);
         var current = await _api.GetTournamentAsync(tournament.Id, _lifetime.Token);
         if (current.Tournament.Status == "Aborted")
@@ -108,29 +109,43 @@ public sealed partial class TournamentOperationalCoordinator
             var phase = state.RootElement.GetProperty("phase").GetString();
             if (phase == "Stopped")
             {
-                // Reload the same map through the current dedicated server. Clients
-                // stay connected and the old recording/log attempt has already ended.
-                try { await _server.CommandAsync("changelevel " + ServerMap(map), _lifetime.Token); }
-                catch (Exception error) when (error is IOException or SocketException or OperationCanceledException)
-                { _log.Info("Waiting for the reset map reload."); }
-                return;
+                if (standalone)
+                {
+                    // Keep the current level and connected clients. The plugin
+                    // clears the discarded score, player totals and live timer.
+                    var reply = await _server.CommandAsync("cm_reset", _lifetime.Token);
+                    if (reply.Contains("CM_ERROR", StringComparison.Ordinal))
+                        throw TournamentOperationException.FromServerReply(reply, "The standalone map could not reset.");
+                    Evidence = await ReadStateAsync();
+                }
+                else
+                {
+                    // Reload the same map through the current dedicated server. Clients
+                    // stay connected and the old recording/log attempt has already ended.
+                    try { await _server.CommandAsync("changelevel " + ServerMap(map), _lifetime.Token); }
+                    catch (Exception error) when (error is IOException or SocketException or OperationCanceledException)
+                    { _log.Info("Waiting for the reset map reload."); }
+                    return;
+                }
             }
-            if (phase == "Idle")
+            else if (phase == "Idle")
                 await ConfigureMapAsync(mapIndex, _saved!.ReportSequence + 1, report: false);
             else
                 Evidence = await ReadStateAsync();
         }
-        if (Evidence?.Phase == "Prepared")
+        if (!standalone && Evidence?.Phase == "Prepared")
         {
             await _server.CommandAsync("cm_warmup", _lifetime.Token);
             Evidence = await ReadStateAsync();
         }
-        if (Evidence is not { Phase: "Warmup", Alpha: 0, Bravo: 0, Recording: false } || Evidence.MapIndex != mapIndex)
-            throw new TournamentOperationException("The reset server has not confirmed fresh warmup.");
+        if (Evidence is not { Alpha: 0, Bravo: 0, Recording: false } || Evidence.MapIndex != mapIndex ||
+            Evidence.Phase != (standalone ? "Prepared" : "Warmup"))
+            throw new TournamentOperationException("The reset server has not confirmed a fresh map attempt.");
         await ReportAsync();
-        _saved = _saved! with { PendingReset = null };
+        _saved = _saved! with { PendingReset = null, RequestedStartMapIndex = standalone ? mapIndex : null };
         Save();
-        _log.Success("Current map reset. Discarded attempt excluded from reporting; fresh warmup confirmed.");
+        if (standalone) await StartStandaloneWhenReadyAsync(Evidence);
+        _log.Success("Current map reset. Discarded attempt excluded from reporting; fresh map confirmed.");
     }
 
     private async Task ReconcileOfficialMapAsync()

@@ -1,0 +1,55 @@
+{
+  "id": 101335,
+  "page": "https://gamebanana.com/mods/101335",
+  "name": "de_cache",
+  "submitter": "Volcano",
+  "license": "<a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\"><img alt=\"Creative Commons License\" style=\"border-width:0\" src=\"https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png\" /></a><br />This work is licensed under a <a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\">Creative Commons Attribution-NonCommercial-NoDerivs 4.0 Unported License</a>.",
+  "checklist": {
+    "yes": [
+      "Download and install this Mod"
+    ],
+    "ask": [
+      "Redistribute this Mod on other sites",
+      "Modify this Mod and distribute the modified Mod on GameBanana",
+      "Modify this Mod and distribute the modified Mod on another site",
+      "Use parts of this Mod in another Mod and distribute the Mod on GameBanana",
+      "Use parts of this Mod in another Mod and distribute the Mod on another site",
+      "Use this Mod or components of this Mod in adult/NSFW content"
+    ],
+    "no": [
+      "Use this Mod or components of this Mod commercially"
+    ]
+  },
+  "credits": [
+    {
+      "_sGroupName": "Original Authors",
+      "_aAuthors": [
+        {
+          "_sName": "Volcano"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "502d9018ad376.jpg",
+      "_sFile220": "220-90_502d9018ad376.jpg",
+      "_sFile530": "530-90_502d9018ad376.jpg",
+      "_sFile100": "100-90_502d9018ad376.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "502d9023d6288.jpg",
+      "_sFile100": "100-90_502d9023d6288.jpg"
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "502d902cbc4c3.jpg",
+      "_sFile100": "100-90_502d902cbc4c3.jpg"
+    }
+  ]
+}

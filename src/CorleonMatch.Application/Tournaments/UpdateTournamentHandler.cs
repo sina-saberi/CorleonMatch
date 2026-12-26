@@ -16,6 +16,7 @@ public static class UpdateTournamentHandler
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([request.Id], token) ?? throw new KeyNotFoundException();
+        if (tournament.Kind != CorleonMatch.Domain.Tournaments.Enums.SessionKind.Tournament) throw new KeyNotFoundException();
         if (tournament.Version != request.ExpectedVersion) throw new InvalidOperationException("Tournament changed.");
         var before = TournamentAudit.Snapshot(tournament);
         var c = request.Configuration;

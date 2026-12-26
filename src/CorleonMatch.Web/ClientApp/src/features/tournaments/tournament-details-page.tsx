@@ -1,3 +1,5 @@
+import { ContentState } from '@/components/organisms/content-state'
+import { MatchArtwork } from '@/components/molecules/match-artwork'
 import { ArrowLeft, CalendarDays, Map, Trophy, UsersRound, Settings2, CheckCircle2, ChartNoAxesColumn, Swords } from 'lucide-react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -44,8 +46,8 @@ export function TournamentDetailsPage() {
   const config = detail ? detailConfiguration(detail) : undefined
   const number = (value: number) => formatNumber(value, language)
   const back = <Button asChild variant="ghost" className="w-fit"><Link to="/tournaments"><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link></Button>
-  if (query.isPending) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0" role="status">{t('common.loading')}</Card></div>
-  if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<Card className="border p-6 ring-0">{t(query.isError ? 'common.connectionError' : 'tournaments.notFound')}</Card></div>
+  if (query.isPending) return <div className="flex flex-col gap-4">{back}<ContentState mode="loading" page /></div>
+  if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<ContentState mode="error" page message={t(query.isError ? 'common.connectionError' : 'tournaments.notFound')} onRetry={() => void query.refetch()} /></div>
   const upcoming = tournament.status === 'upcoming'
   const completed = tournament.status === 'completed'
   const completedMaps = resultQuery.data?.maps.filter(map => map.completed) ?? []
@@ -62,8 +64,7 @@ export function TournamentDetailsPage() {
     {back}
     <div className={showControls ? "grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-4" : "min-w-0"}>
     <section className="relative isolate flex min-w-0 2xl:col-span-3 min-h-44 flex-col justify-end gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:min-h-52 sm:p-6">
-      <img src={tournament.image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
-      <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/75 to-background/20" />
+      <MatchArtwork image={tournament.image} />
       <div className="mb-auto flex flex-wrap items-center justify-end gap-2">
         {user && <TournamentParticipationButton detail={detail} />}
         {administrator && <TournamentReprocessButton id={tournament.id} disabled={resultQuery.isError || !resultQuery.data?.analysisEnabled || !resultQuery.data.maps.some(map => !!map.analysis)} processing={!!resultQuery.data?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')} />}

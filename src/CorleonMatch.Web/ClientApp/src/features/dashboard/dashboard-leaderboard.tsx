@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { Crown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -22,7 +23,7 @@ export function DashboardLeaderboard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
-        {query.isPending || query.isError || !players.length ? <p role="status" className="text-xs text-muted-foreground">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p> : null}
+        {query.isPending || query.isError || !players.length ? <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} /> : null}
         {players.map((player) => (
           <div key={player.player.id} className="flex min-w-0 items-center gap-1 py-1 first:pt-0 last:pb-0">
             <span className="w-5 shrink-0 text-center text-xs font-bold tabular-nums text-primary">{formatNumber(player.rank, language)}</span>

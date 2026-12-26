@@ -52,7 +52,7 @@ public sealed class GameLinkCodeService(ApplicationDbContext db, UserManager<App
         var run = await db.Set<TournamentRun>().FindAsync([command.RunId], token) ?? throw new KeyNotFoundException();
         var tournament = await db.Set<Tournament>().FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
         if (run.OwnerUserId != host.Id || !host.CanManageAgentTournament(tournament.HostUserId)) throw new UnauthorizedAccessException();
-        if (!GameAdmissionService.CanLink(run, command.MapIndex)) return new(false);
+        if (!GameAdmissionService.CanLink(run, command.MapIndex, tournament.Kind)) return new(false);
         var now = DateTime.UtcNow;
         var attempts = await db.Set<GameAdmissionTicket>().SingleOrDefaultAsync(t => t.RunId == run.Id && t.MapIndex == run.MapIndex && t.GameId == command.GameId, token);
         if (attempts is null)

@@ -22,6 +22,8 @@ public sealed class Tournament
     public string HostUserId { get; private set; } = null!;
     public DateOnly ScheduledDate { get; private set; }
     public TimeOnly ScheduledTime { get; private set; }
+    public SessionKind Kind { get; private set; }
+    public int? DeathmatchMinutes { get; private set; }
     public int Capacity { get; private set; }
     public TournamentStatus Status { get; private set; }
     public bool IsArchived { get; private set; }
@@ -58,6 +60,25 @@ public sealed class Tournament
         tournament._teams.Add(new TournamentTeam(tournament.Id, TeamSide.Alpha));
         tournament._teams.Add(new TournamentTeam(tournament.Id, TeamSide.Bravo));
         return tournament;
+    }
+
+    public static Tournament CreateCasual(string hostUserId, string name, string map, SessionKind kind,
+        string description, MatchConfiguration configuration, int capacity, IReadOnlyList<string> restrictedWeapons,
+        int deathmatchMinutes = 5)
+    {
+        if (kind is not (SessionKind.Casual or SessionKind.Deathmatch))
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        ArgumentNullException.ThrowIfNull(restrictedWeapons);
+        var now = DateTime.UtcNow;
+        var match = Create(hostUserId, name, description, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now),
+            [map], configuration, new WarmupConfiguration(false), capacity, restrictedWeapons: restrictedWeapons);
+        if (kind == SessionKind.Deathmatch)
+        {
+            if (deathmatchMinutes is < 1 or > 60) throw new ArgumentOutOfRangeException(nameof(deathmatchMinutes));
+            match.DeathmatchMinutes = deathmatchMinutes;
+        }
+        match.Kind = kind;
+        return match;
     }
 
     public void Edit(string actorId, bool isAdministrator, string name, string description,

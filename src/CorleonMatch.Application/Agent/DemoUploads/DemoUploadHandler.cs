@@ -4,6 +4,7 @@ using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Domain.Tournaments.Policies;
 
 namespace CorleonMatch.Application.Agent.DemoUploads;
@@ -32,7 +33,7 @@ public static class DemoUploadHandler
          var run = await runs.FindAsync([command.RunId], token);
         if (run is null) return null;
         var tournament = await tournaments.FindAsync([run.TournamentId], token);
-        if (tournament is null) return null;
+        if (tournament is null || tournament.Kind != SessionKind.Tournament) return null;
         if (run.OwnerUserId != user.Id || !user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
 

@@ -1,8 +1,6 @@
-import { ArrowRight, CalendarDays, Map, Trophy, UsersRound } from 'lucide-react'
+import { CalendarDays, Map, Trophy, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { MatchCard } from '@/components/organisms/match-card'
 import { Progress } from '@/components/ui/progress'
 import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
@@ -28,14 +26,7 @@ export function TournamentCard({ tournament }: { tournament: TournamentPreview }
   const number = (value: number) => formatNumber(value, language)
 
   return (
-    <Card className="min-w-0 gap-0 overflow-hidden border py-0 ring-0">
-      <div className="relative isolate h-36 overflow-hidden bg-muted">
-        <img src={tournament.image} alt="" className="absolute inset-0 size-full object-cover object-[center_40%]" />
-        <div className="absolute inset-0 bg-linear-to-t from-background via-background/20 to-transparent" />
-        <span className={'absolute start-3 top-3 rounded-md px-2 py-1 text-xs font-semibold ' + statusClass}>{t(`tournaments.${status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</span>
-        <h2 dir="auto" className="absolute inset-x-3 bottom-3 text-start text-xl font-bold">{name}</h2>
-      </div>
-      <CardContent className="flex flex-1 flex-col gap-3 p-4">
+    <MatchCard name={name} image={tournament.image} status={t(`tournaments.${status}`) + (tournament.archived ? ' · ' + t('tournaments.archived') : '')} statusClass={statusClass} href={'/tournaments/' + tournament.id} linkLabel={t(status === 'completed' ? 'tournaments.viewResults' : 'tournaments.viewDetails')}>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarDays className="size-4 shrink-0 text-primary" />
           <span>{formatDateTime(tournament.date, language)} · {formatDateTime(tournament.date, language, 'time')}</span>
@@ -55,10 +46,6 @@ export function TournamentCard({ tournament }: { tournament: TournamentPreview }
           <Map className="size-4 text-muted-foreground" />
           {maps.map(map => <span key={map} className="rounded border bg-muted/40 px-1.5 py-0.5 text-xs">{map}</span>)}
         </div>
-        <Button asChild variant="outline" className="w-full justify-between">
-          <Link to={'/tournaments/' + tournament.id}>{t(status === 'completed' ? 'tournaments.viewResults' : 'tournaments.viewDetails')}<ArrowRight className="size-4 rtl:rotate-180" /></Link>
-        </Button>
-      </CardContent>
-    </Card>
+    </MatchCard>
   )
 }

@@ -36,8 +36,11 @@ public sealed partial class TournamentOperationalCoordinator
         if (PublishedState is { } published && published.Id == _saved.RunId && published.Phase == Evidence.Phase &&
             published.MapIndex == Evidence.MapIndex && published.Alpha == Evidence.Alpha && published.Bravo == Evidence.Bravo &&
             published.Endpoint == endpoint) return;
+        var playerScores = Evidence.Phase == "MapComplete" && AgentWarmupFlow.IsStandalone(_saved.Detail)
+            ? await ReadStandaloneScoresAsync()
+            : null;
         var observation = new ObserveTournamentRunCommand(_saved.RunId, Evidence.Phase, Evidence.MapIndex,
-            _saved.ReportSequence + 1, Evidence.Alpha, Evidence.Bravo, endpoint);
+            _saved.ReportSequence + 1, Evidence.Alpha, Evidence.Bravo, endpoint, playerScores);
         _saved = _saved with { ReportSequence = observation.Sequence, PendingObservation = observation };
         Save();
         await PublishAsync(observation);

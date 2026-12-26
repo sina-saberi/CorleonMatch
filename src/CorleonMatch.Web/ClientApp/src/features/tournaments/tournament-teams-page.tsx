@@ -1,3 +1,6 @@
+import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
+import { TeamBalanceSkeleton } from '@/components/molecules/team-balance-skeleton'
+import { ContentState } from '@/components/organisms/content-state'
 import { useLivePlayers } from '@/realtime/live-player-state'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -81,7 +84,7 @@ export function TournamentTeamsPage({ canRemove, removing, onRemove }: { canRemo
     <Card className="border ring-0">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>{t('tournamentDetails.teamBalance')}</CardTitle>
+          <CardTitle className="flex items-center gap-2">{t('tournamentDetails.teamBalance')}<StatisticExplanation label={t('tournamentDetails.teamBalance')} explanation={t(balance.estimated ? 'tournamentTeams.estimatedRatings' : 'tournamentTeams.instructions')} /></CardTitle>
           {canEdit && <div className="flex flex-wrap items-center gap-2">
             <TournamentBotsDialog detail={detail} disabled={!editable} />
             <TournamentAddPlayersDialog detail={detail} disabled={!editable} />
@@ -90,12 +93,13 @@ export function TournamentTeamsPage({ canRemove, removing, onRemove }: { canRemo
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {(mutation.isError || canEdit) && <p className="text-sm text-muted-foreground">{mutation.isError ? t('common.connectionError') : t('tournamentTeams.instructions')}</p>}
-        {(history.isPending || history.isError) && <p role="status" className="text-xs text-muted-foreground">{t(history.isPending ? 'common.loading' : 'common.connectionError')}</p>}
-        {canBalance && balance.estimated && <p className="text-xs text-muted-foreground">{t('tournamentTeams.estimatedRatings')}</p>}
+        {mutation.isError && <ContentState mode="error" message={t('common.connectionError')} />}
+        {history.isError && <ContentState mode="error" message={t('common.connectionError')} />}
+        {history.isPending && history.isFetching ? <TeamBalanceSkeleton /> : <>
         <div className="flex justify-between text-sm font-semibold tabular-nums"><span className="text-sky-400">{canBalance ? number(ratings[0]) : '—'}</span><span className="text-primary">{canBalance ? number(ratings[1]) : '—'}</span></div>
         <div className="h-2 overflow-hidden rounded-full bg-muted"><svg viewBox="0 0 100 8" preserveAspectRatio="none" className="size-full"><rect width="100" height="8" fill="var(--primary)" /><rect width={share*100} height="8" fill="#60A5FA" className="transition-all duration-500" /></svg></div>
         <div className="flex justify-between text-xs text-muted-foreground"><span>{canBalance ? number(ratings[0]) : '—'}</span><span>{t(balance.estimated ? 'tournamentTeams.estimatedRatingTotal' : 'tournamentTeams.ratingTotal')}</span><span>{canBalance ? number(ratings[1]) : '—'}</span></div>
+        </>}
       </CardContent>
     </Card>
     <div className="grid gap-3 sm:grid-cols-2">

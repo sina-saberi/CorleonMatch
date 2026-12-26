@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useState, type ReactNode } from 'react'
 import { Bot, Send, Network, Bell, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -97,7 +98,7 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
 export function SettingsTelegramPage() {
   const { t } = useTranslation()
   const query = useGetTelegramSettings()
-  if (query.isPending) return <p role="status">{t('common.loading')}</p>
-  if (query.isError) return <p role="alert">{t('common.connectionError')} <Button onClick={() => void query.refetch()}>{t('common.retry')}</Button></p>
+  if (query.isPending) return <ContentState mode="loading" message={t('common.loading')} />
+  if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />
   return <TelegramForm config={query.data}/>
 }

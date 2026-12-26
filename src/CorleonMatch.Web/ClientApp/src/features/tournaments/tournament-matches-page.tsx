@@ -1,3 +1,5 @@
+import { ContentState } from '@/components/organisms/content-state'
+import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -9,13 +11,13 @@ import type { TournamentMapResult, RetryMatchAnalysis } from '@/api/generated/mo
 import { useTournamentDetails } from './tournament-details-context'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog } from './tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 import { Map as MapIcon } from 'lucide-react'
 
 export function TournamentMapOrder() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
-  const { tournament, config, results, resultsPending, resultsError, detail } = useTournamentDetails()
+  const { tournament, config, results, resultsError, detail } = useTournamentDetails()
   const cache = useQueryClient()
   const requests = useRef(new Map<string, RetryMatchAnalysis>())
   const retry = useMutation({
@@ -34,9 +36,8 @@ export function TournamentMapOrder() {
   const number = (value: number | string) => formatNumber(Number(value), resolveLanguage(i18n.resolvedLanguage))
   const formatScore = (alpha: number | string, bravo: number | string) => t('operations.alpha') + ' ' + number(alpha) + ' : ' + number(bravo) + ' ' + t('operations.bravo')
   const message = resultsError ? t('common.connectionError') : retry.isError ? t('matchResults.retryError')
-    : resultsPending ? t('common.loading') : results && !results.analysisEnabled ? t('matchResults.analysisDisabled')
     : null
-  return <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" />{t('tournaments.maps')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">{config.maps.map((id, index) => {
+  return <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" />{t('tournaments.maps')}{results && !results.analysisEnabled && <StatisticExplanation label={t('states.help')} explanation={t('matchResults.analysisDisabled')} />}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">{config.maps.map((id, index) => {
     const map = results?.maps.find(item => Number(item.mapIndex) === index)
     const catalog = mapCatalog.find(item => item.id === id)
     const active = tournament.status === 'ongoing' && !!detail.run && ['Warmup','Live','Paused'].includes(detail.run.phase) && Number(detail.run.mapIndex) === index
@@ -50,5 +51,5 @@ export function TournamentMapOrder() {
       <div className="min-w-0 flex-1"><p className="font-medium">{catalog?.name ?? id}</p>{score && <p className="text-xs font-medium tabular-nums">{score}</p>}</div>
       {state && <button type="button" disabled={!canRetry || retry.isPending} onClick={() => { if (map && canRetry) retry.mutate(map) }} title={canRetry ? t('matchResults.retry') : undefined} className={'shrink-0 rounded-md px-2 py-1 text-xs font-medium ' + (active ? 'bg-primary text-primary-foreground' : analysis === 'Succeeded' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-muted text-muted-foreground')}>{state}</button>}
     </div>
-  })}{message && <p className="text-sm text-muted-foreground" role="status">{message}</p>}</CardContent></Card>
+  })}{message && <ContentState mode="error" message={message} />}</CardContent></Card>
 }

@@ -11,7 +11,7 @@ public static class GetTournamentCatalogHandler
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var canViewAll = user.CanViewAllTournaments();
         if (!canViewAll && !user.CanViewOwnTournaments()) throw new UnauthorizedAccessException();
-        return await tournaments.ListAsync(t => canViewAll || t.HostUserId == user.Id,
+        return await tournaments.ListAsync(t => t.Kind == SessionKind.Tournament && (canViewAll || t.HostUserId == user.Id),
             t => new TournamentCatalogItem(t.Id, t.Name, t.Status.ToString(), t.IsArchived, t.ScheduledDate, t.ScheduledTime,
                 t.Capacity, t.Participants.Count(p => p.Status != ParticipantStatus.Withdrawn), t.Maps.OrderBy(m => m.Order).Select(m => m.MapName).ToArray()),
             q => q.OrderByDescending(t => t.CreatedDate).ThenByDescending(t => t.CreatedTime).ThenBy(t => t.Id), 0, 100, token);

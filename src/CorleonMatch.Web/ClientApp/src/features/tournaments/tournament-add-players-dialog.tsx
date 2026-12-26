@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { UserRoundPlus } from 'lucide-react'
@@ -64,9 +65,9 @@ export function TournamentAddPlayersDialog({ detail, disabled }: { detail: Agent
     <div className="flex min-h-0 flex-col gap-3">
       <Input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('players.search')} aria-label={t('players.search')} />
       <div className="flex max-h-[42dvh] flex-col gap-2 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-        {catalog.isPending && <p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p>}
-        {catalog.isError && <p role="alert" className="text-sm text-destructive">{t('common.connectionError')}</p>}
-        {catalog.isSuccess && filtered.length === 0 && <p role="status" className="text-sm text-muted-foreground">{t('participantPicker.noPlayers')}</p>}
+        {catalog.isPending && <ContentState mode="loading" message={t('common.loading')} />}
+        {catalog.isError && <ContentState mode="error" message={t('common.connectionError')} />}
+        {catalog.isSuccess && filtered.length === 0 && <ContentState mode="empty" message={t('participantPicker.noPlayers')} />}
         {filtered.map(player => {
           const checked = selectedIds.includes(player.id)
           const alreadyRegistered = registered.has(player.id)

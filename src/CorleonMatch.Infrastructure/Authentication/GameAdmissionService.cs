@@ -27,7 +27,7 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         var tournament = await db.Set<Tournament>().FindAsync([run.TournamentId], token) ?? throw new KeyNotFoundException();
         if (run.OwnerUserId != host.Id || !host.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
-        if (!CanLink(run, command.MapIndex) || tournament.Status != TournamentStatus.Ongoing || tournament.IsArchived ||
+        if (!CanLink(run, command.MapIndex, tournament.Kind) || tournament.Status != TournamentStatus.Ongoing || tournament.IsArchived ||
             await db.ConnectedAccounts.AnyAsync(a => a.Provider == ConnectedAccountProvider.LanGame && a.ExternalId == command.GameId, token))
             throw new InvalidOperationException("Game admission is unavailable.");
         var mapId = tournament.Maps.OrderBy(m => m.Order).ElementAt(command.MapIndex).Id;
@@ -56,7 +56,7 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         ticket.Attempt();
         await db.SaveChangesAsync(token); // Reserve the attempt before checking a password.
         var run = await db.Set<TournamentRun>().FindAsync([ticket.RunId], token);
-        if (run is null || !CanLink(run, ticket.MapIndex)) return new(false);
+        if (run is null || !await CanLinkAsync(run, ticket.MapIndex, token)) return new(false);
         var user = await users.FindByNameAsync(command.UserName.Trim());
         if (user is null || user.IsDisabled || user.TwoFactorEnabled || !(await signIn.CheckPasswordSignInAsync(user, command.Password, true)).Succeeded)
             return new(false);
@@ -66,7 +66,7 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         ticket = await db.Set<GameAdmissionTicket>().SingleOrDefaultAsync(t => t.TokenHash == hash, token);
         if (ticket is null || ticket.ExpiresDate.ToDateTime(ticket.ExpiresTime, DateTimeKind.Utc) <= DateTime.UtcNow) return new(false);
         run = await db.Set<TournamentRun>().FindAsync([ticket.RunId], token);
-        if (run is null || !CanLink(run, ticket.MapIndex)) return new(false);
+        if (run is null || !await CanLinkAsync(run, ticket.MapIndex, token)) return new(false);
         var currentUser = await users.FindByIdAsync(user.Id);
         if (currentUser is null || currentUser.IsDisabled || currentUser.TwoFactorEnabled || currentUser.SecurityStamp != user.SecurityStamp) return new(false);
         var result = await BindAsync(db, users, currentUser, run, ticket.GameId, token);
@@ -85,7 +85,8 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         var actor = await IdentityService.DescribeAsync(currentUser, users, db);
         if (!actor.HasPermission(Permissions.Tournaments.Participate)) return new(false);
         var tournament = await db.Set<Tournament>().FindAsync([run.TournamentId], token);
-        if (tournament is null || tournament.Status != TournamentStatus.Ongoing || tournament.IsArchived) return new(false);
+        if (tournament is null || tournament.Status != TournamentStatus.Ongoing || tournament.IsArchived ||
+            !CanLink(run, run.MapIndex, tournament.Kind)) return new(false);
         var participant = tournament.Participants.SingleOrDefault(p => p.UserId == user.Id && p.Status == ParticipantStatus.Ready);
         if (participant is null || !tournament.TeamMembers.Any(m => m.ParticipantId == participant.Id)) return new(false);
         if (await db.ConnectedAccounts.AnyAsync(a => a.Provider == ConnectedAccountProvider.LanGame && (a.UserId == user.Id || a.ExternalId == gameId), token)) return new(false);
@@ -94,7 +95,7 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         var snapshots = await db.Set<MatchPlayer>().Where(p => p.UserId == user.Id && mapIds.Contains(p.MapMatchId)).ToListAsync(token);
         if (snapshots.Count != currentAndFuture.Length || snapshots.Any(p => p.IsBot || p.SteamId64 is not null)) return new(false);
         foreach (var snapshot in snapshots) snapshot.BindInitialGameIdentity(gameId);
-        run.ConfirmGameAdmission(run.MapIndex);
+        run.ConfirmGameAdmission(run.MapIndex, tournament.Kind);
         var now = DateTime.UtcNow;
         db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(user.Id, gameId, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now)));
         db.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Configured, AuditResource.Player, actor.Id, actor.Name,
@@ -102,7 +103,15 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
         return new(true, user.Id, tournament.Id);
     }
 
-    internal static bool CanLink(TournamentRun run, int mapIndex) => run.ActiveSlot == 1 && run.MapIndex == mapIndex && run.Phase is "Prepared" or "Warmup";
+    private async Task<bool> CanLinkAsync(TournamentRun run, int mapIndex, CancellationToken token)
+    {
+        var tournament = await db.Set<Tournament>().FindAsync([run.TournamentId], token);
+        return tournament is not null && CanLink(run, mapIndex, tournament.Kind);
+    }
+
+    internal static bool CanLink(TournamentRun run, int mapIndex, SessionKind kind = SessionKind.Tournament) =>
+        run.ActiveSlot == 1 && run.MapIndex == mapIndex &&
+        (run.Phase is "Prepared" or "Warmup" || (kind != SessionKind.Tournament && run.Phase is "Live" or "Paused"));
     private static string Hash(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
     internal static bool ValidGameId(string id) => id is { Length: 17 } && ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var value) &&
         value > 76561197960265728UL && value <= 76561197960265728UL + uint.MaxValue && id == value.ToString(CultureInfo.InvariantCulture);

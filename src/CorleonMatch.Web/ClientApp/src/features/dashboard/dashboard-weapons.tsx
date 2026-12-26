@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -33,7 +34,7 @@ export function DashboardWeapons() {
           </div>
         ))}
         {(query.isPending || query.isError || !weapons.length) && (
-          <p className="text-xs text-muted-foreground" role="status">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')}</p>
+          <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />
         )}
       </CardContent>
     </Card>

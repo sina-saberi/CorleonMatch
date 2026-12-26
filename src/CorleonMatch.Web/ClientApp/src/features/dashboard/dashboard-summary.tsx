@@ -19,10 +19,10 @@ export function DashboardSummary() {
 
   return (
     <section aria-label={t('dashboard.summary')} className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-6">
-      {permissions.includes('players.view') && <DashboardStatCard icon={UsersRound} label={t('dashboard.totalPlayers')} value={data ? Number(data.totalPlayers) : null} status={summaryStatus} />}
-      {permissions.includes('tournaments.view') && <DashboardStatCard icon={Trophy} label={t('dashboard.activeTournaments')} value={data ? Number(data.activeTournaments) : null} status={summaryStatus} />}
-      {permissions.includes('reports.view') && <DashboardStatCard icon={Target} label={t('reportEvidence.personalWinRate')} value={winRate} percentage progress={winRate === null ? undefined : winRate * 100} status={winRateStatus} />}
-      {permissions.includes('tournaments.view') && <DashboardStatCard icon={Activity} label={t('dashboard.playerReadiness')} value={data?.playerReadiness == null ? null : Number(data.playerReadiness)} percentage progress={data?.playerReadiness == null ? undefined : Number(data.playerReadiness) * 100} status={summaryStatus} />}
+      {permissions.includes('players.view') && <DashboardStatCard icon={UsersRound} label={t('dashboard.totalPlayers')} value={data ? Number(data.totalPlayers) : null} loading={query.isPending} status={summaryStatus} />}
+      {permissions.includes('tournaments.view') && <DashboardStatCard icon={Trophy} label={t('dashboard.activeTournaments')} value={data ? Number(data.activeTournaments) : null} loading={query.isPending} status={summaryStatus} />}
+      {permissions.includes('reports.view') && <DashboardStatCard icon={Target} label={t('reportEvidence.personalWinRate')} value={winRate} percentage progress={winRate === null ? undefined : winRate * 100} loading={reportsQuery.isPending} status={winRateStatus} />}
+      {permissions.includes('tournaments.view') && <DashboardStatCard icon={Activity} label={t('dashboard.playerReadiness')} value={data?.playerReadiness == null ? null : Number(data.playerReadiness)} percentage progress={data?.playerReadiness == null ? undefined : Number(data.playerReadiness) * 100} loading={query.isPending} status={summaryStatus} />}
       {permissions.includes('tournaments.view') && <DashboardTournamentCard />}
     </section>
   )

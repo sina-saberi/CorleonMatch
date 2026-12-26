@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { Link } from 'react-router-dom'
 import { useGetDashboard } from '@/api/generated/dashboard/dashboard'
 import { Shield, Swords } from 'lucide-react'
@@ -20,7 +21,7 @@ export function DashboardRecentMatches() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col justify-center gap-2">
-        {!matches.length && <p className="text-xs text-muted-foreground" role="status">{t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.dataUnavailable')}</p>}
+        {!matches.length && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'error'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.dataUnavailable')} />}
         {matches.map(match => {
           const known = match.playerTeam === 'Alpha' || match.playerTeam === 'Bravo'
           const won = match.playerTeam === 'Alpha' ? Number(match.alpha) > Number(match.bravo) : Number(match.bravo) > Number(match.alpha)
