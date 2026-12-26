@@ -4,6 +4,130 @@
 
 # CorleonMatch project roadmap
 
+## RPT-04 — Reusable tactical map and tournament opening duels
+
+Implemented on the owner-specified `sina/reporting-completion` branch following
+the owner's instruction to proceed and clarification that Mirage is a downloaded
+CS:GO variant for CS:S. The owner accepted the comparison-layout adjustment and
+explicitly authorized committing it and pushing the reporting branch.
+
+- [x] RPT-04.01: Evidence/asset audit and repeatable original-source inventory.
+- [x] RPT-04.02: Shared map registry, BSP fingerprints, dimensions, origin/scale,
+  static rotation and optional floor metadata; one shared world-to-map transform.
+  Supported editions: stock CS:S Dust II and Inferno, and downloaded CS:GO Mirage
+  port `de_mirage_csgo_new` exposed as `de_mirage`. Local client Mirage BSP hash
+  matches the inspected embedded assets. Static raster/BSP landmark inspection
+  covers bomb areas and both spawns; numeric regression covers six bomb-target
+  centers. No live engine surveying or pixel-survey error bound is claimed.
+- [x] RPT-04.03: React Leaflet 5.0.0 / Leaflet 1.9.4 / Leaflet types, npm lockfile.
+- [x] RPT-04.04–05: Generic composed TacticalMap, lazy CRS.Simple viewport, image
+  loading/dimension/failure checks, responsive resize, initial fit, panning/zoom
+  capability without dedicated controls; separate no-map, loading, unsupported,
+  missing asset, image failure, unavailable evidence, verified empty and ready states.
+- [x] RPT-04.06: Existing official ordered opening selection now retains per-event
+  identities, weapon, demo tick, capture sequence/tick and optional paired exact
+  XYZ. Missing positions remain null. Policy v19 validates unique eligible rounds,
+  team identities, coordinate pairs/bounds and aggregate opening totals. No migration,
+  new capture mechanism, Agent modification or destructive historical replacement.
+- [x] RPT-04.07: Authorized GET `/api/tournaments/{id}/results/opening-duels`,
+  latest-successful-revision scope, map/team/player/side filters and explicit
+  Killer/Victim role; availability is evaluated before filters. Orval regenerated;
+  named `.http` requests added for authorization/filter review.
+- [x] RPT-04.08–09: Independent killer/victim markers, connecting lines, selected
+  duel emphasis, keyboard-accessible round selector and details; tournament card
+  with shared sticky filters, existing help tooltip and English/Persian strings.
+  Existing opening statistics, duel matrix, spatial bins and body heatmap preserved.
+- [x] RPT-04.10 automated/offline verification: focused backend **105/105**;
+  tactical-map/English/Persian/lifecycle tests **8/8**; body heatmap **3/3**;
+  statistics **3/3**, report data **18/18**. Independent original-row comparison
+  passed **16 official opening pairs / 160 filtered scopes** over Dust II and
+  Inferno; source demo/native-log hashes verified. Release solution build passed
+  with zero warnings/errors; frontend typecheck/production build/lint and explicit
+  Orval drift check passed. Repeat with `research/reconcile-opening-duels.ps1`.
+- [ ] Manual acceptance: restart/redeploy Web when safe, deliberately reprocess
+  eligible saved captures through the existing authorized workflow, then verify
+  HTTP 200/401/403/404 and filters, marker/keyboard/touch interaction, mobile sizing,
+  English/Persian RTL/LTR, asset-failure states and Mirage in actual tournament data.
+
+Unsupported for overlays in this implementation: Nuke, Train, Aztec, Cache,
+Overpass and warmup-only maps. Nuke floors are not inferred. Z is retained and
+shown as elevation; supported maps use a single projected overview. Variant
+fingerprints document the inspected editions, but historical demo CRC binding
+and automatic rejection of a different BSP under the same name are not implemented.
+
+Older `artifacts/flash-evidence` sources lack paired event positions. Existing
+revision JSON without v19 opening events remains NotRecorded until separately
+reprocessed; reprocessing cannot invent missing source coordinates. No database
+revision or persistent data was changed in this implementation session.
+
+Verification limits: Debug solution build was blocked by active Web/Agent/Visual
+Studio DLL locks; processes were preserved. The broader source-render suite,
+with the saved acceptance report supplied, passed the tournament and spatial
+assertions but retained its unrelated bot-directory expectation failure (2 pass,
+1 fail, 4 missing-fixture skips). The existing Vite chunk-size and offline exporter
+WebRootPath warnings remain. Dedicated HTTP authorization/filter, mobile and
+gameplay acceptance remain pending. A limited desktop browser crash retest is
+recorded below; it does not certify the full acceptance matrix.
+
+RPT-04 resize follow-up: fixed the reported `_leaflet_pos` exception by stopping
+ResizeObserver on Leaflet unload, guarding detached/missing panes and hidden
+containers, and checking again after invalidateSize emits events. Queued callbacks
+and replayed effects cannot operate on a disposed map. Two lifecycle regressions
+were added; all 7 tactical-map tests, frontend production build/typecheck and lint
+passed. Browser reproduction/retest remains unperformed. No commit/push performed.
+
+RPT-04 sizing follow-up: enabled wheel/pinch zoom and a higher zoom ceiling;
+desktop uses a full-width square surface from 768px, while phones retain a 320px
+viewport height. Matching placeholder sizes avoid a rectangular loading-to-square
+jump. Removed fit padding and integer zoom snapping so registered square images
+fill the desktop viewport; unchanged-size ResizeObserver deliveries preserve
+user zoom. Map tests 7/7, frontend production build/typecheck and lint passed;
+browser/mobile visual acceptance remains pending. No commit/push performed.
+
+RPT-04 page-crash follow-up: the lazily loaded duel layer could suspend its entire
+Leaflet host, leaving disposed/reused map and renderer state. Added a layer-local
+Suspense boundary inside MapContainer and a localized map-only error boundary
+with retry, preserving the rest of the report if rendering fails. Regression
+verifies that a suspended layer retains the map host. Map tests 8/8, frontend
+production build/typecheck and lint passed. Before the owner stopped computer
+use, a limited existing-Chrome retest of the affected Mirage report covered full
+reload, scrolling into the map, wheel zoom and dragging: map/report remained
+rendered and the fresh console showed no errors/warnings. No further computer use
+will be performed unless requested. No commit/push performed.
+
+RPT-04 horizontal-layout follow-up: desktop uses flex columns for the square map
+and its filters/selection/details; mobile remains stacked. Side filters use the
+shared shell without sticky positioning, and neither column introduces scrolling.
+AppLayout is viewport-anchored, with a constrained flex column and main as the
+content scroll owner, addressing the reported extra outer-page scrollbar.
+Map suite 8/8, body heatmap 3/3, frontend production build/typecheck/lint passed.
+No browser/computer interaction performed; visual and scroll acceptance pending.
+No commit/push performed.
+
+RPT-04 avatar-marker follow-up: replaced tiny dots with centered 32px avatar or
+initial markers, 48px when selected. Reuses PlayerAvatarImage and the existing
+player catalog cache without extra profile/API requests. Solid primary killer
+and dashed destructive victim borders retain the role distinction; translated
+tooltips/native labels, keyboard selection and highlighted stacking remain.
+Map checks 8/8 and frontend build/typecheck/lint passed; visual/interaction checks
+remain pending. No browser/computer use or commit/push for this follow-up.
+
+RPT-04 avatar readability follow-up: corrected Leaflet's marker-image width:auto
+override using a marker-local important image-size utility and bounded grid
+tracks. Fully opaque 40px/56px markers, larger bold initials, thinner role borders
+and a contrasting selected halo improve readability. Map checks 8/8, frontend
+build/typecheck/lint passed; visual confirmation remains pending. No browser/
+computer use or commit/push performed.
+
+Owner-authorized local checkpoint: `5b4ae7c` saves the completed RPT-04 work
+before reporting layout experiments. The owner accepted and authorized commit/
+push of the adjustment stretching Team comparison to the adjacent chart/weapon stack height,
+distributing its existing rows to remove the empty area below it. No report
+content or calculations changed; mobile remains stacked. Frontend build/typecheck,
+lint and statistics tests 3/3 passed. Owner visual feedback was positive; no new
+browser/computer interaction was performed by the assistant.
+
+
 This roadmap was explicitly requested by the owner for the tournament statistics phase. It is an authorized exception to the earlier three-document boundary; PROJECT.md retains prior history and unrelated backlog.
 
 ## Agent tournament orchestration — done by owner decision (2026-12-19)

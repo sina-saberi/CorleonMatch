@@ -1,5 +1,6 @@
 import { statisticsEnglish } from './statistics'
 import { bodyHeatmapEnglish } from './body-heatmap'
+import { tacticalMapEnglish } from './tactical-map'
 
 export const en = {
   states: { pageError: 'This page could not be displayed.', help: 'More information', empty: 'No results yet.' },
@@ -60,6 +61,7 @@ export const en = {
     "unknown": "Unavailable",
     "confirmStop": "Stop this match without a final report?"
   },
+  tacticalMap: tacticalMapEnglish,
   bodyHeatmap: bodyHeatmapEnglish,
   agentRelease: {
     agent: 'CorleonMatch Agent', download: 'Download Agent', description: 'The Windows companion for Counter-Strike: Source tournaments.',
@@ -552,7 +554,6 @@ export const en = {
 
     "heatmap": "Map heatmap",
 
-    "movement": "Movement",
 
     "deathLocations": "Death locations",
 
@@ -562,7 +563,7 @@ export const en = {
 
     "heatmapNoEvents": "No locations recorded for this mode.",
 
-    "heatmapCoverage": "Position telemetry covers {{covered}} of {{total}} player-map records. Living player positions are sampled every second; kill and death locations are from enemy kills. Top-down world coordinates, all elevations combined; each cell is 128 game units.",
+    "heatmapCoverage": "Recorded locations cover {{covered}} of {{total}} player-map records. Records without locations are excluded.",
 
     "mapShare": "Match share",
 

@@ -44,6 +44,8 @@ public sealed class HistoricalResultsHandlerGenerationTests
             var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
                 bus.InvokeAsync<HistoricalResultPage>(new GetHistoricalResults()));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                bus.InvokeAsync<OpeningDuelReport>(new GetTournamentOpeningDuels(Guid.NewGuid())));
         }
         finally { await host.StopAsync(); }
     }

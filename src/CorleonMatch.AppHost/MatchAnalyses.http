@@ -51,6 +51,38 @@ GET {{host}}/api/reports/matches?skip=-1
 @tournamentId = 00000000-0000-0000-0000-000000000000
 GET {{host}}/api/tournaments/{{tournamentId}}/results
 
+### Tournament opening duels (200 View Reports + tournament access; 401 anonymous; 403 unauthorized; 404 unknown)
+# @name tournamentOpeningDuels
+# Policy v19 creates new derived event evidence. Historical revisions without it return NotRecorded.
+GET {{host}}/api/tournaments/{{tournamentId}}/results/opening-duels
+
+### Opening deaths on CT (200; filters refer to chosen role, not always the killer)
+# mapId is a tournament-map GUID; player is an application user ID.
+GET {{host}}/api/tournaments/{{tournamentId}}/results/opening-duels?role=Victim&side=CT&team=Alpha
+
+### Invalid opening side (400)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/opening-duels?side=Alpha
+
+### Invalid opening role (400)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/opening-duels?role=Unknown
+
+### Tournament tactical heatmap (200 View Reports + tournament access; 401 anonymous; 403 unauthorized; 404 unknown)
+# @name tournamentMapHeatmap
+# Omit player for everyone; cells are floored world XY indices, cellSize=128, all elevations combined.
+GET {{host}}/api/tournaments/{{tournamentId}}/results/map-heatmap?mode=Kills
+
+### Official death locations with subject filters (200; add mapId and player from tournament results)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/map-heatmap?mode=Deaths&team=Alpha&side=CT
+
+### Movement heatmaps are unsupported (400)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/map-heatmap?mode=Movement
+
+### Invalid heatmap side (400)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/map-heatmap?side=Alpha
+
+### Unknown heatmap map (400)
+GET {{host}}/api/tournaments/{{tournamentId}}/results/map-heatmap?mapId=00000000-0000-0000-0000-000000000001
+
 ### Tournament body heatmap (200 View Reports + tournament access; 401 anonymous; 403 unauthorized; 404 unknown tournament)
 # Old revisions return NotRecorded, never fabricated zero regions. Percentages are fractions.
 # @name tournamentBodyHeatmap

@@ -1,5 +1,6 @@
 import { statisticsPersian } from './statistics'
 import { bodyHeatmapPersian } from './body-heatmap'
+import { tacticalMapPersian } from './tactical-map'
 import type { en } from './en'
 
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
@@ -63,6 +64,7 @@ export const fa = {
     "unknown": "در دسترس نیست",
     "confirmStop": "مسابقه بدون گزارش نهایی متوقف شود؟"
   },
+  tacticalMap: tacticalMapPersian,
   bodyHeatmap: bodyHeatmapPersian,
   gameLinkCode: { manualCopy: 'فرمان انتخاب شده است. از گزینه کپی مرورگر استفاده کنید.', title: 'اتصال حساب بازی', description: 'این فرمان را هنگام گرم‌کردن در چت بازی وارد کنید. کد یک‌بارمصرف است، پس از ۲۰ دقیقه منقضی می‌شود و جایگزین کد قبلی خواهد شد. آن را خصوصی نگه دارید.', command: 'فرمان چت بازی', expires: 'انقضا در {{time}}', expired: 'این کد منقضی شده است. کد جدید بسازید.', copy: 'کپی فرمان', copied: 'کپی شد', regenerate: 'ساخت کد جدید', linked: 'حساب بازی شما متصل شد. به بازی برگردید.', failed: 'ساخت کد انجام نشد. اتصال، مجوز شرکت در مسابقه و وضعیت اتصال حساب بازی را بررسی کنید.' },
   chartScroll: { region: 'نمودار با پیمایش افقی', hint: 'برای دیدن ادامه نمودار، به چپ و راست بکشید.' },
@@ -336,12 +338,11 @@ export const fa = {
     "roundsPlayed": "راندهای بازی‌شده",
     "mapActivity": "تعداد بازی‌ها بر اساس نقشه",
     "heatmap": "نقشه حرارتی",
-    "movement": "حرکت",
     "deathLocations": "مکان‌های مرگ",
     "killLocations": "مکان‌های کشتار",
     "heatmapUnavailable": "داده‌های مکانی تأییدشده برای نقشهٔ انتخاب‌شده موجود نیست.",
     "heatmapNoEvents": "موقعیتی برای این حالت ثبت نشده است.",
-    "heatmapCoverage": "داده‌های مکانی، {{covered}} از {{total}} رکورد بازیکن در نقشه را پوشش می‌دهد. موقعیت بازیکنان زنده هر ثانیه ثبت می‌شود و موقعیت کشتار و مرگ از کشتار دشمن به دست می‌آید. مختصات از بالا و ترکیب تمام ارتفاع‌ها؛ هر خانه ۱۲۸ واحد بازی است.",
+    "heatmapCoverage": "موقعیت‌های ثبت‌شده، {{covered}} از {{total}} رکورد بازیکن در نقشه را پوشش می‌دهند. رکوردهای فاقد موقعیت در نظر گرفته نشده‌اند.",
     "mapShare": "سهم بازی‌ها",
     "mapPlayers": "بازیکنان",
     "noMapResults": "فعالیتی برای نقشه‌ها در این فیلترها وجود ندارد",

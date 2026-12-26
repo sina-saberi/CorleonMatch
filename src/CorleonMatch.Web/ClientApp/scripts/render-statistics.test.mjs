@@ -44,7 +44,7 @@ const {ReportEconomyPage}=await import('../src/features/reports/report-economy-p
 const {ReportComparisonPage}=await import('../src/features/reports/report-comparison-page.tsx')
 const {ReportMapsPage}=await import('../src/features/reports/report-maps-page.tsx')
 const {spatialReport}=await import('../src/features/reports/report-map-data.ts')
-const {reportMatches,rankPlayers}=await import('../src/features/reports/report-data.ts')
+const {reportMatches,rankPlayers,filterMatches}=await import('../src/features/reports/report-data.ts')
 const {mapCatalog,weaponCatalog}=await import('../src/features/tournaments/tournament-catalog.ts')
 const {playerSpending,playerWeaponReport}=await import('../src/features/players/player-report-data.ts')
 const {getGetTournamentPlayerCatalogQueryKey}=await import('../src/api/generated/tournament-administration/tournament-administration.ts')
@@ -53,27 +53,53 @@ const {getGetCurrentUserQueryKey}=await import('../src/api/generated/authenticat
 const {getGetHistoricalResultsQueryKey}=await import('../src/api/generated/reports/reports.ts')
 const fixture=process.env.STATISTICS_RENDER_REPORT
 
-test('heatmap aggregates measured cells and renders coverage from the selected map', async()=>{
+test('heatmap aggregates kill/death cells in world coordinates with player and side filters', ()=>{
   const entries=[{player:{id:'one',name:'One'},team:'Alpha',locations:[
-    {kind:'movement',roundSequence:1,side:'ct',x:-2,y:1,z:0,count:2},
-    {kind:'movement',roundSequence:2,side:'t',x:-2,y:1,z:1,count:3},
-    {kind:'killLocations',roundSequence:1,side:'ct',x:0,y:0,z:0,count:1},
+    {kind:'killLocations',roundSequence:1,side:'ct',x:-2,y:1,z:0,count:2},
+    {kind:'killLocations',roundSequence:2,side:'t',x:-2,y:1,z:1,count:3},
+    {kind:'deathLocations',roundSequence:1,side:'ct',x:0,y:0,z:0,count:1},
+    {kind:'movement',roundSequence:1,side:'ct',x:99,y:99,z:0,count:100},
   ],breakdown:null}, {player:{id:'two',name:'Two'},team:'Bravo',locations:null,breakdown:null}]
   const matches=[{id:'map',map:'de_dust2',players:entries,alpha:2,bravo:0,tournament:'tournament',tournamentCompleted:false,date:''}]
-  const heatmap=spatialReport(matches,'de_dust2','movement')
-  assert.deepEqual(heatmap.cells,[{x:-2,y:-1,count:5}])
-  assert.equal(heatmap.covered,1)
-  assert.equal(heatmap.total,2)
-  const instance=i18next.createInstance()
-  await instance.init({lng:'en',resources:{en:{translation:en}},interpolation:{escapeValue:false}})
+  const heatmap=spatialReport(matches,'de_dust2','killLocations')
+  assert.deepEqual(heatmap.cells,[{x:-2,y:1,count:5}])
+  assert.equal(heatmap.coveredPlayers,1)
+  assert.equal(heatmap.totalPlayers,2)
+  assert.equal(heatmap.status,'Partial')
+  assert.equal(heatmap.matchingEvents,5)
+  assert.equal(spatialReport(matches,'de_dust2','killLocations','one').status,'Complete')
+  assert.deepEqual(spatialReport(matches,'de_dust2','deathLocations','one').cells,[{x:0,y:0,count:1}])
+  assert.equal(spatialReport(matches,'de_dust2','killLocations','two').status,'NotRecorded')
+  assert.equal(spatialReport(matches,'de_mirage','killLocations').matchingEvents,null)
+  const side=filterMatches(matches,{period:'allTime',side:'ct',map:'all',tournament:'all',from:'',to:''},false)
+  assert.equal(spatialReport(side,'de_dust2','killLocations','one').matchingEvents,2)
+  const empty=[{...matches[0],players:[{...entries[0],locations:[]}]}]
+  assert.equal(spatialReport(empty,'de_dust2','killLocations').status,'Complete')
+  assert.equal(spatialReport(empty,'de_dust2','killLocations').matchingEvents,0)
+  const partialEmpty=[{...matches[0],players:[{...entries[0],locations:[]},entries[1]]}]
+  assert.equal(spatialReport(partialEmpty,'de_dust2','killLocations').status,'Partial')
+})
+
+test('heatmap global reports renders localized player/mode controls and partial coverage without movement', async()=>{
+  const entries=[{id:'one',name:'One',locations:[{kind:'killLocations',roundSequence:1,side:'ct',x:-2,y:1,z:0,count:5}]}, {id:'two',name:'Two',locations:null}]
+  const normalized=reportMatches([{tournamentId:'tournament',tournamentName:'Test',result:{name:'de_dust2',mapMatchId:'map',alphaScore:2,bravoScore:0,players:entries.map(p=>({matchPlayerId:p.id,userId:p.id,name:p.name,team:'Alpha'})),statistics:{players:entries.map(p=>({matchPlayerId:p.id,locations:p.locations}))}}}])
   const {Outlet}=await import('react-router-dom')
-  // Use normalized report rows so unrelated map statistics have explicit unknown values.
-  const normalized=reportMatches([{tournamentId:'tournament',tournamentName:'Test',result:{name:'de_dust2',mapMatchId:'map',alphaScore:2,bravoScore:0,players:entries.map(p=>({matchPlayerId:p.player.id,userId:p.player.id,name:p.player.name,team:p.team})),statistics:{players:entries.map(p=>({matchPlayerId:p.player.id,locations:p.locations}))}}}])
-  const tree=React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,{initialEntries:['/reports/maps']},React.createElement(Routes,null,
-    React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:normalized})},React.createElement(Route,{path:'maps', element:React.createElement(ReportMapsPage)})))))
-  const html=renderToStaticMarkup(React.createElement(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},tree))
-  assert.ok(html.includes('Position telemetry covers 1 of 2 player-map records.'))
-  assert.ok(html.includes('<title>5</title>'))
+  for(const [language,resource] of [['en',en],['fa',fa]]){
+    const instance=i18next.createInstance()
+    await instance.init({lng:language,resources:{[language]:{translation:resource}},interpolation:{escapeValue:false}})
+    const tree=React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,{initialEntries:['/reports/maps']},React.createElement(Routes,null,
+      React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:normalized})},React.createElement(Route,{path:'maps', element:React.createElement(ReportMapsPage)})))))
+    const cache=new QueryClient({defaultOptions:{queries:{retry:false}}})
+    const html=renderToStaticMarkup(React.createElement(QueryClientProvider,{client:cache},tree))
+    assert.ok(html.includes(resource.tacticalMap.kills))
+    assert.ok(html.includes(resource.tournamentStats.player))
+    assert.equal(html.includes('Movement'),false)
+    assert.equal(html.includes('Living player positions'),false)
+    assert.equal(html.includes('reports.'),false)
+    assert.equal(html.includes('tacticalMap.'),false)
+    assert.ok(html.includes(language==='en'?'Recorded locations cover 1 of 2 player-map records.':'موقعیت‌های ثبت‌شده، ۱ از ۲ رکورد بازیکن در نقشه'))
+    cache.clear()
+  }
 })
 
 test('real acceptance report renders in English and Persian without blank award or metric placeholders',async()=>{

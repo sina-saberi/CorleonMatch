@@ -18,11 +18,11 @@ export function AppLayout({ children, name, avatarUrl, signingOut, signOutError,
   const [mobileActions, setMobileActions] = useState<HTMLDivElement | null>(null)
   return (
     <MobilePageActionsContext.Provider value={mobileActions}>
-    <div className="dark scheme-dark [scrollbar-color:var(--border)_var(--background)] [scrollbar-width:thin] flex h-dvh overflow-hidden bg-background text-foreground">
+    <div className="dark scheme-dark [scrollbar-color:var(--border)_var(--background)] [scrollbar-width:thin] fixed inset-0 flex overflow-hidden bg-background text-foreground">
       <AppSidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <AppHeader name={name} avatarUrl={avatarUrl} signingOut={signingOut} onSignOut={onSignOut} />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-width:thin] overscroll-contain p-3 sm:p-5">
+        <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin] overscroll-contain p-3 sm:p-5">
           {signOutError && <Alert variant="destructive" className="mb-4"><AlertDescription>{signOutError}</AlertDescription></Alert>}
           {children}
         </main>

@@ -20,6 +20,7 @@ import { weaponCatalog, mapCatalog } from '@/constants/game-catalog'
 import { useTournamentDetails } from './tournament-details-context'
 import { statisticText, sortedStatisticsPlayers } from './statistics-presentation'
 import { TournamentBodyHeatmap } from './tournament-body-heatmap'
+import { TournamentOpeningDuels } from './tournament-opening-duels'
 
 const columns = ['kills','deaths','kd','hs','adr','rating'] as const
 type Column = typeof columns[number]
@@ -93,8 +94,8 @@ export function TournamentStatisticsPage() {
         />
       </CardContent>
     </Card>
-    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">
-      <Card className="min-w-0 border ring-0"><CardHeader><CardTitle className="flex items-center gap-1">{t('tournamentStats.comparison')}{titleHelp(t('tournamentStats.comparison'),t('statisticsPage.help.comparison'))}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3">
+    <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">
+      <Card className="min-w-0 border ring-0"><CardHeader><CardTitle className="flex items-center gap-1">{t('tournamentStats.comparison')}{titleHelp(t('tournamentStats.comparison'),t('statisticsPage.help.comparison'))}</CardTitle></CardHeader><CardContent className="flex flex-1 flex-col justify-between gap-3">
         <div className="flex justify-between text-sm font-semibold"><span className="text-sky-400">{t('operations.alpha')}</span><span className="text-primary">{t('operations.bravo')}</span></div>
         {comparisons.map(key=>{const a=report.teams.find(team=>team.team==='Alpha')?.metrics[key],b=report.teams.find(team=>team.team==='Bravo')?.metrics[key];const known=a?.status==='Complete'&&b?.status==='Complete'&&a.value!=null&&b.value!=null;const av=known?Number(a.value):0,bv=known?Number(b.value):0;return <div key={key} className="flex flex-col gap-1"><div className="flex items-center justify-between gap-2 text-xs"><span className="text-sky-400 tabular-nums">{display(a)}</span><span className="flex items-center gap-1 text-muted-foreground">{key==='utilityDamage'?t('statisticsPage.utilityDamageTitle'):t(`tournamentStats.${key}`)}{titleHelp(t(`tournamentStats.${key}`),t(`statisticsPage.help.${key}`))}</span><span className="text-primary tabular-nums">{display(b)}</span></div><div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={display(a)+' / '+display(b)}>{known&&av+bv>0&&<svg className="size-full" viewBox="0 0 100 8" preserveAspectRatio="none"><rect width={100*av/(av+bv)} height="8" fill="var(--chart-2)"/><rect x={100*av/(av+bv)} width={100*bv/(av+bv)} height="8" fill="var(--primary)"/></svg>}</div></div>})}
       </CardContent></Card>
@@ -110,5 +111,6 @@ export function TournamentStatisticsPage() {
       </div>
     </div>
     {results && <TournamentBodyHeatmap results={results}/>}
+    {results && <TournamentOpeningDuels results={results}/>}
   </div></TooltipProvider>
 }

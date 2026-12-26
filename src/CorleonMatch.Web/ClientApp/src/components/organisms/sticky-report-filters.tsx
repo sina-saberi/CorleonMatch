@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 /** Shared reporting filter shell; preserves the existing mobile gesture-collapse behavior. */
-export function StickyReportFilters({ id, label, scopeRef, children, embedded = false }: {
-  id: string; label: string; scopeRef: RefObject<HTMLDivElement | null>; children: ReactNode; embedded?: boolean
+export function StickyReportFilters({ id, label, scopeRef, children, embedded = false, sticky = true }: {
+  id: string; label: string; scopeRef: RefObject<HTMLDivElement | null>; children: ReactNode; embedded?: boolean; sticky?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -35,7 +35,9 @@ export function StickyReportFilters({ id, label, scopeRef, children, embedded = 
         <div className="min-h-0 overflow-hidden"><CardContent className={`flex flex-col gap-3 pt-3 pb-4 md:pt-0 md:pb-0 ${open ? 'visible' : 'invisible'} md:visible`}>{children}</CardContent></div>
       </div>
   </>
-  return <div ref={panelRef} className={embedded ? 'sticky top-0 z-30 border-b bg-card pb-3' : 'sticky -top-5 z-30 -mx-4 bg-background px-4 pt-5 pb-3'}>
+  return <div ref={panelRef} className={embedded
+    ? `${sticky ? 'sticky top-0 z-30 ' : ''}border-b bg-card pb-3`
+    : `${sticky ? 'sticky -top-5 z-30 ' : ''}-mx-4 bg-background px-4 pt-5 pb-3`}>
     {embedded ? content : <Card className="gap-0 border bg-card py-0 shadow-sm ring-0 md:py-6">{content}</Card>}
   </div>
 }

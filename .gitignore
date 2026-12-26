@@ -20,3 +20,6 @@ src/CorleonMatch.Agent/ServerPlugin/*.smx
 # Agent source files, not generated artifacts
 !/src/CorleonMatch.Agent/Artifacts/
 !/src/CorleonMatch.Agent/Artifacts/*.cs
+
+# Generated deployment output
+/publish/

@@ -8,6 +8,7 @@ import type { AdvancedPlayerStatistics } from './advancedPlayerStatistics';
 import type { BodyHitCoverage } from './bodyHitCoverage';
 import type { ClutchEvidence } from './clutchEvidence';
 import type { DuelEvidence } from './duelEvidence';
+import type { OpeningDuelEvidence } from './openingDuelEvidence';
 import type { PlantEvidence } from './plantEvidence';
 import type { UtilityEvidence } from './utilityEvidence';
 
@@ -23,4 +24,6 @@ export interface ExtractedStatistics {
   /** @nullable */
   duels?: DuelEvidence[] | null;
   bodyHits?: null | BodyHitCoverage;
+  /** @nullable */
+  openingDuels?: OpeningDuelEvidence[] | null;
 }

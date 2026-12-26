@@ -1,8 +1,7 @@
-import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
 import { ContentState } from '@/components/organisms/content-state'
 import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { useState } from 'react'
-import { Map, MapPin, Crosshair, Swords, Trophy, Footprints, Skull } from 'lucide-react'
+import { Map, MapPin, Crosshair, Swords, Trophy } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis } from 'recharts'
@@ -16,11 +15,11 @@ import { SortableColumnHeader } from '@/components/molecules/sortable-column-hea
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { compareMetric, type ReportMatch } from './report-data'
-import { mapReport, spatialReport } from './report-map-data'
+import { mapReport } from './report-map-data'
+import { ReportMapHeatmap } from './report-map-heatmap'
 
 const columns=['player','matches','kills','deaths','kd','winRate','rating'] as const
 type Column=typeof columns[number]
-const modes=[{key:'movement',icon:Footprints},{key:'killLocations',icon:Crosshair},{key:'deathLocations',icon:Skull}] as const
 
 export function ReportMapsPage(){
   const {t,i18n}=useTranslation()
@@ -28,11 +27,8 @@ export function ReportMapsPage(){
   const matches=useOutletContext<ReportMatch[]>()
   const maps=mapReport(matches)
   const [selectedMap,setSelectedMap]=useState('')
-  const [mode,setMode]=useState<typeof modes[number]['key']>('movement')
   const [sort,setSort]=useState<{key:Column;asc:boolean}>({key:'kills',asc:false})
   const selected=maps.find(m=>m.map===selectedMap)??maps[0]
-  const spatial = spatialReport(matches, selected?.map ?? '', mode)
-  const maxDensity = spatial.cells.reduce((max, cell) => Math.max(max, cell.count), 1)
   const n=(v:number|null,digits=0)=>v==null?'—':formatNumber(v,language,{minimumFractionDigits:digits,maximumFractionDigits:digits})
   const pct=(v:number|null)=>v==null?'—':formatNumber(v,language,{style:'percent',maximumFractionDigits:1})
   const combat=[...maps].filter(m=>m.kills!=null).sort((a,b)=>compareMetric(a.kills,b.kills,false))[0]
@@ -59,9 +55,6 @@ export function ReportMapsPage(){
       <div className="grid gap-3 rounded-xl border bg-background/30 p-4 sm:grid-cols-2">{selected.sides.map(s=><div key={s.side} className="flex flex-col gap-2"><div className="flex items-center justify-between gap-2"><span className={'text-sm font-medium '+(s.side==='ct'?'text-blue-400':'text-primary')}>{t(s.side==='ct'?'reports.counterTerrorist':'reports.terrorist')}</span><strong className="tabular-nums">{pct(selected.kills==null||s.kills==null||selected.kills===0?null:s.kills/selected.kills)}</strong></div><progress aria-label={t(s.side==='ct'?'reports.counterTerrorist':'reports.terrorist')} value={s.kills??undefined} max={Math.max(1,selected.kills??1)} className={'h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-webkit-progress-bar]:bg-muted '+(s.side==='ct'?'[&::-webkit-progress-value]:bg-blue-400 [&::-moz-progress-bar]:bg-blue-400':'[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary')}/><p className="text-xs tabular-nums text-muted-foreground">{n(s.kills)} {t('reports.kills')} · {n(s.deaths)} {t('reports.deaths')}</p></div>)}</div>
       <div className="overflow-x-auto [scrollbar-width:thin]"><table className="w-full min-w-[700px] text-sm"><thead><tr className="border-b text-muted-foreground">{columns.map(key=><SortableColumnHeader key={key} label={t(`reports.${key}`)} className={key==='player'?'text-start':'text-center'} direction={sort.key===key?(sort.asc?'ascending':'descending'):undefined} onSort={()=>setSort(old=>({key,asc:old.key===key?!old.asc:key==='player'}))}/>)}</tr></thead><tbody>{rows.map(p=><tr key={p.player.id} className="border-b last:border-0"><td className="p-2"><PlayerIdentity name={p.name} playerId={p.player.id} avatar={p.player.avatar}/></td><td className="text-center tabular-nums">{n(p.matches)}</td><td className="text-center tabular-nums text-primary">{n(p.kills)}</td><td className="text-center tabular-nums">{n(p.deaths)}</td><td className="text-center tabular-nums">{n(p.kd,2)}</td><td className="text-center tabular-nums">{pct(p.winRate)}</td><td className="text-center tabular-nums">{n(p.rating,2)}</td></tr>)}</tbody></table></div>
     </CardContent></Card>
-    <Card className="min-w-0 border ring-0"><CardHeader><CardTitle>{t('reports.heatmap')} · {selected.map}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3"><div className="flex flex-wrap gap-2">{modes.map(({key,icon:Icon})=><Button key={key} variant={mode===key?'default':'outline'} aria-pressed={mode===key} onClick={()=>setMode(key)}><Icon/>{t(`reports.${key}`)}</Button>)}</div>{spatial.covered > 0 && <StatisticExplanation label={t('states.help')} explanation={t('reports.heatmapCoverage', { covered: n(spatial.covered), total: n(spatial.total) })} />}
-      {spatial.bounds && spatial.cells.length > 0 ? <svg role="img" aria-label={`${selected.map} ${t(`reports.${mode}`)}`} viewBox={`${spatial.bounds.x} ${spatial.bounds.y} ${spatial.bounds.width} ${spatial.bounds.height}`} className="h-80 w-full rounded-lg border bg-background">
-        {spatial.cells.map(cell => <rect key={`${cell.x}:${cell.y}`} x={cell.x} y={cell.y} width={1} height={1} className="fill-primary" opacity={0.15 + 0.85 * Math.sqrt(cell.count / maxDensity)}><title>{n(cell.count)}</title></rect>)}
-      </svg> : <ContentState mode={spatial.covered > 0 ? 'empty' : 'error'} message={t(spatial.covered > 0 ? 'reports.heatmapNoEvents' : 'reports.heatmapUnavailable')} />}</CardContent></Card>
+    <ReportMapHeatmap key={selected.map} matches={matches} map={selected.map} maps={maps.map(m => m.map)} onMapChange={setSelectedMap}/>
   </div>
 }

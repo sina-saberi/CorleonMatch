@@ -29,6 +29,9 @@ export const weaponAssets = { ak47, m4a1, awp, deagle, usp, glock, p228, elite, 
 
 export const assets = {
   emptyGlock,
+  tacticalDust2: '/tactical-maps/de_dust2.png',
+  tacticalInferno: '/tactical-maps/de_inferno.png',
+  tacticalMirage: '/tactical-maps/de_mirage.png',
   logo: '/corleon-match-logo.png',
   dashboardBannerBackground: '/banner3.png',
   dashboardBannerSoldiers: '/banner2.png',
