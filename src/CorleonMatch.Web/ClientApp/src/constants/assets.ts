@@ -27,6 +27,9 @@ import m249 from '@/assets/weapons/m249.svg'
 export const weaponAssets = { ak47, m4a1, awp, deagle, usp, glock, p228, elite, fiveseven, galil, famas, aug, sg552, scout, g3sg1, sg550, mac10, tmp, mp5navy, ump45, p90, m3, xm1014, m249 } as const
 
 export const assets = {
+  tacticalDust2: '/tactical-maps/de_dust2.png',
+  tacticalInferno: '/tactical-maps/de_inferno.png',
+  tacticalMirage: '/tactical-maps/de_mirage.png',
   logo: '/corleon-match-logo.png',
   dashboardBannerBackground: '/banner3.png',
   dashboardBannerSoldiers: '/banner2.png',
