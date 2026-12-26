@@ -1657,3 +1657,15 @@ and a contrasting selection halo. No global avatar or Leaflet stylesheet edits.
 All 8 map checks, frontend production build/typecheck and lint passed; generated
 CSS includes the important avatar image dimensions. No browser/computer use;
 visual confirmation remains pending. No commit/push performed.
+
+## Approved reporting layout after RPT-04 checkpoint
+
+At the owner's request, saved the current RPT-04 implementation locally as
+`5b4ae7c` before changing the comparison/chart area. The owner accepted the
+following layout and authorized its commit and branch push: stretch Team comparison
+to the height of the adjacent Performance by map / Weapon Performance stack and
+distribute its existing metric rows evenly. This removes the short-card gap
+without introducing content, moving reports or fixing a desktop pixel height;
+mobile remains naturally stacked. Frontend production build/typecheck, lint and
+statistics tests 3/3 passed. The owner reported the layout was better; no new
+browser/computer interaction was performed by the assistant.

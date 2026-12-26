@@ -8,8 +8,8 @@
 
 Implemented on the owner-specified `sina/reporting-completion` branch following
 the owner's instruction to proceed and clarification that Mirage is a downloaded
-CS:GO variant for CS:S. Commit/push now requires the owner's confirmation; two
-local implementation commits predate that instruction and have not been pushed.
+CS:GO variant for CS:S. The owner accepted the comparison-layout adjustment and
+explicitly authorized committing it and pushing the reporting branch.
 
 - [x] RPT-04.01: Evidence/asset audit and repeatable original-source inventory.
 - [x] RPT-04.02: Shared map registry, BSP fingerprints, dimensions, origin/scale,
@@ -118,6 +118,14 @@ tracks. Fully opaque 40px/56px markers, larger bold initials, thinner role borde
 and a contrasting selected halo improve readability. Map checks 8/8, frontend
 build/typecheck/lint passed; visual confirmation remains pending. No browser/
 computer use or commit/push performed.
+
+Owner-authorized local checkpoint: `5b4ae7c` saves the completed RPT-04 work
+before reporting layout experiments. The owner accepted and authorized commit/
+push of the adjustment stretching Team comparison to the adjacent chart/weapon stack height,
+distributing its existing rows to remove the empty area below it. No report
+content or calculations changed; mobile remains stacked. Frontend build/typecheck,
+lint and statistics tests 3/3 passed. Owner visual feedback was positive; no new
+browser/computer interaction was performed by the assistant.
 
 
 This roadmap was explicitly requested by the owner for the tournament statistics phase. It is an authorized exception to the earlier three-document boundary; PROJECT.md retains prior history and unrelated backlog.
