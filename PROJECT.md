@@ -1,5 +1,71 @@
 # CorleonMatch project record
 
+## Active roadmap — reviewed through 2026-12-26
+
+This is the current work list. The dated entries below preserve decisions, earlier
+checkpoints and detailed verification. Phase order is proposed, with temporary
+public hosting reserved for last by the owner.
+
+### Recently completed
+
+| Status | Work |
+| --- | --- |
+| On master | Reports and Dashboard share Corleon Rating ranking, including tied places. Reports has sortable average kills per completed map. Both languages use Jalali dates and report periods. See `fecf437`, `4ea8c29` and `0a061af`. |
+| On master | Tournament overview consolidates team management and shows map progress and live player survival. Tournament and global Reports have duel matrices and responsive report filters. See `0989020` through `cd4fc95`. |
+| On master | Tournament weapon body heatmap (RPT-NEW-01 / HEAT-01–07), including integrated filters and help. Independent replay reconciled 224 filtered scopes. Manual acceptance remains in Phase 1. |
+| On master | Agent refactoring (AGT-01–10), native extractor restructuring, build improvements and UTF-8 regression coverage. These are engineering changes. In-game and full-suite verification remain separate. |
+| Pushed reporting branch | Tournament opening-duel tactical map (RPT-04 / RPT-NEW-04), comparison-card layout, and shared tournament/global Kills and Deaths heatmaps with player filters. The branch is six commits ahead of master (`b4ae6c9` versus `3487223`). Focused checks and original-source replay passed. Chrome confirmed the global Mirage aggregate overlay and tournament tab switching, with broader acceptance still open. |
+
+### Phase 1 — Close out the reporting release
+
+- [ ] RPT-CAL-01 and leaderboard acceptance. Under equivalent filters, compare map IDs, player sets and totals across English and Persian, including Meysam, switching back and refreshing. Check full-precision placement, shared ties, podium consistency and average kills per completed map.
+- [ ] Accept the body heatmap, duel matrices, opening-duel map and shared kill/death heatmaps. Reconcile duel counts against official enemy kills and exercise live endpoint authorization and filters, selected-player and death-mode views, Dust II/Inferno and the actual Mirage port, coverage states, keyboard/touch, mobile and Persian RTL. Verify historical revision behavior on a separately authorized reprocess, preserving original captures and revisions. Automated and partial Chrome checks are recorded below.
+- [ ] Review the six reporting commits for integration. Merge into master only with owner approval.
+
+### Phase 2 — Stabilize Agent tournament operations
+
+- [ ] Reproduce the intermittent second reset after official start and make the release into official play unambiguous. Verify preliminary kills and scores cannot enter official reports.
+- [ ] Let the next map start once the previous recording and capture are safely closed locally. Verify slow uploads, retries, restarts and same-BSP warmup transitions with both maps' evidence intact.
+- [ ] Verify return spawning at the next round boundary, current participation capture (RPT-035), and end-to-end admission with current Web, Agent and plugin builds. In-game usernames and admission worked after an Agent-assisted relink. Verify fresh-client redemption of a profile-issued code without a player Agent, and cover reconnect and return spawning.
+- [ ] Revisit the native official-start crash and SourceMod shutdown fault when the owner lifts the investigation pause. The earlier Agent orchestration milestone remains closed by owner decision.
+
+### Phase 3 — Finish reporting and dashboard follow-ups
+
+- [ ] Complete dedicated opening-duel summaries in tournament and global Reports (RPT-NEW-03). Existing counts, success measures and the tournament tactical map provide a starting point. Agree attempt and round-conversion denominators and T/CT breakdowns before filling the remaining scope.
+- [ ] Verify the existing dashboard bindings (RPT-025–031) and Economy (RPT-023) with real data, including current Jalali month, ties, readiness, covered/empty data and activity ordering. Dashboard activity currently lists recorded maps. Economy already displays recorded spending, categories and buy bands.
+- [ ] Close outstanding source and saved-report checks for ADR/assists, burst accuracy and disrupted-run results. Validate current per-round participation before considering any authorized historical reprocessing for RPT-035. Keep legacy capture limitations explicit.
+- [ ] When the owner resumes the deferred full infrastructure suite, establish a fresh baseline and investigate outstanding failures, including the stale bot-directory render assertion in the separate frontend suite. Record a current baseline separately from the earlier focused and full-suite results.
+
+### Phase 4 — Finish Settings and map management
+
+- [ ] Retest custom roles with administrative grants, assigned-role deletion protection, Telegram and Audit Logs against the running application. The permissions correction and the three tabs are implemented.
+- [ ] Verify native and FastDL delivery from a clean LAN client. The restored Mirage BSP loads on the selected host and FastDL has served the expected file size.
+- [ ] Add Settings map uploads and official/warmup eligibility, with validation, exact identifiers and confirmed availability on the Agent, server and joining client. Keep warmup-only maps out of official play.
+
+### Phase 5 — Rehearse deployment and decide on cutover
+
+- [ ] Finish the K3s rehearsal checklist below with an approved Web and Agent build, a two-hour soak, private Telegram controls, a short tournament, uploads/results, clean-PC install/update and approved rehearsal cleanup. The rehearsal stack, LAN access, one announcement and an older Agent build are already recorded.
+- [ ] Verify extractor operation and isolation, retention, backup/restore and rollback. Decide separately on trusted HTTPS, final data sync, production traffic cutover and the Telegram poller handoff.
+
+### Phase 6 — Add standalone matches and deathmatch
+
+- [ ] Evaluate CSS:DM on the actual Windows CS:S and SourceMod build. Integrate it only if compatibility, clean return to competitive play and packaging are resolved.
+- [ ] Add standalone Normal and Deathmatch-only sessions with existing Agent controls and lightweight results. Agree result and retention scope, and keep official tournament records separate. Career/rank eligibility is undecided.
+
+### Phase 7 — Add panel-controlled demo playback
+
+- [ ] Verify demo selection and seek/control support on the installed client. Add playback on the selected online Agent PC, synchronized controls in panel and Agent, a dedicated Agent playback view, and cancellation and recovery without disrupting active hosting.
+
+### Phase 8 — Deferred player features
+
+- [ ] Define competitive ranks and permanent cosmetic rewards before implementation. Verify cosmetic feasibility on the actual installation.
+- [ ] Add built-in side-valid character selection at each map start and side switch. Separately investigate native scoreboard avatar feasibility. In-game account usernames are already implemented and accepted after relinking.
+
+### Phase 9 — Temporary public game hosting through Agent
+
+- [ ] Last by owner direction. Evaluate temporary UDP access from another network, endpoint reporting and cleanup before selecting a provider or integrating it into the Agent.
+
+
 ## 2026-12-26 — Authorized commit and remote backup
 
 Owner authorized committing and pushing all pending reporting work on
@@ -16,7 +82,7 @@ requested. Keep ignored secrets, runtime data and generated build output local.
 - Owner subsequently checked further and reports that report records change based on language, broadening the issue beyond a single player or leaderboard row. This is a report selection/presentation observation; no evidence yet establishes mutation of persisted records. Audit the shared Reports data/filter path and affected report pages rather than treating this as an isolated name-rendering issue.
 - Owner identified the period filter as the explanation: changing language changes the calendar-based period and therefore the included records. Treat this as owner-identified filter semantics, not independently reproduced evidence or a persistence defect. The earlier visibility report is now understood in this context. Decide whether switching language should preserve the selected absolute date range or deliberately select the corresponding localized calendar period; Owner approved Jalali in both languages on 2026-12-25; prioritize RPT-CAL-01.
 - [ ] Reproduce the language switch with the same account and equivalent report filters; trace player inclusion through report data, date/calendar boundaries, search, sorting and rendering. Language alone must not remove a player from equivalent results. Use Jalali calendar behavior in both languages while distinguishing an intentional change in date range from a player-visibility defect; do not assume the cause without evidence.
-- Status: owner-reported defect recorded for investigation; no reproduction, fix or runtime verification performed. Acceptance must compare included map/match IDs, player sets and aggregate values across report pages in both languages under equivalent filters, including switching back and refreshing. Verify that only localized presentation changes for equivalent ranges, with Meysam's leaderboard visibility as a specific regression case.
+- RPT-CAL-01 implementation shipped in `4ea8c29`. Equivalent-filter runtime acceptance remains open and must compare included map/match IDs, player sets and aggregate values across report pages in both languages under equivalent filters, including switching back and refreshing. Verify that only localized presentation changes for equivalent ranges, with Meysam's leaderboard visibility as a specific regression case.
 
 ## 2026-12-22 — Internet hosting through Agent — lowest priority, last work item
 
@@ -80,9 +146,9 @@ requested. Keep ignored secrets, runtime data and generated build output local.
 
 ## 2026-12-22 — Reports player leaderboard follow-up tasks
 
-- [ ] Assign player leaderboard places by Corleon Rating descending, using the full value before display rounding. Equal ratings share a place; the podium and leaderboard must use the same ranking. This supersedes the earlier total-kills ordering for Reports player places. Preserve the existing round-weighted rating formula; no participation minimum or play-time qualification is requested. Owner identified Meysam as performing better by rating despite playing fewer maps, exposing the inconsistency between the displayed rating and kill-based places.
-- [ ] Add a sortable Average kills per match column to the Reports player leaderboard. Calculate total kills / played matches within the current report filters, where the existing Reports definition of a match is one completed map. Preserve unavailable statistics as unavailable and avoid division by zero. Localize the label and numeric presentation in English and Persian.
-- Status: recorded for later implementation only. No application changes or runtime verification performed. Acceptance must check rating-based podium/table consistency, full-precision ordering and shared ties, and average kills per match for players with different map counts under report filters.
+- [x] Assign player leaderboard places by Corleon Rating descending, using the full value before display rounding. Equal ratings share a place; the podium and leaderboard must use the same ranking. This supersedes the earlier total-kills ordering for Reports player places. Preserve the existing round-weighted rating formula; no participation minimum or play-time qualification is requested. Owner identified Meysam as performing better by rating despite playing fewer maps, exposing the inconsistency between the displayed rating and kill-based places.
+- [x] Add a sortable Average kills per match column to the Reports player leaderboard. Calculate total kills / played matches within the current report filters, where the existing Reports definition of a match is one completed map. Preserve unavailable statistics as unavailable and avoid division by zero. Localize the label and numeric presentation in English and Persian.
+- Implemented in `fecf437` and `0a061af`. Phase 1 retains browser acceptance for exact rank, shared ties and average kills per match.
 
 ## 2026-12-22 — Burst accuracy and same-map warmup transition
 
@@ -334,12 +400,14 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 - Owner approved the native game-server download approach for LAN play. Implement and verify it first, with FastDL as a possible fallback if direct transfers prove inadequate.
 - Implemented explicit native downloads in the Agent's generated server configuration (`sv_allowdownload 1`, empty FastDL URL). Debug solution build passed. Client download, host Mirage inventory and map-transition acceptance remain pending.
 - Host inventory confirmed `de_mirage.bsp` (111,867,815 bytes, about 107 MiB), so the documented 64 MiB direct transfer ceiling is insufficient. Added an Agent-owned, LAN-address-bound FastDL endpoint automatically for tournaments with a selected BSP above 64 MiB; only exact selected map filenames are served. Direct native transfers use the 64 MiB setting for smaller maps. The HTTP regression passed for a large fixture, including HEAD, ranged GET and unrelated-file rejection. Debug solution and 106 focused tests passed. Actual CS:S client download across the LAN and Windows firewall reachability remain unverified. Reference: https://sourhost.net/en/docs/fastdl/downloads-table/
-- [ ] Owner's live test stopped before server startup with `Tournament operation: Missing tournament map: de_mirage`. The Agent refused to create the server, so the client download path could not be exercised. Investigate host-side map availability and identifier/path resolution in the Agent's selected installation, including the mismatch with the earlier inventory observation. The actual host cause is unconfirmed; the client download acceptance test remains blocked.
+- [x] Owner's live test stopped before server startup with `Tournament operation: Missing tournament map: de_mirage`. The Agent refused to create the server, so the client download path could not be exercised. Investigate host-side map availability and identifier/path resolution in the Agent's selected installation, including the mismatch with the earlier inventory observation. The host cause was confirmed and corrected below. Client download acceptance remains open.
 - Confirmed the selected host installation `D:\Counter-Strike Source` contained no Mirage BSP. The matching original `de_mirage_csgo_new.bsp` (111,867,815 bytes) and NAV were present in the separate local `D:\Counter Strike Source v.34` installation. Restored byte-identical copies as the existing catalog identifier `de_mirage.bsp` and `de_mirage.nav` in the selected host installation without overwriting existing files; preserved the map attribution. Verified hashes and launched a real dedicated server on `de_mirage`. FastDL HTTP HEAD reported the exact expected BSP length. The Agent's missing-map message now identifies the host path and explains the host-side prerequisite. Client download across the LAN remains pending; use a separate game installation/computer missing the map while keeping the host copy installed.
 
 ## 2026-12-20 — Agreed optional in-game account linking without player Agent installation
 
-- [ ] Selected tournament participants can view the server IP:port in their authenticated Web panel and connect from the game console. Add an optional admission flow for players without a linked game identity or a locally installed Agent; preserve existing linked-player and Agent flows.
+The original MOTD design in this entry was superseded by profile-issued codes on 2026-12-21. Live admission worked after an Agent-assisted relink on 2026-12-22. End-to-end profile code redemption remains unverified and is in Phase 2.
+
+- [x] Selected tournament participants can view the server IP:port in their authenticated Web panel and connect from the game console. Add an optional admission flow for players without a linked game identity or a locally installed Agent; preserve existing linked-player and Agent flows.
 - The connecting unlinked player initially remains a spectator. An in-game panel requests their CorleonMatch username and password. Submit those credentials together with the game identity observed by the trusted server integration to the backend; the backend verifies credentials, account eligibility and membership in the tournament before linking the identity and admitting the player to the assigned team. Do not treat the game identity or a password alone as the account selector.
 - Cancel leaves the user spectating; invalid credentials or ineligible membership must not grant playing access. Keep the interaction simple: owner does not require password masking or a one-time linking-code alternative. Credentials must not be persisted or logged. Linking must respect identity ownership and occupied roster slots; use a scoped admission operation compatible with the existing restriction on relinking during ongoing tournaments.
 - Server-host integration remains necessary; this removes the Agent installation requirement for the joining player, not the host. Coordinate the optional path with existing roster admission without changing the other established flows.
@@ -359,9 +427,9 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 
 ### Owner acceptance feedback and revised permission policy
 
-- [ ] Custom role creation/editing: the owner cannot select some existing permissions. Every existing permission, including administrative permissions, must be available for assignment to custom roles. This supersedes the earlier Administrator-only permission reservation. Permission grants must work through the actual authorized backend operations and their corresponding UI controls. Implementation and verification remain pending.
+- [x] Custom role creation/editing: the owner cannot select some existing permissions. Every existing permission, including administrative permissions, must be available for assignment to custom roles. This supersedes the earlier Administrator-only permission reservation. Permission grants must work through the actual authorized backend operations and their corresponding UI controls. Implemented as described below, with the owner retest pending.
 - [x] Assign a custom role to a player: owner reports this works.
-- [ ] Administrative permission assignment: the owner reports the same restriction on selection and requires unrestricted permission selection for custom roles. This is part of the role-policy correction above.
+- [x] Administrative permission assignment: the owner reports the same restriction on selection and requires unrestricted permission selection for custom roles. This is part of the role-policy correction above.
 - [ ] Delete a role with assigned players: no test outcome reported yet.
 - [x] Perform administrative actions: owner confirms the audit logs are visible and working.
 - Owner requested recording these findings before discussing the remaining tests. No application changes were made in this update.
@@ -369,19 +437,19 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 
 ## 2026-12-20 — Requested UI-copy removal: players-page evidence description
 
-- [ ] Remove the players-page description reported by the owner: "Draft evidence reports, ordered by kills. Each match is one completed map. Periods use original evidence receipt dates; gameplay timestamps are unavailable. Side filters require per-round evidence. Unknown metrics remain blank." This is another instance of disallowed internal reporting detail in routine UI copy; do not replace it with another technical disclaimer. Preserve the player count and page functionality.
+- [x] Remove the players-page description reported by the owner: "Draft evidence reports, ordered by kills. Each match is one completed map. Periods use original evidence receipt dates; gameplay timestamps are unavailable. Side filters require per-round evidence. Unknown metrics remain blank." This is another instance of disallowed internal reporting detail in routine UI copy; do not replace it with another technical disclaimer. Preserve the player count and page functionality.
 - Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-3ec4e33e-bcee-4ccb-b18f-7b53b1b5cbbe.png`. Record matching English/Persian removal for later implementation under session-only reporting mode; no investigation, UI changes or validation performed.
 - Removed the remaining players-page description and both locale keys. Player count and management controls remain available. Frontend build and lint passed; browser acceptance pending.
 
 ## 2026-12-20 — Requested reprocess button busy behavior
 
-- [ ] After clicking "Reprocess tournament", show an animated spinner in the button and prevent another trigger while reprocessing is in progress. Do not add extra visible text; retain the existing label. Ensure the busy/disabled state follows the actual operation and clears appropriately on completion or failure.
+- [x] After clicking "Reprocess tournament", show an animated spinner in the button and prevent another trigger while reprocessing is in progress. Do not add extra visible text; retain the existing label. Ensure the busy/disabled state follows the actual operation and clears appropriately on completion or failure.
 - Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-39688cd8-9117-4c11-8af1-2ebb424cd022.png`. Recorded for later implementation under session-only reporting mode; no investigation, UI changes or validation performed.
 - Existing source already animates the button icon and disables repeat requests during mutation and Pending/Processing analysis. Also disabled the action when the result query fails, because the current processing state is unavailable. Build and lint passed; browser interaction pending.
 
 ## 2026-12-20 — Requested tournament statistics page state when no analysis exists
 
-- [ ] Owner created an unplayed tournament and observed repeated "Pending analysis" messages across awards, player performance, team comparison, map charts and weapon performance. This incorrectly suggests analysis is pending even though the tournament has not been played.
+- [x] Owner created an unplayed tournament and observed repeated "Pending analysis" messages across awards, player performance, team comparison, map charts and weapon performance. This incorrectly suggests analysis is pending even though the tournament has not been played.
 - When the tournament has no report/analysis, replace the statistics panels with one page-level state explaining the actual reason in a few words, derived from tournament/report state. Distinguish an unplayed tournament from an analysis genuinely queued/running, missing match evidence or a failed analysis. Show a loading indicator only when loading/processing is actually occurring; keep the explanation concise and user-facing.
 - Apply English/Persian localization and preserve the populated report layout when analysis exists. Source screenshot: `C:/Users/sinac/AppData/Local/Temp/codex-clipboard-0bc83abe-dcd8-4519-834d-e8f3bae93e0e.png` (temporary attachment; requirement recorded here independently).
 - Recorded for later implementation under session-only reporting mode. No investigation, UI changes or validation performed.
@@ -390,12 +458,12 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 
 ## 2026-12-20 — Requested UI-copy removal: draft statistics notice
 
-- [ ] Remove the user-facing text: "Draft statistics; unavailable metrics are shown as —." Owner explicitly requests its removal. Recorded for later implementation under session-only reporting mode; no UI changes or validation performed.
+- [x] Remove the user-facing text: "Draft statistics; unavailable metrics are shown as —." Owner explicitly requests its removal. Recorded for later implementation under session-only reporting mode; no UI changes or validation performed.
 - Current source review confirms the notice is absent from both translations and the statistics page. No browser verification performed.
 
 ## 2026-12-20 — Owner observation: auto-balance feels incomplete
 
-- [ ] Owner reports that auto-balance feels incomplete. Specific missing behavior, expected outcome and reproduction details have not yet been provided. Record as a follow-up for later review, not a confirmed implementation defect. No investigation, implementation or validation performed under session-only reporting mode.
+- [x] Owner reports that auto-balance feels incomplete. Specific missing behavior, expected outcome and reproduction details have not yet been provided. Record as a follow-up for later review, not a confirmed implementation defect. No investigation, implementation or validation performed under session-only reporting mode.
 - Owner approved using an average rating for players without a recorded rating as the current balancing policy. The provisional value is for team balancing only; it must not be presented or persisted as an earned career rating.
 - [x] Owner confirmed auto-balance with rated and unrated players works as expected.
 - Implemented estimates from rated roster members, then the rated player population, then a neutral 1.0 when no ratings exist. Auto-balance keeps the existing exact equal-size calculation and displays an estimated combined rating when needed. Frontend type check/build, lint and all 16 report tests passed, including the new fallback regression. Live Web interaction remains unverified.
@@ -412,7 +480,7 @@ Visual Studio's root ClientApp TypeScript configuration now explicitly uses the 
 
 ## 2026-12-20 — Remaining job: complete dashboard report bindings
 
-- [ ] Owner reports the dashboard feels incomplete and requests this be tracked among remaining jobs. Preserve the approved layout; follow through on RPT-025–031 rather than redesigning the screen.
+- The RPT-025–031 panels are bound as recorded below. Phase 3 retains acceptance of scope, evidence coverage and populated/empty/error states.
 - Current source inspection: top players still reads `player-preview-data`; monthly highlights uses hardcoded dashes; skill comparison has an empty dataset and rating/rank placeholders; recent activity has an empty list. Counts, recent matches, personal win rate, weapon shares and performance history already have bindings and must be preserved.
 - Bind supported panels to existing real reporting data with clear loading/empty/error/coverage states. Confirm monthly ranking/highlight scope, ties and eligibility; define skill axes/normalization and the activity source before implementing those undefined parts. Do not invent scores or activity. Account for RPT-035's participation limitations when selecting survival/clutch/rating highlights.
 - Owner confirmed that bots are eligible alongside human players in the monthly rankings.
@@ -594,32 +662,6 @@ The owner subsequently authorized the specific Agent UI changes D18–D21. That 
 
 The owner subsequently authorized implementation and safe verification of AGT-001–AGT-005, the header connection fallback and chronological map-completion milestones. This supersedes the earlier record-only instruction for these items. The named map item represents map completion, explicitly confirmed in this session. Broader reporting/capture requirements and warmup hotspot design are outside this authorization.
 
-## Active roadmap
-
-### 1. Playability
-- [x] All-bot two-map tournament completed; scores, demos and logs reached backend storage.
-- [x] Abort reconciliation corrected; subsequent tournament started successfully.
-- [x] Done by owner decision on 2026-12-19. Historical scope/report: Complete human admission, launch/join, reconnect, pause/resume, map transitions and safe termination acceptance.
-- [x] Done by owner decision on 2026-12-19. Historical scope/report: Investigate dedicated server heap-corruption exit after successful capture upload; improve recovery and orchestration.
-
-### 2. Functional reporting
-- [x] Enable pinned development extractor; existing captures can be reprocessed.
-- [x] Correct trailing incomplete rounds and prior-map log markers; reprocessed kills and rounds available.
-- [x] Administrator tournament-wide reprocessing implemented; live endpoint acceptance remains pending.
-- [x] Team performance chart selection and side wins implemented; side wins visually verified.
-- [x] ADR server-log fallback and pistol round calculation implemented in d3b2f34; full acceptance pending.
-- [ ] Implement bomb plants, weapon aggregates, streaks, clutches, utility, rating/MVP and accuracy where evidence permits.
-- [ ] Connect shared historical reporting, player career/actions, reports and dashboard; use the defect register below for scope.
-
-### 3. Reliability
-- [ ] Independently compare report values with original captures; verify ADR/assists, reprocessing, missing coverage and aggregation.
-- [ ] Investigate 15 failed infrastructure tests (48 passed in latest recorded run); do not claim full suite success.
-- [ ] Exercise operational and telemetry edge cases, concurrency and recovery.
-
-### 4. Production readiness
-- [ ] Verify extractor isolation, deployment/runtime patches, retention, backups, rollback and clean-PC Agent installation.
-- [ ] Review branch integration separately; preserve existing evidence and data.
-
 ## Business decisions and milestones
 
 - 2026-12-18: Scheduling is informational; only one active tournament may own the server slot. Preserve the slot until confirmed stop/completion.
@@ -766,10 +808,10 @@ Original audit: team comparison and weapon efficiency contained placeholders. Pi
 - [ ] Implemented catalog-firearm kills/headshots and specialists independently of missing shots; accuracy and kills per 100 shots remain unknown. Requires v3 reprocessing and acceptance.
 
 ### RPT-022 — Map analytics report empty
-- [ ] Implemented map counts, player combat and round-based side splits. Spatial heatmaps remain unavailable; independent reconciliation and live acceptance pending.
+- Map counts, player combat and side splits are implemented. The reporting branch adds calibrated kill/death heatmaps where supported. See Phase 1 for live acceptance.
 
 ### RPT-023 — Economy report empty
-- [ ] Open — economyReport hardcodes empty matches and rounds. Investigate actual purchase/balance evidence and coverage; agree spending and buy-type policy before deriving economy metrics. Existing captures may be insufficient.
+- Economy uses covered player-map and round records for spending, purchase categories and spend-band win rates. Older captures can lack item categories. See the v11 evidence record and Phase 3.
 
 ### RPT-024 — Team chemistry report empty
 - [ ] Implemented descriptive frozen-lineup pairs, map outcomes (including draws), sample control and nullable combat metrics. Tie/sample semantics recorded below; live acceptance pending.
@@ -777,25 +819,25 @@ Original audit: team comparison and weapon efficiency contained placeholders. Pi
 ## Dashboard findings
 
 ### RPT-025 — Summary metrics and trends incomplete
-- [ ] Partially implemented: personal completed-map win rate bound to visible draft history; live counts/readiness preserved. Growth remains unknown; acceptance pending.
+- Live counts, readiness and personal completed-map win rate are bound. The unsupported growth placeholder was removed. Dashboard acceptance remains open.
 
 ### RPT-026 — Favorite weapons empty
-- [ ] Partially implemented: personal catalog-firearm kill shares bound in the five approved weapon slots. Dynamic favorite ordering deferred; v3 reprocessing and acceptance pending.
+- The five slots now show actual favorite weapons from covered report data (`4c32dca`). Dashboard acceptance remains open.
 
 ### RPT-027 — Match performance history empty
 - [ ] Implemented personal completed-map counts/win rate for observed days in the last 30 local calendar days using original evidence receipt dates. Gameplay timestamps and live acceptance remain pending.
 
 ### RPT-028 — Monthly top players empty
-- [ ] Open — no accepted ranking source. Reuse RPT-004/RPT-019; define month boundaries and ranking eligibility.
+- Monthly top players use shared Corleon Rating places and the current Jalali report period. Verify boundary, eligibility and tie behavior.
 
 ### RPT-029 — Recent activity empty
-- [ ] Open — backend activity/audit feed not exposed. Define supported events, visibility, ordering and retention; avoid exposing sensitive audit data.
+- Recent activity shows the five latest dated map records visible to the user. Verify ordering and coverage. Any broader activity feed requires a scope decision.
 
 ### RPT-030 — Player skill comparison empty
-- [ ] Open — comparison aggregate not bound. Define skill axes, normalization, personal versus population scope; reuse RPT-016/RPT-020 and rating policy. Do not fabricate unavailable scores.
+- Skill comparison uses ADR, headshots, opening duel success, clutch rate and accuracy from visible results, normalized against the best covered value. Verify scope and missing evidence.
 
 ### RPT-031 — Monthly highlights empty
-- [ ] Open — highlight metrics not bound. Reuse validated kills, clutch and streak aggregates (RPT-006/RPT-007); define monthly scope and ties.
+- Monthly highlights show most kills, best clutch and longest streak from the current report month, with tied winners and unavailable states. Verify coverage and RPT-035 implications.
 
 Dashboard acceptance: preserve working recent matches and live counts, verify next tournament and readiness against actual state, bind shared reporting data, and distinguish verified empty/zero from missing evidence.
 
