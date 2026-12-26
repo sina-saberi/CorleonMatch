@@ -18,6 +18,7 @@ import { weaponCatalog, mapCatalog } from './tournament-catalog'
 import { useTournamentDetails } from './tournament-details-context'
 import { statisticText, sortedStatisticsPlayers } from './statistics-presentation'
 import { TournamentBodyHeatmap } from './tournament-body-heatmap'
+import { TournamentOpeningDuels } from './tournament-opening-duels'
 
 const columns = ['kills','deaths','kd','hs','adr','rating'] as const
 type Column = typeof columns[number]
@@ -108,5 +109,6 @@ export function TournamentStatisticsPage() {
       </div>
     </div>
     {results && <TournamentBodyHeatmap results={results}/>}
+    {results && <TournamentOpeningDuels results={results}/>}
   </div></TooltipProvider>
 }

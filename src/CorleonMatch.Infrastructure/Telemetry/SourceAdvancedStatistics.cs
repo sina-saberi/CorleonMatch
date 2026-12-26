@@ -28,6 +28,7 @@ public static class SourceAdvancedStatistics
         var ordered = orderedDeaths && stable;
         var duelKills = new Dictionary<(Guid Attacker, Guid Victim), int>();
         var duelOpeningKills = new Dictionary<(Guid Attacker, Guid Victim), int>();
+        var openingDuels = new List<OpeningDuelEvidence>();
         var survived = players.ToDictionary(p => p.Id, _ => 0);
         var streak = players.ToDictionary(p => p.Id, _ => 0);
         var best = players.ToDictionary(p => p.Id, _ => 0);
@@ -78,6 +79,15 @@ public static class SourceAdvancedStatistics
                             duelOpeningKills[duel] = duelOpeningKills.GetValueOrDefault(duel) + 1;
                             openingKills[attacker.Id]++;
                             openingDeaths[victim.Id]++;
+                            // ReadPlayerActivity already reconciles every enemy death in native order.
+                            // The first entry belongs to this same existing opening calculation.
+                            var captured = activity?.DeathPositions?.FirstOrDefault(p => p.RoundSequence == round.Sequence);
+                            var weapon = SourceCombatBreakdown.NormalizeWeapon((string)e.Fields["weapon"]);
+                            var paired = captured is not null && captured.AttackerMatchPlayerId == attacker.Id &&
+                                captured.VictimMatchPlayerId == victim.Id && captured.Weapon == weapon;
+                            openingDuels.Add(new(round.Sequence, e.Tick, attacker.Id, victim.Id, weapon,
+                                paired ? captured!.KillerPosition : null, paired ? captured!.VictimPosition : null,
+                                paired ? captured!.CaptureSequence : null, paired ? captured!.CaptureTick : null));
                             openingRecorded = true;
                         }
                     }
@@ -192,6 +202,7 @@ public static class SourceAdvancedStatistics
         // Only reconciled official enemy deaths contribute to directional duel totals.
         var duels = orderedDeaths ? duelKills.Select(pair =>
             new DuelEvidence(pair.Key.Attacker, pair.Key.Victim, pair.Value, duelOpeningKills.GetValueOrDefault(pair.Key))).ToArray() : null;
-        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility, Duels: duels);
+        return new(CorleonRating.Version, ordered, plantComplete, advanced, clutches, plants, utility,
+            Duels: duels, OpeningDuels: orderedDeaths ? openingDuels : null);
     }
 }

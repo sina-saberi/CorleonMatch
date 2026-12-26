@@ -8,7 +8,7 @@ namespace CorleonMatch.Application.Matches.Processing;
 // Extraction success is a draft artifact; it never grants competitive publication authority.
 public static class ExtractedAnalysisPolicy
 {
-    public const string CurrentVersion = "tournament-statistics-v18";
+    public const string CurrentVersion = "tournament-statistics-v19";
     public static void Validate(ExtractionResult result, IReadOnlyList<MatchPlayer> roster)
     {
         if (string.IsNullOrWhiteSpace(result.ObjectKey) || result.Rounds.Count > 256 ||
@@ -19,6 +19,7 @@ public static class ExtractedAnalysisPolicy
         var players = roster.Select(x => x.Id).ToHashSet();
         if (result.Statistics is { } advanced)
         {
+            ValidateOpeningDuels(result, roster, advanced);
             if (advanced.Players.Count != roster.Count || advanced.Players.Select(p => p.MatchPlayerId).Distinct().Count() != roster.Count ||
                 advanced.Players.Any(p => !players.Contains(p.MatchPlayerId) || p.RoundsSurvived < 0 || p.LongestStreak < 0 || p.EnemyHeDamage < 0 || p.Rating < 0) ||
                 advanced.Clutches.Any(c => !players.Contains(c.MatchPlayerId) || c.Opponents is < 1 or > 5 || c.Outcome is not ("Won" or "Lost") ||
@@ -145,6 +146,26 @@ public static class ExtractedAnalysisPolicy
             p.EffectiveEnemyDamage is null || body.Hits.Where(h => h.AttackerMatchPlayerId == p.MatchPlayerId)
                 .Sum(h => h.EffectiveEnemyDamage) != p.EffectiveEnemyDamage))
             throw new InvalidDataException("Body damage does not match verified enemy damage.");
+    }
+
+    /// <summary>Checks selected official events, paired coordinates and existing opening totals.</summary>
+    private static void ValidateOpeningDuels(ExtractionResult result, IReadOnlyList<MatchPlayer> roster, ExtractedStatistics advanced)
+    {
+        if (advanced.OpeningDuels is not { } events) return;
+        var teams = roster.ToDictionary(p => p.Id, p => p.TournamentTeamId);
+        static bool Valid(WorldPosition p) => new[] { p.X, p.Y, p.Z }.All(v => double.IsFinite(v) && Math.Abs(v) <= 32768);
+        if (events.Select(e => e.RoundSequence).Distinct().Count() != events.Count || events.Any(e =>
+            !teams.ContainsKey(e.AttackerMatchPlayerId) || !teams.ContainsKey(e.VictimMatchPlayerId) ||
+            teams[e.AttackerMatchPlayerId] == teams[e.VictimMatchPlayerId] || string.IsNullOrWhiteSpace(e.Weapon) ||
+            !result.Rounds.Any(r => r.Eligible && r.Sequence == e.RoundSequence && e.Tick >= r.StartTick && e.Tick <= r.EndTick) ||
+            (e.KillerPosition is null) != (e.VictimPosition is null) ||
+            (e.KillerPosition is null) != (e.CaptureSequence is null) ||
+            (e.CaptureSequence is null) != (e.CaptureTick is null) || e.CaptureSequence <= 0 || e.CaptureTick < 0 ||
+            e.KillerPosition is { } k && !Valid(k) || e.VictimPosition is { } v && !Valid(v)) ||
+            advanced.Players.Any(p => p.OpeningKills is null || p.OpeningDeaths is null ||
+                events.Count(e => e.AttackerMatchPlayerId == p.MatchPlayerId) != p.OpeningKills ||
+                events.Count(e => e.VictimMatchPlayerId == p.MatchPlayerId) != p.OpeningDeaths))
+            throw new InvalidDataException("Invalid opening duel evidence.");
     }
 
     /// <summary>Checks directional enemy kill evidence against the frozen roster and verified totals.</summary>

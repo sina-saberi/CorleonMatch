@@ -13,6 +13,23 @@ namespace CorleonMatch.Web.Controllers;
 [Route("api/tournaments/{id:guid}/results")]
 public sealed class TournamentResultsController(IMessageBus bus) : ControllerBase
 {
+    /// <summary>Returns official opening events; participant filters address the chosen killer/victim role.</summary>
+    [HttpGet("opening-duels", Name = "GetTournamentOpeningDuels")]
+    [ProducesResponseType<OpeningDuelReport>(200)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(401)]
+    [ProducesResponseType(403)]
+    [ProducesResponseType(404)]
+    public async Task<ActionResult<OpeningDuelReport>> OpeningDuels(Guid id, [FromQuery] Guid? mapId,
+        [FromQuery] string? team, [FromQuery] string? player, [FromQuery] string? side,
+        [FromQuery] string role = "Killer", CancellationToken token = default)
+    {
+        try { return Ok(await bus.InvokeAsync<OpeningDuelReport>(new GetTournamentOpeningDuels(id, mapId, team, player, side, role), token)); }
+        catch (ArgumentException) { return BadRequest(); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
     /// <summary>Returns recorded enemy hit and effective HP distributions for the selected tournament scope.</summary>
     [HttpGet("body-heatmap", Name = "GetTournamentBodyHeatmap")]
     [ProducesResponseType<BodyHeatmapReport>(200)]

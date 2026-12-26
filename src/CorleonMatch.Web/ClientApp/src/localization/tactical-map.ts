@@ -1,0 +1,31 @@
+export const tacticalMapEnglish = {
+  title: 'Opening duels · tactical map', mapLabel: '{{map}} tactical overview',
+  explanation: 'First enemy kill in each official round. Filters apply to the killer for opening kills, or the victim for opening deaths. Select a round to highlight its duel. Positions at different heights share this overview.',
+  role: 'Show', Killer: 'Opening kills', Victim: 'Opening deaths',
+  allTeams: 'All teams', allPlayers: 'All players', allSides: 'Both sides',
+  side: 'Side', CT: 'Counter-terrorist', T: 'Terrorist',
+  duel: 'Selected duel', round: 'Round {{round}}', killer: 'Killer', victim: 'Victim',
+  weapon: 'Weapon', outcome: 'Round winner', unknown: 'Unavailable',
+  missing: '{{count}} selected duels have no usable positions on this overview.',
+  failed: 'Opening duels could not be loaded.', retry: 'Try again',
+  elevation: 'Elevation', details: 'Duel details',
+  states: { noMap: 'Select a map.', loading: 'Loading tactical map…', mapFailed: 'The tactical map could not be displayed.', unsupported: 'No calibrated overview is available for this map.',
+    assetUnavailable: 'This map’s overview image is unavailable.', assetFailed: 'The overview image could not be loaded.',
+    unavailable: 'Positions are unavailable for this selection.', empty: 'No opening duels match this selection.', ready: 'Opening duel positions' },
+}
+
+export const tacticalMapPersian = {
+  title: 'نبردهای آغازین · نقشهٔ تاکتیکی', mapLabel: 'نمای تاکتیکی {{map}}',
+  explanation: 'نخستین کشتن دشمن در هر راند رسمی. فیلترها برای کشتن آغازین روی قاتل و برای مرگ آغازین روی قربانی اعمال می‌شوند. یک راند را برای برجسته‌کردن نبرد انتخاب کنید. موقعیت‌های با ارتفاع متفاوت در همین نمای نقشه نمایش داده می‌شوند.',
+  role: 'نمایش', Killer: 'کشتن‌های آغازین', Victim: 'مرگ‌های آغازین',
+  allTeams: 'همهٔ تیم‌ها', allPlayers: 'همهٔ بازیکنان', allSides: 'هر دو سمت',
+  side: 'سمت', CT: 'ضدتروریست', T: 'تروریست',
+  duel: 'نبرد انتخاب‌شده', round: 'راند {{round}}', killer: 'قاتل', victim: 'قربانی',
+  weapon: 'سلاح', outcome: 'برندهٔ راند', unknown: 'ناموجود',
+  missing: '{{count}} نبرد انتخاب‌شده در این نمای نقشه موقعیت قابل نمایش ندارند.',
+  failed: 'بارگذاری نبردهای آغازین انجام نشد.', retry: 'تلاش دوباره',
+  elevation: 'ارتفاع', details: 'جزئیات نبرد',
+  states: { noMap: 'یک نقشه انتخاب کنید.', loading: 'در حال بارگذاری نقشهٔ تاکتیکی…', mapFailed: 'نمایش نقشهٔ تاکتیکی انجام نشد.', unsupported: 'نمای کالیبره‌شده‌ای برای این نقشه موجود نیست.',
+    assetUnavailable: 'تصویر نمای این نقشه موجود نیست.', assetFailed: 'تصویر نمای نقشه بارگذاری نشد.',
+    unavailable: 'موقعیت‌ها برای این انتخاب موجود نیستند.', empty: 'هیچ نبرد آغازینی با این انتخاب مطابقت ندارد.', ready: 'موقعیت نبردهای آغازین' },
+} satisfies { [K in keyof typeof tacticalMapEnglish]: typeof tacticalMapEnglish[K] extends string ? string : Record<keyof typeof tacticalMapEnglish[K], string> }

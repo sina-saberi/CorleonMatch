@@ -1,7 +1,9 @@
 import { statisticsEnglish } from './statistics'
 import { bodyHeatmapEnglish } from './body-heatmap'
+import { tacticalMapEnglish } from './tactical-map'
 
 export const en = {
+  tacticalMap: tacticalMapEnglish,
   bodyHeatmap: bodyHeatmapEnglish,
   agentRelease: {
     agent: 'CorleonMatch Agent', download: 'Download Agent', description: 'The Windows companion for Counter-Strike: Source tournaments.',

@@ -181,6 +181,10 @@ public sealed class TournamentStatisticsPolicyTests
             f.Round(3,500,600,[])
         ], ["Alpha","Bravo","Alpha"], ["Alpha","Bravo","Alpha"]);
         Assert.Equal(new int?[] {0,1,0,1,0,0}, stats.Players.Select(p => p.OpeningKills));
+        var openings = stats.OpeningDuels!;
+        Assert.Equal(new[] { 1, 2 }, openings.Select(e => e.RoundSequence));
+        Assert.Equal(new[] { 130, 310 }, openings.Select(e => e.Tick));
+        Assert.All(openings, e => { Assert.Null(e.KillerPosition); Assert.Null(e.VictimPosition); });
         Assert.Equal(new int?[] {0,1,0,1,0,0}, stats.Players.Select(p => p.OpeningDeaths));
     }
 
@@ -190,11 +194,35 @@ public sealed class TournamentStatisticsPolicyTests
         var f = new Fixture(1,2);
         var stats = f.Build([f.Round(1,100,200,[f.Death(1,2,110),f.Death(1,3,120)])],
             ["Alpha"], ["Alpha"], reverseNative:true);
+        Assert.Null(stats.OpeningDuels);
         Assert.All(stats.Players, p =>
         {
             Assert.Null(p.OpeningKills);
             Assert.Null(p.OpeningDeaths);
         });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OpeningPositionsMustBelongToTheExistingSelectedEnemyDeath(bool matches)
+    {
+        var fixture = new Fixture(1, 2);
+        var captured = new SourceFirearmEvidence.CapturedDeathPosition(1, fixture.Players[0].Id,
+            fixture.Players[matches ? 1 : 2].Id, "ak47", new(-129.25, 255, 32), new(0, 128.5, 0), 42, 900);
+        var activity = new SourceFirearmEvidence.PlayerActivity(null, null, DeathPositions: [captured]);
+        var stats = fixture.Build([fixture.Round(1,100,200,[fixture.Death(1,2,110),fixture.Death(1,3,120)])],
+            ["Alpha"], ["Alpha"], activity: activity);
+        var opening = Assert.Single(stats.OpeningDuels!);
+        Assert.Equal(110, opening.Tick);
+        Assert.Equal(fixture.Players[1].Id, opening.VictimMatchPlayerId);
+        if (matches)
+        {
+            Assert.Equal(captured.KillerPosition, opening.KillerPosition);
+            Assert.Equal(captured.VictimPosition, opening.VictimPosition);
+            Assert.Equal(42, opening.CaptureSequence);
+        }
+        else { Assert.Null(opening.KillerPosition); Assert.Null(opening.CaptureSequence); }
     }
 
     [Fact]
@@ -370,7 +398,7 @@ public sealed class TournamentStatisticsPolicyTests
         }
         public SourceGameEvent Death(int attacker,int victim,int tick)=>new(tick,0,"player_death",new Dictionary<string,object>{["attacker"]=attacker,["userid"]=victim,["weapon"]=attacker==0?"world":"ak47",["headshot"]=false});
         public SourceRound Round(int seq,int start,int end,SourceGameEvent[] events,bool alphaWins=true)=>new(seq,0,start,end,alphaWins?3:2,7,"Completed",events);
-        public ExtractedStatistics Build(SourceRound[] input,string[] ct,string[] winners,bool reverseNative=false,SourceEntityStatisticsCollector? collector=null,SourceGameEvent[]? extra=null,Action<SourceServerCombatDecoder>? configure=null,double? secondsPerTick=null)
+        public ExtractedStatistics Build(SourceRound[] input,string[] ct,string[] winners,bool reverseNative=false,SourceEntityStatisticsCollector? collector=null,SourceGameEvent[]? extra=null,Action<SourceServerCombatDecoder>? configure=null,double? secondsPerTick=null, SourceFirearmEvidence.PlayerActivity? activity=null)
         {
             var official=input.Select((r,i)=>new ExtractedRound(r.Sequence,0,r.StartTick,r.EndTick,true,ct[i],winners[i],null,"{}")).ToArray();
             var combat=new SourceServerCombatDecoder();var evidence=new List<SourceServerEvidenceDecoder.RoundScore>();
@@ -388,7 +416,7 @@ public sealed class TournamentStatisticsPolicyTests
             }
             var totals=Players.Select(p=>new ExtractedPlayerResult(p.Id,input.Length,0,0,0,0,0,null,null,"{}")).ToArray();
             configure?.Invoke(combat);
-            return SourceAdvancedStatistics.Build(Players,_sessions,_teams,input,official,evidence,combat,totals,true,true,collector,extra??[],secondsPerTick);
+            return SourceAdvancedStatistics.Build(Players,_sessions,_teams,input,official,evidence,combat,totals,true,true,collector,extra??[],secondsPerTick,activity);
         }
     }
 }

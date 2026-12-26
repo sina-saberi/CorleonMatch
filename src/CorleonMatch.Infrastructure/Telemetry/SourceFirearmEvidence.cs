@@ -134,7 +134,12 @@ public sealed class SourceFirearmEvidence
 
     public sealed record PlayerActivity(IReadOnlyDictionary<Guid, int>? FlashThrows, IReadOnlyDictionary<Guid, int>? PurchaseSpending,
         IReadOnlyDictionary<Guid, IReadOnlyList<RoundPurchaseEvidence>>? RoundPurchases = null,
-        IReadOnlyDictionary<Guid, IReadOnlyList<SpatialEvidence>>? Locations = null);
+        IReadOnlyDictionary<Guid, IReadOnlyList<SpatialEvidence>>? Locations = null,
+        IReadOnlyList<CapturedDeathPosition>? DeathPositions = null);
+
+    public sealed record CapturedDeathPosition(int RoundSequence, Guid AttackerMatchPlayerId,
+        Guid VictimMatchPlayerId, string Weapon, WorldPosition KillerPosition, WorldPosition VictimPosition,
+        int CaptureSequence, int CaptureTick);
 
     public PlayerActivity ReadPlayerActivity(IReadOnlyList<MatchPlayer> players,
         IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams,
@@ -159,6 +164,7 @@ public sealed class SourceFirearmEvidence
         var spendingTotals = players.ToDictionary(p => p.Id, _ => 0);
         var purchaseRounds = players.ToDictionary(p => p.Id, _ => new List<RoundPurchaseEvidence>());
         var locations = players.ToDictionary(p => p.Id, _ => new List<SpatialEvidence>());
+        var deathPositions = new List<CapturedDeathPosition>();
         for (var index = 0; index < scores.Count; index++)
         {
             var score = scores[index];
@@ -259,6 +265,10 @@ public sealed class SourceFirearmEvidence
                             !Resolve(row, "attacker", "attackerSerial", "attackerTeam", out var attacker) ||
                             !AddLocation(row, victim, "deathLocations", "d") || !AddLocation(row, attacker, "killLocations", "k"))
                         { spatialCovered = false; break; }
+                        if (!TryPosition(row, "k", out var killerPosition) || !TryPosition(row, "d", out var victimPosition))
+                        { spatialCovered = false; break; }
+                        deathPositions.Add(new(official[index].Sequence, attacker.Id, victim.Id, row.Weapon,
+                            killerPosition, victimPosition, row.Sequence, row.Tick));
                     }
                 }
                 var enemyKills = native.Kills.Where(k => k.AttackerTeam != k.VictimTeam && k.AttackerUserId != k.VictimUserId)
@@ -273,7 +283,18 @@ public sealed class SourceFirearmEvidence
             spendingCovered ? spendingTotals : null,
             spendingCovered ? purchaseRounds.ToDictionary(p => p.Key, p => (IReadOnlyList<RoundPurchaseEvidence>)p.Value.ToArray()) : null,
             spatialCovered ? locations.ToDictionary(p => p.Key, p => (IReadOnlyList<SpatialEvidence>)p.Value
-                .GroupBy(l => l).Select(g => g.Key with { Count = g.Count() }).ToArray()) : null);
+                .GroupBy(l => l).Select(g => g.Key with { Count = g.Count() }).ToArray()) : null,
+            spatialCovered ? deathPositions.ToArray() : null);
+    }
+
+    private static bool TryPosition(Row row, string prefix, out WorldPosition position)
+    {
+        position = null!;
+        bool Number(string key, out double value) => double.TryParse(row.Text(prefix + key),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value) && Math.Abs(value) <= 32768;
+        if (!Number("x", out var x) || !Number("y", out var y) || !Number("z", out var z)) return false;
+        position = new(x, y, z);
+        return true;
     }
 
     private static bool TryCell(string value, out int cell)

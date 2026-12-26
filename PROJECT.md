@@ -1556,3 +1556,104 @@ build, API/Orval integration or visual/live acceptance was performed. No
 production files, packages, analysis revisions, capture behavior or data changed.
 See `docs/project-roadmap.md` and `research/tactical-map-evidence.md` for the map
 inventory, compatibility limits and calibration requirements before RPT-04.02–10.
+
+## RPT-04 — Implementation ready for review
+
+The owner requested continuation and clarified that Mirage is a downloaded CS:GO
+variant for CS:S. Implemented the reusable Leaflet TacticalMap, shared states and
+transforms, exact opening-event evidence under policy v19, authorized filtered API
+and generated Orval client, and English/Persian tournament visualization. Supported
+static editions are CS:S Dust II/Inferno and the downloaded `de_mirage_csgo_new`
+port; its client BSP matches the inspected embedded overview. Static raster/BSP
+landmark checks passed; no live surveying or automatic captured-edition binding.
+
+Verification: 105 focused backend tests, 5 tactical-map source tests, 3 body-heatmap,
+3 statistics and 18 report-data tests passed. Original-source replay/comparison
+passed 16 opening pairs and 160 filtered scopes. Release solution build and frontend
+typecheck/build/lint/Orval drift checks passed. Debug build was blocked by existing
+Visual Studio/Web/Agent locks. The broader source-render suite retains its unrelated
+bot-directory failure (2 pass, 1 fail, 4 fixture skips). No active process, original
+artifact or stored revision was replaced; no persistent reprocessing was performed.
+Live HTTP, browser/mobile/RTL interaction and actual Mirage tournament acceptance
+remain pending. See the roadmap and research evidence record for reproduction.
+
+The owner now requires confirmation before further commits/pushes. Two local
+implementation commits predate this instruction: `5a276ef` and `7ddea1e`. Neither
+was pushed; remaining implementation/tests/documentation await review and approval.
+
+## RPT-04 — Resize observer disposal fix
+
+Fixed the reported Leaflet `_leaflet_pos` exception in the tactical viewport.
+Leaflet removal can precede the child React effect cleanup, so observation now
+stops on the map's unload event and checks pane/container liveness before resize
+operations, including after invalidateSize emits events. Queued notifications,
+effect replay, hidden/detached containers and disposal during invalidation are
+covered by two added regressions. Tactical-map suite 7/7, frontend production
+build/typecheck and lint passed; browser retest remains pending. No commit/push
+performed; the owner's confirmation requirement remains in force.
+
+## RPT-04 — Zoom and square desktop viewport
+
+Enabled mouse-wheel and touch-pinch zoom, with maximum zoom increased to 3.
+Desktop/tablet layouts from 768px use a full-width square map; phones retain a
+320px-high viewport. Loading and unavailable states reserve the same responsive
+shape. Initial fitting now has no artificial padding and uses fractional zoom
+(`zoomSnap=0`) so square overviews fill the square surface without zoom-step
+gutters. Repeated observer notifications at an unchanged size preserve user zoom;
+actual viewport size changes still refit. Existing disposal guards remain.
+Tactical-map tests 7/7, production build/typecheck and lint passed. Browser/mobile
+visual acceptance remains pending. No commit/push performed.
+
+## RPT-04 — Contain lazy layers and map rendering failures
+
+Fixed the whole-page crash caused by a lazy duel layer suspending its Leaflet
+host: the layer now has a local Suspense boundary inside MapContainer. Added a
+localized map-only error boundary with retry so a map failure does not clear the
+surrounding report. Regression verifies the map host remains mounted while a
+layer suspends. Tactical-map suite 8/8, production build/typecheck and lint passed.
+Before the owner stopped computer use, the existing affected Mirage report was
+retested with full reload, scrolling to the map, wheel zoom and dragging; the map
+and report remained rendered and the fresh console showed no errors/warnings.
+Full mobile/RTL/keyboard/touch acceptance remains separate. No more computer use
+unless requested. No commits or pushes were made; confirmation remains required.
+
+## RPT-04 — Horizontal section and single page scroll
+
+The opening-duel card now uses a horizontal flex layout from the lg breakpoint:
+square map on the leading side (left in English/right in Persian), with filters,
+round selection, evidence states and duel details in the other column. Phones
+remain stacked. The shared filter shell supports non-sticky placement for this
+side panel while retaining its existing mobile collapse behavior and default
+sticky behavior elsewhere. Neither column adds an independent scroll area.
+
+Anchored the authenticated AppLayout to the viewport and constrained the inner
+flex column; main remains the content scroll owner, with horizontal overflow
+contained. This addresses the reported extra document scrollbar without changing
+login/public page scrolling or adding global CSS. Tactical-map tests 8/8 and body
+heatmap tests 3/3, frontend production build/typecheck and lint passed. No browser
+or computer use; visual/scroll acceptance remains pending. No commit/push performed.
+
+## RPT-04 — Larger avatar markers
+
+Opening-duel markers now use centered Leaflet DivIcons: 32px normally and 48px
+for the selected duel. React portals reuse PlayerAvatarImage and the existing
+authenticated player-catalog cache, with initials when an avatar is absent or
+fails to load. No per-marker profile requests, new endpoint, raw HTML strings or
+API contract changes. Killer borders are solid primary; victim borders are dashed
+destructive. Selection/hover stacking, connecting lines, translated tooltips and
+keyboard activation remain available. Native marker labels update on language
+changes. Existing 8 map checks, frontend production build/typecheck and lint
+passed; visual avatar/overlap/keyboard acceptance remains pending. No browser or
+computer use, commits or pushes.
+
+## RPT-04 — Avatar readability correction from screenshot
+
+The supplied screenshot exposed unreadable avatar fills. Leaflet's unlayered
+marker-image rule sets width:auto, overriding the avatar's normal Tailwind image
+width. Added a marker-local important full-size image utility and bounded grid
+tracks so photos crop within their frames. Markers are now fully opaque, 40px
+normally / 56px selected, with larger bold initials, thin role-colored borders
+and a contrasting selection halo. No global avatar or Leaflet stylesheet edits.
+All 8 map checks, frontend production build/typecheck and lint passed; generated
+CSS includes the important avatar image dimensions. No browser/computer use;
+visual confirmation remains pending. No commit/push performed.

@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:tactical-map": "node --test scripts/tactical-map.test.mjs",
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc -p tsconfig.app.json --erasableSyntaxOnly && tsc -p tsconfig.node.json --erasableSyntaxOnly",

@@ -1,10 +1,12 @@
 import { statisticsPersian } from './statistics'
 import { bodyHeatmapPersian } from './body-heatmap'
+import { tacticalMapPersian } from './tactical-map'
 import type { en } from './en'
 
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  tacticalMap: tacticalMapPersian,
   bodyHeatmap: bodyHeatmapPersian,
   gameLinkCode: { manualCopy: 'فرمان انتخاب شده است. از گزینه کپی مرورگر استفاده کنید.', title: 'اتصال حساب بازی', description: 'این فرمان را هنگام گرم‌کردن در چت بازی وارد کنید. کد یک‌بارمصرف است، پس از ۲۰ دقیقه منقضی می‌شود و جایگزین کد قبلی خواهد شد. آن را خصوصی نگه دارید.', command: 'فرمان چت بازی', expires: 'انقضا در {{time}}', expired: 'این کد منقضی شده است. کد جدید بسازید.', copy: 'کپی فرمان', copied: 'کپی شد', regenerate: 'ساخت کد جدید', linked: 'حساب بازی شما متصل شد. به بازی برگردید.', failed: 'ساخت کد انجام نشد. اتصال، مجوز شرکت در مسابقه و وضعیت اتصال حساب بازی را بررسی کنید.' },
   chartScroll: { region: 'نمودار با پیمایش افقی', hint: 'برای دیدن ادامه نمودار، به چپ و راست بکشید.' },

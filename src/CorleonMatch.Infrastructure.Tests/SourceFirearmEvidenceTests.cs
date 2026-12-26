@@ -213,10 +213,16 @@ public sealed class SourceFirearmEvidenceTests
             Assert.Null(activity.PurchaseSpending);
         if (scenario == "spatial")
         {
+            var death = Assert.Single(activity.DeathPositions!);
+            Assert.Equal(players[0].Id, death.AttackerMatchPlayerId);
+            Assert.Equal(players[2].Id, death.VictimMatchPlayerId);
+            Assert.Equal(new WorldPosition(-129, 255, 32), death.KillerPosition);
+            Assert.Equal(new WorldPosition(0, 128, 0), death.VictimPosition);
+            Assert.Equal(20, death.CaptureTick);
             Assert.Contains(new SpatialEvidence("movement", 1, "ct", -2, 1, 0, 2), activity.Locations![players[0].Id]);
             Assert.Contains(new SpatialEvidence("killLocations", 1, "ct", -2, 1, 0, 1), activity.Locations[players[0].Id]);
             Assert.Contains(new SpatialEvidence("deathLocations", 1, "t", 0, 1, 0, 1), activity.Locations[players[2].Id]);
         }
-        else Assert.Null(activity.Locations);
+        else { Assert.Null(activity.Locations); Assert.Null(activity.DeathPositions); }
     }
 }
