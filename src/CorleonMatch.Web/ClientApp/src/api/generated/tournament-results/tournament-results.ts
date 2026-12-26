@@ -26,7 +26,9 @@ import type {
 import type {
   BodyHeatmapReport,
   GetTournamentBodyHeatmapParams,
+  GetTournamentMapHeatmapParams,
   GetTournamentOpeningDuelsParams,
+  MapHeatmapReport,
   OpeningDuelReport,
   ProblemDetails,
   ReprocessTournament,
@@ -74,6 +76,114 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetTournamentMapHeatmapUrl = (id: string,
+    params?: GetTournamentMapHeatmapParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tournaments/${id}/results/map-heatmap?${stringifiedParams}` : `/api/tournaments/${id}/results/map-heatmap`
+}
+
+export const getTournamentMapHeatmap = async (id: string,
+    params?: GetTournamentMapHeatmapParams, options?: Parameters<typeof apiFetch>[1]): Promise<MapHeatmapReport> => {
+
+  return apiFetch<MapHeatmapReport>(getGetTournamentMapHeatmapUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTournamentMapHeatmapQueryKey = (id: string,
+    params?: GetTournamentMapHeatmapParams,) => {
+    return [
+    `/api/tournaments/${id}/results/map-heatmap`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTournamentMapHeatmapQueryOptions = <TData = Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError = ProblemDetails>(id: string,
+    params?: GetTournamentMapHeatmapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTournamentMapHeatmapQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTournamentMapHeatmap>>> = ({ signal }) => getTournamentMapHeatmap(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTournamentMapHeatmapQueryResult = NonNullable<Awaited<ReturnType<typeof getTournamentMapHeatmap>>>
+export type GetTournamentMapHeatmapQueryError = ProblemDetails
+
+
+export function useGetTournamentMapHeatmap<TData = Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError = ProblemDetails>(
+ id: string,
+    params: undefined |  GetTournamentMapHeatmapParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTournamentMapHeatmap>>,
+          TError,
+          Awaited<ReturnType<typeof getTournamentMapHeatmap>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTournamentMapHeatmap<TData = Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError = ProblemDetails>(
+ id: string,
+    params?: GetTournamentMapHeatmapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTournamentMapHeatmap>>,
+          TError,
+          Awaited<ReturnType<typeof getTournamentMapHeatmap>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTournamentMapHeatmap<TData = Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError = ProblemDetails>(
+ id: string,
+    params?: GetTournamentMapHeatmapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTournamentMapHeatmap<TData = Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError = ProblemDetails>(
+ id: string,
+    params?: GetTournamentMapHeatmapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTournamentMapHeatmap>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTournamentMapHeatmapQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getGetTournamentOpeningDuelsUrl = (id: string,
     params?: GetTournamentOpeningDuelsParams,) => {

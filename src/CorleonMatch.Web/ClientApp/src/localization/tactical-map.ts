@@ -1,5 +1,10 @@
 export const tacticalMapEnglish = {
-  title: 'Opening duels · tactical map', mapLabel: '{{map}} tactical overview',
+  title: 'Tactical map', mapLabel: '{{map}} tactical overview',
+  view: 'Map view', openingDuels: 'Opening duels', heatmap: 'Heatmap', kills: 'Kills', deaths: 'Deaths',
+  heatExplanation: 'Enemy kill or death locations in official rounds. All players are included unless a player is selected. Brighter areas contain more events. Locations use 128-unit cells, with all elevations combined.',
+  heatEmpty: 'No kill or death locations match this selection.', heatFailed: 'The heatmap could not be loaded.',
+  heatSummary: '{{count}} recorded events · brighter areas indicate higher density',
+  heatMissing: '{{count}} recorded events fall outside this overview.',
   explanation: 'First enemy kill in each official round. Filters apply to the killer for opening kills, or the victim for opening deaths. Select a round to highlight its duel. Positions at different heights share this overview.',
   role: 'Show', Killer: 'Opening kills', Victim: 'Opening deaths',
   allTeams: 'All teams', allPlayers: 'All players', allSides: 'Both sides',
@@ -15,7 +20,12 @@ export const tacticalMapEnglish = {
 }
 
 export const tacticalMapPersian = {
-  title: 'نبردهای آغازین · نقشهٔ تاکتیکی', mapLabel: 'نمای تاکتیکی {{map}}',
+  title: 'نقشهٔ تاکتیکی', mapLabel: 'نمای تاکتیکی {{map}}',
+  view: 'حالت نقشه', openingDuels: 'نبردهای آغازین', heatmap: 'نقشهٔ حرارتی', kills: 'کشتن‌ها', deaths: 'مرگ‌ها',
+  heatExplanation: 'موقعیت کشتن دشمن یا مرگ در راندهای رسمی. تا زمانی که بازیکنی انتخاب نشده، همهٔ بازیکنان در نظر گرفته می‌شوند. نواحی روشن‌تر رویدادهای بیشتری دارند. موقعیت‌ها در خانه‌های ۱۲۸ واحدی و با ترکیب تمام ارتفاع‌ها نمایش داده می‌شوند.',
+  heatEmpty: 'هیچ موقعیت کشتن یا مرگی با این انتخاب مطابقت ندارد.', heatFailed: 'بارگذاری نقشهٔ حرارتی انجام نشد.',
+  heatSummary: '{{count}} رویداد ثبت‌شده · نواحی روشن‌تر نشان‌دهندهٔ تراکم بیشتر هستند',
+  heatMissing: '{{count}} رویداد ثبت‌شده خارج از محدودهٔ این نمای نقشه قرار دارند.',
   explanation: 'نخستین کشتن دشمن در هر راند رسمی. فیلترها برای کشتن آغازین روی قاتل و برای مرگ آغازین روی قربانی اعمال می‌شوند. یک راند را برای برجسته‌کردن نبرد انتخاب کنید. موقعیت‌های با ارتفاع متفاوت در همین نمای نقشه نمایش داده می‌شوند.',
   role: 'نمایش', Killer: 'کشتن‌های آغازین', Victim: 'مرگ‌های آغازین',
   allTeams: 'همهٔ تیم‌ها', allPlayers: 'همهٔ بازیکنان', allSides: 'هر دو سمت',

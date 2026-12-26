@@ -201,6 +201,9 @@ test('tournament composition renders real duel details and preserves missing evi
       const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: cache },
         React.createElement(I18nextProvider, { i18n: instance }, React.createElement(TooltipProvider, null, React.createElement(TournamentOpeningDuels, { results })))))
       assert.ok(html.includes(resource.tacticalMap.title))
+      assert.ok(html.includes('role="tablist"'))
+      assert.ok(html.includes(resource.tacticalMap.openingDuels))
+      assert.ok(html.includes(resource.tacticalMap.heatmap))
       assert.ok(html.includes('aria-controls="opening-duel-filters"'))
       assert.equal(html.includes('Michael'), available)
       assert.equal(html.includes('Vito'), available)
@@ -208,6 +211,35 @@ test('tournament composition renders real duel details and preserves missing evi
       cache.clear()
     }
   }
+})
+
+test('heatmap centres negative world cells and renders weighted gradients on the calibrated overview', async () => {
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === 'react-leaflet' && context.parentURL?.endsWith('/map-heatmap-layer.tsx'))
+        return { url: 'data:text/javascript,export function SVGOverlay(p){return p.children}', shortCircuit: true }
+      return next(specifier, context)
+    },
+  })
+  try {
+    const { MapHeatmapLayer } = await import('../src/components/organisms/map-heatmap-layer.tsx')
+    const { mapHeatmapPoint } = await import('../src/lib/map-heatmap.ts')
+    const cell = { x: '-2', y: '1', count: '4' }
+    assert.deepEqual(mapHeatmapPoint(cell, '128'), { x: -192, y: 192, z: 0 })
+    const metadata = tacticalMaps.de_dust2
+    const position = worldToMapLatLng(metadata, mapHeatmapPoint(cell, 128))
+    const report = { status: 'Complete', cellSize: '128', cells: [cell, { x: 0, y: 0, count: 1 }, { x: 999, y: 999, count: 100 }], matchingEvents: 105 }
+    const html = renderToStaticMarkup(React.createElement('svg', null, React.createElement(MapHeatmapLayer, {
+      report, context: { metadata, project: point => worldToMapLatLng(metadata, point) },
+    })))
+    assert.equal((html.match(/<circle /g) ?? []).length, 2)
+    assert.ok(html.includes(`cx="${position[1]}" cy="${metadata.height - position[0]}"`))
+    assert.ok(html.includes('radialGradient'))
+    assert.ok(html.includes('opacity="1"'))
+    assert.ok(html.includes('opacity="0.625"'))
+    assert.ok(html.includes(`r="${128 * 1.5 / metadata.worldUnitsPerPixel}"`))
+    assert.equal(html.includes('NaN'), false)
+  } finally { hooks.deregister() }
 })
 
 test('a suspended visualization keeps its host map mounted instead of suspending the whole viewport', async () => {

@@ -1,5 +1,15 @@
 # CorleonMatch project record
 
+## 2026-12-26 — Authorized commit and remote backup
+
+Owner authorized committing and pushing all pending reporting work on
+sina/reporting-completion, including its earlier local-only commits. Preserve
+the older task-recording stash and linked LocalAI worktree experiments on
+separate sina/archive-* branches so their original state is also recoverable
+from origin. These archives are historical/experimental snapshots, not merged
+feature work or verified implementations. No master merge or deployment was
+requested. Keep ignored secrets, runtime data and generated build output local.
+
 ## 2026-12-22 — Report records change when switching English/Persian
 
 - Owner reports that Meysam appears in the Reports Player leaderboard with the English UI but is hidden after switching to Persian. Exact selected filters, affected player identity and underlying response differences have not yet been independently verified.
@@ -17,9 +27,10 @@
 
 ## 2026-12-22 — Per-player map heatmaps with real map backgrounds
 
-- [ ] Extend the Reports map heatmap with a player selector so the owner can inspect an individual player's spatial evidence as well as the existing aggregate view. Apply the current report/map/side filters consistently and preserve distinctions between absent coverage and verified empty results.
-- [ ] Render a real top-down map overview beneath the heatmap. Align its scale, orientation and world-coordinate origin with the captured positions so heat cells overlay the correct locations. Obtain suitable overview assets and verify calibration per supported map; define elevation handling where floors overlap. Do not treat an uncalibrated decorative background as accurate spatial evidence.
-- Status: requested enhancement recorded for later implementation only. No UI, assets, calibration or telemetry changes made; no visual/runtime verification performed. Acceptance must check individual-player filtering, aggregate view preservation and alignment against known in-game locations on each supported overview.
+- [x] Implement the Reports map heatmap player selector with All players as the default. Preserve global report/map/side filters, partial coverage and the distinction between absent evidence and verified empty results.
+- [x] Reuse the RPT-04 calibrated top-down overviews and shared weighted heatmap layer for kills/deaths. Preserve world XY until projection and plot 128-unit cell centres. Elevations are combined; unsupported map editions retain the shared unavailable state.
+- Implementation update, 2026-12-26: removed movement mode and its UI translations. Promoted the tournament heatmap renderer to components/organisms and its coordinate helper to lib; both tournament and global Reports use the same implementation. Global Reports continues to use its existing authorized, filtered historical evidence, with no extra endpoint, migration or reprocessing. Added a local tooltip provider after live verification exposed the global page's missing context.
+- Validation: frontend production build/typecheck and lint passed, as did 9 tactical-map checks, 18 report-data checks and 2 focused heatmap aggregation/render checks. Coverage includes player/side filtering, kill/death separation, negative world cells, partial/missing/empty evidence and English/Persian rendering without an external tooltip provider. Live Chrome confirmed the Mirage aggregate overlay (65 events; 6 of 14 player-map records), All players default and a dropdown containing only Kills/Deaths. Individual-player and death-mode browser interaction, other-map alignment, mobile and Persian RTL visual acceptance remain pending. Stayed on sina/reporting-completion as directed; no commit/push.
 
 ## 2026-12-22 — Standalone normal matches and deathmatches
 
@@ -1657,6 +1668,36 @@ and a contrasting selection halo. No global avatar or Leaflet stylesheet edits.
 All 8 map checks, frontend production build/typecheck and lint passed; generated
 CSS includes the important avatar image dimensions. No browser/computer use;
 visual confirmation remains pending. No commit/push performed.
+
+## 2026-12-26 — Tournament tactical kill/death heatmaps
+
+Renamed the tournament section to Tactical map and added Opening duels / Heatmap
+tabs above its filter controls. Heatmaps support Kills or Deaths and a player
+selector, with All players as the default. Existing map/team/side filters apply
+to the subject of the selected event kind. Movement is not offered or accepted
+by the new endpoint. English/Persian labels and RTL direction are supported.
+
+The authorized GET results/map-heatmap endpoint reuses tournament results access
+and latest revision selection. It aggregates existing reconciled official enemy
+kill/death spatial evidence across selected players and elevations into 128-unit
+world XY cells. Missing/pending coverage remains distinct from verified empty
+results. The calibrated overview renders weighted radial gradients at cell
+centres, including negative world coordinates, and reports events outside the
+overview. No capture changes, migration or historical reprocessing were needed.
+
+Validation: Release solution build passed with zero warnings/errors; 28 focused
+backend heatmap/opening-duel checks and 9 frontend tactical-map checks passed.
+Frontend production build/typecheck and API generation/drift check passed.
+The normal Debug solution build was blocked by running Web/Agent and Visual
+Studio file locks; those sessions were preserved. Vite retains its large bundle
+warning. HTTP integration and browser visual/interaction acceptance remain
+unverified. The owner directed staying on sina/reporting-completion; no commit
+or push performed.
+
+Active-tab follow-up: the initial primary-color classes were overridden by the
+shadcn dark active-state rules. Override the matching data-active variants in
+both themes, including hover foreground contrast. Live Chrome screenshots now
+confirm orange selection for both Opening duels and Heatmap after switching.
 
 ## Approved reporting layout after RPT-04 checkpoint
 

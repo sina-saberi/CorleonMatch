@@ -496,7 +496,6 @@ export const en = {
 
     "heatmap": "Map heatmap",
 
-    "movement": "Movement",
 
     "deathLocations": "Death locations",
 
@@ -506,7 +505,7 @@ export const en = {
 
     "heatmapNoEvents": "No locations recorded for this mode.",
 
-    "heatmapCoverage": "Position telemetry covers {{covered}} of {{total}} player-map records. Living player positions are sampled every second; kill and death locations are from enemy kills. Top-down world coordinates, all elevations combined; each cell is 128 game units.",
+    "heatmapCoverage": "Recorded locations cover {{covered}} of {{total}} player-map records. Records without locations are excluded.",
 
     "mapShare": "Match share",
 

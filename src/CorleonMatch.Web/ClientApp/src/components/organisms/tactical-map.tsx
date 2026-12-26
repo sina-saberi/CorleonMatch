@@ -14,9 +14,10 @@ export interface TacticalMapContext {
 const TacticalMapViewport = lazy(() => import('./tactical-map-viewport'))
 
 /** Generic image/viewport/coordinate infrastructure; reporting data belongs to supplied layers. */
-export function TacticalMap({ mapId, state, children }: {
+export function TacticalMap({ mapId, state, emptyMessage, children }: {
   mapId?: string
   state: TacticalMapDataState
+  emptyMessage?: string
   children?: (context: TacticalMapContext) => ReactNode
 }) {
   const { t } = useTranslation()
@@ -49,6 +50,6 @@ export function TacticalMap({ mapId, state, children }: {
         </TacticalMapViewport>
       </Suspense>
     </TacticalMapBoundary>
-    {status === 'empty' && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-3 z-1000 rounded-md border bg-background/95 p-3 text-center text-sm text-muted-foreground">{t('tacticalMap.states.empty')}</p>}
+    {status === 'empty' && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-3 z-1000 rounded-md border bg-background/95 p-3 text-center text-sm text-muted-foreground">{emptyMessage ?? t('tacticalMap.states.empty')}</p>}
   </div>
 }
