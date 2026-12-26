@@ -101,7 +101,16 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         await Submit(observe);
         await Assert.ThrowsAsync<ArgumentException>(() => Submit(observe with { Phase = "Warmup", Sequence = 2 }));
         await Submit(observe with { Phase = "Live", Sequence = 2 });
-        var complete = observe with { Phase = "MapComplete", Sequence = 3, Alpha = rounds };
+        await Submit(observe with { Phase = "Live", Sequence = 3, Alpha = rounds / 2 });
+        if (rounds > 0)
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(observe with { Sequence = 4 }));
+        await Submit(observe with { Phase = "Resetting", Sequence = 4, Alpha = rounds / 2 });
+        await Assert.ThrowsAsync<ArgumentException>(() => Submit(observe with { Phase = "Warmup", Sequence = 5 }));
+        await Submit(observe with { Sequence = 5 });
+        Assert.Equal(0, run.Alpha);
+        Assert.Equal("[]", run.ResultsJson);
+        await Submit(observe with { Phase = "Live", Sequence = 6 });
+        var complete = observe with { Phase = "MapComplete", Sequence = 7, Alpha = rounds };
         await Assert.ThrowsAsync<ArgumentException>(() => Submit(complete));
         await Assert.ThrowsAsync<ArgumentException>(() => Submit(complete with { PlayerScores = [new("stranger", 1, 0)] }));
         await Assert.ThrowsAsync<ArgumentException>(() => Submit(complete with { PlayerScores = [new("one", 1, 0), new("one", 0, 1)] }));
@@ -110,8 +119,9 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         await Submit(final);
         await Submit(final);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(final with { PlayerScores = [new("one", 8, 1)] }));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(final with { Sequence = 4 }));
-        await Submit(complete with { Phase = "Completed", Sequence = 4 });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(final with { Sequence = 8 }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(final with { Phase = "Resetting", Sequence = 8, PlayerScores = null }));
+        await Submit(complete with { Phase = "Completed", Sequence = 8 });
         db.ChangeTracker.Clear();
         var stored = await runs.FindAsync([run.Id], default);
         Assert.Contains("\"Kills\":3", stored!.ResultsJson);
@@ -122,6 +132,29 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         var after = await GetDashboardHandler.Handle(new(), auth, new Repository<Player>(db), matches, runs,
             new Repository<MatchPlayer>(db), new Repository<MapMatch>(db), default);
         Assert.DoesNotContain(after.RecentMatches, item => item.TournamentId == match.Id);
+    }
+
+    [Theory]
+    [InlineData(SessionKind.Casual)]
+    [InlineData(SessionKind.Deathmatch)]
+    public void StandaloneAllowsLateIdentityAdmissionOnlyWhilePlayable(SessionKind kind)
+    {
+        var run = TournamentRun.Claim(Guid.NewGuid(), Guid.NewGuid(), "operator");
+        run.Observe("Live", 0, 1, 0, 0, "", "[]");
+        Assert.True(GameAdmissionService.CanLink(run, 0, kind));
+        Assert.False(GameAdmissionService.CanLink(run, 1, kind));
+        Assert.False(GameAdmissionService.CanLink(run, 0));
+        Assert.Throws<InvalidOperationException>(() => run.ConfirmGameAdmission(0));
+        run.ConfirmGameAdmission(0, kind);
+        run.Observe("Paused", 0, 2, 0, 0, "", "[]");
+        Assert.True(GameAdmissionService.CanLink(run, 0, kind));
+        run.ConfirmGameAdmission(0, kind);
+        run.Observe("Resetting", 0, 3, 0, 0, "", "[]");
+        Assert.False(GameAdmissionService.CanLink(run, 0, kind));
+        Assert.Throws<InvalidOperationException>(() => run.ConfirmGameAdmission(0, kind));
+        run.Observe("Prepared", 0, 4, 0, 0, "", "[]");
+        run.Observe("Stopped", 0, 5, 0, 0, "", "[]");
+        Assert.False(GameAdmissionService.CanLink(run, 0, kind));
     }
 
     private sealed class Operator(string id) : IAuthenticationService

@@ -5,7 +5,9 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
+  states: { pageError: 'نمایش این صفحه ممکن نشد.', help: 'اطلاعات بیشتر', empty: 'هنوز نتیجه‌ای وجود ندارد.' },
   casualMatches: {
+    sections: 'بخش‌های مسابقه',
     "title": "مسابقه‌ها",
     "casual": "مسابقه دوستانه",
     "deathmatch": "دث‌مچ",

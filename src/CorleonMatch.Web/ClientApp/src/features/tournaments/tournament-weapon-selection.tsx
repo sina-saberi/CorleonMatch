@@ -7,7 +7,7 @@ import { FieldError } from '@/components/ui/field'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { cn } from '@/lib/utils'
-import { weaponCatalog, weaponCategories } from './tournament-catalog'
+import { weaponCatalog, weaponCategories } from '@/constants/game-catalog'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
 export function TournamentWeaponSelection({ standalone }: { standalone?: boolean }) {

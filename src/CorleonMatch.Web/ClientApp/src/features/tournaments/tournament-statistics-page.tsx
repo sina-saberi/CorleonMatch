@@ -1,7 +1,9 @@
+import { ContentState } from '@/components/organisms/content-state'
+import { OfflineRadarIllustration } from '@/components/atoms/offline-radar-illustration'
 import { DuelMatrix } from '@/components/organisms/duel-matrix'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trophy, Crosshair, Target, Shield, Flame, Bomb, ArrowDownUp, ChartNoAxesColumn, LoaderCircle } from 'lucide-react'
+import { Trophy, Crosshair, Target, Shield, Flame, Bomb, ArrowDownUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import type { StatisticMetric } from '@/api/generated/models'
@@ -14,7 +16,7 @@ import { ChartContainer, ChartTooltip } from '@/components/ui/chart'
 import { ChartTooltipContent } from '@/components/molecules/chart-tooltip-content'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { weaponCatalog, mapCatalog } from './tournament-catalog'
+import { weaponCatalog, mapCatalog } from '@/constants/game-catalog'
 import { useTournamentDetails } from './tournament-details-context'
 import { statisticText, sortedStatisticsPlayers } from './statistics-presentation'
 import { TournamentBodyHeatmap } from './tournament-body-heatmap'
@@ -46,7 +48,7 @@ export function TournamentStatisticsPage() {
   const chartConfig=Object.fromEntries(leaders.map((p,index)=>['p'+index,{label:p.name,color:`var(--chart-${index%5+1})`}]))
   const chart=(report?.maps??[]).map(map=>({map:mapCatalog.find(m=>m.id===map.name)?.name??map.name,
     ...Object.fromEntries(leaders.map((p,index)=>{const v=map.players.find(row=>row.userId===p.userId)?.metrics[metric];return ['p'+index,v?.status==='Complete'&&v.value!=null?Number(v.value):null]}))}))
-  if(resultsError)return <Card className="border p-8 ring-0"><p role="alert">{t('common.connectionError')}</p></Card>
+  if(resultsError)return <ContentState mode="error" message={t('common.connectionError')} />
   const hasAnalysis = results?.maps.some(map => map.analysisStatus === 'Succeeded' || map.players.some(player => player.kills != null))
   if (!report || !hasAnalysis) {
     const processing = results?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')
@@ -56,7 +58,7 @@ export function TournamentStatisticsPage() {
       : results?.maps.some(map => map.analysisStatus === 'Failed') ? 'tournamentReportState.failed'
       : inProgress ? 'tournamentReportState.inProgress' : detail.run?.phase === 'Interrupted' ? 'tournamentReportState.interrupted'
       : !played ? 'tournamentReportState.unplayed' : results && !results.analysisEnabled ? 'tournamentReportState.disabled' : 'tournamentReportState.missing'
-    return <Card className="items-center gap-3 border p-8 text-center ring-0">{resultsPending || processing ? <LoaderCircle aria-hidden="true" className="size-9 animate-spin text-primary"/> : <ChartNoAxesColumn aria-hidden="true" className="size-9 text-primary"/>}<CardTitle>{t('tournamentDetails.statistics')}</CardTitle><p role="status">{t(state)}</p></Card>
+    return <ContentState mode={resultsPending || processing ? 'loading' : state === 'tournamentReportState.failed' || state === 'tournamentReportState.interrupted' ? 'error' : 'empty'} message={t(state)} illustration={state === 'tournamentReportState.interrupted' ? <OfflineRadarIllustration /> : undefined} />
   }
   return <TooltipProvider><div className="flex min-w-0 flex-col gap-3">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">{highlights.map(({icon:Icon,key})=>{
@@ -72,7 +74,7 @@ export function TournamentStatisticsPage() {
       <table className="w-full min-w-[540px] text-sm"><thead><tr className="border-b text-muted-foreground"><th scope="col" className="p-2 text-start">{t('tournamentStats.player')}</th>{columns.map(key=><th scope="col" key={key} aria-sort={sort===key?(ascending?'ascending':'descending'):'none'}>
         <StatisticExplanation label={t(`tournamentStats.${key}`)} explanation={t(`statisticsPage.help.${key}`)} trigger={<Button type="button" variant="ghost" size="sm" onClick={()=>{setAscending(sort===key?!ascending:false);setSort(key)}} className="gap-1 px-2 text-xs">{t(`tournamentStats.${key}`)}<ArrowDownUp className="size-3"/></Button>}/>
       </th>)}</tr></thead><tbody>{sorted.map((p,index)=><tr key={p.userId} className="border-b last:border-0"><td className="whitespace-nowrap p-3"><div className="flex items-center gap-2"><span className="w-5 shrink-0 text-center tabular-nums text-primary">{number(index+1)}</span><PlayerIdentity name={p.name} playerId={p.userId}/></div></td>{columns.map(key=><td key={key} className="p-2 text-center text-xs tabular-nums">{display(p.metrics[key],key==='kd'||key==='rating'?2:0,key==='hs')}</td>)}</tr>)}</tbody></table>
-      {!sorted.length&&<p role="status" className="p-4 text-center text-sm text-muted-foreground">{t('statisticsPage.states.PendingAnalysis')}</p>}
+      {!sorted.length&&<ContentState mode="empty" message={t('statisticsPage.states.PendingAnalysis')} />}
     </CardContent></Card>
     <Card className="min-w-0 border ring-0">
       <CardHeader><CardTitle>{t('statisticsPage.duelMatrix')}</CardTitle></CardHeader>

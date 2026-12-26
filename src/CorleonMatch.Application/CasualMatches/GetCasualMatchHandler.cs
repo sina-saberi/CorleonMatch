@@ -47,6 +47,10 @@ public static class GetCasualMatchHandler
             match.Kind == SessionKind.Casual ? score?.Alpha ?? run?.Alpha : null,
             match.Kind == SessionKind.Casual ? score?.Bravo ?? run?.Bravo : null, players,
             match.Capacity, match.RestrictedWeapons, match.Description,
-            match.Kind == SessionKind.Deathmatch ? match.DeathmatchMinutes ?? 5 : null);
+            match.Kind == SessionKind.Deathmatch ? match.DeathmatchMinutes ?? 5 : null,
+            new(match.Configuration.Rounds, match.Configuration.SwitchAfter, match.Configuration.RoundTime,
+                match.Configuration.BuyTime, match.Configuration.FreezeTime, match.Configuration.BombTime,
+                match.Configuration.StartMoney, match.Configuration.FriendlyFire, match.Configuration.RecordSourceTv,
+                match.DeathmatchMinutes));
     }
 }

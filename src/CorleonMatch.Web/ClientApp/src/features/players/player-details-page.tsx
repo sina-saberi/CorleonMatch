@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { ArrowLeft, ChartNoAxesColumn, Crosshair, Map, History, Settings2, UserRound, Trophy, Swords, Target, TrendingUp } from 'lucide-react'
 import { Link, NavLink, Outlet, useParams, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -25,10 +26,10 @@ export function PlayerDetailsPage() {
     const query = useGetPlayerProfile(playerId ?? '', { query: { enabled: !!playerId } })
     const reports = useHistoricalReports()
     if (id === 'me' && playerId) return <Navigate to={'/players/' + encodeURIComponent(playerId) + location.pathname.replace(/^\/players\/me(?=\/|$)/, '') + location.search} replace />
-    if (query.isPending) return <Card className="border p-6 ring-0" role="status">{t('common.loading')}</Card>
-    if (query.isError) return <Card className="border p-6 ring-0" role="alert">{query.error instanceof ApiError && query.error.status === 404 ? t('common.notFound') : t('common.connectionError')}</Card>
+    if (query.isPending) return <ContentState mode="loading" page />
+    if (query.isError) return <ContentState mode="error" page message={query.error instanceof ApiError && query.error.status === 404 ? t('common.notFound') : t('common.connectionError')} onRetry={() => void query.refetch()} />
     const player = query.data
-    if (!player) return <Card className="border p-6 ring-0">{t('common.notFound')}</Card>
+    if (!player) return <ContentState mode="error" page message={t('common.notFound')} />
     const self = player.id === user?.id
     const administrator = !!user?.grantedPermissions?.includes('users.manage')
     const careerPlayers = rankPlayers(reports.data ?? [])
@@ -54,7 +55,7 @@ export function PlayerDetailsPage() {
                     <PlayerActions player={player} administrator={administrator} self={self} />
                 </div>
             </section>
-            {reports.isError && <Card className="border p-3 text-sm text-destructive ring-0" role="alert">{t('common.connectionError')} <Button size="sm" variant="outline" onClick={() => void reports.refetch()}>{t('common.retry')}</Button></Card>}
+            {reports.isError && <ContentState mode="error" onRetry={() => void reports.refetch()} />}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">{stats.map(({ label, icon: Icon, value }) => <Card key={label} className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-2 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" />{t(`players.${label}`)}</div><strong className="text-xl tabular-nums sm:text-2xl">{value}</strong></Card>)}</div>
             <nav aria-label={t('navigation.profile')} className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 [scrollbar-width:thin]">{visible.map(({ id: key, icon: Icon }) => <Button key={key} asChild variant="ghost" className="h-auto min-h-11 flex-1 shrink-0 gap-1 px-3 py-2 text-xs sm:gap-2 sm:text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:pointer-events-none dark:aria-[current=page]:hover:bg-primary"><NavLink to={key} end><Icon className="size-4 shrink-0" />{t(`profile.${key}`)}</NavLink></Button>)}</nav>
             <Outlet context={context} />

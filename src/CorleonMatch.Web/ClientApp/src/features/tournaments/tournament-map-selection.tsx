@@ -8,7 +8,7 @@ import { FieldError } from '@/components/ui/field'
 import { SelectableImageCard } from '@/components/molecules/selectable-image-card'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog } from './tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
 export function TournamentMapSelection({ single }: { single?: boolean }) {

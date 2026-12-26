@@ -74,7 +74,7 @@ public sealed class TournamentViewModel : ViewModelBase
     public bool CanOperate => ShowOperatorControls && !_operations.Busy && (!IsStale || _operations.TournamentId==Detail?.Tournament.Id) && (!_operations.HasActive || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id)) && (Detail?.Run?.Active!=true || (_operations.OwnsCheckpoint && _operations.TournamentId==Detail?.Tournament.Id));
     private CorleonMatch.Realtime.Contracts.Commands.AgentOperationControls Controls => _operations.Controls(Detail, IsStale);
     public bool ShowDeathmatchFinish => Detail?.Tournament.Kind == "Deathmatch" && ShowOperatorControls;
-    public bool ShowTournamentReset => Detail?.Tournament.Kind is null or "Tournament";
+    public bool ShowTournamentReset => ShowOperatorControls;
     public bool CanJoin => Controls.CanJoin;
     private bool JoinReady => Detail is not null && ((!IsStale && Detail.Tournament.CanJoin && !string.IsNullOrWhiteSpace(Detail.ServerEndpoint) && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused") || (_operations.TournamentId==Detail.Tournament.Id && LivePhase is "Prepared" or "Warmup" or "Live" or "Paused"));
     public RelayCommand LaunchJoinCommand { get; }
@@ -120,7 +120,10 @@ public sealed class TournamentViewModel : ViewModelBase
         ResetMapCommand = new RelayCommand(async () =>
         {
             var localization = AgentLocalization.Instance;
-            if (System.Windows.MessageBox.Show(localization.Translate("Discard this map attempt and return to warmup?"),
+            var confirmation = Detail is not null && AgentWarmupFlow.IsStandalone(Detail)
+                ? "Discard this match attempt and restart the map?"
+                : "Discard this map attempt and return to warmup?";
+            if (System.Windows.MessageBox.Show(localization.Translate(confirmation),
                 localization.Translate("Reset map"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) ==
                 System.Windows.MessageBoxResult.Yes)
                 await operations.ExecuteAsync(Detail!, "reset");

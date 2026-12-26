@@ -4,6 +4,7 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { AgentMatchSettings } from './agentMatchSettings';
 import type { CasualMatchPlayer } from './casualMatchPlayer';
 import type { SessionKind } from './sessionKind';
 
@@ -39,4 +40,5 @@ export interface CasualMatchDetail {
      * @pattern ^-?(?:0|[1-9]\d*)$
      */
   deathmatchMinutes: number | string | null;
+  configuration: AgentMatchSettings;
 }

@@ -1,0 +1,136 @@
+{
+  "id": 436760,
+  "page": "https://gamebanana.com/mods/436760",
+  "name": "de_nuke_plus",
+  "submitter": "D1M3N$!0N",
+  "license": "<a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\"><img alt=\"Creative Commons License\" style=\"border-width:0\" src=\"https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png\" /></a><br />This work is licensed under a <a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\">Creative Commons Attribution-NonCommercial-NoDerivs 4.0 Unported License</a>.",
+  "checklist": {
+    "yes": [
+      "Download and install this Mod"
+    ],
+    "ask": [
+      "Redistribute this Mod on other sites",
+      "Modify this Mod and distribute the modified Mod on GameBanana",
+      "Modify this Mod and distribute the modified Mod on another site",
+      "Use parts of this Mod in another Mod and distribute the Mod on GameBanana",
+      "Use parts of this Mod in another Mod and distribute the Mod on another site",
+      "Use this Mod or components of this Mod in adult/NSFW content"
+    ],
+    "no": [
+      "Use this Mod or components of this Mod commercially"
+    ]
+  },
+  "credits": [
+    {
+      "_sGroupName": "Key Authors",
+      "_aAuthors": [
+        {
+          "_sRole": "Creator",
+          "_idRow": 2435490,
+          "_sName": "D1M3N$!0N",
+          "_sProfileUrl": "https://gamebanana.com/members/2435490",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/644bfff325b9f.jpg",
+          "_bIsOnline": false
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Bombsite A",
+      "_sFile": "66d223029ee26.jpg",
+      "_sFile220": "220-90_66d223029ee26.jpg",
+      "_hFile220": 124,
+      "_wFile220": 220,
+      "_sFile530": "530-90_66d223029ee26.jpg",
+      "_hFile530": 298,
+      "_wFile530": 530,
+      "_sFile100": "100-90_66d223029ee26.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Bombsite B",
+      "_sFile": "66d2231e4a335.jpg",
+      "_sFile100": "100-90_66d2231e4a335.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Outside",
+      "_sFile": "6430795301982.jpg",
+      "_sFile100": "100-90_6430795301982.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "CT Spawn",
+      "_sFile": "6431336260aa2.jpg",
+      "_sFile100": "100-90_6431336260aa2.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Garage",
+      "_sFile": "64d7928604863.jpg",
+      "_sFile100": "100-90_64d7928604863.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "T Roof",
+      "_sFile": "64d79255c8419.jpg",
+      "_sFile100": "100-90_64d79255c8419.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Ramp",
+      "_sFile": "64d91f8d5c0b9.jpg",
+      "_sFile100": "100-90_64d91f8d5c0b9.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Lobby",
+      "_sFile": "64d7924ad6b72.jpg",
+      "_sFile100": "100-90_64d7924ad6b72.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Tunnel",
+      "_sFile": "64313341b19f5.jpg",
+      "_sFile100": "100-90_64313341b19f5.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sCaption": "Secret",
+      "_sFile": "64307996ef4ee.jpg",
+      "_sFile100": "100-90_64307996ef4ee.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import moment from 'moment'
-import { mapCatalog, weaponCatalog } from './tournament-catalog'
+import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 import type { AppLanguage } from '@/localization/i18n'
 import { generateTournamentName } from './tournament-name-generator'
 

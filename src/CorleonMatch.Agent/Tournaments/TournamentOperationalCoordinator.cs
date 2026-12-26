@@ -96,16 +96,17 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
             (!HasActive || (OwnsCheckpoint && selected && _saved?.PendingReset is null && _saved?.PendingOfficialMapIndex is null && _saved?.RequestedStartMapIndex is null)) &&
             (detail.Run?.Active != true || (OwnsCheckpoint && selected));
         var standalone = AgentWarmupFlow.IsStandalone(detail);
+        var joinablePhase = phase is "Prepared" or "Warmup" or "Live" or "Paused" ||
+            (standalone && phase == "Restarting");
         var action = AgentWarmupFlow.NextAction(phase, standalone);
         if (standalone && detail.Roster.Count == 0) action = null;
         var canJoin = !Joining && ((!stale && detail.Tournament.CanJoin &&
-            !string.IsNullOrWhiteSpace(detail.ServerEndpoint) && phase is "Prepared" or "Warmup" or "Live" or "Paused") ||
-            (selected && phase is "Prepared" or "Warmup" or "Live" or "Paused"));
+            !string.IsNullOrWhiteSpace(detail.ServerEndpoint) && joinablePhase) || (selected && joinablePhase));
         return new(action, canOperate && (standalone || AgentWarmupFlow.IsConfigured(detail)) && action is not null &&
                 (standalone || action != "start" || (selected && ReadyToStart(LivePlayers))),
             canOperate && phase == "Live", canOperate && phase == "Paused", canJoin,
             canOperate && selected && CanRecoverServer,
-            canOperate && !standalone && selected && phase is "Warmup" or "Live" or "Paused",
+            canOperate && selected && phase is "Warmup" or "Live" or "Paused",
             canOperate && detail.Tournament.Kind == "Deathmatch" && phase is "Live" or "Paused");
     }
 
@@ -450,7 +451,7 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
 
     private async Task<ServerEvidence> SynchronizeLinkedIdentitiesAsync(AgentTournamentDetail detail, ServerEvidence state)
     {
-        if (state.Phase is not ("Prepared" or "Warmup")) return state;
+        if (!CanLinkGameIdentity(state.Phase)) return state;
         var roster = _saved!.Detail.Roster.ToArray();
         var changed = false;
         for (var index = 0; index < roster.Length; index++)
@@ -471,7 +472,7 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
 
     private async Task ProcessGameLinkCodesAsync(ServerEvidence state)
     {
-        if (state.Phase is not ("Prepared" or "Warmup") || _linkRequests.Length == 0) return;
+        if (!CanLinkGameIdentity(state.Phase) || _linkRequests.Length == 0) return;
         foreach (var request in _linkRequests.Take(4))
         {
             try
@@ -483,11 +484,13 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
             }
             catch (Exception error) when (IsOperationalError(error))
             {
-                _log.Warning("Game linking request could not be checked. It will be retried while warmup remains active.");
+                _log.Warning("Game linking request could not be checked. It will be retried while admission remains available.");
                 break;
             }
         }
     }
+    private bool CanLinkGameIdentity(string phase) => phase is "Prepared" or "Warmup" ||
+        (_saved is not null && AgentWarmupFlow.IsStandalone(_saved.Detail) && phase is "Restarting" or "Live" or "Paused");
     private async Task StartRequestedBotsAsync(ServerEvidence state)
     {
         var saved = _saved!;

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { Plus, ShieldCheck, LockKeyhole, Trash2, Check, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -87,8 +88,8 @@ export function SettingsRolesPage() {
   }
   const create = useCreateRoleSettings({ mutation: { onSuccess: result => { setId(result.id); setCreating(false); refresh() } } })
   const remove = useDeleteRoleSettings({ mutation: { onSuccess: () => { setDeleting(null); setId(''); refresh() } } })
-  if (query.isPending) return <p role="status">{t('common.loading')}</p>
-  if (query.isError) return <p role="alert">{t('common.connectionError')} <Button onClick={() => void query.refetch()}>{t('common.retry')}</Button></p>
+  if (query.isPending) return <ContentState mode="loading" message={t('common.loading')} />
+  if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />
   const roles = query.data.roles
   const role = roles.find(r => r.id === id) ?? roles[0]
   return <div className="flex flex-col gap-4">

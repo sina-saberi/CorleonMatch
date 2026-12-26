@@ -1,0 +1,134 @@
+{
+  "id": 103320,
+  "page": "https://gamebanana.com/mods/103320",
+  "name": "de_nuke_csgo (Balance)",
+  "submitter": "Mr.Who",
+  "license": "<a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\"><img alt=\"Creative Commons License\" style=\"border-width:0\" src=\"https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png\" /></a><br />This work is licensed under a <a rel=\"license\" href=\"http://creativecommons.org/licenses/by-nc-nd/4.0/\">Creative Commons Attribution-NonCommercial-NoDerivs 4.0 Unported License</a>.",
+  "checklist": {
+    "yes": [
+      "Download and install this Mod"
+    ],
+    "ask": [
+      "Redistribute this Mod on other sites",
+      "Modify this Mod and distribute the modified Mod on GameBanana",
+      "Modify this Mod and distribute the modified Mod on another site",
+      "Use parts of this Mod in another Mod and distribute the Mod on GameBanana",
+      "Use parts of this Mod in another Mod and distribute the Mod on another site",
+      "Use this Mod or components of this Mod in adult/NSFW content"
+    ],
+    "no": [
+      "Use this Mod or components of this Mod commercially"
+    ]
+  },
+  "credits": [
+    {
+      "_sGroupName": "Key Authors",
+      "_aAuthors": [
+        {
+          "_sRole": "Maker",
+          "_idRow": "1585148",
+          "_sName": "Mr.Who",
+          "_sUpicUrl": "https://images.gamebanana.com/img/upic/5f18119151076.gif",
+          "_sProfileUrl": "https://gamebanana.com/members/1585148",
+          "_sAvatarUrl": "https://images.gamebanana.com/img/av/6470fa3b8e47d.gif",
+          "_bIsOnline": false,
+          "_aAffiliatedStudio": {
+            "_sProfileUrl": "https://gamebanana.com/studios/34763",
+            "_sName": "105th Inc.",
+            "_sFlagUrl": "https://images.gamebanana.com/img/flags/studios/56080c87472c1.png",
+            "_sBannerUrl": "https://images.gamebanana.com/img/banners/studios/56080d6971803.png"
+          }
+        }
+      ]
+    },
+    {
+      "_sGroupName": "Original Authors",
+      "_aAuthors": [
+        {
+          "_sRole": "Creator",
+          "_sName": "Valve"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a7d32e5.jpg",
+      "_sFile530": "530-90_603678a7d32e5.jpg",
+      "_sFile100": "100-90_603678a7d32e5.jpg",
+      "_sFile220": "220-90_603678a7d32e5.jpg",
+      "_hFile220": 123,
+      "_wFile220": 220,
+      "_hFile530": 297,
+      "_wFile530": 530,
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a75e105.jpg",
+      "_sFile100": "100-90_603678a75e105.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a7b4a0b.jpg",
+      "_sFile100": "100-90_603678a7b4a0b.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a7c60aa.jpg",
+      "_sFile100": "100-90_603678a7c60aa.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a76589c.jpg",
+      "_sFile100": "100-90_603678a76589c.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a75ab4b.jpg",
+      "_sFile100": "100-90_603678a75ab4b.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a702f43.jpg",
+      "_sFile100": "100-90_603678a702f43.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a70bfae.jpg",
+      "_sFile100": "100-90_603678a70bfae.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    },
+    {
+      "_sType": "screenshot",
+      "_sBaseUrl": "https://images.gamebanana.com/img/ss/mods",
+      "_sFile": "603678a71e029.jpg",
+      "_sFile100": "100-90_603678a71e029.jpg",
+      "_hFile100": 56,
+      "_wFile100": 100
+    }
+  ]
+}

@@ -1,10 +1,11 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useTranslation } from 'react-i18next'
 import { Map } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { mapReport } from '@/features/reports/report-map-data'
-import { mapCatalog } from '@/features/tournaments/tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 import { usePlayerProfile } from './player-profile-context'
 
 export function PlayerMapsPage() {
@@ -12,7 +13,7 @@ export function PlayerMapsPage() {
   const {matches,reportsAvailable,reportsError}=usePlayerProfile()
   const language=resolveLanguage(i18n.resolvedLanguage)
   const maps=mapReport(matches)
-  if(!maps.length)return <Card className="border p-6 text-center text-sm text-muted-foreground ring-0">{t(reportsError?'common.connectionError':reportsAvailable?'profile.noMatches':'common.loading')}</Card>
+  if(!maps.length)return <ContentState mode={reportsError ? 'error' : reportsAvailable ? 'empty' : 'loading'} message={t(reportsError?'common.connectionError':reportsAvailable?'profile.noMatches':'common.loading')} />
   const n=(value:number|null|undefined,options?:Intl.NumberFormatOptions)=>value==null?'—':formatNumber(value,language,options)
   return <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{maps.map(map=>{
     const info=mapCatalog.find(m=>m.id===map.map)

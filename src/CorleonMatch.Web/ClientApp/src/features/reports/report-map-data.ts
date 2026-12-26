@@ -1,4 +1,4 @@
-import { mapCatalog } from '@/features/tournaments/tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 import { sumKnown, compareMetric, rankPlayers, type ReportMatch } from './report-data'
 
 export function mapReport(matches:ReportMatch[]){

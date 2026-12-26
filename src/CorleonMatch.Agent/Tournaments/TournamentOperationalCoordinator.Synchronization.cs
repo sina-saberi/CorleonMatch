@@ -99,6 +99,11 @@ public sealed partial class TournamentOperationalCoordinator
             if (AgentWarmupFlow.IsStandalone(_saved.Detail) && _saved.RequestedStartMapIndex == Evidence.MapIndex &&
                 Evidence.Phase is "Restarting" or "Live" or "Paused" or "MapComplete")
                 MarkStandaloneStarted(Evidence);
+            if (AgentWarmupFlow.IsStandalone(_saved.Detail) && Evidence.Phase == "Restarting")
+            {
+                await ProcessGameLinkCodesAsync(Evidence);
+                return;
+            }
             if(Evidence.Phase is "Idle" or "Restarting" or "Finalizing")return;
             await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
             if (_saved.RequestedStartMapIndex is not null)

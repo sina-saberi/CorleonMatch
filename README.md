@@ -232,13 +232,19 @@ Create the match with an empty roster. On the match page add registered players
 or bots to Alpha and Bravo and choose **Save teams** before starting.
 The host needs tournament creation and own-match management permissions, and a
 signed-in Windows Agent connected to the same Web instance. Start once. The
-server waits for the selected roster to join their assigned sides and goes
-straight into play. Players can use the connection command on the match page.
+server goes straight into play without waiting for the full roster. Casual
+initialization needs a connected player on each side. Roster players can join
+or reconnect during play and link their account with `!link CODE` if needed.
+Players can use the connection command on the match page.
 Casual defaults to 16 rounds with a side switch after eight. Deathmatch defaults to five
 minutes. Pick five or ten minutes, or enter a whole number from 1 to 60.
 The timer starts when play goes live and stops during pauses. At expiry the
 server saves the final scores through the same flow as **Finish Deathmatch**.
 The operator can still finish early. Stop aborts the session.
+The Agent's **Reset map** discards the current attempt and restarts the same
+map without warmup. Round scores, player kills/deaths and the Deathmatch timer
+start fresh; only the replacement attempt appears in the completed match report.
+Standalone sessions do not record tournament SourceTV demos.
 
 Reopen a completed session under **Matches** for the roster and player kills
 and deaths. Casual also shows the team score. These summaries stay out of

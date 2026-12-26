@@ -7408,7 +7408,8 @@
           "capacity",
           "restrictedWeapons",
           "description",
-          "deathmatchMinutes"
+          "deathmatchMinutes",
+          "configuration"
         ],
         "type": "object",
         "properties": {
@@ -7496,6 +7497,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/AgentMatchSettings"
           }
         }
       },

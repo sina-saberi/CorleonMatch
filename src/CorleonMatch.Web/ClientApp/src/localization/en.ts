@@ -2,7 +2,9 @@ import { statisticsEnglish } from './statistics'
 import { bodyHeatmapEnglish } from './body-heatmap'
 
 export const en = {
+  states: { pageError: 'This page could not be displayed.', help: 'More information', empty: 'No results yet.' },
   casualMatches: {
+    sections: 'Match sections',
     "title": "Matches",
     "casual": "Casual match",
     "deathmatch": "Deathmatch",

@@ -7,13 +7,14 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.20" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.21" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
 char run[40], phase[24]="Idle", rosterId[32][128], names[32][80], allowed[512], banned[512];
 bool waitForHuman;
 bool standalone, deathmatch;
+bool standaloneStartPrimed;
 float deathmatchRemaining, deathmatchStarted;
 Handle deathmatchTimer;
 int configuredMapSerial;
@@ -44,6 +45,7 @@ int lockedSerial[MAXPLAYERS+1];
 MoveType lockedMoveType[MAXPLAYERS+1];
 float lockedNextAttack[MAXPLAYERS+1];
 bool spectatorEntry[MAXPLAYERS+1], enteringSpectator[MAXPLAYERS+1];
+bool enteringRoster[MAXPLAYERS+1];
 bool linkRequested[MAXPLAYERS+1], linkOffered[MAXPLAYERS+1];
 char linkProof[MAXPLAYERS+1][65];
 float nextLinkAttempt[MAXPLAYERS+1];
@@ -68,6 +70,7 @@ public void OnPluginStart() {
     RegServerCmd("cm_load",Load); RegServerCmd("cm_status",Status); RegServerCmd("cm_roster",Roster);
     RegServerCmd("cm_map_serial", MapSerial);
     RegServerCmd("cm_finish", FinishDeathmatch); RegServerCmd("cm_scores", SessionScores);
+    RegServerCmd("cm_reset", ResetStandalone);
     RegServerCmd("cm_warmup",Warmup); RegServerCmd("cm_start",Start); RegServerCmd("cm_pause",Pause); RegServerCmd("cm_resume",Resume); RegServerCmd("cm_stop",Stop);
     RegServerCmd("cm_attendance",Attendance);
     RegServerCmd("cm_linkpanel",LinkPanel); RegServerCmd("cm_bind_identity",BindIdentity);
@@ -131,6 +134,7 @@ public Action Load(int args) {
     cfg.GetString("kind", kind, sizeof(kind), "Tournament");
     standalone = StrEqual(kind, "Casual") || StrEqual(kind, "Deathmatch");
     deathmatch = StrEqual(kind, "Deathmatch");
+    standaloneStartPrimed=false;
     if (deathmatch)
     {
         int minutes = cfg.GetNum("deathmatchMinutes", 5);
@@ -285,8 +289,9 @@ public Action Start(int args) {
     }
     int alphaPlayers=0,bravoPlayers=0;
     for(int s=0;s<count;s++) { if(absent[s])continue; if(teams[s]==3)alphaPlayers++;else bravoPlayers++;
-        bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&(standalone ? GetClientTeam(i)==Side(s) : WarmupReady(i)))present=true;
-        if(!present) { PrintToServer(standalone ? "CM_WAITING_FOR_ROSTER" : "CM_ERROR Every roster player must be connected, on the assigned team and have spawned during this warmup"); return Plugin_Handled; } }
+        if (standalone) continue; // Roster members may join throughout a standalone match.
+        bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&WarmupReady(i))present=true;
+        if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and have spawned during this warmup"); return Plugin_Handled; } }
     if(alphaPlayers==0||bravoPlayers==0) { PrintToServer("CM_ERROR Both teams must have a playing roster member");return Plugin_Handled; }
     ClearSpawnProtection();IntCvar("mp_ignore_round_win_conditions",0);
     IntCvar("mp_friendlyfire",cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",cfg.GetNum("freezeTime"));
@@ -331,6 +336,23 @@ public Action Stop(int args) {
     CaptureClose("interrupted");
     ChangePhase("Stopped"); ReleaseFinalPlayers(); return Plugin_Handled;
 }
+public Action ResetStandalone(int args) {
+    if(!loaded||!standalone||!StrEqual(phase,"Stopped")) {
+        PrintToServer("CM_ERROR Stop the standalone attempt before resetting it");return Plugin_Handled;
+    }
+    delete deathmatchTimer;
+    deathmatchRemaining=deathmatch?float(cfg.GetNum("deathmatchMinutes",5)*60):0.0;
+    alpha=0;bravo=0;switchPending=false;halftimeComplete=false;standaloneStartPrimed=false;
+    CS_SetTeamScore(2,0);CS_SetTeamScore(3,0);SetTeamScore(2,0);SetTeamScore(3,0);
+    for(int s=0;s<count;s++) { sessionPlayed[s]=false;sessionKills[s]=0;sessionDeaths[s]=0; }
+    botQuotaSuspended=false;
+    ChangePhase("Prepared");
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0) {
+        warmupSpawnTeam[i]=0;Admit(i);
+    }
+    SyncBotQuota();
+    return Plugin_Handled;
+}
 public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     roundSerial++;
     if(StrEqual(phase,"Warmup")) {
@@ -338,6 +360,10 @@ public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
     }
     if(StrEqual(phase,"Restarting"))
     {
+        if(standalone&&!deathmatch&&!standaloneStartPrimed) {
+            PrimeStandaloneStart();
+            return;
+        }
         if (deathmatch)
         {
             IntCvar("cssdm_enabled",1);
@@ -357,6 +383,20 @@ public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
             if(IsClientInGame(i)&&slots[i]>=0&&GetClientTeam(i)==Side(slots[i])&&IsPlayerAlive(i))
                 roundParticipated[slots[i]]=true;
     }
+}
+void PrimeStandaloneStart() {
+    if(!standalone||deathmatch||standaloneStartPrimed||!StrEqual(phase,"Restarting"))return;
+    int ct=0,t=0;
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&IsPlayerAlive(i)) {
+        if(GetClientTeam(i)==3)ct=i;
+        if(GetClientTeam(i)==2)t=i;
+    }
+    if(ct==0||t==0)return;
+    // Prime the native first win check during initialization, before any kills
+    // or deaths are official. Its Game Commencing reset must precede Live.
+    standaloneStartPrimed=true;
+    ForcePlayerSuicide(ct);
+    ServerCommand("mp_restartgame 1");ServerExecute();
 }
 void SwitchHalftime() {
     halftimeComplete=false;switchPending=false;
@@ -619,8 +659,12 @@ public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     if(StrEqual(phase,"Warmup")||StrEqual(phase,"Finalizing")||StrEqual(phase,"MapComplete"))return Plugin_Handled;
     return Plugin_Continue;
 }
+bool LinkingPhase() {
+    return StrEqual(phase,"Prepared")||StrEqual(phase,"Warmup")||
+        (standalone&&(StrEqual(phase,"Restarting")||StrEqual(phase,"Live")||StrEqual(phase,"Paused")));
+}
 bool CanOfferLink(int client) {
-    if(!loaded||!(StrEqual(phase,"Prepared")||StrEqual(phase,"Warmup"))||client<=0||!IsClientInGame(client)||IsFakeClient(client)||slots[client]>=0)return false;
+    if(!loaded||!LinkingPhase()||client<=0||!IsClientInGame(client)||IsFakeClient(client)||slots[client]>=0)return false;
     int account=GetSteamAccountID(client,true);
     if(account==0)return false;
     bool missing=false;
@@ -683,7 +727,7 @@ public Action LinkPanel(int args) {
     return Plugin_Handled;
 }
 public Action BindIdentity(int args) {
-    if(!loaded||args!=2||!(StrEqual(phase,"Prepared")||StrEqual(phase,"Warmup"))) { PrintToServer("CM_ERROR Linking requires warmup");return Plugin_Handled; }
+    if(!loaded||args!=2||!LinkingPhase()) { PrintToServer("CM_ERROR Linking is unavailable in this phase");return Plugin_Handled; }
     char id[128],gameId[32];int steamId[2];GetCmdArg(1,id,sizeof(id));GetCmdArg(2,gameId,sizeof(gameId));
     if(strlen(gameId)!=17||StringToInt64(gameId,steamId)!=17||steamId[1]!=0x01100001||steamId[0]==0) { PrintToServer("CM_ERROR Invalid game identity");return Plugin_Handled; }
     int slot=-1;
@@ -712,10 +756,22 @@ void Admit(int client) {
     if(slots[client]!=previousSlot)warmupSpawnTeam[client]=0;
     if(slots[client]<0) { EnterSpectator(client);OfferLink(client); return; }
     spectatorEntry[client]=false;
+    if (standalone && !IsFakeClient(client) &&
+        (GetClientTeam(client)!=Side(slots[client]) || warmupSpawnTeam[client]==0))
+    {
+        // CS_SwitchTeam alone leaves a newly connected human in the engine's
+        // welcome/class-selection state, which can survive native round restarts.
+        enteringRoster[client]=true;
+        FakeClientCommand(client,"joingame");
+        FakeClientCommand(client,"jointeam %d",Side(slots[client]));
+        FakeClientCommand(client,"joinclass 0");
+        enteringRoster[client]=false;
+    }
     if(GetClientTeam(client)!=Side(slots[client]))CS_SwitchTeam(client,Side(slots[client]));
     if(IsFakeClient(client))SetClientName(client,names[slots[client]]);
     else ApplyRosterName(client);
     if(StrEqual(phase,"Warmup")&&!IsPlayerAlive(client))CreateTimer(0.2,Respawn,GetClientUserId(client));
+    if(standalone)CreateTimer(0.2,StandaloneAdmissionSpawn,GetClientUserId(client));
     LogToGame("CORLEON_ID run=%s app=%s userid=%d bot=%d team=%d",run,rosterId[slots[client]],GetClientUserId(client),IsFakeClient(client),GetClientTeam(client));
     CaptureIdentity(client);
 }
@@ -774,7 +830,7 @@ public void OnClientDisconnect(int client) {
 }
 public Action ClientPause(int client,const char[] command,int argc) { return loaded&&client>0?Plugin_Handled:Plugin_Continue; }
 public Action JoinGame(int client,const char[] command,int argc) {
-    if(loaded&&client>0&&!enteringSpectator[client])RequestFrame(CompleteAdmission,GetClientUserId(client));
+    if(loaded&&client>0&&!enteringSpectator[client]&&!enteringRoster[client])RequestFrame(CompleteAdmission,GetClientUserId(client));
     return Plugin_Continue;
 }
 public void CompleteAdmission(any userid) {
@@ -785,6 +841,7 @@ public void CompleteAdmission(any userid) {
 }
 public Action Join(int client,const char[] command,int argc) {
     if(!loaded||client<=0)return Plugin_Continue;
+    if(enteringRoster[client])return Plugin_Continue;
     char requested[8];GetCmdArg(1,requested,sizeof(requested));
     if(enteringSpectator[client]&&slots[client]<0&&StrEqual(requested,"1"))return Plugin_Continue;
     Admit(client);return Plugin_Handled;
@@ -811,6 +868,16 @@ public Action Respawn(Handle timer,any userid) {
     if(PracticeWarmup()||!WarmupReady(client))CS_RespawnPlayer(client);
     return Plugin_Stop;
 }
+public Action StandaloneAdmissionSpawn(Handle timer,any userid) {
+    int client=GetClientOfUserId(userid);
+    if(!loaded||!standalone||client<=0||!IsClientInGame(client)||slots[client]<0||
+       absent[slots[client]]||GetClientTeam(client)!=Side(slots[client])||
+       !(StrEqual(phase,"Prepared")||StrEqual(phase,"Restarting")||StrEqual(phase,"Live")))return Plugin_Stop;
+    // Supply only the first admission spawn. Ordinary Casual deaths wait for
+    // the next round; CSS:DM owns subsequent Deathmatch respawns.
+    if(!IsPlayerAlive(client)&&warmupSpawnTeam[client]!=GetClientTeam(client))CS_RespawnPlayer(client);
+    return Plugin_Stop;
+}
 bool WarmupReady(int client) {
     if(!loaded||!StrEqual(phase,"Warmup")||!IsClientInGame(client)||slots[client]<0)return false;
     int slot=slots[client],team=GetClientTeam(client);
@@ -823,6 +890,8 @@ public void ReadinessTeamChanged(Event event,const char[] name,bool dontBroadcas
 public void Spawn(Event event,const char[] name,bool dontBroadcast) {
     int spawned=GetClientOfUserId(event.GetInt("userid"));
     if(spawned>0)spawnProtectionUntil[spawned]=0.0;
+    if(loaded&&standalone&&spawned>0&&slots[spawned]>=0&&IsPlayerAlive(spawned)&&
+       GetClientTeam(spawned)==Side(slots[spawned]))warmupSpawnTeam[spawned]=GetClientTeam(spawned);
     if (standalone && spawned > 0 && slots[spawned] >= 0 && StrEqual(phase,"Live"))
         sessionPlayed[slots[spawned]] = true;
     if(FinalCombatLocked()&&spawned>0) { LockFinalPlayer(spawned);return; }
@@ -864,6 +933,9 @@ public Action Tick(Handle timer) {
     }
     if(PracticeWarmup()){CleanWarmupFloor();ExpandWarmupPoints(128);}
     EnsureSpectators();
+    if(standalone)for(int i=1;i<=MaxClients;i++)
+        if(IsClientInGame(i)&&slots[i]>=0)StandaloneAdmissionSpawn(null,GetClientUserId(i));
+    if(standalone&&!deathmatch)PrimeStandaloneStart();
     if(waitForHuman) {
         // A disconnected required human still gates the roster. Explicitly
         // excluding every human permits the remaining bot teams to play.

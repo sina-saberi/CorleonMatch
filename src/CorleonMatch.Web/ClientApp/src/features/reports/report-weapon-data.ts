@@ -1,4 +1,4 @@
-import { weaponCatalog } from '@/features/tournaments/tournament-catalog'
+import { weaponCatalog } from '@/constants/game-catalog'
 import { reportRatio, weaponMetrics, type ReportEntry, type ReportMatch } from './report-data'
 
 export function weaponReport(matches: ReportMatch[]) {

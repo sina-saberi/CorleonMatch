@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -40,7 +41,7 @@ export function TournamentParticipantPicker({ players, teams, side, onChange }: 
           {otherTeam && <span className="shrink-0 text-xs text-muted-foreground">{t(assigned === 'Alpha' ? 'operations.alpha' : 'operations.bravo')}</span>}
         </label>
       })}
-      {filtered.length === 0 && <p className="p-3 text-sm text-muted-foreground" role="status">{t('participantPicker.noPlayers')}</p>}
+      {filtered.length === 0 && <ContentState mode="empty" message={t('participantPicker.noPlayers')} />}
     </div>
     <Button type="button" variant="outline" onClick={() => changeOpen(false)}>{t('common.close')}</Button>
     </div>

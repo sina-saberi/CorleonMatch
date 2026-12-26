@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { PlayerIdentity } from '@/components/molecules/player-identity'
 
 export interface DuelMatrixPlayer {
@@ -25,7 +26,7 @@ export interface DuelMatrixProps {
 /** Displays directional duel totals independently of API models and report queries. */
 export function DuelMatrix({ rows, columns, pairs, status, opponents, mode = 'kills', labels }: DuelMatrixProps) {
   if (status !== 'Complete' || !rows.length || !columns.length) {
-    return <p className="text-sm text-muted-foreground">{status !== 'Complete' ? labels.unavailable : labels.empty}</p>
+    return <ContentState mode={status === 'PendingAnalysis' ? 'loading' : 'empty'} message={status !== 'Complete' ? labels.unavailable : labels.empty} />
   }
 
   const totals = new Map<string, Map<string, number>>()

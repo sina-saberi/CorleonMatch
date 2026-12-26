@@ -1,3 +1,5 @@
+import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
+import { ContentState } from '@/components/organisms/content-state'
 import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
 import { useState } from 'react'
 import { Coins, Wallet, Target } from 'lucide-react'
@@ -39,10 +41,7 @@ export function ReportEconomyPage() {
   ] as const
 
   if (!report.matches.length) {
-    return <Card className="border ring-0"><CardContent className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
-      <Coins className="size-9" />
-      {t(matches.length ? 'reports.spendingEvidenceUnavailable' : 'reports.noResults')}
-    </CardContent></Card>
+    return <ContentState message={t(matches.length ? 'reports.spendingEvidenceUnavailable' : 'reports.noResults')} />
   }
 
   return <div className="flex min-w-0 flex-col gap-4">
@@ -83,16 +82,16 @@ export function ReportEconomyPage() {
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="border ring-0"><CardHeader><CardTitle>{t('reports.spendingDistribution')}</CardTitle></CardHeader><CardContent className="space-y-3">
         {report.categorizedRounds > 0 ? <>
-          <p className="text-xs text-muted-foreground">{t('reports.purchaseCategoryCoverage', { covered: n(report.categorizedRounds), total: n(report.purchaseRounds) })}</p>
+          <StatisticExplanation label={t('states.help')} explanation={t('reports.purchaseCategoryCoverage', { covered: n(report.categorizedRounds), total: n(report.purchaseRounds) })} />
           {report.categories.map(category => <div key={category.category} className="flex justify-between gap-3 text-sm"><span>{t(`reports.purchaseCategory.${category.category}`)}</span><strong>{money(category.spending)}</strong></div>)}
-        </> : <p className="text-sm text-muted-foreground">{t('reports.purchaseCategoriesUnavailable')}</p>}
+        </> : <ContentState mode="error" message={t('reports.purchaseCategoriesUnavailable')} />}
         {report.uncategorizedSpending > 0 && <div className="flex justify-between gap-3 text-sm"><span>{t('reports.uncategorizedSpending')}</span><strong>{money(report.uncategorizedSpending)}</strong></div>}
       </CardContent></Card>
       <Card className="border ring-0"><CardHeader><CardTitle>{t('reports.purchaseHabits')}</CardTitle></CardHeader><CardContent className="space-y-3">
         {report.purchaseRounds > 0 ? <>
-          <p className="text-xs text-muted-foreground">{t('reports.purchaseBandDefinition')}</p>
+          <StatisticExplanation label={t('states.help')} explanation={t('reports.purchaseBandDefinition')} />
           {report.buyTypes.map(buy => <div key={buy.type} className="flex justify-between gap-3 text-sm"><span>{t(`reports.${buy.type}`)} ({n(buy.rounds)})</span><strong>{buy.winRate == null ? '—' : formatNumber(buy.winRate, language, { style: 'percent', maximumFractionDigits: 1 })}</strong></div>)}
-        </> : <p className="text-sm text-muted-foreground">{t('reports.spendingEvidenceUnavailable')}</p>}
+        </> : <ContentState mode="error" message={t('reports.spendingEvidenceUnavailable')} />}
       </CardContent></Card>
     </div>
     <Card className="min-w-0 border ring-0">

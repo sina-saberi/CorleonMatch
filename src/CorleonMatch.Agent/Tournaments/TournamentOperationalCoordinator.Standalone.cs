@@ -66,7 +66,7 @@ public sealed partial class TournamentOperationalCoordinator
     private async Task StartStandaloneWhenReadyAsync(ServerEvidence state)
     {
         if (state.Phase != "Prepared" || _saved!.RequestedStartMapIndex != state.MapIndex) return;
-        // The server gates the restart on actual roster admission. A replay in
+        // Standalone sessions accept late roster admission. A replay in
         // Restarting or Live is impossible, even if the RCON reply was lost.
         var response = await _server!.CommandAsync("cm_start", _lifetime.Token);
         if (response.Contains("CM_WAITING_FOR_ROSTER", StringComparison.Ordinal)) return;

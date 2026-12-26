@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog, weaponCatalog } from './tournament-catalog'
+import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
 function SettingRows({ rows }: { rows: { label: string; value: string }[] }) {

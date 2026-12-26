@@ -24,7 +24,7 @@ X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
   "restrictedWeapons": ["awp"]
 }
 
-### Read saved match and version (200)
+### Read saved match and version (200). configuration returns the saved rules for the Configuration tab.
 # @name savedMatch
 GET {{host}}/api/matches/{{createdMatch.response.body.$}}
 

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useTranslation } from 'react-i18next'
 import { Trophy, Award, Crosshair, Flame, Shield } from 'lucide-react'
 import { LineChart, Line, CartesianGrid, XAxis, YAxis } from 'recharts'
@@ -7,7 +8,7 @@ import { ChartTooltipContent } from '@/components/molecules/chart-tooltip-conten
 import { formatNumber } from '@/lib/number-format'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog } from '@/features/tournaments/tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 import { usePlayerProfile } from './player-profile-context'
 
 export function PlayerOverviewPage() {
@@ -58,7 +59,7 @@ export function PlayerOverviewPage() {
                     )}
                 </CardContent>
             </Card>
-            <Card className="min-w-0 border ring-0 lg:col-span-2"><CardHeader><CardTitle>{t('profile.progression')}</CardTitle></CardHeader><CardContent>{history.some(point => point.value != null) ? <ChartContainer config={config} className="h-56 w-full aspect-auto" dir="ltr"><LineChart data={history} accessibilityLayer><CartesianGrid vertical={false} strokeDasharray="3 3" /><XAxis dataKey="match" axisLine={false} tickLine={false} /><YAxis width="auto" axisLine={false} tickLine={false} tickFormatter={v => n(Number(v), 2)} /><ChartTooltip content={<ChartTooltipContent labelFormatter={(_, payload) => [payload[0]?.payload.map, payload[0]?.payload.date].filter(Boolean).join(' · ')} formatter={v => [n(Number(v), 2), t('profile.mapRating')]} />} /><Line dataKey="value" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} /></LineChart></ChartContainer> : <p className="py-8 text-center text-sm text-muted-foreground">{t(reportsError ? 'common.connectionError' : !reportsAvailable ? 'common.loading' : matches.length ? 'dashboard.dataUnavailable' : 'profile.noMatches')}</p>}</CardContent></Card>
+            <Card className="min-w-0 border ring-0 lg:col-span-2"><CardHeader><CardTitle>{t('profile.progression')}</CardTitle></CardHeader><CardContent>{history.some(point => point.value != null) ? <ChartContainer config={config} className="h-56 w-full aspect-auto" dir="ltr"><LineChart data={history} accessibilityLayer><CartesianGrid vertical={false} strokeDasharray="3 3" /><XAxis dataKey="match" axisLine={false} tickLine={false} /><YAxis width="auto" axisLine={false} tickLine={false} tickFormatter={v => n(Number(v), 2)} /><ChartTooltip content={<ChartTooltipContent labelFormatter={(_, payload) => [payload[0]?.payload.map, payload[0]?.payload.date].filter(Boolean).join(' · ')} formatter={v => [n(Number(v), 2), t('profile.mapRating')]} />} /><Line dataKey="value" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} /></LineChart></ChartContainer> : <ContentState mode={reportsError ? 'error' : !reportsAvailable ? 'loading' : matches.length ? 'error' : 'empty'} message={t(reportsError ? 'common.connectionError' : !reportsAvailable ? 'common.loading' : matches.length ? 'dashboard.dataUnavailable' : 'profile.noMatches')} />}</CardContent></Card>
         </div>
     )
 }

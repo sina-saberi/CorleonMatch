@@ -222,6 +222,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Finish Deathmatch"] = ("LocFinishDeathmatch", "پایان دث‌مچ"),
         ["Reset map"] = ("LocResetMap", "شروع مجدد نقشه"),
         ["Discard this map attempt and return to warmup?"] = ("LocResetMapConfirm", "این تلاش نقشه کنار گذاشته شود و گرم‌کردن از نو آغاز شود؟"),
+        ["Discard this match attempt and restart the map?"] = ("LocResetStandaloneConfirm", "این تلاش مسابقه کنار گذاشته شود و نقشه از نو آغاز شود؟"),
         ["Resetting"] = ("LocResetting", "در حال شروع مجدد"),
         ["No tournaments"] = ("Loc112", "تورنمنتی وجود ندارد"),
         ["Assigned team"] = ("Loc113", "تیم تعیین‌شده"),

@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RotateCcw } from 'lucide-react'
@@ -13,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog, weaponCatalog } from './tournament-catalog'
+import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 
 const emptyFilters = { map: 'all', team: 'all', player: 'all', weapon: 'all' }
 const nonBodyRegions = ['Generic', 'Unknown', 'Unsupported'] as const
@@ -79,9 +80,9 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
           {data?.hitStatus === 'Complete' && <Button type="button" size="sm" variant={mode === 'hits' ? 'default' : 'outline'} aria-pressed={mode === 'hits'} onClick={() => setMetric('hits')}>{t('bodyHeatmap.hitDistribution')}</Button>}
           {data?.damageStatus === 'Complete' && <Button type="button" size="sm" variant={mode === 'damage' ? 'default' : 'outline'} aria-pressed={mode === 'damage'} onClick={() => setMetric('damage')}>{t('bodyHeatmap.damageDistribution')}</Button>}
         </div>
-        {query.isError ? <p role="alert">{t('common.connectionError')}</p> : query.isPending ? <p role="status">{t('common.loading')}</p> : <>
-          {status !== 'Complete' && <p role="status" className="text-sm text-muted-foreground">{t(status === 'PendingAnalysis' ? 'statisticsPage.states.PendingAnalysis' : status === 'NotRecorded' ? 'statisticsPage.states.NotRecorded' : 'statisticsPage.states.IncompleteEvidence')}</p>}
-          {data?.hitStatus === 'Complete' && data.damageStatus !== 'Complete' && <p className="text-sm text-muted-foreground">{t('bodyHeatmap.damageUnavailable')}</p>}
+        {query.isError ? <ContentState mode="error" message={t('common.connectionError')} /> : query.isPending ? <ContentState mode="loading" message={t('common.loading')} /> : <>
+          {status !== 'Complete' && <ContentState mode={status === 'empty' ? 'empty' : status === 'empty' ? 'empty' : 'empty'} message={t(status === 'PendingAnalysis' ? 'statisticsPage.states.PendingAnalysis' : status === 'NotRecorded' ? 'statisticsPage.states.NotRecorded' : 'statisticsPage.states.IncompleteEvidence')} />}
+          {data?.hitStatus === 'Complete' && data.damageStatus !== 'Complete' && <ContentState mode="error" message={t('bodyHeatmap.damageUnavailable')} />}
           {status === 'Complete' && Number(mode === 'hits' ? data?.totalHits : data?.totalDamage) === 0 && <p role="status" className="text-sm text-muted-foreground">{t('bodyHeatmap.noObservations')}</p>}
           <div className="grid gap-6 md:grid-cols-2">
             <BodyHeatmap regions={silhouetteRegions.map(id => ({ id, label: label(id), value: intensity(id), description: description(id) }))}

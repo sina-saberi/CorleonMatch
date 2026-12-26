@@ -1,16 +1,16 @@
 import moment from 'moment'
-import { assets } from '@/constants/assets'
+import { mapAssets } from '@/constants/assets'
 import type { AgentTournamentDetail, TournamentCatalogItem, UpdateTournamentConfiguration } from '@/api/generated/models'
 import type { TournamentPreview, TournamentStatus } from './tournament-preview-data'
 import type { TournamentCreateValues } from './tournament-create-schema'
-import { mapCatalog } from './tournament-catalog'
+import { mapCatalog } from '@/constants/game-catalog'
 const status = (value: string): TournamentStatus => {
   switch(value) { case 'Ongoing': return 'ongoing'; case 'Completed': return 'completed'; case 'Cancelled': return 'cancelled'; case 'Aborted': return 'aborted'; default: return 'upcoming' }
 }
 export function catalogPresentation(item: TournamentCatalogItem): TournamentPreview {
   return { id:item.id, name:item.name, status:status(item.status), archived:item.archived,
     date:`${item.scheduledDate}T${item.scheduledTime}Z`, players:Number(item.playerCount), capacity:Number(item.capacity), maps:item.maps,
-    image:mapCatalog.find(m=>m.id===item.maps[0])?.image ?? assets.tournamentBackground,
+    image:mapCatalog.find(m=>m.id===item.maps[0])?.image ?? mapAssets.dust2,
     completedMatches:0, mapProgressAvailable:false, matchEvidenceAvailable:false }
 }
 export function detailPresentation(detail: AgentTournamentDetail): TournamentPreview {

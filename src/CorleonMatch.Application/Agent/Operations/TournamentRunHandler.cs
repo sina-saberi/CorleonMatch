@@ -67,8 +67,11 @@ public static class TournamentRunHandler
         var expectedRounds = t.Kind == SessionKind.Deathmatch ? 0 : t.Configuration.Rounds;
         if (c.MapIndex < 0 || c.MapIndex >= t.Maps.Count || c.Alpha < 0 || c.Bravo < 0 ||
             (long)c.Alpha + c.Bravo > expectedRounds) throw new ArgumentException("Invalid map score.");
-        if (t.Kind != SessionKind.Tournament && c.Phase is "Warmup" or "Resetting")
-            throw new ArgumentException("Standalone matches have no warmup or map reset.");
+        if (t.Kind != SessionKind.Tournament && c.Phase == "Warmup")
+            throw new ArgumentException("Standalone matches have no warmup.");
+        if (r.Phase == "Resetting" && c.Phase is "Prepared" or "Warmup" &&
+            c.Phase != (t.Kind == SessionKind.Tournament ? "Warmup" : "Prepared"))
+            throw new ArgumentException("The reset must return to the session's initial phase.");
         if (c.PlayerScores is { } scores)
         {
             if (t.Kind == SessionKind.Tournament || c.Phase != "MapComplete" || scores.Count is < 1 or > 32 ||

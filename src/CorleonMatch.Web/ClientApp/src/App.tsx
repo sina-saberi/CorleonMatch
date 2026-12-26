@@ -1,3 +1,4 @@
+import { ContentState } from '@/components/organisms/content-state'
 import { canNavigate } from '@/constants/navigation'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes, Link, useLocation } from 'react-router-dom'
@@ -46,11 +47,10 @@ function AppRoutes() {
   const { t } = useTranslation()
   const { user, loading, error, refresh } = useSession()
   useTournamentRealtime(user?.mustChangePassword ? undefined : user?.id, useLocation().pathname)
-  if (loading) return <main className="flex min-h-svh items-center justify-center" role="status">{t('common.loading')}</main>
+  if (loading) return <main className="flex min-h-svh items-center justify-center p-4"><ContentState mode="loading" page /></main>
   if (error) return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-4">
-      <p>{t('common.connectionError')}</p>
-      <Button onClick={() => void refresh()}>{t('common.retry')}</Button>
+      <ContentState mode="error" page onRetry={() => void refresh()} />
     </main>
   )
   if (user?.mustChangePassword) return <Routes>
@@ -109,8 +109,7 @@ function AppRoutes() {
       <Route path="/change-password" element={<Navigate to={user ? '/' : '/login'} replace />} />
       <Route path="*" element={
         <main className="flex min-h-svh flex-col items-center justify-center gap-4">
-          <h1 className="text-xl font-semibold">{t('common.notFound')}</h1>
-          <Link className="underline" to="/">{t('common.returnHome')}</Link>
+          <ContentState mode="error" page message={t('common.notFound')} action={<Button asChild variant="outline"><Link to="/">{t('common.returnHome')}</Link></Button>} />
         </main>
       } />
     </Routes>
