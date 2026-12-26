@@ -28,7 +28,7 @@ public static class GetHistoricalResultsHandler
         var canViewAll = user.CanViewAllTournaments();
         if (!canViewAll && !user.CanViewOwnTournaments()) throw new UnauthorizedAccessException();
         const int pageSize = 20;
-        var page = await tournaments.ListAsync(t => canViewAll || t.HostUserId == user.Id,
+        var page = await tournaments.ListAsync(t => t.Kind == SessionKind.Tournament && (canViewAll || t.HostUserId == user.Id),
             t => new { t.Id, t.Name, t.Status }, q => q.OrderBy(t => t.Id), query.Skip, pageSize + 1, token);
         var output = new List<HistoricalMapResult>();
         foreach (var tournament in page.Take(pageSize))

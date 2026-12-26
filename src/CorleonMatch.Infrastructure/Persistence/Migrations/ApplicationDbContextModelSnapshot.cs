@@ -857,6 +857,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                     b.Property<TimeOnly>("CreatedTime")
                         .HasColumnType("time without time zone");
 
+                    b.Property<int?>("DeathmatchMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -868,6 +871,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()

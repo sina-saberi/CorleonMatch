@@ -223,6 +223,48 @@ Sign in to Web as an administrator and open **Administration settings → Agent 
 
 After signing in, portable Agents check for newer releases periodically when idle, ask for approval, verify the downloaded size, SHA-256 and executable version, then replace the executable and restart. An active owned tournament defers the update. Settings, sessions and captures remain under LocalAppData/CorleonMatch or the selected data folder. Publish matching Web and Agent versions and test new releases before uploading them. The executable can also be replaced manually after exiting the Agent.
 
+## Standalone matches
+
+Open **Matches**, choose **Create match**, select Casual match or Deathmatch,
+pick one installed map, set capacity and configure weapon restrictions. Select a
+category to allow only that group, or use Ban all and enable individual choices.
+Create the match with an empty roster. On the match page add registered players
+or bots to Alpha and Bravo and choose **Save teams** before starting.
+The host needs tournament creation and own-match management permissions, and a
+signed-in Windows Agent connected to the same Web instance. Start once. The
+server waits for the selected roster to join their assigned sides and goes
+straight into play. Players can use the connection command on the match page.
+Casual defaults to 16 rounds with a side switch after eight. Deathmatch defaults to five
+minutes. Pick five or ten minutes, or enter a whole number from 1 to 60.
+The timer starts when play goes live and stops during pauses. At expiry the
+server saves the final scores through the same flow as **Finish Deathmatch**.
+The operator can still finish early. Stop aborts the session.
+
+Reopen a completed session under **Matches** for the roster and player kills
+and deaths. Casual also shows the team score. These summaries stay out of
+tournament history, global Reports, career ratings and Dashboard results.
+Deploy the Web migration, updated Windows Agent and recompiled Corleon plugin
+together. Existing records default to tournament mode.
+
+### Deathmatch host setup
+
+With bans enabled, the Agent supplies a temporary CSS:DM equipment menu for
+the map during level initialization. An existing host map equipment file takes
+precedence over that menu. The match plugin enforces the saved restrictions
+independently when players buy or pick up weapons.
+
+The tested provider is [AlliedModders CSS:DM](https://github.com/alliedmodders/cssdm/releases),
+Windows build 2.1.6-git328 for SourceMod 1.12. Install its CS:S extension,
+gamedata, translations and cfg/cssdm files in the dedicated server's cstrike
+tree. Place the CSS:DM plugins in
+`cstrike/addons/sourcemod/plugins/disabled/cssdm/`. Keep them out of the
+automatic plugin load path. The Agent loads dm_basics, dm_equipment,
+dm_spawn_protection and dm_preset_spawns only for Deathmatch. CorleonMatch
+owns the roster and bot quota. The Agent reloads the selected map once to
+initialize the extension before players join. Each session has its own server
+process. CSS:DM is disabled at finish and on stop. No third-party binaries
+are bundled.
+
 ## Bot difficulty presets
 
 The Agent assigns a fixed CS:S difficulty by bot player ID on every map and

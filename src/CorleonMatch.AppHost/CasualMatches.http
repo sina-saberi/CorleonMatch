@@ -1,0 +1,44 @@
+@host = http://localhost:5072
+# Sign in using Authentication.http. Use two distinct IDs from the player catalog.
+@alphaId = replace-with-first-player-id
+@bravoId = replace-with-second-player-id
+
+### Authenticated CSRF token
+# @name matchCsrf
+GET {{host}}/api/auth/csrf
+
+### Create with an empty roster (201). Use kind 2 for a timed Deathmatch (1-60 minutes). Unknown restrictions return 400.
+# @name createdMatch
+POST {{host}}/api/matches
+Content-Type: application/json
+X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
+
+{
+  "name": "Casual",
+  "description": "",
+  "kind": 1,
+  "map": "de_dust2",
+  "capacity": 10,
+  "friendlyFire": false,
+  "deathmatchMinutes": 10,
+  "restrictedWeapons": ["awp"]
+}
+
+### Read saved match and version (200)
+# @name savedMatch
+GET {{host}}/api/matches/{{createdMatch.response.body.$}}
+
+### Player and bot catalog (200)
+GET {{host}}/api/tournaments/players
+
+### Save teams (200). Duplicate IDs return 400. Stale versions return 409.
+PUT {{host}}/api/matches/{{createdMatch.response.body.$}}/roster
+Content-Type: application/json
+X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
+
+{
+  "id": "{{createdMatch.response.body.$}}",
+  "expectedVersion": "{{savedMatch.response.body.$.version}}",
+  "alpha": ["{{alphaId}}"],
+  "bravo": ["{{bravoId}}"]
+}

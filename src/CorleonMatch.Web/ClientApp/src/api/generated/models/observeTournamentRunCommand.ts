@@ -4,6 +4,7 @@
  * CorleonMatch.Web | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { SessionPlayerScore } from './sessionPlayerScore';
 
 export interface ObserveTournamentRunCommand {
   runId: string;
@@ -17,4 +18,6 @@ export interface ObserveTournamentRunCommand {
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   bravo: number | string;
   endpoint: string;
+  /** @nullable */
+  playerScores?: SessionPlayerScore[] | null;
 }

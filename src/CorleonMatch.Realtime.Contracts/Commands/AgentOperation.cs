@@ -4,4 +4,4 @@ public sealed record AgentOperation(Guid TournamentId, Guid ExpectedVersion, str
 public sealed record AgentOperationReceipt(bool Succeeded, string Code, string? Message = null);
 
 public sealed record AgentOperationControls(string? StartAction, bool CanStart, bool CanPause,
-    bool CanResume, bool CanJoin, bool CanRecover, bool CanReset = false);
+    bool CanResume, bool CanJoin, bool CanRecover, bool CanReset = false, bool CanFinish = false);

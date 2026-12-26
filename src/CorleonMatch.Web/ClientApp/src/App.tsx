@@ -27,6 +27,9 @@ import { PlayerHistoryPage } from '@/features/players/player-history-page'
 import { PlayerSettingsPage } from '@/features/players/player-settings-page'
 import { PlayersPage } from '@/features/players/players-page'
 import { PlayerAccountPage } from '@/features/players/player-account-page'
+import { CasualMatchCreatePage } from '@/features/casual-matches/casual-match-create-page'
+import { MatchesPage } from '@/features/casual-matches/matches-page'
+import { CasualMatchPage } from '@/features/casual-matches/casual-match-page'
 import { TournamentsPage } from '@/features/tournaments/tournaments-page'
 import { TournamentDetailsPage } from '@/features/tournaments/tournament-details-page'
 import { TournamentOverviewPage } from '@/features/tournaments/tournament-overview-page'
@@ -86,6 +89,9 @@ function AppRoutes() {
           <Route path="settings" element={<PlayerSettingsPage />} />
           <Route path="edit" element={<Navigate to="../settings" replace />} />
         </Route>
+        <Route path="matches" element={canNavigate(user, "/matches") ? <MatchesPage /> : <Navigate to="/" replace />} />
+        <Route path="matches/create" element={canNavigate(user, "/matches") && user?.grantedPermissions?.includes('tournaments.create') ? <CasualMatchCreatePage /> : <Navigate to="/matches" replace />} />
+        <Route path="matches/:id" element={canNavigate(user, "/matches") ? <CasualMatchPage /> : <Navigate to="/" replace />} />
         <Route path="tournaments" element={canNavigate(user, "/tournaments") ? <TournamentsPage /> : <Navigate to="/" replace />} />
         <Route path="tournaments/create" element={canNavigate(user, "/tournaments") ? <TournamentCreatePage /> : <Navigate to="/" replace />} />
         <Route path="tournaments/:id" element={canNavigate(user, "/tournaments") ? <TournamentDetailsPage /> : <Navigate to="/" replace />}>

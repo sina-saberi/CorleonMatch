@@ -19,6 +19,17 @@ public static class AgentTournamentPresentation
     {
         var index = evidence?.MapIndex ?? detail.Run?.MapIndex;
         var phase = evidence?.Phase ?? detail.Run?.Phase;
+        if (AgentWarmupFlow.IsStandalone(detail))
+        {
+            var done = phase is "MapComplete" or "Completed";
+            var state = done ? AgentPhaseState.Completed :
+                phase is "Prepared" or "Restarting" or "Live" or "Paused" ? AgentPhaseState.Current : AgentPhaseState.Pending;
+            (int, int)? score = detail.Tournament.Kind == "Casual" && phase is "Live" or "Paused" or "MapComplete" or "Completed"
+                ? (evidence?.Alpha ?? detail.Run?.Alpha ?? 0, evidence?.Bravo ?? detail.Run?.Bravo ?? 0)
+                : null;
+            return [new(detail.Maps.Single().Name, score, state),
+                new("Match end", null, done ? state : AgentPhaseState.Pending)];
+        }
         var alpha = evidence?.Alpha ?? detail.Run?.Alpha ?? 0;
         var bravo = evidence?.Bravo ?? detail.Run?.Bravo ?? 0;
         ArchivedScore[] scores = [];

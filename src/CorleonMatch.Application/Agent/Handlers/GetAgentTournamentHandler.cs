@@ -61,7 +61,7 @@ public static class GetAgentTournamentHandler
         var c = t.Configuration;
         var w = t.Warmup;
         return new(summary, t.Capacity,
-            new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv),
+            new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv, t.DeathmatchMinutes),
             new(w.Enabled, w.BeforeEveryMap, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
             t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, m.WarmupEnabled, m.WarmupMapName)).ToArray(),
             t.WarmupWeapons, t.RestrictedWeapons, roster, canSeeEndpoint ? run?.Endpoint : null, t.Description, t.HostUserId, t.IsArchived, active.Length, t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants, runState);

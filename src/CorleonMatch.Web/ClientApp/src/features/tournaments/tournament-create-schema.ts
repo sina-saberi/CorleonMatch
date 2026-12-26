@@ -14,6 +14,7 @@ export const tournamentCreateSchema = z.object({
   maps: z.array(z.string()).min(1, 'maps').refine(values => new Set(values).size === values.length && values.every(id => mapCatalog.some(map => map.id === id && !map.warmupOnly)), 'maps'),
   rounds: integer(2, 60).refine(value => value % 2 === 0, 'even'),
   switchAfter: integer(1, 59),
+  deathmatchMinutes: integer(1, 60).optional(),
   capacity: integer(2, 32).refine(value => value % 2 === 0, 'even'),
   roundTime: integer(60, 540),
   buyTime: integer(0, 540),

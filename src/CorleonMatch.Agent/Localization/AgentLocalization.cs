@@ -219,6 +219,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Restore player"] = ("LocRestorePlayer", "بازگشت بازیکن"),
         ["Next round"] = ("LocNextRound", "راند بعد"),
         ["Playing"] = ("LocPlaying", "در حال بازی"),
+        ["Finish Deathmatch"] = ("LocFinishDeathmatch", "پایان دث‌مچ"),
         ["Reset map"] = ("LocResetMap", "شروع مجدد نقشه"),
         ["Discard this map attempt and return to warmup?"] = ("LocResetMapConfirm", "این تلاش نقشه کنار گذاشته شود و گرم‌کردن از نو آغاز شود؟"),
         ["Resetting"] = ("LocResetting", "در حال شروع مجدد"),

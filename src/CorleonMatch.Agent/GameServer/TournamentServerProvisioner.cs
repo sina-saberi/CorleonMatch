@@ -17,13 +17,21 @@ namespace CorleonMatch.Agent.GameServer;
 /// <summary>Prepares the local dedicated server installation and writes tournament plugin configuration.</summary>
 internal sealed class TournamentServerProvisioner(Func<string> game, Func<string> storage, AgentLog log)
 {
+    internal static readonly string[] DeathmatchPlugins = ["dm_basics", "dm_equipment", "dm_spawn_protection", "dm_preset_spawns"];
+
     /// <summary>Validates installation, storage, plugin prerequisites and all configured maps.</summary>
     internal void ValidateInstallation(AgentTournamentDetail detail, string? installation = null)
     {
-        if(!AgentWarmupFlow.IsConfigured(detail))throw new TournamentOperationException(AgentWarmupFlow.ConfigurationError);
+        if(!AgentWarmupFlow.IsStandalone(detail) && !AgentWarmupFlow.IsConfigured(detail))throw new TournamentOperationException(AgentWarmupFlow.ConfigurationError);
         installation ??= game();
         if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(storage(),installation).IsValid)throw new TournamentOperationException("Validate installation and storage first.");
         if(!File.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","plugins")))throw new TournamentOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
+        if (detail.Tournament.Kind == "Deathmatch")
+        {
+            var plugins = Path.Combine(installation, "cstrike", "addons", "sourcemod", "plugins", "disabled", "cssdm");
+            if (DeathmatchPlugins.Any(plugin => !File.Exists(Path.Combine(plugins, plugin + ".smx"))))
+                throw new TournamentOperationException("Install CSS:DM in the Agent-managed disabled/cssdm plugin folder before starting Deathmatch.");
+        }
         foreach (var name in detail.Maps.SelectMany(map => new[] { map.Name, AgentWarmupFlow.PracticeMap(map) }).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Regex.IsMatch(name, "^[A-Za-z0-9_-]{1,128}$")) throw new TournamentOperationException("Invalid tournament map name.");
@@ -84,7 +92,9 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
         void Field(string key,object value)=>text.AppendLine(Quote(key)+" "+Quote(Convert.ToString(value,CultureInfo.InvariantCulture)!));
         Field("run",checkpoint.RunId.ToString());Field("mapIndex",index);Field("sequence",sequence);
         Field("rounds",c.Rounds);Field("switchAfter",c.SwitchAfter);Field("roundTime",c.RoundTime);Field("buyTime",c.BuyTime);Field("freezeTime",c.FreezeTime);Field("bombTime",c.BombTime);Field("startMoney",c.StartMoney);
-        Field("warmupEnabled",1);
+        Field("kind", detail.Tournament.Kind);
+        if (detail.Tournament.Kind == "Deathmatch") Field("deathmatchMinutes", c.DeathmatchMinutes ?? 5);
+        Field("warmupEnabled", AgentWarmupFlow.IsStandalone(detail) ? 0 : 1);
         Field("warmupCombat",detail.Maps.OrderBy(m=>m.Order).ElementAt(index).WarmupEnabled&&checkpoint.OfficialMapIndex!=index&&checkpoint.PendingOfficialMapIndex!=index?1:0);
         Field("friendlyFire",c.FriendlyFire?1:0);Field("warmupFriendlyFire",w.FriendlyFire?1:0);
         var weapons=detail.WarmupWeapons.Except(detail.RestrictedWeapons).ToArray();if(w.Enabled&&weapons.Length==0)throw new TournamentOperationException("Warmup has no unrestricted weapons.");

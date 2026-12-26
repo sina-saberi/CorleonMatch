@@ -95,15 +95,18 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
         var canOperate = detail.Tournament.CanManage && !Busy && (!stale || selected) &&
             (!HasActive || (OwnsCheckpoint && selected && _saved?.PendingReset is null && _saved?.PendingOfficialMapIndex is null && _saved?.RequestedStartMapIndex is null)) &&
             (detail.Run?.Active != true || (OwnsCheckpoint && selected));
-        var action = AgentWarmupFlow.NextAction(phase);
+        var standalone = AgentWarmupFlow.IsStandalone(detail);
+        var action = AgentWarmupFlow.NextAction(phase, standalone);
+        if (standalone && detail.Roster.Count == 0) action = null;
         var canJoin = !Joining && ((!stale && detail.Tournament.CanJoin &&
             !string.IsNullOrWhiteSpace(detail.ServerEndpoint) && phase is "Prepared" or "Warmup" or "Live" or "Paused") ||
             (selected && phase is "Prepared" or "Warmup" or "Live" or "Paused"));
-        return new(action, canOperate && AgentWarmupFlow.IsConfigured(detail) && action is not null &&
-                (action != "start" || (selected && ReadyToStart(LivePlayers))),
+        return new(action, canOperate && (standalone || AgentWarmupFlow.IsConfigured(detail)) && action is not null &&
+                (standalone || action != "start" || (selected && ReadyToStart(LivePlayers))),
             canOperate && phase == "Live", canOperate && phase == "Paused", canJoin,
             canOperate && selected && CanRecoverServer,
-            canOperate && selected && phase is "Warmup" or "Live" or "Paused");
+            canOperate && !standalone && selected && phase is "Warmup" or "Live" or "Paused",
+            canOperate && detail.Tournament.Kind == "Deathmatch" && phase is "Live" or "Paused");
     }
 
     public async Task<AgentOperationControls> ReadRemoteControlsAsync(Guid tournamentId)
@@ -170,6 +173,7 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
                 "join" => controls.CanJoin,
                 "recover" => controls.CanRecover,
                 "reset" => controls.CanReset,
+                "finish" => controls.CanFinish,
                 _ => false
             };
             if (!allowed) return FailOperation(operation.TournamentId, Busy ? "AgentBusy" : "AgentNotReady");
@@ -228,6 +232,25 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
             if (action == "reset")
             {
                 await ResetMapAsync(before);
+                return CompletedOperation;
+            }
+            if (AgentWarmupFlow.IsStandalone(detail) && action == "start")
+            {
+                if (before.Phase != "Prepared") throw new TournamentOperationException("The match is not ready to start.");
+                _saved = _saved with { RequestedStartMapIndex = before.MapIndex };
+                Save();
+                await StartStandaloneWhenReadyAsync(before);
+                return CompletedOperation;
+            }
+            if (action == "finish" && detail.Tournament.Kind == "Deathmatch")
+            {
+                var response = await _server.CommandAsync("cm_finish", _lifetime.Token);
+                if (response.Contains("CM_ERROR", StringComparison.Ordinal))
+                    throw TournamentOperationException.FromServerReply(response, "The game server could not finish Deathmatch.");
+                Evidence = await ReadStateAsync();
+                if (Evidence.Phase != "MapComplete")
+                    throw new TournamentOperationException("The server has not confirmed the final Deathmatch result.");
+                await ReportAsync();
                 return CompletedOperation;
             }
             // Official play requires the actual server warmup phase, including delayed bot starts.
@@ -356,6 +379,8 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
     {
         await ConfigureDownloadsAsync();
         var key = await TournamentServerProvisioner.WriteMapConfigurationAsync(_saved!, index, sequence, _lifetime.Token);
+        if (_saved!.Detail.Tournament.Kind == "Deathmatch")
+            await PrepareDeathmatchAsync(_saved.Detail.Maps.Single().Name);
         var reply=await _server!.CommandAsync("cm_load "+key,_lifetime.Token);
         if(reply.Contains("CM_ERROR",StringComparison.Ordinal)||reply.Contains("Unknown command",StringComparison.OrdinalIgnoreCase))throw TournamentOperationException.FromServerReply(reply, "The game server could not load the tournament configuration.");
         var state=await ReadStateAsync();if(state.Phase!="Prepared"||state.MapIndex!=index)throw new TournamentOperationException("Corleon server plugin did not confirm configuration; inspect SourceMod errors.");
@@ -501,7 +526,7 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
     /// <summary>Preserves evidence for the current operation and signals uploads only after successful official preservation.</summary>
     private async Task PreserveArtifactsAsync(string outcome)
     {
-        if (_saved is null) return;
+        if (_saved is null || AgentWarmupFlow.IsStandalone(_saved.Detail)) return;
         await _artifactPreserver.PreserveAsync(_saved, Evidence, outcome,
             () => _server is not null && !_server.HasExited
                 ? _server.CommandAsync("cm_roster", _lifetime.Token)

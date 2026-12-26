@@ -22,4 +22,9 @@ export interface AgentMatchSettings {
   startMoney: number | string;
   friendlyFire: boolean;
   recordSourceTv: boolean;
+  /**
+     * @nullable
+     * @pattern ^-?(?:0|[1-9]\d*)$
+     */
+  deathmatchMinutes?: number | string | null;
 }

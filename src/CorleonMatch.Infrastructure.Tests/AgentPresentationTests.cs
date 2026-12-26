@@ -266,6 +266,29 @@ public sealed class AgentPresentationTests
         Assert.Equal(official,AgentWarmupFlow.CanStartOfficial(phase));
     }
 
+    [Theory]
+    [InlineData("Casual")]
+    [InlineData("Deathmatch")]
+    public void StandaloneSessionsStartWithoutPracticeOrTournamentMilestones(string kind)
+    {
+        var detail = Detail();
+        var session = detail with
+        {
+            Tournament = detail.Tournament with { Kind = kind },
+            Maps = [detail.Maps[0] with { WarmupEnabled = false }],
+            Warmup = detail.Warmup with { Enabled = false }
+        };
+        Assert.True(AgentWarmupFlow.IsStandalone(session));
+        Assert.False(AgentWarmupFlow.IsStandalone(detail));
+        Assert.Equal("start", AgentWarmupFlow.NextAction("Upcoming", true));
+        Assert.Equal("start", AgentWarmupFlow.NextAction("Prepared", true));
+        Assert.Null(AgentWarmupFlow.NextAction("Warmup", true));
+        Assert.Null(AgentWarmupFlow.NextAction("Live", true));
+        var phases = AgentTournamentPresentation.Phases(session, State(), null, [], []);
+        Assert.Equal(["de_dust2", "Match end"], phases.Select(p => p.Name));
+        Assert.Equal(kind == "Casual", phases[0].Score.HasValue);
+    }
+
     [Fact]
     public void WarmupConfigurationSupportsFirstMapOnlyOrEveryMapPractice()
     {

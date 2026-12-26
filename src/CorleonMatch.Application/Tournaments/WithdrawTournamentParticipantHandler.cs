@@ -18,6 +18,7 @@ public static class WithdrawTournamentParticipantHandler
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.Id], token) ?? throw new KeyNotFoundException();
+        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         if (tournament.Version != command.ExpectedVersion || tournament.IsArchived)
             throw new InvalidOperationException("Tournament changed.");
         ArgumentException.ThrowIfNullOrWhiteSpace(command.UserId);

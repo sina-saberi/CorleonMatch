@@ -96,9 +96,16 @@ public sealed partial class TournamentOperationalCoordinator
                 Evidence = await SynchronizeLinkedIdentitiesAsync(fresh, observed);
                 Evidence = await SynchronizeWithdrawalsAsync(fresh, Evidence);
             }
+            if (AgentWarmupFlow.IsStandalone(_saved.Detail) && _saved.RequestedStartMapIndex == Evidence.MapIndex &&
+                Evidence.Phase is "Restarting" or "Live" or "Paused" or "MapComplete")
+                MarkStandaloneStarted(Evidence);
             if(Evidence.Phase is "Idle" or "Restarting" or "Finalizing")return;
             await File.AppendAllTextAsync(EvidencePath(_saved.RunId),JsonSerializer.Serialize(Evidence,Json)+"\n",_lifetime.Token);
-            if (_saved.RequestedStartMapIndex is not null) await StartRequestedBotsAsync(Evidence);
+            if (_saved.RequestedStartMapIndex is not null)
+            {
+                if (AgentWarmupFlow.IsStandalone(_saved.Detail)) await StartStandaloneWhenReadyAsync(Evidence);
+                else await StartRequestedBotsAsync(Evidence);
+            }
             if (!_realtime.CanInvoke)
             {
                 if (_saved.LastEvidence != Evidence) Save();
@@ -118,7 +125,7 @@ public sealed partial class TournamentOperationalCoordinator
         finally { _gate.Release();Changed?.Invoke(); }
     }
     /// <summary>Stops polling, cancels outstanding work and releases owned runtime resources in the existing order.</summary>
-    public void Dispose() { _disposed=true;_timer.Stop();_lifetime.Cancel();_server?.Dispose();StopDownloadsAsync().GetAwaiter().GetResult();_lifetime.Dispose(); }
+    public void Dispose() { _disposed=true;_timer.Stop();_lifetime.Cancel();_server?.Dispose();StopDownloadsAsync().GetAwaiter().GetResult();_lifetime.Dispose(); }
     /// <summary>Starts the UI-dispatcher polling loop at its existing interval.</summary>
     private void StartPolling()
     {
