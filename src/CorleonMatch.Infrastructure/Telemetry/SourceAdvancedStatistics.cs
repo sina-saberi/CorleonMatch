@@ -164,8 +164,21 @@ public static class SourceAdvancedStatistics
         var advanced = players.Select(p =>
         {
             var t = totals.Single(t => t.MatchPlayerId == p.Id);
+            // A disconnect does not make everyone else's survival unknowable.
+            // Keep clutch reconstruction conservative, and independently count
+            // survival from opening life snapshots and reconciled life endings.
+            var ownSessions = sessions.Where(s => s.Value.Id == p.Id).Select(s => s.Key).ToHashSet();
+            var lifeEvents = events.Where(e => e.Fields.TryGetValue("userid", out var user) &&
+                user is int uid && ownSessions.Contains(uid)).ToArray();
+            var survivalKnown = orderedDeaths && completed.All(r =>
+                entities.AliveAtStart.TryGetValue(r.StartTick, out var alive) && alive.Overlaps(ownSessions) &&
+                !lifeEvents.Any(e => e.Tick > r.StartTick && e.Tick < r.EndTick &&
+                    e.Name is "player_spawn" or "player_team"));
             int? survival = participation is not null ? participation.Count(round => round.Survived.Contains(p.Id)) :
-                ordered ? survived[p.Id] : null;
+                ordered ? survived[p.Id] : survivalKnown ? completed.Count(r =>
+                    !r.CombatEvents.Any(e => e.Name == "player_death" &&
+                        e.Fields.TryGetValue("userid", out var victim) && victim is int uid && ownSessions.Contains(uid)) &&
+                    !lifeEvents.Any(e => e.Name == "player_disconnect" && e.Tick >= r.StartTick && e.Tick <= r.EndTick)) : null;
             return new AdvancedPlayerStatistics(p.Id, survival, orderedDeaths ? best[p.Id] : null,
                 heKnown ? he[p.Id] : null, CorleonRating.Calculate(t.Kills, t.EligibleRounds, t.Assists, t.EffectiveEnemyDamage, survival), CorleonRating.Version,
                 orderedDeaths ? openingKills[p.Id] : null, orderedDeaths ? openingDeaths[p.Id] : null,

@@ -267,6 +267,8 @@ export const fa = {
     "clear": "پاک کردن فیلترها"
 },
   "reports": {
+    "availableHistory": "آمار از نقشه‌های دارای دادهٔ تأییدشده محاسبه می‌شود. نبود یک شاخص در نقشه‌ای، نتایج قبلی را حذف نمی‌کند.",
+    "metricMaps": "{{covered}} / {{total}} نقشه",
     filters: 'فیلترها',
     "totalSpending": "مجموع هزینه",
     "averagePurchase": "میانگین هزینه هر بازیکن در هر راند",

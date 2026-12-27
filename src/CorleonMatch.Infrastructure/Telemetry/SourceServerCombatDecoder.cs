@@ -83,7 +83,7 @@ public sealed class SourceServerCombatDecoder
     public int UnparsedDeaths { get; private set; }
     public int UnparsedDefuses { get; private set; }
     public bool AssistCoverageComplete => Rounds.Values.SelectMany(x => x.Events).All(x =>
-        x is not SessionEvent && (x is not DamageEvent d || d.Value.EffectiveDamage is not null) &&
+        (x is not DamageEvent d || d.Value.EffectiveDamage is not null) &&
         (x is not WorldDamageEvent world || world.EffectiveDamage is not null));
     public int InvalidRoundMarkers { get; private set; }
     public int AssistThreshold { get; init; } = 40;
@@ -241,8 +241,9 @@ public sealed class SourceServerCombatDecoder
         }
     }
 
-    public IReadOnlyDictionary<int, int> CalculateAssists()
+    public IReadOnlyDictionary<int, int> CalculateAssists(IReadOnlyDictionary<int, int>? sessionAliases = null)
     {
+        int Identity(int userId) => sessionAliases?.GetValueOrDefault(userId, userId) ?? userId;
         var counts = new Dictionary<int, int>();
         foreach (var round in Rounds.Values)
         {
@@ -253,9 +254,10 @@ public sealed class SourceServerCombatDecoder
             {
                 if (item is SessionEvent session)
                 {
-                    invalid.Add(session.UserId);
+                    // A departing victim's life ends, but damage they already
+                    // dealt to other victims still earns assists. Reconnects
+                    // have distinct user IDs and are merged at the player boundary.
                     ledger.Remove(session.UserId);
-                    foreach (var contributions in ledger.Values) contributions.Remove(session.UserId);
                     continue;
                 }
                 if (item is DamageEvent damage)
@@ -266,7 +268,8 @@ public sealed class SourceServerCombatDecoder
                     { invalid.Add(attack.VictimUserId); continue; }
                     if (!ledger.TryGetValue(attack.VictimUserId, out var contributions))
                         ledger[attack.VictimUserId] = contributions = [];
-                    contributions[attack.AttackerUserId] = contributions.GetValueOrDefault(attack.AttackerUserId) + attack.EffectiveDamage.Value;
+                    var contributor = Identity(attack.AttackerUserId);
+                    contributions[contributor] = contributions.GetValueOrDefault(contributor) + attack.EffectiveDamage.Value;
                     continue;
                 }
                 if (item is KillEvent kill)
@@ -277,7 +280,7 @@ public sealed class SourceServerCombatDecoder
                         !dead.Contains(value.VictimUserId) && ledger.TryGetValue(value.VictimUserId, out var contributions))
                     {
                         foreach (var contribution in contributions)
-                            if (contribution.Key != value.AttackerUserId && !invalid.Contains(contribution.Key) &&
+                            if (contribution.Key != Identity(value.AttackerUserId) && !invalid.Contains(contribution.Key) &&
                                 contribution.Value >= AssistThreshold)
                                 counts[contribution.Key] = counts.GetValueOrDefault(contribution.Key) + 1;
                     }

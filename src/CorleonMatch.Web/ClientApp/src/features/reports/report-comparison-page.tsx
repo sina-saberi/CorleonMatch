@@ -34,8 +34,8 @@ export function ReportComparisonPage(){
   const available=ranked.filter(p=>!ids.includes(p.player.id))
   const n=(v:number|null,digits=0)=>v==null?'—':formatNumber(v,language,{minimumFractionDigits:digits,maximumFractionDigits:digits})
   const pct=(v:number|null)=>v==null?'—':formatNumber(v,language,{style:'percent',maximumFractionDigits:1})
-  const rows=selected.map(p=>({...p,killsPerMatch:p.kills==null?null:p.kills/p.matches,
-    deathsPerMatch:p.deaths==null?null:p.deaths/p.matches,shooting:comparisonAccuracy(matches,p.player.id)}))
+  const rows=selected.map(p=>({...p,killsPerMatch:p.averageKills,
+    deathsPerMatch:p.averageDeaths,shooting:comparisonAccuracy(matches,p.player.id)}))
   const config=Object.fromEntries(rows.map((p,i)=>['p'+i,{label:p.name,color:colors[i]}])) satisfies ChartConfig
   const history=matches.map((m,i)=>({match:n(i+1),date:formatDateTime(m.date,language,'shortDate'),...Object.fromEntries(rows.map((p,j)=>['p'+j,m.players.find(e=>e.player.id===p.player.id)?.rating??null]))}))
   const combat=[{metric:t('reports.killsPerMatch'),...Object.fromEntries(rows.map((p,i)=>['p'+i,p.killsPerMatch]))},{metric:t('reports.deathsPerMatch'),...Object.fromEntries(rows.map((p,i)=>['p'+i,p.deathsPerMatch]))}]

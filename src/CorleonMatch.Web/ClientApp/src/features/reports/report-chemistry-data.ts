@@ -21,6 +21,9 @@ export function chemistryReport(matches:ReportMatch[]){
     row.history.push(team);pairs.set(id,row)
   }
   return {teams,players:[...new Map(teams.flatMap(t=>t.players.map(p=>[p.id,p] as const))).values()].sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)),
-    pairs:[...pairs.values()].map(p=>({...p,pairWinRate:p.pairWins/p.together,combinedKd:reportRatio(sumKnown(p.kills),sumKnown(p.deaths))}))
+    pairs:[...pairs.values()].map(p=>{
+      const covered=p.kills.flatMap((kills,i)=>kills!=null&&p.deaths[i]!=null?[{kills,deaths:p.deaths[i]}]:[])
+      return {...p,pairWinRate:p.pairWins/p.together,combinedKd:reportRatio(sumKnown(covered.map(row=>row.kills)),sumKnown(covered.map(row=>row.deaths)))}
+    })
       .sort((a,b)=>b.pairWinRate-a.pairWinRate||b.together-a.together||compareMetric(a.combinedKd,b.combinedKd,false)||a.id.localeCompare(b.id))}
 }

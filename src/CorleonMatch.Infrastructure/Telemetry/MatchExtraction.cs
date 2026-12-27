@@ -368,7 +368,10 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
         var kills = players.ToDictionary(x => x.Id, _ => 0);
         var headshots = players.ToDictionary(x => x.Id, _ => 0);
         var teamKills = 0;
-        var assistsByUserId = combatLog.CalculateAssists();
+        var sessionAliases = userIds.GroupBy(x => x.Value.Id)
+            .SelectMany(g => g.Select(session => (session.Key, Canonical: g.Min(s => s.Key))))
+            .ToDictionary(s => s.Key, s => s.Canonical);
+        var assistsByUserId = combatLog.CalculateAssists(sessionAliases);
         var (damageByUserId, unknownDamageUsers) = combatLog.CalculateEnemyDamage();
         foreach (var gameEvent in rounds.Where(x => x.Status == "Completed").SelectMany(x => x.CombatEvents))
         {

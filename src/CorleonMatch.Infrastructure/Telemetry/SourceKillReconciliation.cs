@@ -23,7 +23,6 @@ public static class SourceKillReconciliation
             if (!deaths.Select(e => Key((int)e.Fields["attacker"], (int)e.Fields["userid"],
                     (string)e.Fields["weapon"], (bool)e.Fields["headshot"]))
                 .SequenceEqual(combat.Rounds[authoritative[i].Sequence].Kills.Select(k => Key(k.AttackerUserId, k.VictimUserId, k.Weapon, k.Headshot)))) return false;
-            if (combat.Rounds[authoritative[i].Sequence].Events.Any(e => e is SourceServerCombatDecoder.SessionEvent)) return false;
         }
         return true;
     }

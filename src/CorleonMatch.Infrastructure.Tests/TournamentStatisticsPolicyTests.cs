@@ -373,6 +373,21 @@ public sealed class TournamentStatisticsPolicyTests
         Assert.Equal(assist?1:0,decoder.CalculateAssists().GetValueOrDefault(1));
     }
 
+    [Fact]
+    public void DisconnectKeepsOtherPlayersSurvivalAndReconciledOpeningKills()
+    {
+        var fixture = new Fixture(2, 1);
+        var disconnect = new SourceGameEvent(150, 0, "player_disconnect",
+            new Dictionary<string, object> { ["userid"] = 2 });
+        var round = fixture.Round(1, 100, 200, [fixture.Death(1, 3, 110), disconnect]);
+        var stats = fixture.Build([round], ["Alpha"], ["Alpha"], extra: [disconnect], configure: combat =>
+            combat.Rounds[1] = combat.Rounds[1] with { Events = [.. combat.Rounds[1].Events, new SourceServerCombatDecoder.SessionEvent(2)] });
+        Assert.False(stats.OrderedCombatComplete); // Clutches still require stable life evidence.
+        Assert.Equal(new int?[] { 1, 0, 0 }, stats.Players.Select(p => p.RoundsSurvived));
+        Assert.Equal(new int?[] { 1, 0, 0 }, stats.Players.Select(p => p.OpeningKills));
+        Assert.All(stats.Players, p => Assert.NotNull(p.Rating));
+    }
+
     private static TournamentMapResult ReportMap(int rounds,int kills,int assists,int damage,int survived)
     {
         var roster = Enumerable.Range(1,2).Select(i => new TournamentPlayerResult(i.ToString(),"Player "+i,i==2,i==1?"Alpha":"Bravo",

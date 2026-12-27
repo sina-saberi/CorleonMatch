@@ -40,12 +40,13 @@ test('a verified zero-round absence does not count as a played map', () => {
   assert.equal(player.kills, 3)
 })
 
-test('missing evidence propagates across maps while observed zero remains zero',()=>{
+test('an unavailable map preserves verified career totals while observed zero remains zero',()=>{
   const rows=reportMatches([capture(),capture('map-two',{kills:null,deaths:null})])
   const player=rankPlayers(rows)[0]
-  assert.equal(player.kills,null)
-  assert.equal(player.deaths,null)
-  assert.equal(player.kd,null)
+  assert.equal(player.kills,3)
+  assert.equal(player.deaths,1)
+  assert.equal(player.kd,3)
+  assert.equal(player.killsMaps,1)
   assert.equal(player.rank,null)
   const zero=rankPlayers(reportMatches([capture('zero',{kills:0,deaths:0})]))[0]
   assert.equal(zero.kills,0)
@@ -109,7 +110,7 @@ test('career rating uses eligible-round weights and career totals use all comple
   assert.equal(player.cups,1)
   assert.equal(playerWeaponReport(maps)[0].kills,12)
   const unavailable=ratedCapture('map-three',4,null,0,0,0,0,0)
-  assert.equal(rankPlayers(reportMatches([first,unavailable]))[0].rating,null)
+  assert.equal(rankPlayers(reportMatches([first,unavailable]))[0].rating,1.5)
 })
 
 test('weapon accuracy and efficiency use the same verified player-map records',()=>{
@@ -162,7 +163,7 @@ test('opening duel rate uses total attempts and preserves unknown and zero evide
   assert.equal(career().openingKills,2)
   assert.equal(career().openingDeaths,3)
   delete second.result.statistics.players[0].openingDeaths
-  assert.equal(career().opening,null)
+  assert.equal(career().opening,1)
   Object.assign(first.result.statistics.players[0],{openingKills:0,openingDeaths:0})
   assert.equal(rankPlayers(reportMatches([first]))[0].opening,null)
   first.result.statistics.players[0].openingDeaths=1
@@ -178,7 +179,7 @@ test('new profile counts preserve observed zeros and do not infer missing map to
   assert.equal(ranking.bombDefuses,1)
   assert.equal(ranking.friendlyFireDamage,12)
   assert.equal(ranking.tradeKills,2)
-  assert.equal(ranking.flashThrows,null)
+  assert.equal(ranking.flashThrows,0)
   assert.equal(rankPlayers(reportMatches([first]))[0].flashThrows,0)
 })
 
@@ -255,5 +256,26 @@ test('average kills per played map respects filters, missing evidence and zero',
   assert.equal(rankPlayers(maps)[0].averageKills,5.5)
   assert.equal(rankPlayers(maps.filter(m=>m.id==='one'))[0].averageKills,3)
   assert.equal(rankPlayers(reportMatches([capture('zero',{kills:0})]))[0].averageKills,0)
-  assert.equal(rankPlayers(reportMatches([capture(),capture('unknown',{kills:null})]))[0].averageKills,null)
+  assert.equal(rankPlayers(reportMatches([capture(),capture('unknown',{kills:null})]))[0].averageKills,3)
+})
+
+test('partial career ratios use matching maps and missing ratings cannot remove a rank', () => {
+  const first = ratedCapture('first', 4, 1.5, 4, 300, 1, 20, 10)
+  const interrupted = ratedCapture('interrupted', 16, null, 14, null, null, 40, 4)
+  interrupted.result.statistics.players[0].roundsSurvived = null
+  const player = rankPlayers(reportMatches([first, interrupted]))[0]
+  assert.equal(player.kills, 18)
+  assert.equal(player.matches, 2)
+  assert.equal(player.rating, 1.5)
+  assert.equal(player.ratingMaps, 1)
+  assert.equal(player.rank, 1)
+  assert.equal(player.adr, 75)
+  assert.equal(player.assistsPerRound, 0.25)
+  assert.equal(player.survival, 0.75)
+  assert.equal(player.accuracy, 14 / 60)
+  assert.equal(player.change, null)
+  const unknown = rankPlayers(reportMatches([capture('unknown', { kills: null, deaths: null })]))[0]
+  assert.equal(unknown.kills, null)
+  assert.equal(unknown.rating, null)
+  assert.equal(unknown.rank, null)
 })

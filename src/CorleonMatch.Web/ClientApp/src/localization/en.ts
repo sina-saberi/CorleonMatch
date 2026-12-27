@@ -412,6 +412,8 @@ export const en = {
 },
 
   "reports": {
+    "availableHistory": "Metrics use maps with verified data. Maps missing a metric do not erase earlier results.",
+    "metricMaps": "{{covered}} / {{total}} maps",
     filters: 'Filters',
 
     "totalSpending": "Total spending",

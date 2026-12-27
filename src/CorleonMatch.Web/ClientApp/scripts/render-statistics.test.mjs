@@ -43,6 +43,7 @@ const {PlayerHistoryPage}=await import('../src/features/players/player-history-p
 const {ReportEconomyPage}=await import('../src/features/reports/report-economy-page.tsx')
 const {ReportComparisonPage}=await import('../src/features/reports/report-comparison-page.tsx')
 const {ReportMapsPage}=await import('../src/features/reports/report-maps-page.tsx')
+const {ReportRankingsPage}=await import('../src/features/reports/report-rankings-page.tsx')
 const {spatialReport}=await import('../src/features/reports/report-map-data.ts')
 const {reportMatches,rankPlayers,filterMatches}=await import('../src/features/reports/report-data.ts')
 const {mapCatalog,weaponCatalog}=await import('../src/features/tournaments/tournament-catalog.ts')
@@ -52,6 +53,30 @@ const {getGetPlayerProfileQueryKey}=await import('../src/api/generated/players/p
 const {getGetCurrentUserQueryKey}=await import('../src/api/generated/authentication/authentication.ts')
 const {getGetHistoricalResultsQueryKey}=await import('../src/api/generated/reports/reports.ts')
 const fixture=process.env.STATISTICS_RENDER_REPORT
+
+test('reconnect gaps retain the global rank and show localized rating map coverage', async()=>{
+  const rows=['verified','interrupted'].map((id,index)=>({tournamentId:'cup',tournamentName:'Cup',result:{
+    mapMatchId:id,name:'de_dust2',alphaScore:3,bravoScore:1,
+    players:[{userId:'player',matchPlayerId:'frozen',name:'Returning player',team:'Alpha',rounds:4,kills:index?14:4,deaths:1}],
+    statistics:{formulaVersion:'corleon-rating-v1',players:[{matchPlayerId:'frozen',formulaVersion:'corleon-rating-v1',rating:index?null:1.5}]}
+  }}))
+  const matches=reportMatches(rows)
+  const {Outlet}=await import('react-router-dom')
+  for(const [language,resource] of [['en',en],['fa',fa]]){
+    const instance=i18next.createInstance()
+    await instance.init({lng:language,resources:{[language]:{translation:resource}},interpolation:{escapeValue:false}})
+    const tree=React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,{initialEntries:['/reports/rankings']},React.createElement(Routes,null,
+      React.createElement(Route,{path:'reports',element:React.createElement(Outlet,{context:matches})},React.createElement(Route,{path:'rankings',element:React.createElement(ReportRankingsPage)})))))
+    const cache=new QueryClient({defaultOptions:{queries:{retry:false}}})
+    const html=renderToStaticMarkup(React.createElement(QueryClientProvider,{client:cache},tree))
+    assert.ok(html.includes('Returning player'))
+    assert.ok(html.includes(language==='en'?'1 / 2 maps':'۱ / ۲ نقشه'))
+    assert.ok(html.includes(resource.reports.availableHistory))
+    assert.equal(html.includes('reports.metricMaps'),false)
+    assert.equal(rankPlayers(matches)[0].rank,1)
+    cache.clear()
+  }
+})
 
 test('heatmap aggregates kill/death cells in world coordinates with player and side filters', ()=>{
   const entries=[{player:{id:'one',name:'One'},team:'Alpha',locations:[

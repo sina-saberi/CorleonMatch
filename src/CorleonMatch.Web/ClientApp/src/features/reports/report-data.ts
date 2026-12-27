@@ -26,6 +26,7 @@ const numeric = (value: number | string | null | undefined): number | null => {
     return Number.isFinite(result) ? result : null
 }
 export const sumKnown = (values: (number | null)[]): number | null => values.length === 0 || values.some(v => v == null) ? null : values.reduce<number>((s, v) => s + v!, 0)
+export const sumAvailable = (values: (number | null)[]): number | null => sumKnown(values.filter(v => v != null))
 const maxKnown = (values: (number | null)[]): number | null => values.length === 0 || values.some(v => v == null) ? null : values.reduce<number>((max, v) => Math.max(max, v!), -Infinity)
 export const reportRatio = (a: number | null, b: number | null) => a == null || b == null || b === 0 ? null : a / b
 export const compareMetric = (a: string | number | null, b: string | number | null, asc: boolean) =>
@@ -105,7 +106,8 @@ export function filterMatches(matches: ReportMatch[], filters: ReportFilters, pe
 // The persisted v1 map rating is linear in per-round inputs. Weighting by
 // eligible rounds produces the same career value as summing its inputs first.
 export function careerRating(entries: ReportEntry[]): number | null {
-    if (!entries.length || entries.some(e => e.rating == null || e.formulaVersion !== ratingFormula || e.rounds == null || e.rounds <= 0)) return null
+    entries = entries.filter(e => e.rating != null && e.formulaVersion === ratingFormula && e.rounds != null && e.rounds > 0)
+    if (!entries.length) return null
     return entries.reduce((sum, e) => sum + e.rating! * e.rounds!, 0) / entries.reduce((sum, e) => sum + e.rounds!, 0)
 }
 
@@ -136,26 +138,34 @@ export function rankPlayers(matches: ReportMatch[]) {
         entries.push(entry); byPlayer.set(entry.player.id, entries)
     }
     return [...byPlayer.entries()].map(([id, entries]) => {
-        const kills = sumKnown(entries.map(e => e.kills)), deaths = sumKnown(entries.map(e => e.deaths))
-        const rounds = sumKnown(entries.map(e => e.rounds)), assists = sumKnown(entries.map(e => e.assists))
+        // Aggregate only observations that support the requested metric. Every
+        // ratio uses the same map subset for numerator and denominator.
+        const covered = (field: keyof ReportEntry) => entries.filter(e => typeof e[field] === 'number')
+        const total = (field: keyof ReportEntry) => sumAvailable(entries.map(e => typeof e[field] === 'number' ? e[field] : null))
+        const ratio = (numerator: keyof ReportEntry, denominator: keyof ReportEntry) => {
+            const paired = entries.filter(e => typeof e[numerator] === 'number' && typeof e[denominator] === 'number')
+            return reportRatio(sumKnown(paired.map(e => Number(e[numerator]))), sumKnown(paired.map(e => Number(e[denominator]))))
+        }
+        const kills = total('kills'), deaths = total('deaths'), rounds = total('rounds'), assists = total('assists')
         const wins = entries.reduce((s, e) => s + e.wins, 0)
-        const latest = entries.at(-1), previous = entries.at(-2)
-        const change = latest?.rating != null && previous?.rating != null && latest.formulaVersion === previous.formulaVersion
-            ? latest.rating - previous.rating : null
-        const headshots = sumKnown(entries.map(e => e.headshots)), damage = sumKnown(entries.map(e => e.damage))
-        const shots = sumKnown(entries.map(e => e.shots)), hits = sumKnown(entries.map(e => e.hits))
-        const survived = sumKnown(entries.map(e => e.survived)), clutchWins = sumKnown(entries.map(e => e.clutchWins)), clutchAttempts = sumKnown(entries.map(e => e.clutchAttempts))
-        const heDamage = sumKnown(entries.map(e => e.heDamage)); const openingKills = sumKnown(entries.map(e => e.openingKills)), openingDeaths = sumKnown(entries.map(e => e.openingDeaths))
+        const rated = entries.filter(e => e.rating != null && e.formulaVersion === ratingFormula && e.rounds != null && e.rounds > 0)
+        const latest = rated.at(-1), previous = rated.at(-2)
+        const change = latest != null && previous != null ? latest.rating! - previous.rating! : null
+        const opening = entries.filter(e => e.openingKills != null && e.openingDeaths != null)
+        const openingKills = sumKnown(opening.map(e => e.openingKills)), openingDeaths = sumKnown(opening.map(e => e.openingDeaths))
         return {
             player: entries.at(-1)!.player, matches: entries.length, kills, deaths, wins, rounds, assists, rating: careerRating(entries),
-            change, kd: reportRatio(kills, deaths), winRate: wins / entries.length, name: entries.at(-1)!.player.name,
-            adr: reportRatio(damage, rounds), headshots: reportRatio(headshots, kills), accuracy: reportRatio(hits, shots),
-            openingKills, openingDeaths, opening: reportRatio(openingKills, openingKills == null || openingDeaths == null ? null : openingKills + openingDeaths), survival: reportRatio(survived, rounds), clutchRate: reportRatio(clutchWins, clutchAttempts), clutchWins, clutchAttempts,
-            utilityDamage: heDamage, plants: sumKnown(entries.map(e => e.plants)), streak: maxKnown(entries.map(e => e.streak)),
-            bombDefuses: sumKnown(entries.map(e => e.bombDefuses)), friendlyFireDamage: sumKnown(entries.map(e => e.friendlyFireDamage)), tradeKills: sumKnown(entries.map(e => e.tradeKills)),
-            flashThrows: sumKnown(entries.map(e => e.flashThrows)),
-            bestKills: maxKnown(entries.map(e => e.kills)), mvps: sumKnown(entries.map(e => e.mvp)), cups: cupsWon(matches, id),
-            averageKills: reportRatio(kills, entries.length), killsPerRound: reportRatio(kills, rounds), assistsPerRound: reportRatio(assists, rounds),
+            ratingMaps: rated.length, killsMaps: covered('kills').length,
+            change, kd: ratio('kills', 'deaths'), winRate: wins / entries.length, name: entries.at(-1)!.player.name,
+            adr: ratio('damage', 'rounds'), headshots: ratio('headshots', 'kills'), accuracy: ratio('hits', 'shots'),
+            openingKills, openingDeaths, opening: reportRatio(openingKills, openingKills == null || openingDeaths == null ? null : openingKills + openingDeaths),
+            survival: ratio('survived', 'rounds'), clutchRate: ratio('clutchWins', 'clutchAttempts'), clutchWins: total('clutchWins'), clutchAttempts: total('clutchAttempts'),
+            utilityDamage: total('heDamage'), plants: total('plants'), streak: maxKnown(covered('streak').map(e => e.streak)),
+            bombDefuses: total('bombDefuses'), friendlyFireDamage: total('friendlyFireDamage'), tradeKills: total('tradeKills'),
+            flashThrows: total('flashThrows'),
+            bestKills: maxKnown(covered('kills').map(e => e.kills)), mvps: total('mvp'), cups: cupsWon(matches, id),
+            averageKills: reportRatio(kills, covered('kills').length), averageDeaths: reportRatio(deaths, covered('deaths').length),
+            killsPerRound: ratio('kills', 'rounds'), assistsPerRound: ratio('assists', 'rounds'),
         }
     }).sort((a, b) => compareMetric(a.rating, b.rating, false) || a.player.id.localeCompare(b.player.id)).map((p, _, players) => ({ ...p, rank: p.rating == null ? null : 1 + players.filter(other => other.rating != null && other.rating > p.rating!).length }))
 }
