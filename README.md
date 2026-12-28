@@ -228,8 +228,8 @@ After signing in, portable Agents check for newer releases periodically when idl
 Open **Matches**, choose **Create match**, select Casual match or Deathmatch,
 pick one installed map, set capacity and configure weapon restrictions. Select a
 category to allow only that group, or use Ban all and enable individual choices.
-Create the match with an empty roster. On the match page add registered players
-or bots to Alpha and Bravo and choose **Save teams** before starting.
+Create the match with an empty roster. On the match page assign registered players
+or bots to Alpha and Bravo before starting.
 The host needs tournament creation and own-match management permissions, and a
 signed-in Windows Agent connected to the same Web instance. Start once. The
 server goes straight into play without waiting for the full roster. Casual
@@ -240,7 +240,19 @@ Casual defaults to 16 rounds with a side switch after eight. Deathmatch defaults
 minutes. Pick five or ten minutes, or enter a whole number from 1 to 60.
 The timer starts when play goes live and stops during pauses. At expiry the
 server saves the final scores through the same flow as **Finish Deathmatch**.
-The operator can still finish early. Stop aborts the session.
+The operator can still finish early. Use **Actions → Abort match** to abort an
+ongoing session. This releases its reservation and asks the hosting Agent to stop
+its owned server on synchronization or reconnection; existing results and capture
+files are retained. The operational panel keeps start, reset, pause, resume, join,
+recover and Deathmatch finish separate from administrative actions.
+
+**Actions → Configuration** opens the saved settings. Managers can edit an
+unarchived match only before its first run; other states are read-only. Editing
+preserves the match ID, mode, host and roster. Capacity changes must accommodate
+the existing teams. Concurrent changes require a refresh before retrying.
+**Actions → Archive match** hides an unstarted or terminal session from the
+normal match list without deleting its statistics or recording references.
+Existing detail links remain readable. Abort an ongoing match before archiving it.
 The Agent's **Reset map** discards the current attempt and restarts the same
 map without warmup. Round scores, player kills/deaths and the Deathmatch timer
 start fresh; only the replacement attempt appears in the completed match report.

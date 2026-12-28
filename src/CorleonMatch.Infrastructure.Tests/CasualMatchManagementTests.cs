@@ -119,6 +119,41 @@ public sealed class CasualMatchManagementTests
     }
 
     [Fact]
+    public async Task StaleLifecycleRequestsCannotAbortOrArchiveTheCurrentMatch()
+    {
+        var match = Match();
+        var version = match.Version;
+        match.Start("host", false);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ApplyTournamentActionHandler.Handle(new(match.Id, version, "abort"), Host(),
+            new Memory<Tournament>(m => m.Id, match), new Memory<AuditLog>(a => a.Id), new Memory<TournamentRun>(r => r.Id), new Work(), default));
+        Assert.Equal(TournamentStatus.Ongoing, match.Status);
+    }
+
+    [Theory]
+    [InlineData(Permissions.Tournaments.ManageAll)]
+    [InlineData(Permissions.Administration.ManageAgents)]
+    public async Task GlobalManagersCanManageAnotherHostsCasualMatch(string permission)
+    {
+        var match = Match();
+        var auth = new Auth(new("operator", "Operator", []) { GrantedPermissions = [permission] });
+        await UpdateCasualMatchHandler.Handle(Edit(match), auth, new Memory<Tournament>(m => m.Id, match),
+            new Memory<TournamentRun>(r => r.Id), new Memory<AuditLog>(a => a.Id), new Work(), default);
+        await ApplyTournamentActionHandler.Handle(new(match.Id, match.Version, "archive"), auth,
+            new Memory<Tournament>(m => m.Id, match), new Memory<AuditLog>(a => a.Id), new Memory<TournamentRun>(r => r.Id), new Work(), default);
+        Assert.True(match.IsArchived);
+    }
+
+    [Fact]
+    public async Task AnonymousUsersCannotUpdateOrApplyLifecycleActions()
+    {
+        var match = Match();
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => UpdateCasualMatchHandler.Handle(Edit(match), new Auth(null),
+            new Memory<Tournament>(m => m.Id, match), new Memory<TournamentRun>(r => r.Id), new Memory<AuditLog>(a => a.Id), new Work(), default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ApplyTournamentActionHandler.Handle(new(match.Id, match.Version, "archive"), new Auth(null),
+            new Memory<Tournament>(m => m.Id, match), new Memory<AuditLog>(a => a.Id), new Memory<TournamentRun>(r => r.Id), new Work(), default));
+    }
+
+    [Fact]
     public async Task TournamentAdministrationStillRequiresManageAll()
     {
         var tournament = Tournament.Create("host", "Tournament", "", new(2026, 12, 28), new(18, 0), ["de_dust2"]);

@@ -72,6 +72,7 @@ public sealed class CasualMatchesController(IMessageBus bus, TournamentNotificat
     [HttpPut("{id:guid}", Name = "UpdateCasualMatch")]
     [ProducesResponseType<Guid>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(401)]
     [ProducesResponseType(403)]
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
