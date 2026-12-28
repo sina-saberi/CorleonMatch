@@ -7,6 +7,9 @@ export const en = {
   demoPlayer: { ...demoPlayerEnglish, sidebar: 'Spectator sidebar', matchInfo: 'Match information', unknownTournament: 'Tournament details unavailable', unknownMap: 'Map unavailable', players: 'Players', events: 'Event log', terrorists: 'Terrorists', counterTerrorists: 'Counter-Terrorists', noPlayerData: 'Player statistics are not available.', spectatedPlayer: 'Spectated player', kills: 'Kills', deaths: 'Deaths', headshots: 'Headshots', selectPlayer: 'Select a player to inspect.', spectatorFocusPending: 'Camera focus will be connected to demo playback.', liveVitalsUnavailable: 'Health, armor and equipment require demo state.', damageShort: 'DMG', round: 'Round', tick: 'Tick', noEventData: 'No event data available.', bombDataPending: 'Bomb plant events will appear when demo events are connected.', controls: 'Playback controls', seek: 'Seek', previous: 'Previous round', next: 'Next round', play: 'Play', speed: 'Playback speed', volume: 'Volume', fullscreen: 'Fullscreen', controlsUnavailable: 'Playback controls are unavailable until a demo is loaded.', title: 'Demo player', viewport: 'Spectator view', empty: 'No demo selected.' },
   states: { pageError: 'This page could not be displayed.', help: 'More information', empty: 'No results yet.' },
   casualMatches: {
+    configurationHelp: 'Review the map and rules. Configuration can be edited before the match starts.',
+    configurationInvalid: 'Check the settings and ensure the existing players fit within each team’s capacity.',
+    changed: 'This match changed or has already started. Review its current configuration before trying again.',
     search: 'Search matches or maps',
     removeConfirm: 'Remove this player from the match?',
     resetConfirm: 'Discard the current match attempt and restart without warmup?',

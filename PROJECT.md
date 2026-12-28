@@ -12,6 +12,12 @@
 - Added versioned `UpdateCasualMatch` on PUT `/api/matches/{id}` and domain `EditCasual`, reusing configuration validation. Only unarchived Upcoming matches with no run history are editable. Identity, host, mode, map identity, participants and team assignments remain intact; capacity reductions that would invalidate teams are rejected. Archive retains details/history/recordings, hides matches from the active catalog, and blocks further operations. No migration or asset deletion.
 - Added Archived/CanEditConfiguration to the detail contract and regenerated Orval through `npm run api:generate`. Configuration and restrictions are now included in the existing audit snapshot. Thirty-five focused lifecycle/ownership tests passed, including nine new management cases; frontend build and lint passed. Live server shutdown and database concurrency acceptance remain for CMT-05.
 
+## Casual match management — CMT-03
+
+- Added `/matches/:id/edit` using the existing creation form, saved match values and generated update hook. Creation and editing share typed form mapping. Mode/identity/roster are not submitted as configuration changes; Deathmatch sends its duration without hidden round settings. The server-provided edit capability locks started, archived and unauthorized matches into read-only presentation.
+- Updated shared form headings and submit labels to respect edit/read-only modes without changing tournament creation behavior. Saves/conflicts use existing feedback toasts; detail/catalog/Agent queries are refreshed after updates. English/Persian feedback and help are provided.
+- Frontend build, lint and all nine match-detail tests passed, including saved-value/payload checks for both match modes. Owner visual testing remains pending.
+
 ## 2026-12-28 — Build repair and branch consolidation
 
 - Owner authorized fixing build/lint/TypeScript failures, committing all pending work, integrating every feature branch into `dev`, and deleting merged feature branches locally/remotely. Owner explicitly chose to retain both `dev` and `master`; master remains unchanged.

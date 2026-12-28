@@ -36,11 +36,12 @@ const { MatchControls } = await import('../src/components/organisms/match-contro
 const { MatchTeams } = await import('../src/components/organisms/match-teams.tsx')
 const { CasualMatchPage } = await import('../src/features/casual-matches/casual-match-page.tsx')
 const { reconcileCasualRoster } = await import('../src/features/casual-matches/casual-roster-data.ts')
+const { casualMatchFormValues, casualMatchSettings } = await import('../src/features/casual-matches/casual-match-form-data.ts')
 const { getGetCasualMatchQueryKey } = await import('../src/api/generated/casual-matches/casual-matches.ts')
 const { getGetTournamentAgentStatusQueryKey } = await import('../src/api/generated/tournament-operations/tournament-operations.ts')
 const match = {
   id: 'casual-fixture', version: 'version-one', name: 'Casual fixture', kind: 1, map: 'de_dust2', status: 'Upcoming', phase: null,
-  canManage: true, endpoint: null, alpha: null, bravo: null, description: 'Match description', deathmatchMinutes: null,
+  canManage: true, archived: false, canEditConfiguration: true, endpoint: null, alpha: null, bravo: null, description: 'Match description', deathmatchMinutes: null,
   capacity: 8, restrictedWeapons: [],
   configuration: { rounds: 16, switchAfter: 8, roundTime: 120, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800, friendlyFire: false, recordSourceTv: true },
   players: [{ userId: 'one', name: 'One', isBot: false, team: 'Alpha', kills: null, deaths: null }, { userId: 'two', name: 'Two', isBot: true, team: 'Bravo', kills: null, deaths: null }],
@@ -62,6 +63,29 @@ test('roster additions fill the smaller team, retain saved positions and avoid d
   assert.deepEqual(reconcileCasualRoster(teams, [], ['d', 'd'], false), [['a', 'b'], ['c', 'd']])
   assert.deepEqual(teams, [['a', 'b'], ['c']])
   assert.deepEqual(reconcileCasualRoster([[], []], [], ['first', 'second'], false), [['first'], ['second']])
+})
+
+test('casual edit values preserve saved rules and submit configuration without roster or identity fields', () => {
+  const saved = { ...match, name: 'Existing name', map: 'de_inferno', capacity: '12', restrictedWeapons: ['awp'] }
+  const values = casualMatchFormValues('en', saved)
+  assert.equal(values.name, saved.name)
+  assert.deepEqual(values.maps, ['de_inferno'])
+  assert.equal(values.capacity, 12)
+  assert.equal(values.roundTime, 120)
+  assert.equal(values.warmup.enabled, false)
+  const payload = casualMatchSettings(values, 'casual')
+  assert.equal(payload.roundTime, 120)
+  assert.deepEqual(payload.restrictedWeapons, ['awp'])
+  for (const key of ['id', 'kind', 'players', 'alpha', 'bravo', 'expectedVersion', 'deathmatchMinutes']) assert.ok(!(key in payload))
+  values.restrictedWeapons.push('usp')
+  assert.deepEqual(saved.restrictedWeapons, ['awp'])
+})
+
+test('deathmatch editing preserves duration and omits hidden round settings', () => {
+  const values = casualMatchFormValues('fa', { ...match, kind: 2, deathmatchMinutes: '17' })
+  const payload = casualMatchSettings(values, 'deathmatch')
+  assert.equal(payload.deathmatchMinutes, 17)
+  for (const key of ['rounds', 'switchAfter', 'roundTime', 'buyTime', 'freezeTime', 'bombTime', 'startMoney']) assert.ok(!(key in payload))
 })
 test('bot changes preserve humans and retained bots, and keep both teams populated after removal', () => {
   const teams = [['human-a', 'human-b'], ['bot-a', 'bot-b']]
