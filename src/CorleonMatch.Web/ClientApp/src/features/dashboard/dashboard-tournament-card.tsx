@@ -36,7 +36,7 @@ export function DashboardTournamentCard() {
         <p className="text-sm text-muted-foreground">{t('common.connectionError')}</p>
         <Button type="button" variant="ghost" size="icon-sm" aria-label={t('common.retry')} disabled={query.isFetching} onClick={() => void query.refetch()}><RotateCw aria-hidden="true" className={query.isFetching ? 'motion-safe:animate-spin' : undefined} /></Button>
       </div> : <div role="status" className="flex items-center gap-2 py-1 text-muted-foreground">
-        <img src={assets.emptyGlock} alt="" className="h-8 w-12 shrink-0 object-contain" />
+        <img src={assets.emptyDecoy} alt="" className="h-8 w-12 shrink-0 object-contain" />
         <p className="text-sm">{t('dashboard.noUpcomingTournament')}</p>
       </div>}
     </Card>

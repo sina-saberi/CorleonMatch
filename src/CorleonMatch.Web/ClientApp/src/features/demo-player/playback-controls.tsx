@@ -1,4 +1,4 @@
-import { Camera, Eye, Maximize, Pause, PersonStanding, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react'
+import { Camera, Crosshair, Eye, Maximize, Pause, PersonStanding, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -52,8 +52,9 @@ export function PlaybackControls({ autoSwitch = true, onAutoSwitch, playlist, du
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={disabled} onClick={onSpeed} variant="outline" aria-label={t('demoPlayer.speed')}><bdi>{formatNumber(speed, language)}x</bdi></Button>
         {playlist}
-        <Button disabled={disabled || !onAutoSwitch} variant={autoSwitch ? 'default' : 'outline'} aria-pressed={autoSwitch} onClick={onAutoSwitch}>
-          {t('demoPlayer.autoSwitch')}
+        <Button disabled={disabled || !onAutoSwitch} variant={autoSwitch ? 'default' : 'outline'} size="icon"
+          aria-pressed={autoSwitch} aria-label={t('demoPlayer.autoSwitch')} title={t('demoPlayer.autoSwitch')} onClick={onAutoSwitch}>
+          <Crosshair aria-hidden="true" />
         </Button>
         <Button disabled={disabled || !onCameraMode} variant="outline" size="icon" aria-label={cameraLabel} title={cameraLabel}
           onClick={() => onCameraMode?.(cameraMode === 'Eyes' ? 'Chase' : 'Eyes')}><CameraIcon aria-hidden="true" /></Button>

@@ -62,7 +62,8 @@ def actions(rig, clips):
     for move, original in [("walk", "a_walk"), ("run", "a_run"), ("duck", "a_crouch_walk")]:
         for suffix, direction in [("", "n"), ("_back", "s"), ("_left", "w"), ("_right", "e")]:
             sequences[move + suffix] = original + direction
-    for profile in ("pistol", "m4", "mp5", "awp", "m3s90", "knife", "gren", "c4", "elites"):
+    for profile in ("pistol", "m4", "mp5", "awp", "m3s90", "knife", "gren", "c4", "elites",
+                    "famas", "aug", "scout", "sg550", "galil", "sg552", "g3", "p90", "tmp", "ump45", "mac10", "xm1014", "m249"):
         neutral = "idle_" + profile + "_aim_neutral"
         sequences["hold_" + profile] = neutral if neutral in clips else "@idle_upper_" + profile
         for stance in ("crouch", "run", "walk"):
@@ -196,7 +197,11 @@ def props(fs):
         bpy.context.scene.collection.objects.link(anchor)
         anchor["asset"] = key
         anchor["socket"] = joint.name
-        anchor["profile"] = "elites" if key == "elite" else profiles[family]
+        anchor["profile"] = {"elite": "elites", "m4a1": "m4", "ak47": "m4", "m3": "m3s90",
+                             "g3sg1": "g3", "famas": "famas", "aug": "aug", "scout": "scout",
+                             "sg550": "sg550", "galil": "galil", "sg552": "sg552", "p90": "p90",
+                             "tmp": "tmp", "ump45": "ump45", "mac10": "mac10", "xm1014": "xm1014",
+                             "m249": "m249"}.get(key, profiles[family])
         space = (arm.matrix_world @ joint.matrix_local).inverted()
         world_transforms = {part: part.matrix_world.copy() for part in parts}
         for part in parts:

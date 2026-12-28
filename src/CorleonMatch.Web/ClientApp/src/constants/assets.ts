@@ -14,7 +14,7 @@ import c4 from '@/assets/equipment/c4-explosive-killfeed.png'
 
 import knife from '@/assets/equipment/m9-bayonet-killfeed.png'
 import explosion from '@/assets/equipment/bomb-explosion-killfeed.png'
-import emptyGlock from '@/assets/illustrations/empty-glock.svg'
+import emptyDecoy from '@/assets/illustrations/empty-decoy.svg'
 import m4a1 from '@/assets/weapons/m4a1.svg'
 import awp from '@/assets/weapons/awp.svg'
 import deagle from '@/assets/weapons/deagle.svg'
@@ -47,7 +47,7 @@ export const equipmentAssets = { flashbang, smoke, he, c4, knife, explosion } as
 export const weaponAssets = { ak47, m4a1, awp, deagle, usp, glock, p228, elite, fiveseven, galil, famas, aug, sg552, scout, g3sg1, sg550, mac10, tmp, mp5navy, ump45, p90, m3, xm1014, m249 } as const
 
 export const assets = {
-  emptyGlock,
+  emptyDecoy,
   tacticalDust2: '/tactical-maps/de_dust2.png',
   tacticalInferno: '/tactical-maps/de_inferno.png',
   tacticalMirage: '/tactical-maps/de_mirage.png',

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Toast } from 'radix-ui'
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -6,7 +5,7 @@ import { Button } from './button'
 import { cn } from '@/lib/utils'
 
 type FeedbackKind = 'success' | 'error' | 'warning' | 'info'
-type Feedback = { id: number; message: string; kind: FeedbackKind; title?: string }
+export type Feedback = { id: number; message: string; kind: FeedbackKind; title?: string }
 
 const styles = {
   success: { Icon: CheckCircle2, color: 'text-emerald-500', border: 'border-emerald-500/40' },
@@ -33,15 +32,4 @@ export function FeedbackToast({ feedback, onClose, duration = 5000 }: {
     </Toast.Root>}
     <Toast.Viewport className="fixed inset-x-4 bottom-4 z-[100] m-0 list-none p-0 sm:start-auto sm:w-96"/>
   </Toast.Provider>
-}
-
-/** Local feedback state using the shared toast component. */
-export function useFeedbackToast(duration = 5000) {
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const clear = () => setFeedback(null)
-  return {
-    show: (message: string, kind: FeedbackKind, title?: string) => setFeedback(previous => ({ id: (previous?.id ?? 0) + 1, message, kind, title })),
-    clear,
-    viewport: <FeedbackToast feedback={feedback} onClose={clear} duration={duration}/>,
-  }
 }

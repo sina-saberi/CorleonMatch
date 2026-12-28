@@ -99,14 +99,7 @@ export function TournamentOpeningDuels({ results }: { results: TournamentResults
           {heatmap && heatQuery.data?.status === 'Complete' && <p role="status" className="text-sm tabular-nums text-muted-foreground">{t('tacticalMap.heatSummary', { count: n(heatQuery.data.matchingEvents ?? 0) })}</p>}
           {heatmap && missingHeatEvents > 0 && <p role="status" className="text-sm text-muted-foreground">{t('tacticalMap.heatMissing', { count: n(missingHeatEvents) })}</p>}
           {!heatmap && data?.eventStatus === 'Complete' && events.length > plotted.length && <p role="status" className="text-sm text-muted-foreground">{t('tacticalMap.missing', { count: n(events.length - plotted.length) })}</p>}
-          {!heatmap && events.length > 0 && <div className="flex flex-col gap-2">
-            {selected?.positionStatus !== 'Complete' && <p role="status" className="text-sm text-muted-foreground">{t('tacticalMap.states.unavailable')}</p>}
-            <Label htmlFor="opening-duel-selection">{t('tacticalMap.duel')}</Label>
-            <Select value={selected ? openingDuelKey(selected) : ''} dir={i18n.dir()} onValueChange={setSelection}>
-              <SelectTrigger id="opening-duel-selection" className="w-full"><SelectValue/></SelectTrigger>
-              <SelectContent><SelectGroup>{events.map(e => <SelectItem key={openingDuelKey(e)} value={openingDuelKey(e)}>{t('tacticalMap.round', { round: n(e.roundNumber) })} · {e.killer.name} → {e.victim.name}</SelectItem>)}</SelectGroup></SelectContent>
-            </Select>
-          </div>}
+          {!heatmap && selected && selected.positionStatus !== 'Complete' && <p role="status" className="text-sm text-muted-foreground">{t('tacticalMap.states.unavailable')}</p>}
           {!heatmap && selected && <section aria-label={t('tacticalMap.details')} className="grid min-w-0 gap-4 rounded-lg border p-4 sm:grid-cols-2">
             {[{ key: 'killer', person: selected.killer, position: selected.killerPosition }, { key: 'victim', person: selected.victim, position: selected.victimPosition }].map(({ key, person, position }) => <div key={key} className="flex min-w-0 flex-col gap-1">
               <span className={'text-xs font-medium ' + (key === 'killer' ? 'text-primary' : 'text-destructive')}>{t(key === 'killer' ? 'tacticalMap.killer' : 'tacticalMap.victim')}</span>

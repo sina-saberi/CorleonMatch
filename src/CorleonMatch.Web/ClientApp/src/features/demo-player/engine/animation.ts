@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Pose } from './replay'
+import { createArmIK } from './arm-ik'
 import { wardrobe } from './gear'
 
 const armTrack = /(?:Spine|Neck|Head|_[LR]_(?:Clavicle|UpperArm|Forearm|Hand|Wrist|Ulna|Finger)|weapon_bone)/i
@@ -44,6 +45,7 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
   const root = clone(template)
   root.visible = true
   const held = wardrobe(root, team, gear)
+  const alignHands = createArmIK(root)
   const mixer = new AnimationMixer(root)
   const actions = new Map<string, AnimationAction>()
   let active: AnimationAction[] = []
@@ -75,6 +77,7 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
   }
 
   function animate(pose: Pose, time: number) {
+    alignHands.restore()
     for (const previous of active) previous.enabled = false
     active = []
     const { profile, age } = held.update(pose)
@@ -114,6 +117,7 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
     }
     mixer.update(0)
     root.scale.z = pose.crouched && !clips.has('crouch') ? 0.73 : 1
+    if (pose.death === undefined && pose.throwAge === undefined && profile && !['gren', 'knife'].includes(profile)) alignHands.solve()
   }
 
   function remove() {

@@ -1,5 +1,5 @@
 import { LogIn, Pause, Play, RotateCcw, X } from 'lucide-react'
-import { useFeedbackToast } from '@/components/ui/feedback-toast'
+import { useFeedbackToast } from '@/lib/use-feedback-toast'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AgentOperationControls, AgentOperationReceipt } from '@/api/generated/models'

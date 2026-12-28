@@ -27,7 +27,7 @@ export function ContentState({ mode = 'empty', message, page = false, action, on
     <div aria-hidden="true" className="relative flex h-24 w-56 items-center justify-center">
       {illustration ?? <>
       {mode !== 'error' && <div className="absolute size-24 rounded-full border border-dashed border-primary/25 bg-primary/5" />}
-      {mode === 'loading' ? <Crosshair className="relative size-14 text-primary motion-safe:animate-spin" /> : mode === 'error' ? <img src={equipmentAssets.explosion} alt="" className="h-20 w-40 object-contain brightness-0 invert" /> : <img src={assets.emptyGlock} alt="" className="relative h-full w-40 object-contain" />}
+      {mode === 'loading' ? <Crosshair className="relative size-14 text-primary motion-safe:animate-spin" /> : mode === 'error' ? <img src={equipmentAssets.explosion} alt="" className="h-20 w-40 object-contain brightness-0 invert" /> : <img src={assets.emptyDecoy} alt="" className="relative h-full w-40 object-contain" />}
       </>}
     </div>
     <p className="max-w-md text-sm font-medium text-muted-foreground">{message ?? t(mode === 'loading' ? 'common.loading' : mode === 'error' ? 'common.connectionError' : 'states.empty')}</p>

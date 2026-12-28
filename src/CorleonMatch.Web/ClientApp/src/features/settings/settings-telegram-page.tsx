@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { useFeedbackToast } from '@/components/ui/feedback-toast'
+import { useFeedbackToast } from '@/lib/use-feedback-toast'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api'
 import type { TelegramSettingsView, TelegramSettingsRequest } from '@/api/generated/models'
@@ -113,7 +113,6 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
 }
 
 export function SettingsTelegramPage() {
-  const { t } = useTranslation()
   const query = useGetTelegramSettings()
   if (query.isPending) return <TelegramSkeleton />
   if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />

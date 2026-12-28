@@ -60,8 +60,8 @@ export function wardrobe(root: Object3D, team: number, pack?: Group) {
       const socket = bones.get(PropertyBinding.sanitizeNodeName(source.userData.socket))
       if (!socket) return
       equipped = source.clone()
-      // Geometry was exported in glTF Y-up, but the animated socket is a
-      // bone-local Source frame. Undo only the geometry's root-axis conversion.
+      // glTF skeletal joints preserve Source bone-local axes; imported mesh
+      // coordinates are Y-up. Convert geometry once into that socket frame.
       equipped.rotation.x = Math.PI / 2
       socket.add(equipped)
       items.set(key, equipped)

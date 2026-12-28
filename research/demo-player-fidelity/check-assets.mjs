@@ -7,7 +7,7 @@ globalThis.ProgressEvent ??= class extends Event { constructor(type, data) { sup
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..')
 const client=resolve(root,'src/CorleonMatch.Web/ClientApp'), temp=resolve(client,'.local/fidelity-check')
 await mkdir(temp,{recursive:true})
-for(const name of ['gear','animation','first-person','planted-bomb']) {
+for(const name of ['gear','animation','first-person','planted-bomb','arm-ik']) {
  const code=await readFile(resolve(client,'src/features/demo-player/engine',name+'.ts'),'utf8')
  await writeFile(resolve(temp,name+'.mjs'),stripTypeScriptTypes(code).replaceAll(/from '\.\/(\w[\w-]*)'/g,"from './$1.mjs'"))
 }
