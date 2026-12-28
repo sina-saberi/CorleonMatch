@@ -1826,3 +1826,85 @@ without introducing content, moving reports or fixing a desktop pixel height;
 mobile remains naturally stacked. Frontend production build/typecheck, lint and
 statistics tests 3/3 passed. The owner reported the layout was better; no new
 browser/computer interaction was performed by the assistant.
+
+
+## 2026-12-27 — Shared tournament and casual match details
+
+Refactored tournament detail presentation into shared components used by casual
+and Deathmatch details: page template, artwork header, Agent controls, connection
+card, summary cards, section navigation, overview/map rows, team board,
+configuration rows/cards and player/bot/removal dialogs. Feature containers keep
+their own API contracts, permissions, queries, mutations and mode-specific data.
+Tournament routing, participation, reporting actions, warmup and retry behavior
+remain in the tournament feature. Casual statistics retain their existing
+recorded kill/death evidence rather than inventing tournament telemetry.
+
+Casual roster management now uses the tournament interaction: click two handles
+or drag one player onto another to swap; auto-balance saves immediately; manage
+bots and add players use the same responsive dialogs; removals require the same
+confirmation pattern. Pending mutations lock editing and refresh detail, list
+and Agent availability after settlement. The draft form and separate Save teams
+step are removed. Casual still requires at least one player on each saved team:
+initial selections require both teams, additions fill the smaller team, and the
+last player on a side cannot be removed individually. Team management remains
+read-only after start. Standalone reset retains its restart without warmup,
+Deathmatch finish remains mode-specific, and the Web handler now allows reset
+for casual/Deathmatch while retaining existing ownership/version/phase checks
+and rejecting standalone warmup. No API contract or persistence changes.
+
+Implementation remains uncommitted on `sina/casual-match-controls` in
+`D:/CorleonMatch-CasualControls`. Applied the reviewed changes to the existing
+`D:/CorleonMatch` development checkout so Vite on port 5173 serves the requested
+page immediately. Applied patches preserved its existing reporting edits,
+including tournamentWinner and extra reporting translations. No running debug
+process was stopped; no commit, push or merge performed.
+
+Verification: frontend production build/typecheck and lint passed, including
+the running checkout with reporting edits. Seven focused Node tests passed for
+roster reconciliation, Agent controls, editable/read-only teams, and English/
+Persian casual detail rendering. Eight focused backend control tests passed
+without database access. Solution build passed; API drift check passed and
+preserved the generated client. Read-only HTTP checks confirm Vite serves the
+updated modules. Existing warnings: large Vite chunks, the AppHost YamlDotNet
+18.1.0 NU1903 advisory, and absent wwwroot during the offline contract export.
+
+The broader existing reporting render suite was also attempted in the active
+checkout: 3 passed, 5 skipped, 2 failed. One failure requires the unset
+STATISTICS_RENDER_REPORT acceptance fixture; the other is the directory profile
+link assertion in the existing identity test. Those tests and their owning
+pages were not changed by this task. Browser/mobile/RTL visual acceptance,
+drag/drop interaction in a browser, and live Web-to-Agent commands remain
+unverified. The backend reset correction requires the running Web process to
+reload/restart before it is active; its debugging session was preserved.
+No computer-use automation was performed.
+
+
+### Casual single-map card adjustment
+
+Replaced the casual/Deathmatch detail overview's map-order list with one artwork
+card displaying the map name, match phase/status and score when available. It
+uses the existing overview column and stretches alongside team management on
+desktop, with a readable minimum height when stacked on mobile. Tournament
+map-order presentation and shared overview layout are unchanged. Applied to
+the task worktree and active Vite checkout. Visual acceptance remains with the
+owner; no computer-use automation performed.
+
+Validation for this adjustment: frontend production build/typecheck, lint and
+all seven existing match-detail tests passed. Vite retains its large chunk
+warning. No tournament files were changed by this adjustment.
+
+Map-card height follow-up: fixed the casual single-map artwork card at its
+default h-52 (13rem), capped at max-h-52 and aligned to the top of the overview
+row. Adding players no longer stretches it with the team-management column.
+Tournament layout remains unchanged.
+
+
+### Owner-authorized branch backup
+
+The owner requested committing and pushing every branch. Preserve each current
+branch snapshot, including the combined development checkout, without merging
+branches. Preserve the existing stash and clean detached LocalAI worktree.
+The combined checkout passed a Release solution build with isolated artifacts,
+frontend production build/typecheck, lint, seven match-detail tests and four
+statistics tests. Existing dependency/bundle warnings and the previously recorded
+live-acceptance limits remain.

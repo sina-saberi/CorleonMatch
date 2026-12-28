@@ -49,7 +49,7 @@ public static class RemoteAgentOperationHandler
             throw new UnauthorizedAccessException();
         if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join" or "reset" or "finish"))
             throw new ArgumentException("Unknown operation.");
-        if (tournament.Kind != SessionKind.Tournament && command.Action is "warmup" or "reset" ||
+        if (tournament.Kind != SessionKind.Tournament && command.Action == "warmup" ||
             command.Action == "finish" && tournament.Kind != SessionKind.Deathmatch)
             throw new ArgumentException("Operation is unavailable for this match type.");
         if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||

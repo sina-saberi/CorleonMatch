@@ -1,6 +1,6 @@
+import { MatchOverview } from '@/components/organisms/match-overview'
 
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { TournamentTeamsPage } from './tournament-teams-page'
 import { useTournamentDetails } from './tournament-details-context'
@@ -9,8 +9,7 @@ import { useTournamentDetails } from './tournament-details-context'
 import { TournamentMapOrder } from './tournament-matches-page'
 
 
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ParticipantRemovalDialog } from '@/components/molecules/participant-removal-dialog'
 import { useSession } from '@/features/auth/auth-queries'
 import { withdrawTournamentParticipant } from '@/api/generated/tournament-participants/tournament-participants'
 import { getGetAgentTournamentQueryKey, getGetAgentTournamentsQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
@@ -20,7 +19,6 @@ import type { TournamentParticipantView } from '@/api/generated/models'
 
 
 export function TournamentOverviewPage() {
-  const { t, i18n } = useTranslation()
   const { tournament, upcoming, detail } = useTournamentDetails()
   const { user } = useSession()
   const cache = useQueryClient()
@@ -41,18 +39,9 @@ export function TournamentOverviewPage() {
       ])
     },
   })
-  return <div className="grid min-w-0 items-start gap-3 xl:items-stretch xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <TournamentMapOrder />
+  return <MatchOverview maps={<TournamentMapOrder />}>
       <TournamentTeamsPage canRemove={canRemove} removing={withdraw.isPending} onRemove={player => { withdraw.reset(); setSelected(player) }} />
-      <Dialog open={selected !== null} onOpenChange={open => { if (!open && !withdraw.isPending) setSelected(null) }}>
-        <DialogContent dir={i18n.dir()}>
-          <DialogHeader><DialogTitle>{t('operations.removeParticipant', { name: selected?.displayName ?? '' })}</DialogTitle><DialogDescription>{t('participantWithdrawal.confirm')}</DialogDescription></DialogHeader>
-          {withdraw.isError && <p role="alert" className="text-sm text-destructive">{t('participantWithdrawal.error')}</p>}
-          <DialogFooter>
-            <Button variant="outline" disabled={withdraw.isPending} onClick={() => setSelected(null)}>{t('common.close')}</Button>
-            <Button variant="destructive" disabled={!canRemove || !selected || withdraw.isPending} onClick={() => { if (selected) withdraw.mutate(selected.userId) }}>{t('participantWithdrawal.remove')}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+      <ParticipantRemovalDialog name={selected?.displayName} open={selected !== null} pending={withdraw.isPending} allowed={canRemove && !!selected} failed={withdraw.isError}
+        onOpenChange={open => { if (!open) setSelected(null) }} onConfirm={() => { if (selected) withdraw.mutate(selected.userId) }} />
+    </MatchOverview>
 }

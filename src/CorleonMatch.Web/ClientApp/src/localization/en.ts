@@ -5,6 +5,8 @@ import { tacticalMapEnglish } from './tactical-map'
 export const en = {
   states: { pageError: 'This page could not be displayed.', help: 'More information', empty: 'No results yet.' },
   casualMatches: {
+    removeConfirm: 'Remove this player from the match?',
+    resetConfirm: 'Discard the current match attempt and restart without warmup?',
     sections: 'Match sections',
     "title": "Matches",
     "casual": "Casual match",
@@ -1396,24 +1398,24 @@ export const en = {
     "addBots": "Manage bots",
     "addPlayers": "Add players",
     "addPlayersHint": "Select players to confirm their participation and assign them to teams.",
-    "playerSlots": "{{selected}} selected · {{available}} open tournament slots",
+    "playerSlots": "{{selected}} selected · {{available}} open slots",
     "addPlayersError": "Could not add the selected players. Check the available slots and try again.",
 
-    "botInstructions": "Select or deselect bots to manage the tournament roster. Maximum bots: {{count}}.",
+    "botInstructions": "Select or deselect bots to manage the roster. Maximum bots: {{capacityText}}.",
 
-    "botSelectionCount": "{{selected}} / {{count}} bots selected",
+    "botSelectionCount": "{{selected}} / {{capacityText}} bots selected",
 
-    "botCapacityError": "Too many bots selected. Deselect bots or increase tournament capacity." ,
+    "botCapacityError": "Too many bots selected. Deselect bots or increase match capacity." ,
 
     "loadingBots": "Loading bots...",
 
     "noBots": "No available bots.",
 
-    "botError": "Could not update bots. Check capacity or refresh the tournament.",
+    "botError": "Could not update bots. Check capacity or refresh the match.",
 
     "confirmBots": "Save bots",
 
-    "instructions": "Drag a player onto another player to swap their positions, or select two players. Auto-balance uses sample monthly ratings.",
+    "instructions": "Drag a player onto another player to swap their positions, or select two players. Auto-balance uses recorded player ratings.",
 
     "readOnly": "Team assignments are read-only. Administrators can change teams before the tournament starts.",
 
