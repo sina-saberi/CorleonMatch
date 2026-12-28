@@ -20,12 +20,12 @@ type Props = {
   execute: (action: string) => Promise<AgentOperationReceipt>
   startBlocked?: boolean
   standalone?: boolean
-  showFinish?: boolean
+  showStop?: boolean
   canStop?: boolean
   notice?: ReactNode
 }
 
-export function MatchControls({ controls, pending, execute, startBlocked = false, standalone = false, showFinish = false, canStop = false, notice }: Props) {
+export function MatchControls({ controls, pending, execute, startBlocked = false, standalone = false, showStop = standalone, canStop = false, notice }: Props) {
   const { t } = useTranslation()
   const [confirmation, setConfirmation] = useState<'reset' | 'stop' | null>(null)
   const feedback = useFeedbackToast(12000)
@@ -73,9 +73,7 @@ export function MatchControls({ controls, pending, execute, startBlocked = false
         onClick={() => runOperation('join')}><LogIn /><span className="min-w-0 whitespace-normal">{t('matchResults.join')}</span></Button>
       <Button variant="outline" className={secondaryClass} disabled={disabled || !controls?.canRecover}
         onClick={() => runOperation('recover')}><RotateCcw /><span className="min-w-0 whitespace-normal">{t('matchResults.recover')}</span></Button>
-      {showFinish && <Button variant="outline" className={secondaryClass} disabled={disabled || !controls?.canFinish}
-          onClick={() => void runOperation('finish')}><span className="min-w-0 whitespace-normal">{t('casualMatches.finish')}</span></Button>}
-      {standalone && <Button variant="outline" className={secondaryClass} disabled={disabled || !canStop}
+      {showStop && <Button variant="outline" className={secondaryClass} disabled={disabled || !canStop}
           onClick={() => setConfirmation('stop')}><X /><span className="min-w-0 whitespace-normal">{t('casualMatches.stop')}</span></Button>}
     </div>
     {notice}

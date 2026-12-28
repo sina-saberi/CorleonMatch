@@ -37,7 +37,7 @@ export function TournamentForm({ matchMode, initialValues, mode, back, onSave, g
   const submit = (event?: BaseSyntheticEvent) => form.handleSubmit(async values => { if (readOnly || saving.current) return; saving.current = true; try { await onSave?.(values); setValidated(false) } catch { setValidated(false) } finally { saving.current = false } }, () => setValidated(false))(event)
   return <div className="flex flex-col gap-4">
     <Button asChild variant="ghost" className="w-fit"><Link to={back}><ArrowLeft className="rtl:rotate-180" />{t(matchMode ? 'casualMatches.title' : mode === 'create' ? 'tournaments.back' : 'tournamentDetails.back')}</Link></Button>
-    <PageHeader title={t(matchMode ? 'casualMatches.create' : mode === 'create' ? 'tournaments.create' : readOnly ? 'tournamentDetails.viewConfiguration' : 'tournamentDetails.editConfiguration')} description={t(matchMode ? 'casualMatches.setup' : 'createTournament.subtitle')} icon={Trophy} />
+    <PageHeader title={t(matchMode && mode === 'create' ? 'casualMatches.create' : mode === 'create' ? 'tournaments.create' : readOnly ? 'tournamentDetails.viewConfiguration' : 'tournamentDetails.editConfiguration')} description={t(matchMode ? mode === 'create' ? 'casualMatches.setup' : 'casualMatches.configurationHelp' : 'createTournament.subtitle')} icon={Trophy} />
     {readOnly && <div className="flex items-center gap-2 rounded-lg border bg-card p-3 text-sm text-muted-foreground"><LockKeyhole className="size-4 shrink-0 text-primary" />{t('tournamentDetails.locked')}</div>}
     <FormProvider {...form}>
       <form noValidate onSubmit={submit} onChange={() => setValidated(false)} className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">

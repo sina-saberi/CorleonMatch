@@ -14,7 +14,7 @@ Engineering rules: [AGENTS.md](AGENTS.md). Business decisions, history and remai
 
 ## Prerequisites
 
-.NET 10 SDK, Node/npm, Docker, and Windows for the Agent. A compatible CS:S dedicated server installation with selected maps, SourceMod, cstrike, SDKTools and SDKHooks is required for matches. Use WSL Ubuntu and the pinned native extractor for development analysis.
+.NET 10 SDK, Node/npm, Docker, and Windows for the Agent. A compatible CS:S dedicated server installation with selected maps is required for matches. The Agent provisions its bundled server plugins and dependencies automatically. Use WSL Ubuntu and the pinned native extractor for development analysis.
 
 ## Local development
 
@@ -160,6 +160,68 @@ Pictures use the private `corleonmatch-avatars` bucket in the existing configure
 
 ## Run the Agent
 
+Portable Agents request Windows administrator approval through their executable
+manifest. Debug/framework-dependent launches now request the same UAC approval
+before settings detection or server provisioning and relaunch the Agent elevated.
+Cancelling approval stops that launch without retrying the prompt. For attached
+Visual Studio debugging, run Visual Studio as administrator; otherwise the
+elevated Agent runs separately from the original debugger bootstrap. The relaunch
+explicitly carries the validated backend origin from the launch profile across
+UAC; it does not depend on inherited environment variables or relay credentials.
+All build modes can use the saved backend address or the existing address dialog
+when no backend is configured. Installer
+provisioning waits for its elevated helper and preserves its actual exit code.
+Close CS:S clients using the selected installation before dependency updates:
+administrator rights cannot replace a DLL that a running game has loaded.
+
+Agent releases embed an offline server dependency bundle: CSS:DM `2.1.6-git328`
+(SourceMod 1.12 package), SourceMod Windows `1.12.0.7265` with the CS:S gamedata
+from commit `b1761f4` / build `7268`, and Metamod:Source `1.12.0.1231`.
+Build 7268 has no official Windows archive at preparation time; only its CS:S
+gamedata is overlaid on the reviewed Windows package. Both x86 and x64 CSS
+native modules are included and their PE architecture is checked before use.
+These are pinned dependencies, not a claim of in-game acceptance against every
+future Valve update.
+
+`Install-Agent.ps1` invokes the installed Agent's headless provisioning hook.
+With no selected/discovered valid game yet, provisioning is deferred to Agent
+setup. First launch after a portable update, installation detection/settings
+save and every stopped-server startup verify and repair the same embedded
+bundle. Installation and gameplay require no external plugin downloads.
+File hashes are verified before writes; valid files are left untouched. Repairs
+back up replaced managed files under the selected data folder's
+`dependency-backups/<old-content-hash>/`. Existing configs, INI/VDF files and
+unrelated plugins are preserved. A server lease or running SRCDS defers disk
+changes until ownership is reconciled and the server stops; failures are logged
+in `%LOCALAPPDATA%/CorleonMatch/Logs/agent.log` and retried before startup.
+
+CSS:DM plugins reside under `cstrike/addons/sourcemod/plugins/disabled/cssdm`.
+Legacy active CSS:DM copies are preserved under that disabled directory.
+Only Deathmatch loads the four gameplay plugins and initializes their native
+extension on a map reload. CorleonMatch owns bot quotas, so `dm_bot_quotas` stays
+disabled. Casual/tournament startup uses a new server process with CSS:DM
+plugins disabled; stop disables Deathmatch and clears its timer. Players join
+with normal CS:S clients and do not install these server dependencies.
+
+Upstream sources and licenses accompany the binaries in
+`cstrike/addons/corleon-dependencies/sources.zip` and `NOTICE.txt`: CSS:DM is
+GPL-2.0-or-later, SourceMod is GPL-3.0 with its upstream exceptions, and Metamod
+uses zlib/libpng. Source trees include pinned recursive submodules and build
+instructions. Optional GeoIP/MySQL/cURL extensions and the separate MaxMind
+database are excluded. The reviewed package URLs/hashes are in
+`scripts/agent/Prepare-ServerDependencies.ps1`; maintainers rebuild with
+PowerShell 7 (`pwsh -File scripts/agent/Prepare-ServerDependencies.ps1`).
+Publishing verifies the checked-in bundle checksum and embeds it in the
+single executable, including the accompanying source; no extra sidecar is
+needed by the existing portable updater. Web deployment remains separate.
+
+Use **Actions > Abort match** to terminate Deathmatch administratively. It
+retains `Aborted`/`Stopped` status and stores the stopped player totals without
+awarding natural completion. Timer expiry follows normal completion. An offline
+host stops on reconnection; abort is not a synchronous offline shutdown. Existing
+standalone policy does not record tournament SourceTV demos. Tournament demo
+preservation, pending uploads and processing remain on their existing paths.
+
 From the repository root:
 
     dotnet run --project src/CorleonMatch.Agent/CorleonMatch.Agent.csproj
@@ -228,8 +290,8 @@ After signing in, portable Agents check for newer releases periodically when idl
 Open **Matches**, choose **Create match**, select Casual match or Deathmatch,
 pick one installed map, set capacity and configure weapon restrictions. Select a
 category to allow only that group, or use Ban all and enable individual choices.
-Create the match with an empty roster. On the match page add registered players
-or bots to Alpha and Bravo and choose **Save teams** before starting.
+Create the match with an empty roster. On the match page assign registered players
+or bots to Alpha and Bravo before starting.
 The host needs tournament creation and own-match management permissions, and a
 signed-in Windows Agent connected to the same Web instance. Start once. The
 server goes straight into play without waiting for the full roster. Casual
@@ -240,7 +302,19 @@ Casual defaults to 16 rounds with a side switch after eight. Deathmatch defaults
 minutes. Pick five or ten minutes, or enter a whole number from 1 to 60.
 The timer starts when play goes live and stops during pauses. At expiry the
 server saves the final scores through the same flow as **Finish Deathmatch**.
-The operator can still finish early. Stop aborts the session.
+The operator can still finish early. Use **Actions → Abort match** to abort an
+ongoing session. This releases its reservation and asks the hosting Agent to stop
+its owned server on synchronization or reconnection; existing results and capture
+files are retained. The operational panel keeps start, reset, pause, resume, join,
+recover and Deathmatch finish separate from administrative actions.
+
+**Actions → Configuration** opens the saved settings. Managers can edit an
+unarchived match only before its first run; other states are read-only. Editing
+preserves the match ID, mode, host and roster. Capacity changes must accommodate
+the existing teams. Concurrent changes require a refresh before retrying.
+**Actions → Archive match** hides an unstarted or terminal session from the
+normal match list without deleting its statistics or recording references.
+Existing detail links remain readable. Abort an ongoing match before archiving it.
 The Agent's **Reset map** discards the current attempt and restarts the same
 map without warmup. Round scores, player kills/deaths and the Deathmatch timer
 start fresh; only the replacement attempt appears in the completed match report.

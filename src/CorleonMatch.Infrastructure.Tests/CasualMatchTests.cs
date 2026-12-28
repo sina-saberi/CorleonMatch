@@ -1,5 +1,7 @@
 using CorleonMatch.Agent.GameServer;
 using CorleonMatch.Application.Agent.Operations;
+using CorleonMatch.Application.Agent.Interfaces;
+using CorleonMatch.Application.Agent.Models;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Application.CasualMatches;
@@ -9,11 +11,14 @@ using CorleonMatch.Domain.Audit.Entities;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Infrastructure.Authentication;
 using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Matches.Enums;
 using CorleonMatch.Domain.Players;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
 using CorleonMatch.Infrastructure.Persistence;
 using CorleonMatch.Realtime.Contracts.Commands;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
 
 namespace CorleonMatch.Infrastructure.Tests;
@@ -129,6 +134,28 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         Assert.Contains(list, item => item.Id == match.Id && item.Status == "Completed" && item.Kind == kind);
         var tournaments = await GetTournamentCatalogHandler.Handle(new(), auth, matches, default);
         Assert.DoesNotContain(tournaments, item => item.Id == match.Id);
+
+        // Archiving is metadata-only: retain the final scores and recording references.
+        var mapMatch = new MapMatch { TournamentId = match.Id, TournamentMapId = match.Maps.Single().Id, MapName = "de_dust2", SettingsJson = "{}" };
+        var attempt = new MatchAttempt { MapMatchId = mapMatch.Id, TournamentId = match.Id, TournamentRunId = run.Id, AttemptNumber = 1 };
+        attempt.ConfirmCompleted();
+        var now = DateTime.UtcNow;
+        var capture = new MatchCapture { MatchAttemptId = attempt.Id, MapMatchId = mapMatch.Id, ManifestSha256 = new('a', 64), CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) };
+        var recording = new MatchArtifact { MatchCaptureId = capture.Id, Role = MatchArtifactRole.Demo, Ordinal = 0, ObjectKey = $"tests/casual/{capture.Id}.dem", Bytes = 256, Sha256 = new('b', 64), ContentType = "application/octet-stream" };
+        db.AddRange(mapMatch, attempt, capture, recording);
+        await db.SaveChangesAsync();
+        await ApplyTournamentActionHandler.Handle(new(match.Id, match.Version, "archive"), auth, matches, log, runs, db, default);
+        db.ChangeTracker.Clear();
+        var archived = await GetCasualMatchHandler.Handle(new(match.Id), auth, matches, runs, new Repository<MatchPlayer>(db), new PlayerNames(), default);
+        Assert.True(archived.Archived);
+        Assert.False(archived.CanEditConfiguration);
+        Assert.Equal(3, archived.Players.Single(p => p.UserId == "one").Kills);
+        Assert.Equal("Completed", archived.Status);
+        Assert.Equal(stored.ResultsJson, (await runs.FindAsync([run.Id]))!.ResultsJson);
+        Assert.Equal(recording.ObjectKey, (await db.Set<MatchArtifact>().SingleAsync(a => a.Id == recording.Id)).ObjectKey);
+        Assert.NotNull(await db.Set<MatchCapture>().FindAsync(capture.Id));
+        var visible = await GetCasualMatchesHandler.Handle(new(), auth, matches, default);
+        Assert.DoesNotContain(visible, item => item.Id == match.Id);
         var after = await GetDashboardHandler.Handle(new(), auth, new Repository<Player>(db), matches, runs,
             new Repository<MatchPlayer>(db), new Repository<MapMatch>(db), default);
         Assert.DoesNotContain(after.RecentMatches, item => item.TournamentId == match.Id);
@@ -163,5 +190,51 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
         public Task LogoutAsync() => throw new NotSupportedException();
         public Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword) => throw new NotSupportedException();
+    }
+
+    [Theory]
+    [InlineData(SessionKind.Casual, false)]
+    [InlineData(SessionKind.Casual, true)]
+    [InlineData(SessionKind.Deathmatch, false)]
+    [InlineData(SessionKind.Deathmatch, true)]
+    public async Task ConfigurationCannotOverwriteConcurrentStartOrArchive(SessionKind kind, bool archive)
+    {
+        await using var db = fixture.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var host = Guid.NewGuid().ToString("N");
+        var one = Guid.NewGuid().ToString("N");
+        var two = Guid.NewGuid().ToString("N");
+        db.Users.Add(new ApplicationUser { Id = host, UserName = host, NormalizedUserName = host.ToUpperInvariant(), DisplayName = "Test operator" });
+        db.Set<Player>().AddRange(Player.Human(one, "One"), Player.Human(two, "Two"));
+        var match = Tournament.CreateCasual(host, "Before", "de_dust2", kind, "", new(), 8, []);
+        match.Join(one); match.SetReady(one, true);
+        match.Join(two); match.SetReady(two, true);
+        match.AssignTeams(host, true, [one], [two]);
+        db.Add(match);
+        await db.SaveChangesAsync();
+
+        // Two tracked versions share only this rollback-only test transaction.
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(db.Database.GetDbConnection()).Options;
+        await using var stale = new ApplicationDbContext(options);
+        await stale.Database.UseTransactionAsync(transaction.GetDbTransaction());
+        var old = await stale.Set<Tournament>().SingleAsync(t => t.Id == match.Id);
+        var command = new UpdateCasualMatchCommand(match.Id, old.Version, "After", "de_inferno", "", 8, [], false);
+        if (archive) match.Archive(host, true); else match.Start(host, true);
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => UpdateCasualMatchHandler.Handle(command,
+            new Operator(host), new Repository<Tournament>(stale), new Repository<TournamentRun>(stale), new Repository<AuditLog>(stale), stale, default));
+        db.ChangeTracker.Clear();
+        var saved = await db.Set<Tournament>().SingleAsync(t => t.Id == match.Id);
+        Assert.Equal("Before", saved.Name);
+        Assert.Equal("de_dust2", saved.Maps.Single().MapName);
+        Assert.Equal(archive, saved.IsArchived);
+        Assert.Equal(archive ? TournamentStatus.Upcoming : TournamentStatus.Ongoing, saved.Status);
+        Assert.Equal(2, saved.TeamMembers.Count);
+    }
+
+    private sealed class PlayerNames : IAgentPlayerNames
+    {
+        public Task<IReadOnlyList<AgentPlayerName>> GetAsync(string[] userIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AgentPlayerName>>(userIds.Select(id => new AgentPlayerName(id, id)).ToArray());
     }
 }

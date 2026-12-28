@@ -41,4 +41,6 @@ export interface CasualMatchDetail {
      */
   deathmatchMinutes: number | string | null;
   configuration: AgentMatchSettings;
+  archived: boolean;
+  canEditConfiguration: boolean;
 }

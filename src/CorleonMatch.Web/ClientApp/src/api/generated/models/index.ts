@@ -121,6 +121,7 @@ export * from './tournamentReplayCatalog';
 export * from './tournamentResults';
 export * from './tournamentRunState';
 export * from './tournamentStatisticsReport';
+export * from './updateCasualMatchCommand';
 export * from './updatePlayerCommand';
 export * from './updateTournamentCommand';
 export * from './updateTournamentConfiguration';

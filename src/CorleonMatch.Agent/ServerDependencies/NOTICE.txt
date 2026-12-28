@@ -1,0 +1,29 @@
+CorleonMatch server dependencies (unmodified upstream binaries)
+
+CSS:DM 2.1.6-git328 (SourceMod 1.12 build)
+Copyright AlliedModders LLC and contributors; GPL version 2 or later.
+https://github.com/alliedmodders/cssdm/releases/tag/v2.1.6-git328
+
+SourceMod 1.12.0.7265, with the CS:S gamedata update from 1.12.0.7268
+Copyright SourceMod Development Team and contributors; GPL version 3
+with the exceptions and third-party notices in sourcemod/licenses.
+https://github.com/alliedmodders/sourcemod/releases/tag/1.12.0.7265
+https://github.com/alliedmodders/sourcemod/commit/b1761f4405394c7e92bfe8734b48e03953e13ba4
+Build 7268 has no official Windows binary at preparation time.
+
+Metamod:Source 1.12.0.1231
+Copyright Metamod:Source Development Team; zlib/libpng license.
+https://github.com/alliedmodders/metamod-source/releases/tag/1.12.0.1231
+
+sources.zip accompanies these binaries with matching source code, licenses,
+copyright notices, build scripts and pinned recursive submodules. The separate
+game.css.txt in addons/sourcemod/gamedata/sm-cstrike.games is the upstream
+7268 gamedata file, covered by SourceMod's license. Source trees contain
+upstream instructions for obtaining the external engine SDK and build tools.
+
+CorleonMatch relocates CSS:DM plugins into plugins/disabled/cssdm and excludes
+other games' engine-specific DLLs, optional GeoIP/MySQL/cURL extensions,
+the MaxMind database and debug symbols. Runtime binaries and
+upstream configuration contents are not modified. CorleonMatch controls
+activation, bot quotas and match rules. Dependencies run only on the host;
+joining players need no additional client plugins or software.

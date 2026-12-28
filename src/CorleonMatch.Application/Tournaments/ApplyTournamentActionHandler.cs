@@ -5,6 +5,7 @@ using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Audit.Entities;
 using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Tournaments.Enums;
 namespace CorleonMatch.Application.Tournaments;
 public static class ApplyTournamentActionHandler
 {
@@ -12,8 +13,12 @@ public static class ApplyTournamentActionHandler
         IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IRepository<TournamentRun> runs, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
-        if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
+        if (user is null) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.Id], token) ?? throw new KeyNotFoundException();
+        var canManage = tournament.Kind == SessionKind.Tournament
+            ? user.HasPermission(Permissions.Tournaments.ManageAll)
+            : user.CanManageAgentTournament(tournament.HostUserId);
+        if (!canManage) throw new UnauthorizedAccessException();
         if (tournament.Version != command.ExpectedVersion) throw new InvalidOperationException("Tournament changed.");
         var before = TournamentAudit.Snapshot(tournament);
         switch(command.Action)

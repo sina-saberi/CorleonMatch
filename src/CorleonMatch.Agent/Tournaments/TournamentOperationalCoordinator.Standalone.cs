@@ -19,10 +19,15 @@ public sealed partial class TournamentOperationalCoordinator
             if (response.Contains("failed", StringComparison.OrdinalIgnoreCase))
                 throw new TournamentOperationException($"CSS:DM could not load {plugin}.");
         }
+        var version = await _server!.CommandAsync("cssdm_version", _lifetime.Token);
+        if (!version.Contains("2.1.6", StringComparison.Ordinal))
+            throw new TournamentOperationException("The bundled CSS:DM extension did not load. Inspect the Agent and SourceMod extension logs; dependencies will be repaired on the next stopped-server startup.");
+        _log.Info("CSS:DM 2.1.6 plugins and native extension loaded for Deathmatch.");
         var menu = await DeathmatchEquipment.WriteMenuAsync(_saved!.Installation, map, _saved.Detail.RestrictedWeapons, _lifetime.Token);
         try
         {
             await ReloadDeathmatchMapAsync(map, original);
+            _log.Info("CSS:DM Deathmatch map initialization confirmed.");
         }
         finally
         {
@@ -96,7 +101,7 @@ public sealed partial class TournamentOperationalCoordinator
         var scores = lines.Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
             .Select(line => JsonSerializer.Deserialize<SessionPlayerScore>(line[prefix.Length..], Json) ??
                 throw new TournamentOperationException("The server returned an invalid player score.")).ToArray();
-        if (scores.Length == 0 || !lines.Contains($"CM_SCORES_END {scores.Length}") ||
+        if ((scores.Length == 0 && Evidence?.Phase != "Stopped") || !lines.Contains($"CM_SCORES_END {scores.Length}") ||
             scores.Select(score => score.UserId).Distinct(StringComparer.Ordinal).Count() != scores.Length ||
             scores.Any(score => score.Kills < 0 || score.Deaths < 0 ||
                 !_saved!.Detail.Roster.Any(player => player.UserId == score.UserId)))

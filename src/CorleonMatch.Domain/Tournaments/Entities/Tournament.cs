@@ -94,6 +94,26 @@ public sealed class Tournament
         Touch(now);
     }
 
+    public void EditCasual(string actorId, bool isAdministrator, string name, string description,
+        string map, MatchConfiguration configuration, int capacity, IReadOnlyList<string> restrictedWeapons,
+        int deathmatchMinutes = 5)
+    {
+        DemandManagement(actorId, isAdministrator);
+        DemandUpcoming();
+        if (Kind == SessionKind.Tournament) throw new InvalidOperationException("A standalone match is required.");
+        ArgumentNullException.ThrowIfNull(restrictedWeapons);
+        if (Kind == SessionKind.Deathmatch && deathmatchMinutes is < 1 or > 60)
+            throw new ArgumentOutOfRangeException(nameof(deathmatchMinutes));
+        // Configure normally clears oversized teams. An edit must preserve the roster instead.
+        if (_teams.Any(t => _teamMembers.Count(m => m.TeamId == t.Id) > capacity / 2))
+            throw new ArgumentException("Capacity must accommodate the existing teams.");
+        var now = DateTime.UtcNow;
+        Configure(name, description, ScheduledDate, ScheduledTime, [map], configuration,
+            new WarmupConfiguration(false), capacity, [], [], restrictedWeapons, now);
+        if (Kind == SessionKind.Deathmatch) DeathmatchMinutes = deathmatchMinutes;
+        Touch(now);
+    }
+
     private void Configure(string name, string description, DateOnly date, TimeOnly time,
         IEnumerable<string> maps, MatchConfiguration configuration, WarmupConfiguration warmup,
         int capacity, IEnumerable<string>? warmupMaps, IEnumerable<string>? warmupWeapons,

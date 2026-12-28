@@ -2,6 +2,7 @@ using CorleonMatch.Agent.Commands;
 using System.IO;
 using CorleonMatch.Agent.Diagnostics;
 using CorleonMatch.Agent.GameClient;
+using CorleonMatch.Agent.GameServer;
 using CorleonMatch.Agent.Localization;
 using CorleonMatch.Agent.Persistence;
 
@@ -113,6 +114,7 @@ public sealed class SettingsViewModel : ViewModelBase
             Validate();
             RefreshIdentity();
             if (!_storageChecked || !StorageMatchesCheck()) await CheckStorageAsync();
+            await ProvisionDependenciesAsync();
             IsSearching = false;
         }
     }
@@ -191,6 +193,17 @@ public sealed class SettingsViewModel : ViewModelBase
     }
 
     public Func<bool>? OperationalLock { get; set; }
+    private async Task ProvisionDependenciesAsync()
+    {
+        if (!ValidInstallation || !StorageReady || OperationalLock?.Invoke() == true) return;
+        try { await ServerDependencyBundle.EnsureAsync(GamePath, StoragePath, _log.Info, CancellationToken.None); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Initialization must still permit recovery of an existing server.
+            // Startup enforces provisioning again before installing the match plugin.
+            _log.Warning("Server dependencies will be retried before the next server startup: " + error.Message);
+        }
+    }
     private async Task SaveAsync()
     {
         if(OperationalLock?.Invoke()==true) { _log.Warning("Stop the active tournament before changing installation or storage settings.");return; }
@@ -204,6 +217,7 @@ public sealed class SettingsViewModel : ViewModelBase
         {
             var storage = await CheckStorageAsync();
             if (!storage.IsValid || !StorageReady) return;
+            await ServerDependencyBundle.EnsureAsync(GamePath, StoragePath, _log.Info, CancellationToken.None);
             GameInstallation.Save(GamePath);
             LocalStorage.Save(storage.Path!);
             _log.Success("Game and local data folder settings saved.");
@@ -211,9 +225,9 @@ public sealed class SettingsViewModel : ViewModelBase
             RequiresInstallation = false;
             saved = true;
         }
-        catch (IOException) { SaveFailed = true; _log.Error("Could not save local settings."); }
-        catch (UnauthorizedAccessException) { SaveFailed = true; _log.Error("Access denied while saving local settings."); }
-        catch (InvalidOperationException) { Validate(); }
+        catch (IOException error) { SaveFailed = true; _log.Error("Could not save settings or provision server dependencies: " + error.Message); }
+        catch (UnauthorizedAccessException error) { SaveFailed = true; _log.Error("Access denied while saving settings or provisioning server dependencies: " + error.Message); }
+        catch (InvalidOperationException error) { SaveFailed = true; _log.Error("Configuration save blocked: " + error.Message); Validate(); }
         finally { IsSaving = false; }
         if (saved)
         {

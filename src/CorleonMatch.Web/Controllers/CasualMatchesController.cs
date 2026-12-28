@@ -68,4 +68,27 @@ public sealed class CasualMatchesController(IMessageBus bus, TournamentNotificat
         catch (InvalidOperationException) { return Conflict(); }
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Conflict(); }
     }
+
+    [HttpPut("{id:guid}", Name = "UpdateCasualMatch")]
+    [ProducesResponseType<Guid>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(401)]
+    [ProducesResponseType(403)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<ActionResult<Guid>> Update(Guid id, UpdateCasualMatchCommand command, CancellationToken token)
+    {
+        if (command.Id != id) return BadRequest();
+        try
+        {
+            var changed = await bus.InvokeAsync<Guid>(command, token);
+            await notifications.ChangedAsync(changed);
+            return Ok(changed);
+        }
+        catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid match configuration."); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Match changed or is not editable."); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Match changed."); }
+    }
 }

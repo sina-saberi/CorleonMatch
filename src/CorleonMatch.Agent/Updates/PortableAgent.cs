@@ -19,7 +19,7 @@ internal static class PortableAgent
 
     private static string? ReadEndpoint()
     {
-        if (!IsPortable || !File.Exists(EndpointPath)) return null;
+        if (!File.Exists(EndpointPath)) return null;
         try
         {
             if (new FileInfo(EndpointPath).Length > 4096) return null;

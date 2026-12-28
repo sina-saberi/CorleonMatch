@@ -66,6 +66,8 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
     [HttpPost("{id:guid}/actions", Name = "ApplyTournamentAction")]
     [ProducesResponseType<Guid>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType(401)]
+    [ProducesResponseType(403)]
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<ActionResult<Guid>> Action(Guid id, ApplyTournamentActionCommand request, CancellationToken token)

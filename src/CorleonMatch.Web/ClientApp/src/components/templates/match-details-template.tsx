@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 type Props = {
-  back: ReactNode
+  back?: ReactNode
   header: ReactNode
   controls?: ReactNode
   connection?: ReactNode

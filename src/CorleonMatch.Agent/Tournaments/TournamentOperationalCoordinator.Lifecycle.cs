@@ -215,7 +215,26 @@ public sealed partial class TournamentOperationalCoordinator
     private async Task StopCoreAsync(string end)
     {
         if(_saved==null)return;
-        if(_server!=null&&!_server.HasExited) { await _server.CommandAsync("cm_stop",_lifetime.Token);await _server.CommandAsync("tv_stoprecord",_lifetime.Token);await Task.Delay(1500,_lifetime.Token);await PreserveArtifactsAsync(end);await _server.StopAsync(_lifetime.Token); }
+        if(_server!=null&&!_server.HasExited)
+        {
+            await _server.CommandAsync("cm_stop",_lifetime.Token);
+            if (end == "Stopped" && _saved.Detail.Tournament.Kind == "Deathmatch")
+            {
+                Evidence = await ReadStateAsync();
+                if (Evidence.Phase != "Stopped") throw new TournamentOperationException("The server has not confirmed Deathmatch shutdown.");
+                // Snapshot totals durably before terminating the process. Reconnection retries
+                // this stopped observation without turning an administrative abort into completion.
+                var scores = await ReadStandaloneScoresAsync();
+                var observation = new ObserveTournamentRunCommand(_saved.RunId, "Stopped", Evidence.MapIndex,
+                    _saved.ReportSequence + 1, Evidence.Alpha, Evidence.Bravo, "", scores);
+                _saved = _saved with { ReportSequence = observation.Sequence, PendingObservation = observation };
+                Save();
+            }
+            await _server.CommandAsync("tv_stoprecord",_lifetime.Token);
+            await Task.Delay(1500,_lifetime.Token);
+            await PreserveArtifactsAsync(end);
+            await _server.StopAsync(_lifetime.Token);
+        }
         else
         {
             await PreserveArtifactsAsync("Interrupted");
@@ -227,7 +246,7 @@ public sealed partial class TournamentOperationalCoordinator
         await StopDownloadsAsync();
         _saved=_saved with{Stopped=true,EndPhase=end};Save();
         Evidence=(Evidence??new(_saved.RunId,end,0,0,0,0,"",false)) with{Phase=end,Recording=false};
-        try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId && run.Active)await ReportAsync();Finish(); }
+        try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId && (run.Active || _saved.PendingObservation is { Phase: "Stopped" }))await ReportAsync();Finish(); }
         catch(Exception e) when(e is System.Net.Http.HttpRequestException or OperationCanceledException) { _log.Warning("Server stopped; backend acknowledgement pending. Synchronization will resume after reconnecting."); }
     }
     private void Finish() { _checkpoints.Archive(_saved!.RunId);_saved=null;_server?.Dispose();_server=null;Changed?.Invoke(); }

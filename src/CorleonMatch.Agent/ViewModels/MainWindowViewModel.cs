@@ -138,6 +138,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         Startup.IsFailed = false;
         try
         {
+            _log.Info("Verifying saved session with backend " + _authentication.Origin + ".");
             var user = await _authentication.RestoreSessionAsync(_lifetime.Token);
             if (_disposed) return;
             if (user is null) { CurrentPage = Login; return; }
@@ -147,7 +148,9 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Net.CookieException or ArgumentException)
         {
             if (_disposed) return;
-            _log.Warning("Saved session could not be verified; retaining local session.");
+            var reason = ex is System.Net.Http.HttpRequestException http ? $"HTTP {http.HttpRequestError}; status {http.StatusCode?.ToString() ?? "unavailable"}."
+                : ex is InvalidOperationException ? ex.Message : ex.GetType().Name;
+            _log.Warning("Saved session could not be verified; retaining local session. " + reason);
             Startup.IsFailed = true;
         }
         finally { _sessionBusy = false; }

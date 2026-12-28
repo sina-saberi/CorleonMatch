@@ -49,7 +49,7 @@ export function TournamentCreateSummary({ onCreate, validated, mode, back, match
   const content = <div className="flex flex-col gap-3">
       {rows.map(({ icon: Icon, label, value }) => <div key={label} className="flex items-center gap-2 text-sm"><Icon className="size-4 shrink-0 text-primary" /><span className="flex-1 text-muted-foreground">{label}</span><span className="font-medium tabular-nums">{value}</span></div>)}
       {!matchMode && <TournamentWarmupFields readOnly={mode === 'readonly'} />}
-      <div className="flex flex-col gap-2 border-t pt-3">{mode !== 'readonly' && <Button type="button" disabled={isSubmitting} onClick={() => { if (matchMode) setOpen(false); onCreate() }} size="lg"><Trophy />{t(matchMode ? 'casualMatches.create' : mode === 'edit' ? 'tournamentDetails.saveChanges' : 'tournaments.create')}</Button>}<Button asChild variant="outline"><Link to={back}>{t(mode === 'readonly' ? 'tournamentDetails.back' : 'createTournament.cancel')}</Link></Button></div>
+      <div className="flex flex-col gap-2 border-t pt-3">{mode !== 'readonly' && <Button type="button" disabled={isSubmitting} onClick={() => { if (matchMode) setOpen(false); onCreate() }} size="lg"><Trophy />{t(mode === 'edit' ? 'tournamentDetails.saveChanges' : matchMode ? 'casualMatches.create' : 'tournaments.create')}</Button>}<Button asChild variant="outline"><Link to={back}>{t(mode === 'readonly' ? 'tournamentDetails.back' : 'createTournament.cancel')}</Link></Button></div>
       {validated && <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{t(mode === 'edit' ? 'tournamentDetails.previewSaved' : 'createTournament.validated')}</p>}
   </div>
   if (mobile) return actionHost ? createPortal(

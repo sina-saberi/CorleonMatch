@@ -18,6 +18,39 @@ namespace CorleonMatch.Infrastructure.Tests;
 
 public sealed class AbortedTournamentRunTests
 {
+    [Fact]
+    public async Task DeathmatchAbortRetainsStoppedTotalsWithoutCompletingOrReactivating()
+    {
+        var match = Match(SessionKind.Deathmatch);
+        match.Start("host", true);
+        var run = TournamentRun.Claim(Guid.NewGuid(), match.Id, "host");
+        run.Observe("Live", 0, 1, 0, 0, "127.0.0.1:27015", "[]");
+        var tournaments = Tournaments(match);
+        var runs = Runs(run);
+        var audit = new MemoryRepository<AuditLog>(item => item.Id);
+        var work = new Work();
+        await ApplyTournamentActionHandler.Handle(new(match.Id, match.Version, "abort"), new Operator(),
+            tournaments, audit, runs, work, default);
+        var observation = new ObserveTournamentRunCommand(run.Id, "Stopped", 0, 2, 0, 0, "",
+            [new("one", 7, 3), new("two", 3, 7)]);
+        await TournamentRunHandler.Handle(observation, new Operator(), tournaments, runs, audit, work, default);
+        var report = run.ResultsJson;
+        Assert.Contains("\"Kills\":7", report);
+        Assert.Equal(TournamentStatus.Aborted, match.Status);
+        Assert.Equal("Stopped", run.Phase);
+        Assert.Null(run.ActiveSlot);
+        Assert.Empty(run.Endpoint);
+        var saves = work.Saves;
+        await TournamentRunHandler.Handle(observation, new Operator(), tournaments, runs, audit, work, default);
+        Assert.Equal(saves, work.Saves);
+        await TournamentRunHandler.Handle(observation with { Phase = "Completed", Sequence = 3 },
+            new Operator(), tournaments, runs, audit, work, default);
+        Assert.Equal(report, run.ResultsJson);
+        Assert.Equal(TournamentStatus.Aborted, match.Status);
+        await Assert.ThrowsAsync<ArgumentException>(() => TournamentRunHandler.Handle(
+            observation with { PlayerScores = [new("intruder", 4, 0)] }, new Operator(), tournaments, runs, audit, work, default));
+    }
+
     [Theory]
     [InlineData("Starting")]
     [InlineData("Prepared")]
@@ -145,9 +178,9 @@ public sealed class AbortedTournamentRunTests
         Assert.Equal(1, stale.ActiveSlot);
     }
 
-    private static Tournament Match()
+    private static Tournament Match(SessionKind kind = SessionKind.Casual)
     {
-        var match = Tournament.CreateCasual("host", "Match", "de_dust2", SessionKind.Casual, "", new(), 8, []);
+        var match = Tournament.CreateCasual("host", "Match", "de_dust2", kind, "", new(), 8, []);
         match.Join("one"); match.SetReady("one", true);
         match.Join("two"); match.SetReady("two", true);
         match.AssignTeams("host", true, ["one"], ["two"]);

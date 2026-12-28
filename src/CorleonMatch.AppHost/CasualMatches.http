@@ -42,3 +42,81 @@ X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
   "alpha": ["{{alphaId}}"],
   "bravo": ["{{bravoId}}"]
 }
+
+### Refresh version after saving teams (200)
+# @name editableMatch
+GET {{host}}/api/matches/{{createdMatch.response.body.$}}
+
+### Edit an unstarted match (200). Identity, kind and roster remain unchanged.
+# @name updatedMatch
+PUT {{host}}/api/matches/{{createdMatch.response.body.$}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
+
+{
+  "id": "{{createdMatch.response.body.$}}",
+  "expectedVersion": "{{editableMatch.response.body.$.version}}",
+  "name": "Updated casual",
+  "description": "Configuration edit acceptance",
+  "map": "de_inferno",
+  "capacity": 10,
+  "friendlyFire": false,
+  "restrictedWeapons": ["awp"],
+  "rounds": 16,
+  "switchAfter": 8,
+  "roundTime": 180,
+  "buyTime": 30,
+  "freezeTime": 5,
+  "bombTime": 35,
+  "startMoney": 800,
+  "deathmatchMinutes": 10
+}
+
+### Repeating the previous PUT with its old version returns 409. Invalid settings return 400.
+### Missing CSRF returns 400; anonymous access returns 401; a non-managing account returns 403.
+### Route/body ID mismatch returns 400; a tournament ID or missing match returns 404.
+### After starting through the Agent, a fresh-version configuration PUT returns 409.
+
+### Refresh before archiving (200)
+# @name archivableMatch
+GET {{host}}/api/matches/{{createdMatch.response.body.$}}
+
+### Archive an unstarted or terminal match (200). The shared lifecycle endpoint is intentional.
+POST {{host}}/api/tournaments/{{createdMatch.response.body.$}}/actions
+Content-Type: application/json
+X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
+
+{
+  "id": "{{createdMatch.response.body.$}}",
+  "expectedVersion": "{{archivableMatch.response.body.$.version}}",
+  "action": "archive"
+}
+
+### Archived detail stays readable (200, archived=true, canEditConfiguration=false).
+GET {{host}}/api/matches/{{createdMatch.response.body.$}}
+
+### Archived match disappears from the active list (200); statistics and recording references remain stored.
+GET {{host}}/api/matches
+
+### Abort acceptance: use a separate ongoing test match, not the archived match above.
+@activeMatchId = replace-with-ongoing-test-match-id
+
+### Read active match and current version (200)
+# @name activeMatch
+GET {{host}}/api/matches/{{activeMatchId}}
+
+### Abort (200). Reservations are released, Agent-owned shutdown runs on sync/reconnection.
+### Starting, prepared, live, paused and interrupted runs all use this operation.
+### Upcoming/completed/archived states or stale versions return 409. Non-managers return 403.
+POST {{host}}/api/tournaments/{{activeMatchId}}/actions
+Content-Type: application/json
+X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
+
+{
+  "id": "{{activeMatchId}}",
+  "expectedVersion": "{{activeMatch.response.body.$.version}}",
+  "action": "abort"
+}
+
+### Confirm Aborted status and retained roster/scores (200), then inspect the owning Agent's shutdown.
+GET {{host}}/api/matches/{{activeMatchId}}

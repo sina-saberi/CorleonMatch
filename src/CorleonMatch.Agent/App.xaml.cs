@@ -13,15 +13,71 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        if (e.Args.Length > 0 && e.Args[0] == Updates.PortableAgentUpdater.HelperArgument)
+        string[] arguments;
+        try
         {
-            Shutdown(Updates.PortableAgentUpdater.RunHelper(e.Args));
+            var startup = AgentElevation.ReadStartupArguments(e.Args);
+            arguments = startup.Arguments;
+            if (startup.BackendOrigin is { } origin)
+                Environment.SetEnvironmentVariable("CORLEONMATCH_API_URL", origin, EnvironmentVariableTarget.Process);
+        }
+        catch (ArgumentException)
+        {
+            Localization.AgentLocalization.Instance.Initialize();
+            System.Windows.MessageBox.Show(Localization.AgentLocalization.Instance.Translate("Enter a valid server address."),
+                "CorleonMatch Agent", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+        // Portable builds already request elevation in their executable manifest.
+        // Debug/framework-dependent launches must request the same approval before
+        // settings detection, dependency repair, or an operational checkpoint starts.
+        if (!AgentElevation.IsAdministrator())
+        {
+            var log = new Diagnostics.AgentLog(Dispatcher);
+            try
+            {
+                log.Info("Requesting Windows administrator approval for the Agent.");
+                var exitCode = AgentElevation.Relaunch(arguments,
+                    waitForExit: arguments.FirstOrDefault() == GameServer.ServerDependencyInstaller.Argument);
+                if (exitCode is null)
+                {
+                    log.Warning("Administrator approval was cancelled; the Agent did not start.");
+                    Localization.AgentLocalization.Instance.Initialize();
+                    System.Windows.MessageBox.Show(Localization.AgentLocalization.Instance.Translate(
+                        "Administrator permission was not granted. Start the Agent again to approve the Windows prompt."),
+                        "CorleonMatch Agent", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Shutdown(1);
+                    return;
+                }
+                Shutdown(exitCode.Value);
+            }
+            catch (Exception error) when (error is System.ComponentModel.Win32Exception or System.IO.IOException or InvalidOperationException or ArgumentException)
+            {
+                log.Error("The Agent could not request administrator approval: " + error.Message);
+                Localization.AgentLocalization.Instance.Initialize();
+                System.Windows.MessageBox.Show(Localization.AgentLocalization.Instance.Translate(
+                    "The Agent could not request administrator permission. Start CorleonMatch.Agent.exe as administrator."),
+                    "CorleonMatch Agent", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown(1);
+            }
+            return;
+        }
+        if (arguments.Length is 1 or 2 && arguments[0] == GameServer.ServerDependencyInstaller.Argument)
+        {
+            var log = new Diagnostics.AgentLog(Dispatcher);
+            Shutdown(GameServer.ServerDependencyInstaller.Run(log.Info, log.Error, arguments.ElementAtOrDefault(1)));
+            return;
+        }
+        if (arguments.Length > 0 && arguments[0] == Updates.PortableAgentUpdater.HelperArgument)
+        {
+            Shutdown(Updates.PortableAgentUpdater.RunHelper(arguments));
             return;
         }
         // Connect-only elevated helper bypasses the normal single-instance/UI path.
-        if (e.Args.Length > 0 && e.Args[0] == GameClient.GameClientCommand.HelperArgument)
+        if (arguments.Length > 0 && arguments[0] == GameClient.GameClientCommand.HelperArgument)
         {
-            Shutdown(GameClient.GameClientCommand.RunHelper(e.Args));
+            Shutdown(GameClient.GameClientCommand.RunHelper(arguments));
             return;
         }
         base.OnStartup(e);
@@ -51,7 +107,7 @@ public partial class App : System.Windows.Application
         }
 
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, name + ".Activate");
-        if (Updates.PortableAgent.IsPortable && string.IsNullOrWhiteSpace(Updates.PortableAgent.ConfiguredEndpoint))
+        if (string.IsNullOrWhiteSpace(Updates.PortableAgent.ConfiguredEndpoint))
         {
             Localization.AgentLocalization.Instance.Initialize();
             if (new Views.BackendAddressWindow().ShowDialog() != true) { Shutdown(); return; }
@@ -72,7 +128,7 @@ public partial class App : System.Windows.Application
         );
         SessionEnding += (_, _) => window.AllowSystemShutdown();
         window.Show();
-        if (e.Args.Length > 0 && e.Args[0] == "--cleanup-update") _ = Updates.PortableAgentUpdater.CleanupAsync(e.Args);
+        if (arguments.Length > 0 && arguments[0] == "--cleanup-update") _ = Updates.PortableAgentUpdater.CleanupAsync(arguments);
     }
 
     protected override void OnExit(ExitEventArgs e)

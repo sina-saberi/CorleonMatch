@@ -27,4 +27,12 @@ $link.TargetPath = Join-Path $target 'CorleonMatch.Agent.exe'
 $link.WorkingDirectory = $target
 $link.IconLocation = $link.TargetPath
 $link.Save()
+$provision = Start-Process -FilePath (Join-Path $target 'CorleonMatch.Agent.exe') -ArgumentList '--provision-server-dependencies' -WindowStyle Hidden -Wait -PassThru
+if ($provision.ExitCode -eq 2) {
+    Write-Host 'Server dependencies are bundled. They will be provisioned automatically when a game installation is selected in Agent settings.'
+} elseif ($provision.ExitCode -ne 0) {
+    Write-Warning 'Server dependency provisioning is pending. See %LOCALAPPDATA%/CorleonMatch/Logs/agent.log. The Agent retries before the next server startup.'
+} else {
+    Write-Host 'Bundled server dependencies provisioned and verified.'
+}
 Write-Host 'Installed. Start from the desktop shortcut after opening a fresh Windows session to load the endpoint environment setting.'

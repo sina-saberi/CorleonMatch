@@ -63,6 +63,27 @@ public static class TournamentRunHandler
         if(r.OwnerUserId!=user.Id || !user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
         if (t.Status == TournamentStatus.Aborted)
         {
+            // Only a stopped Deathmatch snapshot may supplement an aborted run.
+            // Never accept delayed completion evidence or reactivate its reservation.
+            if (t.Kind == SessionKind.Deathmatch && c.Phase == "Stopped" && c.PlayerScores is { } stoppedScores)
+            {
+                if (c.MapIndex != r.MapIndex || c.Alpha != r.Alpha || c.Bravo != r.Bravo ||
+                    !string.IsNullOrEmpty(c.Endpoint) || stoppedScores.Count > 32 ||
+                    stoppedScores.Any(p => p is null || p.Kills < 0 || p.Deaths < 0 ||
+                        !t.Participants.Any(member => member.UserId == p.UserId)) ||
+                    stoppedScores.Select(p => p.UserId).Distinct(StringComparer.Ordinal).Count() != stoppedScores.Count)
+                    throw new ArgumentException("Invalid stopped Deathmatch scores.");
+                var existing = JsonSerializer.Deserialize<OperationalMapScore[]>(r.ResultsJson)!;
+                if (existing.Length == 0 && c.Sequence > r.Sequence)
+                {
+                    r.Observe("Stopped", r.MapIndex, c.Sequence, r.Alpha, r.Bravo, "",
+                        JsonSerializer.Serialize(new[] { new OperationalMapScore(r.MapIndex, r.Alpha, r.Bravo, stoppedScores) }));
+                    await work.SaveChangesAsync(token);
+                }
+                else if (c.Sequence == r.Sequence && existing.SingleOrDefault()?.Players is { } savedScores &&
+                    !savedScores.SequenceEqual(stoppedScores))
+                    throw new InvalidOperationException("The saved Deathmatch report differs from the retry.");
+            }
             if (r.ActiveSlot is not null)
             {
                 r.ReleaseForAbort();
@@ -93,7 +114,9 @@ public static class TournamentRunHandler
             throw new ArgumentException("The reset must return to the session's initial phase.");
         if (c.PlayerScores is { } scores)
         {
-            if (t.Kind == SessionKind.Tournament || c.Phase != "MapComplete" || scores.Count is < 1 or > 32 ||
+            var stoppedDeathmatch = t.Kind == SessionKind.Deathmatch && c.Phase == "Stopped";
+            if (t.Kind == SessionKind.Tournament || (c.Phase != "MapComplete" && !stoppedDeathmatch) ||
+                scores.Count > 32 || (!stoppedDeathmatch && scores.Count == 0) ||
                 scores.Any(p => p is null || p.Kills < 0 || p.Deaths < 0 ||
                     !t.Participants.Any(member => member.UserId == p.UserId && member.Status == ParticipantStatus.Ready)) ||
                 scores.Select(p => p.UserId).Distinct(StringComparer.Ordinal).Count() != scores.Count)
@@ -114,6 +137,8 @@ public static class TournamentRunHandler
         if (t.Kind != SessionKind.Tournament && r.Phase == "MapComplete" && c.Phase is not ("Completed" or "Stopped" or "Interrupted"))
             throw new InvalidOperationException("The standalone result is already final.");
         if(c.Phase=="MapComplete") { results.RemoveAll(x=>x.MapIndex==c.MapIndex); results.Add(new(c.MapIndex,c.Alpha,c.Bravo,c.PlayerScores)); }
+        if (t.Kind == SessionKind.Deathmatch && c.Phase == "Stopped" && c.PlayerScores is not null && results.Count == 0)
+            results.Add(new(c.MapIndex, c.Alpha, c.Bravo, c.PlayerScores));
         r.Observe(c.Phase,c.MapIndex,c.Sequence,c.Alpha,c.Bravo,c.Endpoint ?? "",JsonSerializer.Serialize(results));
         if(c.Phase=="Stopped"&&t.Status==TournamentStatus.Ongoing) { var before=TournamentAudit.Snapshot(t); t.Abort(user.Id,user.CanManageAllAgentTournaments()); audit.Add(TournamentAudit.Record(user,t,AuditAction.Aborted,before)); }
         if(c.Phase=="Completed") { var before=TournamentAudit.Snapshot(t); t.Complete(user.Id,user.CanManageAllAgentTournaments()); audit.Add(TournamentAudit.Record(user,t,AuditAction.Completed,before)); }
