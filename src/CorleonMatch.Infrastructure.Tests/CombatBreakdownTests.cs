@@ -62,6 +62,40 @@ public sealed class CombatBreakdownTests
     }
 
     [Fact]
+    public void NativeDamageRejectsCombatAttributedToADisconnectedSession()
+    {
+        var attacker = Player("attacker");
+        var victim = Player("victim");
+        var sessions = new Dictionary<int, MatchPlayer> { [1] = attacker, [2] = victim };
+        var teams = new Dictionary<Guid, TeamSide> { [attacker.Id] = TeamSide.Alpha, [victim.Id] = TeamSide.Bravo };
+        var run = Guid.NewGuid();
+        var evidence = new SourceServerEvidenceDecoder();
+        var marker = $"CORLEON_ROUND run={run} map=0 seq=1 alpha=1 bravo=0";
+        evidence.Read(marker, run, 0, [attacker, victim]);
+        var authoritative = evidence.Rounds.ToArray();
+        Assert.Single(authoritative);
+        SourceRound[] demo = [new(1, 0, 0, 20, 3, 7, "Completed", [Death(1, 2, "ak47")])];
+
+        foreach (var changedUser in new[] { 9, 1, 2 })
+        {
+            var combat = new SourceServerCombatDecoder();
+            combat.Read($"""
+                CORLEON run={run} map=0 seq=0 phase=Live
+                World triggered "Round_Start"
+                "Player<{changedUser}><STEAM_ID><CT>" disconnected
+                "Attacker<1><STEAM_ID><CT>" attacked "Victim<2><STEAM_ID><TERRORIST>" with "ak47" (damage "100") (damage_armor "0") (health "0") (armor "0")
+                "Attacker<1><STEAM_ID><CT>" killed "Victim<2><STEAM_ID><TERRORIST>" with "ak47"
+                World triggered "Round_End"
+                {marker}
+                """, run, 0);
+
+            var expected = changedUser == 9;
+            Assert.Equal(expected, SourceDamageReconciliation.TryReconcile(demo, authoritative, combat, sessions, teams, false));
+            Assert.Equal(expected, combat.AssistCoverageComplete);
+        }
+    }
+
+    [Fact]
     public void PublicationRejectsWeaponAndSideTotalsThatDoNotMatchPlayerMetrics()
     {
         var player = Player("one");

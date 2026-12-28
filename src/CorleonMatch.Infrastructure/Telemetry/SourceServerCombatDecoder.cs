@@ -17,7 +17,7 @@ public sealed class SourceServerCombatDecoder
         "\\x22[^\\x22<]+<(?<id>\\d+)><[^>]*><(?<team>[^>]*)>\\x22\\s+committed suicide with\\s+\\x22(?<weapon>[^\\x22]+)\\x22",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex SessionChange = new(
-        """\x22[^\x22<]+<(?<id>\d+)><[^>]*><[^>]*>\x22\s+(?:connected|disconnected|joined team)""",
+        """\x22[^\x22<]+<(?<id>\d+)><[^>]*><[^>]*>\x22\s+(?<change>connected|disconnected|joined team)""",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex RoundMarker = new(
         """CORLEON_ROUND\s+run=(?<run>\S+)\s+map=(?<map>\d+)\s+seq=(?<seq>\d+)\s+alpha=\d+\s+bravo=\d+""",
@@ -42,7 +42,7 @@ public sealed class SourceServerCombatDecoder
     public sealed record DamageEvent(Attack Value) : CombatLogEvent;
     public sealed record WorldDamageEvent(int VictimUserId, int RawDamage, int HealthAfter, int? EffectiveDamage) : CombatLogEvent;
     public sealed record KillEvent(Kill Value) : CombatLogEvent;
-    public sealed record SessionEvent(int UserId) : CombatLogEvent;
+    public sealed record SessionEvent(int UserId, bool Disconnected = false) : CombatLogEvent;
     public sealed record Round(int Sequence, IReadOnlyList<CombatLogEvent> Events)
     {
         public IReadOnlyList<int> CaptureSequences { get; init; } = [];
@@ -50,6 +50,25 @@ public sealed class SourceServerCombatDecoder
         public IReadOnlyList<int> Defusers { get; init; } = [];
         public IReadOnlyList<Attack> Attacks => Events.OfType<DamageEvent>().Select(x => x.Value).ToArray();
         public IReadOnlyList<Kill> Kills => Events.OfType<KillEvent>().Select(x => x.Value).ToArray();
+
+        public bool HasCombatAfterDisconnect()
+        {
+            // Earlier combat from a departing player still counts. Events attributed
+            // to the disconnected user ID after it leaves contradict the native ledger.
+            var disconnected = new HashSet<int>();
+            foreach (var item in Events)
+            {
+                if (item is SessionEvent { Disconnected: true } session) disconnected.Add(session.UserId);
+                if (item switch
+                {
+                    DamageEvent damage => disconnected.Contains(damage.Value.AttackerUserId) || disconnected.Contains(damage.Value.VictimUserId),
+                    WorldDamageEvent world => disconnected.Contains(world.VictimUserId),
+                    KillEvent kill => disconnected.Contains(kill.Value.AttackerUserId) || disconnected.Contains(kill.Value.VictimUserId),
+                    _ => false
+                }) return true;
+            }
+            return false;
+        }
     }
 
     private sealed class OpenRound
@@ -82,9 +101,10 @@ public sealed class SourceServerCombatDecoder
     public int UnparsedAttacks { get; private set; }
     public int UnparsedDeaths { get; private set; }
     public int UnparsedDefuses { get; private set; }
-    public bool AssistCoverageComplete => Rounds.Values.SelectMany(x => x.Events).All(x =>
-        (x is not DamageEvent d || d.Value.EffectiveDamage is not null) &&
-        (x is not WorldDamageEvent world || world.EffectiveDamage is not null));
+    public bool AssistCoverageComplete => Rounds.Values.All(round =>
+        !round.HasCombatAfterDisconnect() && round.Events.All(x =>
+            (x is not DamageEvent damage || damage.Value.EffectiveDamage is not null) &&
+            (x is not WorldDamageEvent world || world.EffectiveDamage is not null)));
     public int InvalidRoundMarkers { get; private set; }
     public int AssistThreshold { get; init; } = 40;
 
@@ -196,7 +216,7 @@ public sealed class SourceServerCombatDecoder
             var session = SessionChange.Match(line);
             if (session.Success && int.TryParse(session.Groups["id"].Value, out var changed))
             {
-                _current.Events.Add(new SessionEvent(changed));
+                _current.Events.Add(new SessionEvent(changed, session.Groups["change"].Value == "disconnected"));
                 _current.Health.Remove(changed);
                 _current.UncertainHealth.Add(changed);
                 continue;

@@ -62,6 +62,9 @@ public sealed class SourceFirearmEvidenceTests
     [InlineData("unconfirmedBurst", "IncompleteEvidence")]
     [InlineData("overlappingBurst", "IncompleteEvidence")]
     [InlineData("nonBurst", "IncompleteEvidence")]
+    [InlineData("sameTickMisses", "Complete")]
+    [InlineData("sameTickMissingImpact", "IncompleteEvidence")]
+    [InlineData("sameTickDamage", "IncompleteEvidence")]
     [InlineData("flash", "Complete")]
     [InlineData("activity", "NoShots")]
     [InlineData("invalidDebit", "NoShots")]
@@ -115,7 +118,20 @@ public sealed class SourceFirearmEvidenceTests
         if (!freezeActivity) lines.Add("World triggered \"Round_Start\"");
 
         var burstScenario = scenario is "glockBurst" or "famasBurst" or "unconfirmedBurst" or "overlappingBurst" or "nonBurst";
-        if (burstScenario)
+        if (scenario is "sameTickMisses" or "sameTickMissingImpact" or "sameTickDamage")
+        {
+            Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=p90");
+            Row("bullet_impact", 20, "uid=1 serial=101 team=3");
+            Row("bullet_impact", 20, "uid=1 serial=101 team=3");
+            var secondShot = Row("weapon_fire", 20, "uid=1 serial=101 team=3 weapon=p90");
+            if (scenario != "sameTickMissingImpact") Row("bullet_impact", 20, "uid=1 serial=101 team=3");
+            if (scenario == "sameTickDamage")
+            {
+                lines.Add("\"A<1><BOT><CT>\" attacked \"C<3><BOT><TERRORIST>\" with \"p90\" (damage \"25\") (damage_armor \"0\") (health \"75\") (armor \"0\")");
+                Row("player_hurt", 20, $"uid=3 serial=103 team=2 attacker=1 attackerSerial=101 attackerTeam=3 weapon=p90 damage=25 armorDamage=0 health=75 armor=0 hitgroup=2 candidate={secondShot}");
+            }
+        }
+        else if (burstScenario)
         {
             var weapon = scenario switch { "famasBurst" => "famas", "nonBurst" => "usp", _ => "glock" };
             if (scenario == "overlappingBurst")
@@ -189,6 +205,11 @@ public sealed class SourceFirearmEvidenceTests
         }
         else if (scenario is "glockBurst" or "famasBurst")
             Assert.Equal(((int?)1, (int?)1), accuracy.Players[players[0].Id]);
+        else if (scenario == "sameTickMisses")
+        {
+            Assert.Equal(((int?)2, (int?)0), accuracy.Players[players[0].Id]);
+            Assert.Equal(new WeaponAccuracyEvidence("p90", "ct", 2, 0), Assert.Single(accuracy.Weapons![players[0].Id]));
+        }
         else if (scenario == "noShots" || trackedActivity || spatial) Assert.All(players, p => Assert.Equal(((int?)0, (int?)0), accuracy.Players[p.Id]));
         else Assert.Empty(accuracy.Players);
 
