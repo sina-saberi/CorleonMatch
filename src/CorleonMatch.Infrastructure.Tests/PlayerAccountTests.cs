@@ -585,8 +585,15 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<TelegramSettingsView>(new GetTelegramSettings()));
             authentication.Actor = administrator;
             telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, null, true, null, null, false, null, true, true, true, true)));
-            Assert.False(telegram.TokenConfigured);
-            Assert.False((await Read<TelegramTestResult>(new TestTelegramSettings(false))).Success);
+            Assert.True(telegram.TokenConfigured);
+            telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, "   ", false, null, null, false, null, true, true, true, true)));
+            Assert.True(telegram.TokenConfigured);
+            using (var scope = host.Services.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var persisted = await context.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId);
+                Assert.NotNull(persisted?.ProtectedBotToken);
+            }
 
             var referenced = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Host player", userName + "-host", null, SystemRoles.Player));
             using (var scope = host.Services.CreateScope())

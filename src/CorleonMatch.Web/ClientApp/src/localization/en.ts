@@ -69,6 +69,7 @@ export const en = {
   tacticalMap: tacticalMapEnglish,
   bodyHeatmap: bodyHeatmapEnglish,
   agentRelease: {
+    currentLabel: 'Current release', newRelease: 'New release', dropFile: 'Drag and drop your executable', browse: 'Browse files', removeFile: 'Remove file',
     agent: 'CorleonMatch Agent', download: 'Download Agent', description: 'The Windows companion for Counter-Strike: Source tournaments.',
     join: 'Launch and join games with your linked player account.', host: 'Host tournaments and automatically capture match results.',
     portable: 'Portable Windows x64 executable. Windows requests administrator permission each time you launch it.', releaseInfo: 'Version {{version}} · {{size}} MB',
@@ -298,7 +299,7 @@ export const en = {
 
     "testMessage": "Send test message",
 
-    "group": "Group configuration",
+    "group": "Bot & Group configuration",
 
     "chatId": "Chat ID",
 

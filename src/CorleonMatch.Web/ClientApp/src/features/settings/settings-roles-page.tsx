@@ -1,6 +1,7 @@
+import { SettingsActionBar } from './settings-action-bar'
 import { RolesSkeleton } from './settings-skeleton'
 import { ContentState } from '@/components/organisms/content-state'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Plus, ShieldCheck, LockKeyhole, Trash2, Check, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -28,8 +29,8 @@ const permissionGroups = [
   ] },
 ] as const
 
-function RoleEditor({ role, onDelete, onSaved }: {
-  role: RoleSettingsItem; onDelete: () => void; onSaved: (role: RoleSettingsItem) => void
+function RoleEditor({ role, onDelete, onSaved, children }: {
+  role: RoleSettingsItem; onDelete: () => void; onSaved: (role: RoleSettingsItem) => void; children: ReactNode
 }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<RoleSettingsRequest>({ name: role.name, description: role.description, permissions: role.permissions })
@@ -40,9 +41,18 @@ function RoleEditor({ role, onDelete, onSaved }: {
     setSaved(false)
     update.reset()
   }
-  return <Card className="min-w-0 border ring-0">
+  return <>
+    <SettingsActionBar actions={role.system ? <span className="flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-4"/>{t('adminSettings.protectedRole')}</span> : <>
+      {Number(role.memberCount) > 0 && <span className="text-xs text-muted-foreground">{t('adminSettings.assignedRole')}</span>}
+      {saved && <span role="status" className="text-xs text-emerald-400">{t('adminSettings.saved')}</span>}
+      {update.isError && <span role="alert" className="text-xs text-destructive">{t('players.operationFailed')}</span>}
+      <Button type="button" variant="outline" className="text-destructive" onClick={onDelete} disabled={Number(role.memberCount) > 0 || update.isPending}><Trash2/>{t('adminSettings.deleteRole')}</Button>
+      <Button type="submit" form="role-settings-form" disabled={update.isPending}>{t('adminSettings.save')}</Button>
+    </>}><span className="flex items-center gap-2 text-sm font-medium"><ShieldCheck className="size-5 text-primary"/>{role.name}</span></SettingsActionBar>
+    {children}
+    <Card className="min-w-0 border ring-0">
     <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/>{role.name}</CardTitle></CardHeader>
-    <CardContent><form className="flex flex-col gap-4" onSubmit={event => {
+    <CardContent><form id="role-settings-form" className="flex flex-col gap-4" onSubmit={event => {
       event.preventDefault()
       if (!role.system) update.mutate({ id: role.id, data: draft })
     }}>
@@ -60,18 +70,8 @@ function RoleEditor({ role, onDelete, onSaved }: {
           </label>)}
         </fieldset>)}
       </div>
-      {role.system ? <p className="flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-4"/>{t('adminSettings.protectedRole')}</p> :
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-          <Button type="button" variant="outline" className="text-destructive" onClick={onDelete} disabled={Number(role.memberCount) > 0 || update.isPending}><Trash2/>{t('adminSettings.deleteRole')}</Button>
-          <div className="flex items-center gap-3">
-            {Number(role.memberCount) > 0 && <span className="text-xs text-muted-foreground">{t('adminSettings.assignedRole')}</span>}
-            {saved && <span role="status" className="text-xs text-emerald-400">{t('adminSettings.saved')}</span>}
-            {update.isError && <span role="alert" className="text-xs text-destructive">{t('players.operationFailed')}</span>}
-            <Button type="submit" disabled={update.isPending}>{t('adminSettings.save')}</Button>
-          </div>
-        </div>}
     </form></CardContent>
-  </Card>
+  </Card></>
 }
 
 export function SettingsRolesPage() {
@@ -93,8 +93,7 @@ export function SettingsRolesPage() {
   if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />
   const roles = query.data.roles
   const role = roles.find(r => r.id === id) ?? roles[0]
-  return <div className="flex flex-col gap-4">
-    <Card className="border ring-0">
+  const roleList = <Card className="border ring-0">
       <CardHeader><div className="flex items-center justify-between gap-2"><CardTitle>{t('adminSettings.roleList')}</CardTitle><Button size="icon-sm" aria-label={t('adminSettings.createRole')} onClick={() => { setName(''); setDescription(''); create.reset(); setCreating(true) }}><Plus/></Button></div></CardHeader>
       <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {roles.map(r => <Button key={r.id} variant="outline" onClick={() => setId(r.id)} aria-pressed={role?.id === r.id} className={'h-auto min-h-16 w-full justify-start gap-3 p-3 text-start ' + (role?.id === r.id ? 'border-primary/50 bg-primary/10 text-primary' : '')}>
@@ -107,7 +106,8 @@ export function SettingsRolesPage() {
         </Button>)}
       </CardContent>
     </Card>
-    {role && <RoleEditor key={role.id} role={role} onDelete={() => { remove.reset(); setDeleting(role) }} onSaved={() => refresh()}/>}
+  return <div className="flex flex-col gap-3">
+    {role ? <RoleEditor key={role.id} role={role} onDelete={() => { remove.reset(); setDeleting(role) }} onSaved={() => refresh()}>{roleList}</RoleEditor> : roleList}
     <Dialog open={creating} onOpenChange={setCreating}><DialogContent className="dark" dir={i18n.dir()}>
       <DialogHeader><DialogTitle>{t('adminSettings.createRole')}</DialogTitle></DialogHeader>
       <form className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); create.mutate({ data: { name, description, permissions: [] } }) }}>

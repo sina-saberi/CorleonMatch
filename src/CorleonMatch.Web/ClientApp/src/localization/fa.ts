@@ -126,6 +126,7 @@ export const fa = {
     "waiting": "نتایج مسابقه در حال همگام‌سازی است."
 }, operations: { phaseStarting: "در حال راه‌اندازی", phasePrepared: "آماده", phaseWarmup: "گرم کردن", phaseLive: "بازی رسمی", phasePaused: "متوقف", phaseResetting: "در حال شروع مجدد نقشه", phaseMapComplete: "پایان نقشه", phaseInterrupted: "قطع‌شده", phaseStopped: "پایان‌یافته", phaseCompleted: "تکمیل‌شده", addParticipant: "افزودن شرکت‌کننده", removeParticipant: "حذف {{name}}", host: "میزبان مسابقات", roster: "تیم شرکت‌کنندگان", bot: "بات", alpha: "آلفا", bravo: "براوو", empty: "مسابقه‌ای موجود نیست", maps: "نقشه‌ها", upcoming: "آینده", ongoing: "در حال برگزاری", noMatch: "اطلاعات تأییدشده سرور موجود نیست.", adminOnly: "مدیریت بازیکنان نیازمند دسترسی مدیر است." },
   agentRelease: {
+    currentLabel: 'نسخه فعلی', newRelease: 'نسخه جدید', dropFile: 'فایل اجرایی را اینجا رها کنید', browse: 'انتخاب فایل', removeFile: 'حذف فایل',
     agent: 'ایجنت CorleonMatch', download: 'دانلود ایجنت', description: 'برنامه ویندوز برای مسابقات کانتر استرایک سورس.',
     join: 'ورود به بازی با حساب بازیکن متصل‌شده.', host: 'میزبانی مسابقات و ثبت خودکار نتایج بازی.',
     portable: 'نسخه قابل حمل ویندوز ۶۴ بیتی. ویندوز هنگام هر اجرا مجوز مدیر را درخواست می‌کند.', releaseInfo: 'نسخه {{version}} · {{size}} مگابایت',
@@ -208,7 +209,7 @@ export const fa = {
     "messageSent": "پیام آزمایشی ارسال شد.",
     "testConnection": "آزمایش اتصال",
     "testMessage": "ارسال پیام آزمایشی",
-    "group": "تنظیمات گروه",
+    "group": "تنظیمات ربات و گروه",
     "chatId": "شناسه گفتگو",
     "topicId": "شناسه موضوع (اختیاری)",
     "proxy": "تنظیمات پراکسی",
