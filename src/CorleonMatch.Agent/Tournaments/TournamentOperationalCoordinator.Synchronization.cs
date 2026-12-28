@@ -53,7 +53,7 @@ public sealed partial class TournamentOperationalCoordinator
                 var pendingRun=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token);
                 if(_saved.EndPhase=="Completed") { var current=await _api.GetTournamentAsync(_saved.Detail.Tournament.Id,_lifetime.Token);if(current.Tournament.Status=="Aborted") { _saved=_saved with{EndPhase="Stopped"};Save(); } }
                 Evidence=Evidence! with{Phase=_saved.EndPhase};
-                if(pendingRun?.Id==_saved.RunId&&pendingRun.Active)await ReportAsync();
+                if(pendingRun?.Id==_saved.RunId&&(pendingRun.Active || _saved.PendingObservation is { Phase: "Stopped" }))await ReportAsync();
                 Finish();return;
             }
             AgentTournamentDetail? fresh = null;
@@ -63,6 +63,13 @@ public sealed partial class TournamentOperationalCoordinator
                 _checkBackendState = false;
                 _nextBackendCheckUtc = DateTime.UtcNow.AddSeconds(5);
                 if (fresh.Tournament.Status == "Aborted") { await StopCoreAsync("Stopped"); return; }
+            }
+            // A stopped score snapshot is also durable shutdown intent. Resume
+            // teardown if the Agent exited after snapshotting but before archiving.
+            if (_saved.Detail.Tournament.Kind == "Deathmatch" && _saved.PendingObservation is { Phase: "Stopped" })
+            {
+                await StopCoreAsync("Stopped");
+                return;
             }
             if (_saved.PendingReset is not null)
             {

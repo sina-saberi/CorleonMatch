@@ -51,7 +51,14 @@ public sealed partial class TournamentOperationalCoordinator
     {
         PublishedState = await _realtime.ObserveAsync(observation, _lifetime.Token);
         if (PublishedState.Id != observation.RunId || PublishedState.Sequence != observation.Sequence)
-            throw new TournamentOperationException("The backend acknowledged different tournament evidence.");
+        {
+            // Abort can win a race against a queued live/final observation. Its
+            // authoritative stopped state supersedes that pending observation.
+            var fresh = await _api.GetTournamentAsync(_saved!.Detail.Tournament.Id, _lifetime.Token);
+            if (PublishedState.Id != observation.RunId || PublishedState.Active || PublishedState.Phase != "Stopped" ||
+                fresh.Tournament.Status != "Aborted")
+                throw new TournamentOperationException("The backend acknowledged different tournament evidence.");
+        }
         _saved = _saved! with { PendingObservation = null };
         Save();
     }

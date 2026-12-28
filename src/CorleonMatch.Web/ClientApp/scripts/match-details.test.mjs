@@ -106,8 +106,9 @@ test('bot changes preserve humans and retained bots, and keep both teams populat
 })
 test('Agent controls remain visible but disabled when unavailable or executing a command', async () => {
   for (const props of [{ controls: null, pending: false }, { controls: allowed, pending: true }]) {
-    const html = await render(React.createElement(MatchControls, { ...props, standalone: true, showFinish: true, canStop: true, execute: async () => ({ succeeded: true, code: 'OK' }) }))
-    assert.equal(buttons(html).length, 8)
+    const html = await render(React.createElement(MatchControls, { ...props, standalone: true, canStop: true, execute: async () => ({ succeeded: true, code: 'OK' }) }))
+    assert.equal(buttons(html).length, 7)
+    assert.ok(buttons(html).every(button => button.label !== en.casualMatches.finish))
     assert.ok(buttons(html).every(button => button.disabled))
   }
 })

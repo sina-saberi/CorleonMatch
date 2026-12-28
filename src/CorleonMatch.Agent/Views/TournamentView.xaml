@@ -237,7 +237,6 @@
                                     <TextBlock Text="{DynamicResource LocResetMap}"/>
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Row="0" Grid.Column="2" Command="{Binding FinishDeathmatchCommand}" Visibility="{Binding ShowDeathmatchFinish, Converter={StaticResource BoolVisibility}}" Style="{StaticResource SecondaryButton}" Height="34" Content="{DynamicResource LocFinishDeathmatch}"/>
                             <Button Grid.Row="2" Grid.Column="0" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Height="34">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconPause}"/>

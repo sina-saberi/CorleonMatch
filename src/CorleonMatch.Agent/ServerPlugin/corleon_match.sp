@@ -7,7 +7,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.22" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.23" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
@@ -325,6 +325,7 @@ public Action Resume(int args) {
     if(StrEqual(phase,"Paused")) { SDKCall(setPaused,false); if(!SDKCall(isPaused))ChangePhase("Live");else PrintToServer("CM_ERROR Engine did not resume"); } return Plugin_Handled;
 }
 public Action Stop(int args) {
+    delete deathmatchTimer;
     if (deathmatch) IntCvar("cssdm_enabled",0);
     ClearSpawnProtection();
     // Let the engine remove clients during teardown without rewriting its quota.
@@ -486,7 +487,7 @@ public Action FinishDeathmatch(int args) {
     return Plugin_Handled;
 }
 public Action SessionScores(int args) {
-    if (!loaded || !standalone || !StrEqual(phase,"MapComplete")) {
+    if (!loaded || !standalone || !(StrEqual(phase,"MapComplete") || (deathmatch && StrEqual(phase,"Stopped")))) {
         PrintToServer("CM_ERROR Match scores are not final");
         return Plugin_Handled;
     }

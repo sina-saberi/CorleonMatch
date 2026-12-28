@@ -245,13 +245,9 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
             }
             if (action == "finish" && detail.Tournament.Kind == "Deathmatch")
             {
-                var response = await _server.CommandAsync("cm_finish", _lifetime.Token);
-                if (response.Contains("CM_ERROR", StringComparison.Ordinal))
-                    throw TournamentOperationException.FromServerReply(response, "The game server could not finish Deathmatch.");
-                Evidence = await ReadStateAsync();
-                if (Evidence.Phase != "MapComplete")
-                    throw new TournamentOperationException("The server has not confirmed the final Deathmatch result.");
-                await ReportAsync();
+                // Older clients may still send finish. Administrative termination
+                // shares safe shutdown and must never manufacture natural completion.
+                await StopCoreAsync("Stopped");
                 return CompletedOperation;
             }
             // Official play requires the actual server warmup phase, including delayed bot starts.

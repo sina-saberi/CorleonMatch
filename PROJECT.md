@@ -1,4 +1,10 @@
 # CorleonMatch project record
+## Deathmatch improvements — CMT-06 — 2026-12-28
+
+- Removed Finish deathmatch from Web and Agent controls. Actions > Abort retains its confirmation, permissions, busy state, feedback and targeted query invalidation. Legacy Agent finish requests now use administrative safe shutdown.
+- Abort keeps Aborted/Stopped semantics and releases backend reservation and endpoint immediately; the owning Agent reconciles within its existing polling loop (or on reconnect), disables CSS:DM, cancels its expiry timer, unpauses, snapshots totals durably, stops the server/download endpoint and archives ownership/checkpoint after acknowledgement. Stopped totals can supplement an aborted Deathmatch exactly once, with owner/roster/score validation and retry protection. Natural timer completion remains MapComplete > Completed.
+- Existing policy is preserved: standalone sessions do not record/ingest tournament SourceTV demos, aborted totals remain match history only, and tournament artifacts and durable pending uploads are neither removed nor reset.
+- Verification: 18 focused abort tests, SourcePawn compilation, solution Release build (zero warnings/errors), frontend build/lint and explicit offline api:check passed. Default Debug build was blocked by running Web/Agent and Visual Studio file locks; active sessions were not stopped. Existing Vite chunk-size and offline WebRootPath warnings remain. Visual/in-game shutdown, offline reconnect and player acceptance remain with the owner.
 
 ## Casual match management — CMT-01
 

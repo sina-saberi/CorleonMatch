@@ -96,7 +96,7 @@ public sealed partial class TournamentOperationalCoordinator
         var scores = lines.Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
             .Select(line => JsonSerializer.Deserialize<SessionPlayerScore>(line[prefix.Length..], Json) ??
                 throw new TournamentOperationException("The server returned an invalid player score.")).ToArray();
-        if (scores.Length == 0 || !lines.Contains($"CM_SCORES_END {scores.Length}") ||
+        if ((scores.Length == 0 && Evidence?.Phase != "Stopped") || !lines.Contains($"CM_SCORES_END {scores.Length}") ||
             scores.Select(score => score.UserId).Distinct(StringComparer.Ordinal).Count() != scores.Length ||
             scores.Any(score => score.Kills < 0 || score.Deaths < 0 ||
                 !_saved!.Detail.Roster.Any(player => player.UserId == score.UserId)))
