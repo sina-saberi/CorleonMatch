@@ -12,7 +12,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
     const header = readDemoInfo(bytes, [cssReplayEngine])
     if (header.game !== 'css') throw new Error('Expected a Counter-Strike: Source recording (cstrike).')
     let last = 0
-    const { info, players, frames, tracks, strings, rounds, events, warnings, teamNames } = parseDemo(bytes, [cssReplayEngine], {
+    const { info, players, frames, tracks, strings, rounds, events, warnings, teamNames, inventory } = parseDemo(bytes, [cssReplayEngine], {
       sampleRate: 16,
       onProgress(done, total) {
         const progress = Math.min(99, Math.floor(done * 100 / total))
@@ -31,7 +31,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       warnings.push('No active item tracks decoded. Only explicit event items can be shown.')
     }
     const match: Match = {
-      info, players, frames, tracks, rounds, warnings, strings, teamNames,
+      info, players, frames, tracks, rounds, warnings, strings, teamNames, inventory,
       motion: indexMotion(frames, tracks, events),
       events: events.filter(e => ['kill', 'hurt', 'bomb', 'grenade', 'round_start', 'freeze_end', 'round_end'].includes(e.type))
         .sort((a, b) => a.t - b.t || a.tick - b.tick),

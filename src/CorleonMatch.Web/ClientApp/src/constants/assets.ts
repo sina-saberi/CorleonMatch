@@ -1,4 +1,11 @@
 import ak47 from '@/assets/weapons/ak47.svg'
+import flashbang from '@/assets/equipment/flashbang-killfeed.png'
+import smoke from '@/assets/equipment/smoke-grenade-killfeed.png'
+import he from '@/assets/equipment/high-explosive-grenade-killfeed.png'
+import c4 from '@/assets/equipment/c4-explosive-killfeed.png'
+
+import knife from '@/assets/equipment/m9-bayonet-killfeed.png'
+import explosion from '@/assets/equipment/bomb-explosion-killfeed.png'
 import emptyGlock from '@/assets/illustrations/empty-glock.svg'
 import m4a1 from '@/assets/weapons/m4a1.svg'
 import awp from '@/assets/weapons/awp.svg'
@@ -24,6 +31,8 @@ import p90 from '@/assets/weapons/p90.svg'
 import m3 from '@/assets/weapons/nova.svg'
 import xm1014 from '@/assets/weapons/xm1014.svg'
 import m249 from '@/assets/weapons/m249.svg'
+
+export const equipmentAssets = { flashbang, smoke, he, c4, knife, explosion } as const
 
 export const weaponAssets = { ak47, m4a1, awp, deagle, usp, glock, p228, elite, fiveseven, galil, famas, aug, sg552, scout, g3sg1, sg550, mac10, tmp, mp5navy, ump45, p90, m3, xm1014, m249 } as const
 

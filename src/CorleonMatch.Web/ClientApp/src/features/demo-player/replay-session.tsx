@@ -87,7 +87,8 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
       : event.type === 'round_start' || event.type === 'round_end' || event.type === 'freeze_end' ? 'round rounds ' + event.type.replaceAll('_', ' ')
       : event.type === 'grenade' ? 'grenade grenades ' + event.kind : event.type
     return [{ id: String(index), time: event.t, tick: event.tick, round, searchText, ...describe(event),
-      ...(event.type === 'kill' ? { weapon: event.weapon, headshot: event.headshot } : {}) }]
+      ...(event.type === 'kill' ? { weapon: event.weapon, headshot: event.headshot } : {}),
+      ...(event.type === 'bomb' ? { equipment: event.action === 'exploded' ? 'explosion' : 'c4' } : event.type === 'grenade' ? { equipment: event.kind } : {}) }]
   }), [match, describe, playback.duration])
   const feed = match.events.flatMap((event, index): SpectatorFeedEvent[] => {
     if (event.t > time || time - event.t > 4.5) return []

@@ -1,4 +1,4 @@
-import { frameAt } from '@gdrjs/core'
+import { frameAt, PF } from '@gdrjs/core'
 import type { Match } from './engine/replay'
 import type { ReplayRosterPlayer } from '@/api/generated/models'
 
@@ -12,6 +12,10 @@ export type ReplayPlayerRow = {
   deaths: number
   assists: number | null
   damage: number | null
+  health: number | null
+  armor: number | null
+  inventory: string[] | null
+  activeWeapon: string | null
 }
 export type ReplayEventRow = {
   id: string
@@ -21,6 +25,7 @@ export type ReplayEventRow = {
   title: string
   detail: string
   searchText?: string
+  equipment?: string
   weapon?: string
   headshot?: boolean
 }
@@ -59,22 +64,46 @@ export function indexStatistics(match: Match, roster: ReplayRosterPlayer[]) {
       }
     }
   }
-  return (time: number): ReplayPlayerRow[] => match.players.map(player => {
-    const entries: Totals[] = history[player.id]
-    let low = 0, high = entries.length
-    while (low < high) {
-      const mid = (low + high) >>> 1
-      if (entries[mid].time <= time) low = mid + 1
-      else high = mid
-    }
-    const totals = entries[Math.max(0, low - 1)]
-    return {
-      id: player.id, name: player.name, side: playerSide(match, player.id, time),
-      team: replayTeam(player, roster),
-      kills: totals.kills, deaths: totals.deaths,
-      assists: hasAssists ? totals.assists : null, damage: hasDamage ? totals.damage : null,
-    }
-  })
+  return (time: number): ReplayPlayerRow[] => {
+    const frame = frameAt(match.frames, time)
+    return match.players.map(player => {
+      const entries: Totals[] = history[player.id]
+      let low = 0, high = entries.length
+      while (low < high) {
+        const mid = (low + high) >>> 1
+        if (entries[mid].time <= time) low = mid + 1
+        else high = mid
+      }
+      const totals = entries[Math.max(0, low - 1)]
+      const track = match.tracks[player.id]
+      const present = frame >= 0 && !!track && !!(track.flags[frame] & PF.Present) &&
+        (track.team[frame] === 2 || track.team[frame] === 3)
+      const alive = present && !!(track.flags[frame] & PF.Alive)
+      return {
+        id: player.id, name: player.name, side: playerSide(match, player.id, time),
+        team: replayTeam(player, roster),
+        kills: totals.kills, deaths: totals.deaths,
+        assists: hasAssists ? totals.assists : null, damage: hasDamage ? totals.damage : null,
+        // Read the current sample, not the retained living pose used for death animation.
+        health: present ? alive ? track.hp[frame] : 0 : null,
+        armor: alive ? track.armor[frame] : null,
+        inventory: alive ? replayInventoryAt(match.inventory?.[player.id], time) : null,
+        activeWeapon: alive ? match.strings[track.weapon[frame]] || null : null,
+      }
+    })
+  }
+}
+
+export function replayInventoryAt(history: Match['inventory'][number] | undefined, time: number): string[] | null {
+  if (!history?.length) return null
+  let low = 0, high = history.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (history[mid].t <= time) low = mid + 1
+    else high = mid
+  }
+  // Before the first snapshot, the carried items are unknown rather than empty.
+  return low ? history[low - 1].items : null
 }
 
 export function initialView(match: Match) {

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Activity, Users } from 'lucide-react'
+import { Activity, Heart, Shield, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { filterReplayEvents } from './replay-event-search'
 import { ReplayWeapon } from './replay-weapon'
+import { ReplayInventory } from './replay-inventory'
 import type { ReplayEventRow, ReplayPlayerRow } from './replay-model'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -64,13 +65,23 @@ export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, pl
           <h3 className="text-xs font-semibold uppercase tracking-wider">{team.key === 'unknown' ? t('demoPlayer.otherPlayers') : !team.side ? team.key : team.side === 'T' ? team.key + ' / ' + t('demoPlayer.terrorists') : t('demoPlayer.counterTerrorists') + ' / ' + team.key}</h3>
           <span className="text-xs tabular-nums text-muted-foreground">{numeric(team.players.length)}/{team.key === 'Alpha' || team.key === 'Bravo' ? numeric(teamSizes?.[team.key]) : '—'}</span>
         </div>
-        {team.players.length ? <div className="space-y-1">{team.players.map(player => <Button key={player.id} variant={selectedPlayerId === player.id ? 'secondary' : 'ghost'} className="h-auto w-full justify-start gap-2 px-2 py-2 text-start" onClick={() => onSelectPlayer?.(player.id)} aria-pressed={selectedPlayerId === player.id}>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{player.name.slice(0, 2).toUpperCase()}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{player.name}</span>
-            <span className="block text-xs text-muted-foreground">{numeric(player.kills)} {t('demoPlayer.killsShort')} · {numeric(player.deaths)} {t('demoPlayer.deathsShort')} · {numeric(player.assists)} {t('demoPlayer.assistsShort')}</span>
+        {team.players.length ? <div className="space-y-1">{team.players.map(player => <Button key={player.id} variant={selectedPlayerId === player.id ? 'secondary' : 'ghost'} className="h-auto w-full flex-col items-stretch justify-start gap-1 px-2 py-2 text-start" onClick={() => onSelectPlayer?.(player.id)} aria-pressed={selectedPlayerId === player.id}>
+          <span className="flex w-full items-center gap-2">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{player.name.slice(0, 2).toUpperCase()}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{player.name}</span>
+              <span className="block text-xs text-muted-foreground">{numeric(player.kills)} {t('demoPlayer.killsShort')} · {numeric(player.deaths)} {t('demoPlayer.deathsShort')}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
+              <span className="inline-flex items-center gap-1" title={t('demoPlayer.health')} aria-label={t('demoPlayer.healthValue', { value: numeric(player.health) })}>
+                <Heart aria-hidden="true" className="size-3" />{numeric(player.health)}
+              </span>
+              <span className="inline-flex items-center gap-1" title={t('demoPlayer.armor')} aria-label={t('demoPlayer.armorValue', { value: numeric(player.armor) })}>
+                <Shield aria-hidden="true" className="size-3" />{numeric(player.armor)}
+              </span>
+            </span>
           </span>
-          <span className="text-xs tabular-nums text-muted-foreground">{numeric(player.damage)} {t('demoPlayer.damageShort')}</span>
+          <ReplayInventory items={player.inventory} activeWeapon={player.activeWeapon} />
         </Button>)}</div> : <p className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">{t('demoPlayer.noPlayerData')}</p>}
       </section>)}
     </div> : <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
@@ -82,7 +93,7 @@ export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, pl
         <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{t('demoPlayer.round')} {numeric(event.round)}</span><span className="text-xs tabular-nums text-muted-foreground">{t('demoPlayer.tick')} {numeric(event.tick)}</span></div>
         <p className="mt-1 text-sm font-medium">{event.title}</p>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {event.weapon ? <ReplayWeapon weapon={event.weapon} /> : event.detail}
+          {event.weapon ? <ReplayWeapon weapon={event.weapon} /> : <>{event.equipment && <ReplayWeapon weapon={event.equipment} />}{event.detail}</>}
           {event.weapon && event.headshot && <span>{t('demoPlayer.headshot')}</span>}
         </p>
         </button>

@@ -1,6 +1,6 @@
 import { frameAt, lerpAngle, PF, type PlayerTrack, type Replay } from '@gdrjs/core'
 
-export type Match = Pick<Replay, 'info' | 'players' | 'frames' | 'tracks' | 'rounds' | 'events' | 'warnings' | 'strings' | 'teamNames'> & {
+export type Match = Pick<Replay, 'info' | 'players' | 'frames' | 'tracks' | 'rounds' | 'events' | 'warnings' | 'strings' | 'teamNames' | 'inventory'> & {
   motion: Motion[]
 }
 export type ParseMessage =

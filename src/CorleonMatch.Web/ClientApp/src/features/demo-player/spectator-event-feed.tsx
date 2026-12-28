@@ -1,4 +1,4 @@
-import { Bomb, Crosshair, ShieldCheck, Skull, Trophy } from 'lucide-react'
+import { Crosshair, ShieldCheck, Skull, Trophy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ReplayWeapon } from './replay-weapon'
 
@@ -14,7 +14,7 @@ export type SpectatorFeedEvent = {
   targetTeam?: 'Alpha' | 'Bravo' | 'unknown'
 }
 
-const icons = { kill: Crosshair, plant: Bomb, defuse: ShieldCheck, round: Trophy }
+const icons = { kill: Crosshair, plant: ShieldCheck, defuse: ShieldCheck, round: Trophy }
 const teamText = (team: string) => team === 'Alpha' ? 'text-sky-400' : team === 'Bravo' ? 'text-primary' : 'text-foreground'
 
 /** Visibility follows demo time, including pauses and backwards seeks. */
@@ -25,8 +25,8 @@ export function SpectatorEventFeed({ events }: { events: SpectatorFeedEvent[] })
       const headshot = event.kind === 'kill' && event.headshot
       const Icon = headshot ? Skull : icons[event.kind]
       return <div key={event.id} className={'flex w-max max-w-full flex-wrap items-center gap-2 rounded-md border border-current/25 px-3 py-2 text-xs shadow-sm ' + teamText(event.team) + (event.team === 'Alpha' ? ' bg-sky-950/90' : ' bg-background/90')}>
-        <Icon className="size-4 shrink-0" aria-hidden={!headshot} role={headshot ? 'img' : undefined}
-          aria-label={headshot ? t('demoPlayer.headshot') : undefined} />
+        {event.kind === 'plant' ? <ReplayWeapon weapon="c4" /> : <Icon className="size-4 shrink-0" aria-hidden={!headshot} role={headshot ? 'img' : undefined}
+          aria-label={headshot ? t('demoPlayer.headshot') : undefined} />}
         <span className="max-w-full break-words font-semibold">{event.player}</span>
         {event.weapon ? <ReplayWeapon weapon={event.weapon} /> : <span className="text-foreground/80">{event.detail}</span>}
         {event.target && <span className={'max-w-full break-words font-semibold ' + teamText(event.targetTeam ?? event.team)}>{event.target}</span>}

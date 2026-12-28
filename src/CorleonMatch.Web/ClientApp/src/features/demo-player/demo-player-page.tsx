@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useGetTournamentReplays } from '@/api/generated/tournament-replays/tournament-replays'
-import { Button } from '@/components/ui/button'
 import { SpectatorViewport } from './spectator-viewport'
 import { PlaybackControls } from './playback-controls'
 import { SpectatorSidebar } from './spectator-sidebar'
@@ -30,10 +28,6 @@ export function DemoPlayerPage() {
   const choose = () => setChoosing(true)
 
   return <div className="flex min-w-0 flex-col gap-4 xl:h-full xl:min-h-[460px]">
-    <Button asChild variant="ghost" className="w-fit shrink-0">
-      <Link to={valid ? `/tournaments/${tournamentId}/matches` : '/tournaments'}><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link>
-    </Button>
-    <h1 className="shrink-0 text-2xl font-bold">{t('demoPlayer.title')}</h1>
     <div className="grid min-w-0 gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_20rem]">
       {replay && catalog.data ? <ReplaySession key={tournamentId + ':' + replay.captureId} tournamentId={tournamentId}
         replay={replay} tournamentName={catalog.data.tournamentName} roster={roster} onChoose={choose} /> : <>
