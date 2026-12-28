@@ -16,6 +16,8 @@ public sealed class AgentLocalization : INotifyPropertyChanged
     private static readonly string PreferencePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CorleonMatch", "language.txt");
     private static readonly Dictionary<string, (string Key, string Persian)> Strings = new()
     {
+        ["Administrator permission was not granted. Start the Agent again to approve the Windows prompt."] = ("LocElevationCancelled", "مجوز مدیر سیستم تأیید نشد. ایجنت را دوباره اجرا کنید و درخواست ویندوز را تأیید کنید."),
+        ["The Agent could not request administrator permission. Start CorleonMatch.Agent.exe as administrator."] = ("LocElevationFailed", "درخواست مجوز مدیر سیستم امکان‌پذیر نبود. فایل CorleonMatch.Agent.exe را با دسترسی مدیر سیستم اجرا کنید."),
         ["Tournament server address"] = ("LocBackendAddress", "نشانی سرور مسابقات"),
         ["Connect the Agent to your CorleonMatch website. Use HTTPS for a remote server."] = ("LocBackendHint", "ایجنت را به وب‌سایت کورلئون‌مچ متصل کنید. برای سرور راه دور از HTTPS استفاده کنید."),
         ["Server URL"] = ("LocBackendUrl", "نشانی سرور"),

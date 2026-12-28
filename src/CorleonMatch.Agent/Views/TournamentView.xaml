@@ -277,9 +277,9 @@
                         </Border>
                         <Grid x:Name="PhaseViewport" Grid.Row="1" ClipToBounds="True" SizeChanged="PhaseViewport_SizeChanged" Loaded="PhaseViewport_Loaded" DataContextChanged="PhaseViewport_DataContextChanged">
                         <ItemsControl ItemsSource="{Binding Phases}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1" VerticalAlignment="Top"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Border Background="{Binding Background}" CornerRadius="5" Padding="4,1" Margin="0,1">
+                                <Border Background="{Binding Background}" CornerRadius="5" Padding="4,1" Margin="0,1" MaxHeight="48" VerticalAlignment="Top">
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="17"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <Grid Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center">

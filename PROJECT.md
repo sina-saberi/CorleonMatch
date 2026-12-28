@@ -1,5 +1,27 @@
 # CorleonMatch project record
 
+## Consolidate branches into dev — 2026-12-28
+
+- Owner authorized committing all current work, merging every local/remote branch into dev, pushing dev, and removing branches other than master/dev after verifying inclusion. The fetched origin has only master/dev; local sina/casual-match-management is the only outstanding branch. Master is already an ancestor of dev. Detached worktrees and the pre-existing stash are outside branch consolidation and are preserved.
+- Current work includes administrator/UAC bootstrap with validated backend-origin handoff and safe connection diagnostics, saved backend selection for non-portable builds, dependency lock/permission diagnostics and regression coverage, plus the existing compact Agent phase rows and casual detail navigation edits. The recorded live UAC/gameplay acceptance limitations remain; committing does not imply runtime acceptance.
+
+
+## Agent connection after UAC relaunch — 2026-12-28
+
+- Owner reported that the website loads while the elevated Agent stays on its connection retry screen. Current unauthenticated probes confirm localhost:5072 serves /api/auth/me with 401 and /api/auth/csrf with 200. The Agent's development launch profile provides CORLEONMATCH_API_URL only to the initial process; the UAC bootstrap did not carry that configuration into the elevated process. Generic session-restore logging hid the configuration failure.
+- Elevation now passes only a validated, non-secret backend origin as an individual bootstrap argument. Startup restores it before endpoint resolution, strips the bootstrap prefix, and preserves installer/update/connect-helper arguments and exit semantics. No passwords, cookies or arbitrary environment variables are relayed. Origins with credentials, paths, query strings/fragments or remote HTTP are rejected.
+- Debug/framework-dependent builds can also reuse the saved backend origin and existing address dialog instead of silently requiring an environment variable. Session restore logs the selected backend origin and a safe failure category; saved authentication is preserved. No authentication/certificate/CSRF checks were relaxed.
+- Verification: solution Release build passed with zero warnings/errors; focused handoff regression tests cover localhost/loopback/HTTPS, helper paths with spaces, missing origin and rejection of unsafe origins. Live UAC/session restoration still requires restarting the rebuilt Agent. Running Web/Agent/debugging sessions were not terminated, existing preferences/session files were not edited, and no credentials were used for HTTP checks. Changes remain uncommitted with the preceding elevation fix.
+
+
+## Agent administrator approval and provisioning diagnostics — 2026-12-28
+
+- Owner reported generic Tournament operation access denial after CMT-07. The running Debug Agent is non-elevated, whereas the existing requireAdministrator manifest applied only to portable builds. A cstrike_win64 client is also running, and installed SourceMod x64 binaries differ from the bundle; a loaded DLL remains a possible source of denial even after elevation. No running Agent, debugger, game or server was stopped, and no live installation files or ACLs were changed.
+- Added startup UAC relaunch for non-elevated Debug/framework-dependent Agents before settings/provisioning/checkpoints begin. Portable Agents retain their manifest prompt. Arguments are passed individually; already-elevated processes do not relaunch. Cancellation exits cleanly with localized English/Persian feedback and no prompt loop. Headless installer provisioning waits for the elevated child and returns its real result. For debugger attachment, Visual Studio must itself run elevated; otherwise the Agent is a separate elevated process.
+- Dependency update failures now identify the affected file and distinguish sharing violations from generic access denial, with guidance to close clients using the selected installation. Elevation does not bypass a loaded DLL lock. Host configuration/data, ownership recovery and existing unrelated edits are preserved.
+- Verification: solution Release build passed with zero warnings/errors; focused offline provisioning/repair tests include a held-open native DLL regression. Actual UAC approval/cancellation and a live retry remain for the owner; the current running Debug process has not loaded this change.
+
+
 ## Deathmatch improvements — CMT-07 — 2026-12-28
 
 - Embedded a reviewed offline dependency bundle in development and portable Agents: official CSS:DM 2.1.6-git328 / SM1.12 Windows, SourceMod Windows 1.12.0.7265 plus CS:S gamedata from 7268 (b1761f4), and Metamod:Source 1.12.0.1231. The official 7268 release currently lacks Windows binaries. Both x86/x64 CSS modules and existing Corleon cstrike/SDKTools/SDKHooks/DHooks dependencies are included. Optional GeoIP/MySQL/cURL binaries, MaxMind database, other games' DLLs and debug symbols are excluded.

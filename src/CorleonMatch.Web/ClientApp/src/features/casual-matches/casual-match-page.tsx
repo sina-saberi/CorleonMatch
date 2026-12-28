@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Map, Trophy, UsersRound, Swords, Timer, CheckCircle2 } from 'lucide-react'
+import { Map, Trophy, UsersRound, Swords, Timer, CheckCircle2 } from 'lucide-react'
 import { useGetCasualMatch } from '@/api/generated/casual-matches/casual-matches'
 import { useExecuteTournamentOperation, useGetTournamentAgentStatus } from '@/api/generated/tournament-operations/tournament-operations'
-import { Button } from '@/components/ui/button'
 import { ContentState } from '@/components/organisms/content-state'
 import { MatchControls } from '@/components/organisms/match-controls'
 import { MatchDetailsTemplate } from '@/components/templates/match-details-template'
@@ -41,10 +40,10 @@ export function CasualMatchPage() {
   const [search, setSearch] = useSearchParams()
   const section = search.get('section')
   const tab: MatchDetailSection = section === 'statistics' || section === 'configuration' ? section : 'overview'
-  const back = <Button asChild variant="ghost" className="w-fit"><Link to="/matches"><ArrowLeft className="rtl:rotate-180" />{t('casualMatches.title')}</Link></Button>
 
-  if (detail.isPending) return <div className="flex flex-col gap-4">{back}<ContentState page mode="loading" /></div>
-  if (!match) return <div className="flex flex-col gap-4">{back}<ContentState page mode="error" message={t('common.connectionError')} onRetry={() => void detail.refetch()} /></div>
+
+  if (detail.isPending) return <div className="flex flex-col gap-4"><ContentState page mode="loading" /></div>
+  if (!match) return <div className="flex flex-col gap-4"><ContentState page mode="error" message={t('common.connectionError')} onRetry={() => void detail.refetch()} /></div>
 
   const number = (value: number | string | null) => value == null ? '—' : formatNumber(Number(value), language)
   const map = mapCatalog.find(item => item.id === match.map)
@@ -59,7 +58,7 @@ export function CasualMatchPage() {
   const showControls = match.canManage && playable
   const canConnect = !!match.endpoint && live
 
-  return <MatchDetailsTemplate back={back}
+  return <MatchDetailsTemplate
     header={<MatchDetailsHeader image={map?.image} title={match.name} status={t(match.archived ? 'tournaments.archived' : matchStatusLabel(match.status))}
       actions={<CasualMatchActions match={match} pending={operation.isPending || rosterBusy} stale={detail.isRefetchError} onBusyChange={setLifecycleBusy} />}>
       <span>{t(matchKindLabel(match.kind))}</span>

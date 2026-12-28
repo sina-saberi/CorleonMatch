@@ -49,6 +49,19 @@ public sealed class ServerDependencyBundleTests
             Assert.Contains("no repairs needed", messages.Last());
             Assert.Equal("// custom host configuration", await File.ReadAllTextAsync(configuration));
             Assert.Equal("unrelated plugin", await File.ReadAllTextAsync(custom));
+
+            // A loaded game DLL can deny replacement even with administrator rights.
+            // Preserve it and report the exact dependency rather than a generic denial.
+            await File.WriteAllTextAsync(core, "locked managed binary");
+            using (var locked = new FileStream(core, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var failure = await Record.ExceptionAsync(() => ServerDependencyBundle.ProvisionAsync(bundle,
+                    game, storage, messages.Add, default));
+                Assert.NotNull(failure);
+                Assert.True(failure is IOException or UnauthorizedAccessException);
+                Assert.Contains(core, failure.Message);
+            }
+            Assert.Equal("locked managed binary", await File.ReadAllTextAsync(core));
         }
         finally { root.Delete(true); }
     }

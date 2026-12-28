@@ -160,6 +160,20 @@ Pictures use the private `corleonmatch-avatars` bucket in the existing configure
 
 ## Run the Agent
 
+Portable Agents request Windows administrator approval through their executable
+manifest. Debug/framework-dependent launches now request the same UAC approval
+before settings detection or server provisioning and relaunch the Agent elevated.
+Cancelling approval stops that launch without retrying the prompt. For attached
+Visual Studio debugging, run Visual Studio as administrator; otherwise the
+elevated Agent runs separately from the original debugger bootstrap. The relaunch
+explicitly carries the validated backend origin from the launch profile across
+UAC; it does not depend on inherited environment variables or relay credentials.
+All build modes can use the saved backend address or the existing address dialog
+when no backend is configured. Installer
+provisioning waits for its elevated helper and preserves its actual exit code.
+Close CS:S clients using the selected installation before dependency updates:
+administrator rights cannot replace a DLL that a running game has loaded.
+
 Agent releases embed an offline server dependency bundle: CSS:DM `2.1.6-git328`
 (SourceMod 1.12 package), SourceMod Windows `1.12.0.7265` with the CS:S gamedata
 from commit `b1761f4` / build `7268`, and Metamod:Source `1.12.0.1231`.

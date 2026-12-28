@@ -44,6 +44,11 @@ internal static class ServerDependencyBundle
         {
             throw new IOException("The Agent dependency manifest is invalid. Install a complete Agent release.", error);
         }
+        catch (UnauthorizedAccessException error)
+        {
+            throw new UnauthorizedAccessException($"Windows denied access while preparing server dependencies in '{installation}'. " +
+                "Approve administrator access when starting the Agent and close CS:S clients using this installation. " + error.Message, error);
+        }
         finally { Gate.Release(); }
     }
 
@@ -75,19 +80,31 @@ internal static class ServerDependencyBundle
         {
             token.ThrowIfCancellationRequested();
             var target = Target(gameRoot, entry.Path);
-            RejectLinks(target);
-            if (File.Exists(target) && (entry.PreserveExisting || await MatchesAsync(target, entry.Sha256, token))) continue;
-            if (File.Exists(target)) await BackupAsync(target, storage, entry.Path, token);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                await using (var input = archive.GetEntry(entry.Path)!.Open())
-                await using (var output = File.Create(temporary)) await input.CopyToAsync(output, token);
-                File.Move(temporary, target, true);
+                RejectLinks(target);
+                if (File.Exists(target) && (entry.PreserveExisting || await MatchesAsync(target, entry.Sha256, token))) continue;
+                if (File.Exists(target)) await BackupAsync(target, storage, entry.Path, token);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    await using (var input = archive.GetEntry(entry.Path)!.Open())
+                    await using (var output = File.Create(temporary)) await input.CopyToAsync(output, token);
+                    File.Move(temporary, target, true);
+                }
+                finally { if (File.Exists(temporary)) File.Delete(temporary); }
+                repaired++;
             }
-            finally { if (File.Exists(temporary)) File.Delete(temporary); }
-            repaired++;
+            catch (UnauthorizedAccessException error)
+            {
+                throw new UnauthorizedAccessException($"Cannot update server dependency '{target}'. " +
+                    "Windows denied access; a running CS:S client may have this file loaded.", error);
+            }
+            catch (IOException error) when ((error.HResult & 0xffff) is 32 or 33)
+            {
+                throw new IOException($"Server dependency '{target}' is in use. Close the CS:S client using this installation and retry.", error);
+            }
         }
 
         // Migrate old auto-loaded CSS:DM copies out of SourceMod's recursive
