@@ -9,6 +9,7 @@ export class FirstPerson {
   private camera = new T.PerspectiveCamera(60, 1, 0.1, 512)
   private mount = new T.Group()
   private items = new Map<string, T.Object3D>()
+  private rests = new Map<T.Object3D, T.Vector3>()
   private equipped?: T.Object3D
   private muzzle?: T.Object3D
   private key = ''
@@ -31,14 +32,16 @@ export class FirstPerson {
   setPack(pack?: T.Group) {
     this.mount.clear()
     this.items.clear()
+    this.rests.clear()
     this.equipped = this.muzzle = undefined
     this.key = ''
     this.pack = pack
   }
 
   draw(renderer: T.WebGLRenderer, aspect: number, pose?: Pose) {
-    if (!pose || pose.death !== undefined) return
-    let key = modelKey(pose.item || pose.shot?.item || '', pose.team)
+    if (!pose || pose.death !== undefined || pose.fov !== undefined && pose.fov < 60 && /^(awp|scout|g3sg1|sg550)$/.test(modelKey(pose.item, pose.team))) return
+    const throwItem = pose.throwing && ({ he: 'hegrenade', flash: 'flashbang', smoke: 'smokegrenade', molotov: '', decoy: '' }[pose.throwing.kind])
+    let key = modelKey(throwItem || pose.item || pose.shot?.item || '', pose.team)
     if (key === 'knife_ct') key = 'knife_t'
     if (this.key !== key) {
       this.key = key
@@ -48,6 +51,7 @@ export class FirstPerson {
         const source = this.pack?.getObjectByName('css_view_' + key)
         if (source?.userData.firstPerson) {
           this.equipped = source.clone(true)
+          for (const child of this.equipped.children) if (child.userData.viewHand || key === 'elite' && child.userData.cosmeticFlash) this.rests.set(child, child.position.clone())
           this.mount.add(this.equipped)
           this.items.set(key, this.equipped)
         }
@@ -55,17 +59,32 @@ export class FirstPerson {
       this.muzzle = this.equipped?.children.find(n => n.userData.cosmeticFlash)
     }
     if (!this.equipped) return
-    this.equipped.visible = true
-    const kick = recoil(pose)
+    this.equipped.visible = pose.throwAge === undefined || pose.throwAge < 0
+    const hand = (pose.shot?.ordinal ?? 0) % 2 ? 'l' : 'r'
+    this.muzzle = this.equipped.children.find(n => n.userData.cosmeticFlash && (key !== 'elite' || (n.userData.hand ?? 'r') === hand))
+    const response = recoil(pose)
+    for (const child of this.equipped.children) {
+      const rest = this.rests.get(child)
+      if (rest) { child.position.copy(rest); if ((child.userData.viewHand ?? child.userData.hand) === hand) child.position.x -= 1.8 * response }
+    }
+    const kick = key === 'elite' ? 0 : response
     this.mount.position.set(0, 0.5 * kick, 1.8 * kick)
     this.mount.rotation.set(0.035 * kick, Math.PI / 2, 0)
+    if (pose.throwing) {
+      const age = (pose.throwAge ?? 0) + 0.18
+      // Baked idle view meshes have no rig: a brief visual release gesture.
+      // The authored third-person clip remains independent of this fallback.
+      this.mount.position.y -= Math.sin(Math.min(1, Math.max(0, age / 0.35)) * Math.PI) * 5
+    }
     this.scene.updateMatrixWorld(true)
     const age = firingAge(pose)
     const firing = !!this.muzzle && age !== undefined && age >= 0 && age < 0.09
     this.flash.visible = this.streak.visible = firing
     if (firing && age !== undefined) {
       const start = this.muzzle!.getWorldPosition(new T.Vector3())
-      const direction = new T.Vector3(0, 0, -512).sub(start).normalize()
+      const direction = this.muzzle!.userData.attachmentDirection
+        ? new T.Vector3(1, 0, 0).transformDirection(this.muzzle!.matrixWorld)
+        : new T.Vector3(0, 0, -512).sub(start).normalize()
       this.flash.position.copy(start)
       this.flash.scale.set(0.65, 0.65, 1.8)
       this.flash.material.opacity = 1 - age / 0.09

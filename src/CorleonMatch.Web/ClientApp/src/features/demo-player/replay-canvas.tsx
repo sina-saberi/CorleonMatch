@@ -4,7 +4,8 @@ import type { World } from './engine/assets'
 import { Spectator, type Mode, type MouseCapture } from './engine/camera'
 import { disposePreparedWorld, prepare } from './engine/glb'
 import type { Playback } from './engine/playback'
-import { nextLivingPlayer, sample, type Match } from './engine/replay'
+import { sample, type Match } from './engine/replay'
+import { AutoSpectator } from './engine/auto-spectator'
 import { Stage } from './engine/scene'
 
 type Props = {
@@ -12,19 +13,20 @@ type Props = {
   world: World
   playback: Playback
   selected: number
+  autoSwitch: boolean
   cameraMode: Mode
   onTime: (time: number) => void
   onReady: (ready: boolean) => void
   onSelectPlayer: (id: number) => void
 }
 
-export default function ReplayCanvas({ match, world, playback, selected, cameraMode, onTime, onReady, onSelectPlayer }: Props) {
+export default function ReplayCanvas({ match, world, playback, selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer }: Props) {
   const { t } = useTranslation()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const view = useRef({ selected, cameraMode, onTime, onReady, onSelectPlayer })
+  const view = useRef({ selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer })
   const [mouseCapture, setMouseCapture] = useState<MouseCapture>('idle')
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
-  useEffect(() => { view.current = { selected, cameraMode, onTime, onReady, onSelectPlayer } }, [selected, cameraMode, onTime, onReady, onSelectPlayer])
+  useEffect(() => { view.current = { selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer } }, [selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer])
 
   useEffect(() => {
     const element = canvas.current!
@@ -57,6 +59,7 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
           spectator.camera.updateProjectionMatrix()
         })
         resize.observe(element)
+        const auto = new AutoSpectator()
         let previous = performance.now(), lastHud = 0
         function render(now: number) {
           if (cancelled || !stage || !spectator) return
@@ -65,15 +68,15 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
           playback.advance(seconds)
           try {
             const poses = sample(match, playback.time)
-            const target = nextLivingPlayer(poses, view.current.selected)
+            const target = auto.update(poses, view.current.selected, playback.time, view.current.autoSwitch, playback.revision, playback.selectionRevision)
             if (target !== view.current.selected) {
               view.current.selected = target
               view.current.onSelectPlayer(target)
             }
             const subject = poses.get(view.current.selected)
             const mode = view.current.selected < 0 ? 'Free' : view.current.cameraMode
-            spectator.update(mode, subject?.death === undefined ? subject : undefined, seconds, view.current.selected)
-            stage.draw(spectator.camera, poses, view.current.selected, mode, playback.time)
+            spectator.update(mode, subject, seconds, view.current.selected)
+            stage.draw(spectator.camera, poses, view.current.selected, mode, playback.time, match)
             if (now - lastHud >= 65) {
               view.current.onTime(playback.time)
               lastHud = now
@@ -105,7 +108,7 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
 
   return <>
     <canvas ref={canvas} tabIndex={0} aria-label={t('demoPlayer.viewport')} title={t('demoPlayer.canvasHelp')}
-      className="h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+      className={'h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ' + (cameraMode === 'Eyes' ? 'touch-auto' : 'touch-none')}
       onKeyDown={event => {
         if (event.ctrlKey || event.metaKey || event.altKey) return
         if (event.code === 'Space') {
@@ -123,8 +126,8 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
       {t(state === 'error' ? 'demoPlayer.renderFailed' : 'demoPlayer.loadingAssets')}
     </p>}
     {state === 'ready' && cameraMode === 'Chase' && <p role="status"
-      className="pointer-events-none absolute bottom-3 start-3 rounded-md bg-background/80 px-2 py-1 text-xs text-muted-foreground">
-      {t(mouseCapture === 'captured' ? 'demoPlayer.releaseMouse' : mouseCapture === 'unavailable' ? 'demoPlayer.dragCamera' : 'demoPlayer.captureMouse')}
+      className={'pointer-events-none absolute bottom-3 start-3 rounded-md bg-background/80 px-2 py-1 text-xs ' + (mouseCapture === 'dragging' ? 'text-primary' : 'text-muted-foreground')}>
+      {t('demoPlayer.dragCamera')}
     </p>}
   </>
 }

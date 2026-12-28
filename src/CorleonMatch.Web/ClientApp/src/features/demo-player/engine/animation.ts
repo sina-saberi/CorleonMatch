@@ -15,10 +15,17 @@ export function actorClips(source: AnimationClip[]) {
   const layered = source.some(c => c.name.startsWith('hold_'))
   for (const clip of source) {
     const name = clip.name.toLowerCase().replace(/^reconstructed_/, '')
-    if (name.startsWith('fire')) {
+    if (name.startsWith('fire') || name.startsWith('throw')) {
       const delta = AnimationUtils.makeClipAdditive(clip.clone())
       delta.tracks = delta.tracks.filter(t => !t.name.endsWith('.scale') && !/Pelvis/i.test(t.name))
       clips.set(name, delta)
+      if (name === 'fire_small') {
+        for (const hand of ['l', 'r']) {
+          const arm = hand === 'l' ? /_L_/i : /_R_|weapon_bone/i
+          clips.set('fire_elite_' + hand, new AnimationClip('fire_elite_' + hand, delta.duration,
+            delta.tracks.filter(t => arm.test(t.name)), delta.blendMode))
+        }
+      }
     } else if (layered && name !== 'death') {
       const upper = name.startsWith('hold_')
       const tracks = clip.tracks.filter(t => armTrack.test(t.name) === upper)
@@ -92,10 +99,17 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
     if (dying) play('death', clips.get('death')!.duration, deathWeight)
 
     const hold = 'hold_' + profile
-    const upper = clips.has(hold) ? hold : 'neutral'
+    const stance = pose.crouched ? 'crouch' : pose.state.startsWith('run') ? 'run' : pose.state.startsWith('walk') ? 'walk' : ''
+    const grip = hold + '_' + stance
+    const upper = clips.has(grip) ? grip : clips.has(hold) ? hold : 'neutral'
     play(upper, time % (clips.get(upper)?.duration || 1), live)
+    if (pose.throwAge !== undefined) {
+      const name = pose.crouched ? 'throw_low' : 'throw'
+      play(name, pose.throwAge + 0.18, live * (1 - MathUtils.smoothstep(pose.throwAge, 0.2, 0.35)))
+    }
     if (age !== undefined) {
-      const layer = profile === 'pistol' || profile === 'elites' ? 'fire_small' : pose.crouched ? 'fire_low' : 'fire'
+      const layer = profile === 'elites' ? 'fire_elite_' + ((pose.shot?.ordinal ?? 0) % 2 ? 'l' : 'r')
+        : profile === 'pistol' ? 'fire_small' : pose.crouched ? 'fire_low' : 'fire'
       play(layer, age, 1 - MathUtils.smoothstep(age, 0.23, 0.34))
     }
     mixer.update(0)

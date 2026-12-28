@@ -43,12 +43,15 @@ export function wardrobe(root: Object3D, team: number, pack?: Group) {
   flash.frustumCulled = false
   let equipped: Object3D | undefined
   let effect: Object3D | undefined
+  let companion: Object3D | undefined
   let lastKey = ''
 
   function equip(key: string) {
     if (lastKey === key) return
     lastKey = key
     if (equipped) equipped.visible = false
+    if (companion) companion.visible = false
+    companion = undefined
     effect = undefined
     equipped = items.get(key)
     if (!equipped && key) {
@@ -66,15 +69,38 @@ export function wardrobe(root: Object3D, team: number, pack?: Group) {
     if (!equipped) return
     equipped.visible = true
     effect = equipped.children.find(child => child.userData.cosmeticFlash)
+    if (key === 'elite') {
+      companion = items.get('elite_left')
+      if (!companion) {
+        const source = pack?.getObjectByName('css_elite_left')
+        const socket = typeof source?.userData.socket === 'string' ? bones.get(PropertyBinding.sanitizeNodeName(source.userData.socket)) : undefined
+        if (source && socket) {
+          companion = source.clone(true)
+          companion.rotation.x = Math.PI / 2
+          socket.add(companion)
+          items.set('elite_left', companion)
+        }
+      }
+      if (companion) companion.visible = true
+    }
     effect?.add(flash)
   }
 
   function update(pose: Pose) {
-    const recorded = modelKey(pose.item, team)
+    const grenade = pose.throwing && ({ he: 'hegrenade', flash: 'flashbang', smoke: 'smokegrenade', molotov: '', decoy: '' }[pose.throwing.kind])
+    const recorded = modelKey(grenade || pose.item, team)
     const eventKey = pose.shot && modelKey(pose.shot.item, team)
     const key = recorded || eventKey || ''
     equip(key)
     const profile: string | undefined = equipped?.userData.profile
+    if (key === 'elite') {
+      const left = (pose.shot?.ordinal ?? 0) % 2 === 1
+      effect = (left ? companion : equipped)?.children.find(child => child.userData.cosmeticFlash)
+      effect?.add(flash)
+    }
+    // The grenade leaves the hand at the first recorded projectile sample.
+    if (pose.throwAge !== undefined && pose.throwAge >= 0 && equipped) equipped.visible = false
+    else if (equipped) equipped.visible = true
     const shot = pose.shot
     const age = shot && eventKey === key && profile && !['gren', 'knife', 'c4'].includes(profile)
       ? shot.age : undefined

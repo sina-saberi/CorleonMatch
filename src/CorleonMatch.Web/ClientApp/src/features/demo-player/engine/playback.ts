@@ -1,6 +1,8 @@
 import type { Match } from './replay'
 
 export class Playback {
+  revision = 0
+  selectionRevision = 0
   time = 0
   speed = 1
   playing = false
@@ -11,9 +13,16 @@ export class Playback {
   }
 
   seek(time: number) {
+    this.revision++
+    this.setTime(time)
+  }
+
+  private setTime(time: number) {
     this.time = Math.max(0, Math.min(time, this.duration))
     if (this.time === this.duration) this.playing = false
   }
+
+  selectPlayer() { this.selectionRevision++ }
 
   toggle() {
     if (!this.playing && this.time >= this.duration) this.seek(0)
@@ -25,7 +34,7 @@ export class Playback {
   }
 
   advance(seconds: number) {
-    if (this.playing) this.seek(this.time + seconds * this.speed)
+    if (this.playing) this.setTime(this.time + seconds * this.speed)
   }
 }
 

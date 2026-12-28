@@ -48,6 +48,7 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
   const [playing, setPlaying] = useState(false)
   const [selected, setSelected] = useState(start.id)
   const [cameraMode, setCameraMode] = useState<Mode>(start.id < 0 ? 'Free' : 'Eyes')
+  const [autoSwitch, setAutoSwitch] = useState(true)
   const [speed, setSpeed] = useState(1)
   const [ready, setReady] = useState(false)
   const [fullscreenFailed, setFullscreenFailed] = useState(false)
@@ -80,7 +81,7 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
     }
   }, [match, t])
   const events = useMemo<ReplayEventRow[]>(() => match.events.flatMap((event, index) => {
-    if (event.type === 'hurt' || event.t > playback.duration) return []
+    if (event.type === 'hurt' || event.type === 'blind' || event.t > playback.duration) return []
     const round = match.rounds.findLast(round => round.start <= event.t)?.num
     const searchText = event.type === 'kill' ? 'kill kills death deaths' + (event.headshot ? ' headshot headshots hs' : '')
       : event.type === 'bomb' ? 'bomb bombs ' + ({ planted: 'plant plants planted', begin_plant: 'plant started',
@@ -121,11 +122,12 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
     <div ref={frame} className="flex min-h-0 min-w-0 flex-col gap-4 bg-background fullscreen:p-4">
       <SpectatorViewport onChoose={onChoose} message={message} error={failed} overlay={<SpectatorEventFeed events={feed} />}>
         {world && <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t('demoPlayer.loadingAssets')}</p>}>
-          <ReplayCanvas match={match} world={world} playback={playback} selected={selected} cameraMode={cameraMode}
+          <ReplayCanvas match={match} world={world} playback={playback} selected={selected} cameraMode={cameraMode} autoSwitch={autoSwitch}
             onTime={updateTime} onReady={setReady} onSelectPlayer={setSelected} />
         </Suspense>}
       </SpectatorViewport>
       <PlaybackControls playlist={playlist} duration={playback.duration} time={time} playing={playing} speed={speed} disabled={!ready}
+        autoSwitch={autoSwitch} onAutoSwitch={() => setAutoSwitch(value => !value)}
         cameraMode={cameraMode} onCameraMode={selected >= 0 ? setCameraMode : undefined}
         previousDisabled={previous === undefined} nextDisabled={next === undefined} onSeek={seek}
         onToggle={() => { playback.toggle(); updateTime(playback.time) }}
@@ -139,6 +141,6 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
       {fullscreenFailed && <p role="alert" className="text-xs text-destructive">{t('demoPlayer.fullscreenFailed')}</p>}
     </div>
     <SpectatorSidebar tournamentName={tournamentName} mapName={mapName} score={score} alphaSide={alphaSide}
-      players={players} events={events} selectedPlayerId={selected} onSelectPlayer={id => { setSelected(id); if (cameraMode === 'Free') setCameraMode('Eyes') }} onSeek={seek} onChoose={onChoose} teamSizes={teamSizes} />
+      players={players} events={events} selectedPlayerId={selected} onSelectPlayer={id => { playback.selectPlayer(); setSelected(id); if (cameraMode === 'Free') setCameraMode('Eyes') }} onSeek={seek} onChoose={onChoose} teamSizes={teamSizes} />
   </>
 }

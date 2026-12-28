@@ -1,4 +1,5 @@
 export const demoPlayerEnglish = {
+  autoSwitch: 'Auto follow',
   chooseReplay: 'Choose tournament recording',
   chooseReplayHelp: 'Select a tournament and one of its recorded maps.',
   tournament: 'Tournament',
@@ -35,7 +36,7 @@ export const demoPlayerEnglish = {
   freeCamera: 'Free camera',
   captureMouse: 'Click the view to rotate · Esc releases the mouse',
   releaseMouse: 'Move the mouse to rotate · Esc releases the mouse',
-  dragCamera: 'Drag to rotate · Mouse capture is unavailable',
+  dragCamera: 'Drag to orbit · Scroll or pinch to zoom',
   roundStarted: 'Round started',
   freezeEnded: 'Freeze time ended',
   roundEnded: 'Round ended',
@@ -49,6 +50,7 @@ export const demoPlayerEnglish = {
 }
 
 export const demoPlayerPersian = {
+  autoSwitch: 'تعویض خودکار',
   chooseReplay: 'انتخاب دموی تورنمنت',
   chooseReplayHelp: 'تورنمنت و یکی از نقشه‌های ضبط‌شدهٔ آن را انتخاب کنید.',
   tournament: 'تورنمنت',
@@ -85,7 +87,7 @@ export const demoPlayerPersian = {
   freeCamera: 'دوربین آزاد',
   captureMouse: 'برای چرخاندن روی نما کلیک کنید · Esc برای آزاد کردن ماوس',
   releaseMouse: 'ماوس را برای چرخاندن حرکت دهید · Esc برای آزاد کردن ماوس',
-  dragCamera: 'برای چرخاندن بکشید · قفل ماوس در دسترس نیست',
+  dragCamera: 'برای چرخاندن بکشید · برای بزرگ‌نمایی اسکرول کنید یا دو انگشت را حرکت دهید',
   roundStarted: 'شروع راند',
   freezeEnded: 'پایان زمان آماده‌سازی',
   roundEnded: 'پایان راند',

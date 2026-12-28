@@ -1,6 +1,6 @@
 import { parseDemo, readDemoInfo } from '@gdrjs/core'
-import { cssReplayEngine } from './css-engine'
-import { indexMotion, visible, type Match, type ParseMessage } from './replay'
+import { createCssReplayEngine } from './css-engine'
+import { indexMotion, visible, type Match, type ParseMessage, type ViewSample, type BombPosition, type VisualBurst } from './replay'
 
 function send(message: ParseMessage, buffers: ArrayBuffer[] = []) {
   self.postMessage(message, { transfer: buffers })
@@ -9,10 +9,14 @@ function send(message: ParseMessage, buffers: ArrayBuffer[] = []) {
 self.onmessage = async ({ data: file }: MessageEvent<File>) => {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())
+    const views: ViewSample[][] = []
+    const bombs: BombPosition[] = []
+    const bursts: VisualBurst[] = []
+    const cssReplayEngine = createCssReplayEngine(views, bombs, bursts)
     const header = readDemoInfo(bytes, [cssReplayEngine])
     if (header.game !== 'css') throw new Error('Expected a Counter-Strike: Source recording (cstrike).')
     let last = 0
-    const { info, players, frames, tracks, strings, rounds, events, warnings, teamNames, inventory } = parseDemo(bytes, [cssReplayEngine], {
+    const { info, players, frames, tracks, strings, rounds, events, warnings, teamNames, inventory, grenades } = parseDemo(bytes, [cssReplayEngine], {
       sampleRate: 16,
       onProgress(done, total) {
         const progress = Math.min(99, Math.floor(done * 100 / total))
@@ -31,13 +35,13 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       warnings.push('No active item tracks decoded. Only explicit event items can be shown.')
     }
     const match: Match = {
-      info, players, frames, tracks, rounds, warnings, strings, teamNames, inventory,
+      info, players, frames, tracks, rounds, warnings, strings, teamNames, inventory, grenades, views, bombs, bursts,
       motion: indexMotion(frames, tracks, events),
-      events: events.filter(e => ['kill', 'hurt', 'bomb', 'grenade', 'round_start', 'freeze_end', 'round_end'].includes(e.type))
+      events: events.filter(e => ['kill', 'hurt', 'bomb', 'grenade', 'blind', 'round_start', 'freeze_end', 'round_end'].includes(e.type))
         .sort((a, b) => a.t - b.t || a.tick - b.tick),
     }
     const buffers = new Set<ArrayBuffer>()
-    for (const group of [frames, ...tracks, ...match.motion]) {
+    for (const group of [frames, ...tracks, ...match.motion, ...grenades]) {
       for (const value of Object.values(group)) {
         if (ArrayBuffer.isView(value) && value.buffer instanceof ArrayBuffer) buffers.add(value.buffer)
       }

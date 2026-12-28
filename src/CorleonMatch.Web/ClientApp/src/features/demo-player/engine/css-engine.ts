@@ -1,3 +1,4 @@
+import type { BombPosition, ViewSample, VisualBurst } from './replay'
 import type { BitReader } from '@gdrjs/core'
 import { cssGame } from '@gdrjs/css'
 import { createSource1Engine, slotPlayer, type Entity, type Source1Parser } from '@gdrjs/source1'
@@ -7,10 +8,10 @@ import { createSource1Engine, slotPlayer, type Entity, type Source1Parser } from
 const game = {
   ...cssGame,
   watch(cls: Entity['cls']) {
-    if (cls.name === 'CTEFireBullets') return Object.fromEntries(cls.props.map(p => [p.name, p.name]))
+    if (['CTEFireBullets', 'CTEExplosion', 'CTEDynamicLight'].includes(cls.name)) return Object.fromEntries(cls.props.map(p => [p.name, p.name]))
     return cssGame.watch(cls)
   },
-  tempEntities(p: Source1Parser, data: BitReader, count: number) {
+  tempEntities(p: Source1Parser, data: BitReader, count: number, bursts: VisualBurst[] = []) {
     let previous: Entity | undefined
     try {
       for (let i = 0; i < (count || 1); i++) {
@@ -23,6 +24,18 @@ const game = {
         }
         p.applyUpdate(entity, data)
         previous = entity
+        if (cls.name === 'CTEExplosion' || cls.name === 'CTEDynamicLight') {
+          const v = entity.v
+          const xyz = v.m_vecOrigin
+          const component = (axis: number) => Number(v['m_vecOrigin[' + axis + ']'] ?? 0)
+          const pos: [number, number, number] = Array.isArray(xyz) ? [Number(xyz[0]), Number(xyz[1]), Number(xyz[2])]
+            : [component(0), component(1), component(2)]
+          const radius = Number(v.m_nRadius ?? v.m_fRadius ?? 100)
+          const whiteLight = Number(v.r) === 255 && Number(v.g) === 255 && Number(v.b) === 255
+          if (pos.every(Number.isFinite) && Number.isFinite(radius) && (cls.name === 'CTEExplosion' || whiteLight)) {
+            bursts.push({ t: p.b.t + delay, pos, radius, kind: cls.name === 'CTEExplosion' ? 'explosion' : 'light' })
+          }
+        }
         if (cls.name !== 'CTEFireBullets') continue
         const slot = Number(entity.v.m_iPlayer)
         const player = Number.isInteger(slot) ? slotPlayer(p, slot) : undefined
@@ -36,9 +49,51 @@ const game = {
       }
     } catch (error) {
       // The payload is a bounded subreader, so other messages remain readable.
-      p.b.warn('Temporary firing effects could not be decoded: ' + String(error))
+      p.b.warn('Temporary visual effects could not be decoded: ' + String(error))
     }
   },
+}
+
+// A fresh metadata sink per parse avoids shared state between recordings.
+export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPosition[] = [], bursts: VisualBurst[] = []) {
+  const recordingGame = { ...game, tempEntities(p: Source1Parser, data: BitReader, count: number) { game.tempEntities(p, data, count, bursts) } }
+  return createSource1Engine([{
+    ...recordingGame,
+    watch(cls) {
+      if (cls.name === 'CPlantedC4') return { m_vecOrigin: 'bombPosition', m_angRotation: 'bombAngles', 'm_angRotation[0]': 'bombPitch',
+        'm_angRotation[1]': 'bombYaw', 'm_angRotation[2]': 'bombRoll', m_bBombTicking: 'bombTicking', m_bBombDefused: 'bombDefused' }
+      const watched = game.watch(cls)
+      return cls.name === 'CCSPlayer' ? { ...watched, m_iFOV: 'fov', m_iDefaultFOV: 'defaultFov' } : watched
+    },
+    beforeSample(p) {
+      cssGame.beforeSample?.(p)
+      for (const entity of p.entities) {
+        if (!entity || entity.dormant || entity.cls.name !== 'CPlantedC4') continue
+        const pos = entity.v.bombPosition
+        if (!Array.isArray(pos) || pos.length < 3 || !pos.every(Number.isFinite)) continue
+        const rotation = entity.v.bombAngles
+        const angles: [number, number, number] = Array.isArray(rotation)
+          ? [Number(rotation[0]), Number(rotation[1]), Number(rotation[2])]
+          : [Number(entity.v.bombPitch ?? 0), Number(entity.v.bombYaw ?? 0), Number(entity.v.bombRoll ?? 0)]
+        const active = entity.v.bombDefused ? false : entity.v.bombTicking === undefined ? undefined : !!entity.v.bombTicking
+        const previous = bombs.at(-1)
+        if (!previous || previous.pos.some((v, i) => v !== pos[i]) || previous.active !== active
+          || angles.some((v, i) => v !== previous.angles?.[i]) || p.b.t - previous.t > 1) {
+          bombs.push({ t: p.b.t, pos: [pos[0], pos[1], pos[2]], angles, active })
+        }
+      }
+      for (let slot = 0; slot < p.maxClients; slot++) {
+        const e = p.entities[slot + 1]
+        if (!e || e.dormant || e.cls.name !== 'CCSPlayer') continue
+        const id = slotPlayer(p, slot)
+        if (id === undefined || e.v.fov === undefined) continue
+        const fov = Number(e.v.fov) || Number(e.v.defaultFov) || 90
+        if (!Number.isFinite(fov) || fov < 1 || fov > 179) continue
+        const history = views[id] ??= []
+        if (history.at(-1)?.fov !== fov) history.push({ t: p.b.t, fov })
+      }
+    },
+  }])
 }
 
 export const cssReplayEngine = createSource1Engine([game])

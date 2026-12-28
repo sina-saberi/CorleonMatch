@@ -1,8 +1,15 @@
 import { frameAt, lerpAngle, PF, type PlayerTrack, type Replay } from '@gdrjs/core'
 
-export type Match = Pick<Replay, 'info' | 'players' | 'frames' | 'tracks' | 'rounds' | 'events' | 'warnings' | 'strings' | 'teamNames' | 'inventory'> & {
+export type Match = Pick<Replay, 'info' | 'players' | 'frames' | 'tracks' | 'rounds' | 'events' | 'warnings' | 'strings' | 'teamNames' | 'inventory' | 'grenades'> & {
   motion: Motion[]
+  views: ViewSample[][]
+  bombs: BombPosition[]
+  bursts: VisualBurst[]
 }
+export interface VisualBurst { t: number; pos: [number, number, number]; kind: 'explosion' | 'light'; radius: number }
+export interface BombPosition { t: number; pos: [number, number, number]; angles?: [number, number, number]; active?: boolean }
+export interface ViewSample { t: number; fov: number }
+
 export type ParseMessage =
   | { progress: number }
   | { error: string }
@@ -26,7 +33,7 @@ interface Motion {
   phase: Float32Array
   airStart: Float32Array
   landedAt: Float32Array
-  shots: Shot[]
+  shots: (Shot & { ordinal: number })[]
   deaths: Kill[]
 }
 
@@ -60,15 +67,20 @@ export function indexMotion(frames: Replay['frames'], tracks: PlayerTrack[], eve
       const stride = p.flags[i] & PF.Ducking ? 61 : length / dt > 145 ? 154 : 110
       if (length / dt > 8) phase[i] += length / stride
     }
-    return { phase, airStart, landedAt, shots: [] as Shot[], deaths: [] as Kill[] }
+    return { phase, airStart, landedAt, shots: [] as (Shot & { ordinal: number })[], deaths: [] as Kill[] }
   })
   for (const e of events) {
-    if (e.type === 'shot' && e.player !== undefined) motion[e.player]?.shots.push(e)
+    if (e.type === 'shot' && e.player !== undefined) motion[e.player]?.shots.push({ ...e, ordinal: 0 })
     if (e.type === 'kill') motion[e.victim]?.deaths.push(e)
   }
   for (const m of motion) {
     m.shots.sort((a, b) => a.t - b.t || a.tick - b.tick)
+    // Some demos contain both game-event and temporary-entity firing records.
+    // Collapse only visual triggers; preserve the original event stream.
+    m.shots = m.shots.filter((shot, i, shots) => i === 0 || shot.weapon !== shots[i - 1].weapon || Math.abs(shot.t - shots[i - 1].t) >= 0.001)
     m.deaths.sort((a, b) => a.t - b.t || a.tick - b.tick)
+    let elites = 0
+    for (const shot of m.shots) if (shot.weapon.replace(/^weapon_/, '') === 'elite') shot.ordinal = elites++
   }
   return motion
 }
@@ -137,6 +149,7 @@ export function sample(match: Match, time: number) {
     const item = strings[p.weapon[i]] ?? ''
     const fire = shot && age < 0.34 && !dying && (!death || shot.t > death.t)
       && !match.rounds.some(r => r.start > shot.t && r.start <= time)
+    const throwing = !dying ? match.grenades.find(g => g.thrower === id && time >= g.t0 - 0.18 && time < g.t0 + 0.35) : undefined
     poses.set(id, {
       x: mix(p.x), y: mix(p.y), z: mix(p.z),
       yaw: lerpAngle(p.yaw[i], p.yaw[j], fraction), pitch: mix(p.pitch),
@@ -148,7 +161,9 @@ export function sample(match: Match, time: number) {
       landing: landed >= 0 ? time - landed : undefined,
       death: death && dying ? time - death.t : undefined,
       item: dying ? '' : item,
-      shot: fire ? { age, item: shot.weapon } : undefined,
+      shot: fire ? { age, item: shot.weapon, ordinal: shot.ordinal } : undefined,
+      fov: !dying ? latest(match.views[id] ?? [], time)?.fov : undefined,
+      throwing, throwAge: throwing ? time - throwing.t0 : undefined,
     })
   }
   return poses
@@ -173,17 +188,8 @@ export interface Pose {
   landing?: number
   death?: number
   item: string
-  shot?: { age: number, item: string }
-}
-
-export function nextLivingPlayer(poses: ReadonlyMap<number, Pose>, selected: number): number {
-  // Keep free-camera selection and a healthy target stable. Death poses can still
-  // carry their last living HP, so the recorded death presentation takes precedence.
-  if (selected < 0) return selected
-  const living = (pose: Pose | undefined) => pose !== undefined && pose.death === undefined && pose.hp > 0
-  if (living(poses.get(selected))) return selected
-  const candidates = [...poses].filter(([, pose]) => living(pose)).map(([id]) => id).sort((a, b) => a - b)
-  // Cycle through replay roster order, including the other team. If everyone is
-  // dead, hold the target until a living sample becomes available again.
-  return candidates.find(id => id > selected) ?? candidates[0] ?? selected
+  shot?: { age: number, item: string, ordinal: number }
+  fov?: number
+  throwAge?: number
+  throwing?: Match['grenades'][number]
 }

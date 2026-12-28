@@ -2,8 +2,10 @@ import * as T from 'three'
 import type { Surface } from './assets'
 import { disposeTree, type PreparedWorld } from './glb'
 import { actorClips, createActor } from './animation'
-import type { Pose } from './replay'
+import type { Match, Pose } from './replay'
 import type { Mode } from './camera'
+import { ReplayEffects } from './effects'
+import { PlantedBomb } from './planted-bomb'
 import { FirstPerson } from './first-person'
 
 // Render against world depth before drawing the ordinary player materials.
@@ -158,7 +160,9 @@ export class Stage {
   private level = new T.Group()
   private lastFrame = ''
   private lastView = new T.Matrix4()
+  private plantedBomb = new PlantedBomb()
   private firstPerson = new FirstPerson()
+  private effects = new ReplayEffects()
   private xray = new Map([
     [2, xrayMaterial(0xff3d48)],
     [3, xrayMaterial(0x349dff)],
@@ -174,7 +178,7 @@ export class Stage {
     sky.position.set(0, 0, 1)
     sun.layers.enableAll()
     sky.layers.enableAll()
-    this.scene.add(sun, sky)
+    this.scene.add(sun, sky, this.effects.world, this.plantedBomb.root)
   }
 
   setWorld(world: PreparedWorld) {
@@ -183,6 +187,7 @@ export class Stage {
     this.level = level
     this.gear = world.gear
     this.firstPerson.setPack(world.gear)
+    this.plantedBomb.setPack(world.gear)
     if (world.gear) {
       world.gear.visible = false
       level.add(world.gear)
@@ -192,10 +197,10 @@ export class Stage {
     this.scene.add(level)
   }
 
-  draw(camera: T.PerspectiveCamera, poses: Map<number, Pose>, selected: number, mode: Mode, time: number) {
+  draw(camera: T.PerspectiveCamera, poses: Map<number, Pose>, selected: number, mode: Mode, time: number, match: Match) {
     // A paused replay can idle the GPU until camera movement, resizing or seeking.
     const canvas = this.renderer.domElement
-    const frame = [time, selected, mode, camera.aspect, canvas.width, canvas.height].join('/')
+    const frame = [time, selected, mode, camera.aspect, canvas.width, canvas.height, camera.fov].join('/')
     camera.updateMatrix()
     if (frame === this.lastFrame && camera.matrix.equals(this.lastView)) return
     this.lastFrame = frame
@@ -217,6 +222,8 @@ export class Stage {
       // Wardrobe updates can add equipment, so include newly attached meshes.
       actor.root.traverse(node => node.layers.set(pose.team === 3 ? 2 : 1))
     }
+    this.plantedBomb.update(match, time)
+    this.effects.update(match, time)
     const layers = camera.layers.mask
     const autoClear = this.renderer.autoClear
     const background = this.scene.background
@@ -237,17 +244,23 @@ export class Stage {
       camera.layers.set(1)
       camera.layers.enable(2)
       this.renderer.render(this.scene, camera)
+      camera.layers.set(3)
+      this.renderer.render(this.scene, camera)
     } finally {
       camera.layers.mask = layers
       this.renderer.autoClear = autoClear
       this.scene.background = background
       this.scene.overrideMaterial = override
     }
-    if (mode === 'Eyes') this.firstPerson.draw(this.renderer, camera.aspect, poses.get(selected))
+    if (mode === 'Eyes') {
+      this.firstPerson.draw(this.renderer, camera.aspect, poses.get(selected))
+      this.effects.drawOverlay(this.renderer, camera.aspect, match, time, selected, poses.get(selected))
+    }
   }
 
   private release() {
     this.firstPerson.setPack()
+    this.plantedBomb.setPack()
     this.lastFrame = ''
     this.level.removeFromParent()
     for (const actor of this.actors.values()) actor.remove()
@@ -261,6 +274,7 @@ export class Stage {
   dispose() {
     this.release()
     this.firstPerson.dispose()
+    this.effects.dispose()
     for (const material of this.xray.values()) material.dispose()
     this.renderer.dispose()
   }
