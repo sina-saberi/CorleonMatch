@@ -50,6 +50,18 @@ public sealed class SourceServerCombatDecoder
         public IReadOnlyList<int> Defusers { get; init; } = [];
         public IReadOnlyList<Attack> Attacks => Events.OfType<DamageEvent>().Select(x => x.Value).ToArray();
         public IReadOnlyList<Kill> Kills => Events.OfType<KillEvent>().Select(x => x.Value).ToArray();
+
+        public bool HasCombatSessionChanges()
+        {
+            var changed = Events.OfType<SessionEvent>().Select(x => x.UserId).ToHashSet();
+            return changed.Count > 0 && Events.Any(item => item switch
+            {
+                DamageEvent damage => changed.Contains(damage.Value.AttackerUserId) || changed.Contains(damage.Value.VictimUserId),
+                WorldDamageEvent world => changed.Contains(world.VictimUserId),
+                KillEvent kill => changed.Contains(kill.Value.AttackerUserId) || changed.Contains(kill.Value.VictimUserId),
+                _ => false
+            });
+        }
     }
 
     private sealed class OpenRound
@@ -82,9 +94,10 @@ public sealed class SourceServerCombatDecoder
     public int UnparsedAttacks { get; private set; }
     public int UnparsedDeaths { get; private set; }
     public int UnparsedDefuses { get; private set; }
-    public bool AssistCoverageComplete => Rounds.Values.SelectMany(x => x.Events).All(x =>
-        x is not SessionEvent && (x is not DamageEvent d || d.Value.EffectiveDamage is not null) &&
-        (x is not WorldDamageEvent world || world.EffectiveDamage is not null));
+    public bool AssistCoverageComplete => Rounds.Values.All(round =>
+        !round.HasCombatSessionChanges() && round.Events.All(x =>
+            (x is not DamageEvent damage || damage.Value.EffectiveDamage is not null) &&
+            (x is not WorldDamageEvent world || world.EffectiveDamage is not null)));
     public int InvalidRoundMarkers { get; private set; }
     public int AssistThreshold { get; init; } = 40;
 

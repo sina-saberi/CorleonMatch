@@ -28,7 +28,7 @@ public static class SourceDamageReconciliation
             }
             if (!demoHasDamageEvents)
             {
-                if (rounds[i].CombatEvents.Any(x => x.Name == "player_hurt") || server.Events.Any(x => x is SourceServerCombatDecoder.SessionEvent)) return false;
+                if (rounds[i].CombatEvents.Any(x => x.Name == "player_hurt") || server.HasCombatSessionChanges()) return false;
                 // Every enemy death must have a matching lethal attack in the ordered native ledger.
                 var lethal = new Dictionary<int, SourceServerCombatDecoder.Attack>();
                 foreach (var item in server.Events)

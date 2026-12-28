@@ -7,7 +7,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.21" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.22" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
@@ -654,7 +654,10 @@ public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     if(!standalone && StrEqual(phase,"Live") && alpha+bravo==rounds-1) {
         ConVar tvDelay=FindConVar("tv_delay");
         float safeDelay=5.0+(tvDelay==null?0.0:tvDelay.FloatValue);
-        if(delay<safeDelay)delay=safeDelay;
+        if(delay<safeDelay) {
+            delay=safeDelay;
+            return Plugin_Changed;
+        }
     }
     if(StrEqual(phase,"Warmup")||StrEqual(phase,"Finalizing")||StrEqual(phase,"MapComplete"))return Plugin_Handled;
     return Plugin_Continue;
