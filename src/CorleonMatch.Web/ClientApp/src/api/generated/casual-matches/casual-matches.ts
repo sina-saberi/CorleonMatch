@@ -28,7 +28,8 @@ import type {
   CasualMatchItem,
   CreateCasualMatchCommand,
   ProblemDetails,
-  SetCasualMatchRosterCommand
+  SetCasualMatchRosterCommand,
+  UpdateCasualMatchCommand
 } from '../models';
 
 import { apiFetch } from '../../../lib/api';
@@ -326,7 +327,75 @@ export function useGetCasualMatch<TData = Awaited<ReturnType<typeof getCasualMat
 
 
 
-export const getSetCasualMatchRosterUrl = (id: string,) => {
+export const getUpdateCasualMatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/matches/${id}`
+}
+
+export const updateCasualMatch = async (id: string,
+    updateCasualMatchCommand: UpdateCasualMatchCommand, options?: Parameters<typeof apiFetch>[1]): Promise<string> => {
+
+  return apiFetch<string>(getUpdateCasualMatchUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateCasualMatchCommand)
+  }
+);}
+
+
+
+
+
+export const getUpdateCasualMatchMutationKey = () => ['updateCasualMatch'] as const;
+
+export const getUpdateCasualMatchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCasualMatch>>, TError,UpdateCasualMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCasualMatch>>, TError,UpdateCasualMatchMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCasualMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCasualMatch>>, UpdateCasualMatchMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCasualMatch(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCasualMatchMutationResult = NonNullable<Awaited<ReturnType<typeof updateCasualMatch>>>
+    export type UpdateCasualMatchMutationBody = UpdateCasualMatchCommand
+    export type UpdateCasualMatchMutationError = ProblemDetails
+    export type UpdateCasualMatchMutationVariables = {id: string;data: UpdateCasualMatchCommand}
+
+    export const useUpdateCasualMatch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCasualMatch>>, TError,UpdateCasualMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCasualMatch>>,
+        TError,
+        UpdateCasualMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCasualMatchMutationOptions(options), queryClient);
+    }
+    export const getSetCasualMatchRosterUrl = (id: string,) => {
 
 
 

@@ -18,7 +18,7 @@ public static class GetCasualMatchHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var match = await tournaments.FindAsync([query.Id], token) ?? throw new KeyNotFoundException();
-        if (match.Kind == SessionKind.Tournament || match.IsArchived) throw new KeyNotFoundException();
+        if (match.Kind == SessionKind.Tournament) throw new KeyNotFoundException();
         var participant = match.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn);
         if (!user.CanViewTournament(match.HostUserId) && !(participant && user.CanViewOwnTournaments()))
             throw new UnauthorizedAccessException();
@@ -51,6 +51,7 @@ public static class GetCasualMatchHandler
             new(match.Configuration.Rounds, match.Configuration.SwitchAfter, match.Configuration.RoundTime,
                 match.Configuration.BuyTime, match.Configuration.FreezeTime, match.Configuration.BombTime,
                 match.Configuration.StartMoney, match.Configuration.FriendlyFire, match.Configuration.RecordSourceTv,
-                match.DeathmatchMinutes));
+                match.DeathmatchMinutes), match.IsArchived,
+            canManage && !match.IsArchived && match.Status == TournamentStatus.Upcoming && run is null);
     }
 }

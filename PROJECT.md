@@ -6,6 +6,12 @@
 - Casual details no longer show Stop in the operational panel. Shared stop handling remains available to other callers; start, reset, pause, resume, join, recover and deathmatch finish are preserved. Administrative actions will live in the details-header Actions menu.
 - Verification: frontend build and lint passed; all seven existing shared match-detail tests passed. Visual review is pending with the owner.
 
+## Casual match management — CMT-02
+
+- Reused `ApplyTournamentAction` for casual/deathmatch archive and abort. Tournament administration still requires ManageAll; standalone management follows the existing ManageOwn/ManageAll/ManageAgents authorization. Existing abort reservation release, Agent invalidations/polling, process shutdown and artifact preservation are retained. Offline Agents stop their owned server on reconnection; abort is not a synchronous offline shutdown guarantee.
+- Added versioned `UpdateCasualMatch` on PUT `/api/matches/{id}` and domain `EditCasual`, reusing configuration validation. Only unarchived Upcoming matches with no run history are editable. Identity, host, mode, map identity, participants and team assignments remain intact; capacity reductions that would invalidate teams are rejected. Archive retains details/history/recordings, hides matches from the active catalog, and blocks further operations. No migration or asset deletion.
+- Added Archived/CanEditConfiguration to the detail contract and regenerated Orval through `npm run api:generate`. Configuration and restrictions are now included in the existing audit snapshot. Thirty-five focused lifecycle/ownership tests passed, including nine new management cases; frontend build and lint passed. Live server shutdown and database concurrency acceptance remain for CMT-05.
+
 ## 2026-12-28 — Build repair and branch consolidation
 
 - Owner authorized fixing build/lint/TypeScript failures, committing all pending work, integrating every feature branch into `dev`, and deleting merged feature branches locally/remotely. Owner explicitly chose to retain both `dev` and `master`; master remains unchanged.
