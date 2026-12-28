@@ -1,5 +1,5 @@
 import { LogIn, Pause, Play, RotateCcw, X } from 'lucide-react'
-import { Toast } from 'radix-ui'
+import { useFeedbackToast } from '@/components/ui/feedback-toast'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AgentOperationControls, AgentOperationReceipt } from '@/api/generated/models'
@@ -28,19 +28,19 @@ type Props = {
 export function MatchControls({ controls, pending, execute, startBlocked = false, standalone = false, showFinish = false, canStop = false, notice }: Props) {
   const { t } = useTranslation()
   const [confirmation, setConfirmation] = useState<'reset' | 'stop' | null>(null)
-  const [failure, setFailure] = useState<string | null>(null)
+  const feedback = useFeedbackToast(12000)
   const disabled = pending || !controls
   const start = standalone || controls?.startAction === 'start' ? 'start' : 'warmup'
   const secondaryClass = 'h-auto min-h-11 min-w-0 px-2 py-2 text-xs disabled:opacity-[0.42]'
 
   function showFailure(code?: string, message?: string | null) {
     const key = failureCodes.find(candidate => candidate === code) ?? 'AgentOperationFailed'
-    setFailure(message?.trim().slice(0, 500) || t(`matchResults.${key}`))
+    feedback.show(message?.trim().slice(0, 500) || t(`matchResults.${key}`), 'error', t('matchResults.operationFailedTitle'))
   }
 
   async function runOperation(action: string) {
     if (pending || !controls) return
-    setFailure(null)
+    feedback.clear()
     try {
       const receipt = await execute(action)
       if (!receipt.succeeded) showFailure(receipt.code, receipt.message)
@@ -88,18 +88,6 @@ export function MatchControls({ controls, pending, execute, startBlocked = false
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <Toast.Provider duration={12000} swipeDirection="down" label={t('matchResults.operationFailedTitle')}>
-      {failure && <Toast.Root open onOpenChange={open => { if (!open) setFailure(null) }}
-        className="flex items-start gap-3 rounded-lg border border-destructive/50 bg-card p-4 text-card-foreground shadow-lg">
-        <div className="min-w-0 flex-1">
-          <Toast.Title className="text-sm font-semibold text-destructive">{t('matchResults.operationFailedTitle')}</Toast.Title>
-          <Toast.Description className="mt-1 text-sm wrap-break-word"><bdi dir="auto">{failure}</bdi></Toast.Description>
-        </div>
-        <Toast.Close asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={t('common.close')}><X /></Button>
-        </Toast.Close>
-      </Toast.Root>}
-      <Toast.Viewport label={t('matchResults.operationFailedTitle')} className="fixed inset-x-4 bottom-4 z-50 m-0 list-none p-0 sm:start-auto sm:w-96" />
-    </Toast.Provider>
+    {feedback.viewport}
   </section>
 }
