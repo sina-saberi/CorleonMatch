@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## Casual match management — CMT-01
+
+- Branch `sina/casual-match-management` starts from the agreed `dev` baseline `2ee7f04`, as explicitly requested. Visual testing remains with the owner; no merge or push authorized.
+- Casual details no longer show Stop in the operational panel. Shared stop handling remains available to other callers; start, reset, pause, resume, join, recover and deathmatch finish are preserved. Administrative actions will live in the details-header Actions menu.
+- Verification: frontend build and lint passed; all seven existing shared match-detail tests passed. Visual review is pending with the owner.
+
 ## 2026-12-28 — Build repair and branch consolidation
 
 - Owner authorized fixing build/lint/TypeScript failures, committing all pending work, integrating every feature branch into `dev`, and deleting merged feature branches locally/remotely. Owner explicitly chose to retain both `dev` and `master`; master remains unchanged.

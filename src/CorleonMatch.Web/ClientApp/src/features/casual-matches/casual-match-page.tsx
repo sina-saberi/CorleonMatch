@@ -64,8 +64,8 @@ export function CasualMatchPage() {
       <span className="flex items-center gap-2">{deathmatch ? <Timer className="size-4 text-primary" /> : <Swords className="size-4 text-primary" />}{deathmatch ? t('casualMatches.duration', { duration: number(match.deathmatchMinutes) }) : number(match.configuration.rounds) + ' ' + t('tournamentDetails.roundCount')}</span>
       {match.phase && <span className="flex items-center gap-2 tabular-nums"><Trophy className="size-4 shrink-0 text-primary" /><span>{t(matchPhaseLabel(match.phase))}{score && <> · <bdi dir="ltr">{score}</bdi></>}</span></span>}
     </MatchDetailsHeader>}
-    controls={showControls && <MatchControls controls={controls} pending={operation.isPending} standalone showFinish={deathmatch}
-      startBlocked={startBlocked} canStop={match.status === 'Ongoing' && !['MapComplete', 'Completed', 'Stopped'].includes(match.phase ?? '')}
+    controls={showControls && <MatchControls controls={controls} pending={operation.isPending} standalone showStop={false} showFinish={deathmatch}
+      startBlocked={startBlocked}
       execute={action => operation.mutateAsync({ id, data: { tournamentId: id, expectedVersion: match.version, action } })}
       notice={<>
         {agent.isPending && <ContentState mode="loading" />}
