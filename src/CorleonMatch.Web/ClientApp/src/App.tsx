@@ -1,3 +1,4 @@
+import { DemoPlayerPage } from '@/features/demo-player/demo-player-page'
 import { ContentState } from '@/components/organisms/content-state'
 import { canNavigate } from '@/constants/navigation'
 import { useTranslation } from 'react-i18next'
@@ -61,6 +62,7 @@ function AppRoutes() {
     <Routes>
       <Route element={user ? <AuthenticatedLayout name={user.name} /> : <Navigate to="/login" replace />}>
         <Route index element={<DashboardPage />} />
+        <Route path="demo-player" element={canNavigate(user, "/tournaments") ? <DemoPlayerPage /> : <Navigate to="/" replace />} />
         <Route path="players" element={canNavigate(user, "/players") ? <PlayersPage /> : <Navigate to="/" replace />} />
         <Route path="settings" element={<SettingsPage />}>
           <Route index element={<Navigate to="roles" replace />} />
