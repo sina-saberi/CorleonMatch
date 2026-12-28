@@ -7,6 +7,8 @@ const apiTarget = process.env.API_BASE_URL ?? 'http://localhost:5072'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: { exclude: ['@gdrjs/css', '@gdrjs/source1'] },
+  worker: { format: 'es' },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     host: '0.0.0.0',

@@ -19,4 +19,5 @@ export * from './telegram-settings/telegram-settings';
 export * from './tournament-administration/tournament-administration';
 export * from './tournament-operations/tournament-operations';
 export * from './tournament-participants/tournament-participants';
+export * from './tournament-replays/tournament-replays';
 export * from './tournament-results/tournament-results';

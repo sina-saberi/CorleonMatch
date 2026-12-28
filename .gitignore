@@ -3,6 +3,8 @@
 .vs/
 **/node_modules/
 **/dist/
+**/ClientApp/.local/
+/src/CorleonMatch.Web/ReplayAssets/
 .env
 *.user
 artifacts/

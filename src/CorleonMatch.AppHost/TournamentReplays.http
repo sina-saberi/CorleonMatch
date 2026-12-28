@@ -1,0 +1,15 @@
+@host = http://localhost:5072
+@tournamentId = 00000000-0000-0000-0000-000000000000
+@captureId = 00000000-0000-0000-0000-000000000000
+# Authenticate using Authentication.http; preserve the cookie session.
+
+### Registered tournament recordings (200 with tournament read access; 401 anonymous; 403 denied; 404 missing/casual tournament)
+# @name tournamentReplays
+GET {{host}}/api/tournaments/{{tournamentId}}/replays
+
+### Stream a registered demo (200 octet-stream; 401 anonymous; 403 denied; 404 missing or cross-tournament capture)
+# @name tournamentReplayDemo
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/{{captureId}}/demo
+
+### Prepared map and actor assets (200 with tournament read access; 401 anonymous; 403 denied; 404 unavailable/unrelated name)
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/assets/de_dust2.glb

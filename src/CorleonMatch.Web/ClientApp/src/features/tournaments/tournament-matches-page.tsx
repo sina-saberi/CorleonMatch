@@ -1,6 +1,7 @@
 import { ContentState } from '@/components/organisms/content-state'
 import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
 import { useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MatchMapOrder, type MatchMapItem } from '@/components/organisms/match-map-order'
@@ -12,11 +13,14 @@ import { useTournamentDetails } from './tournament-details-context'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { mapCatalog } from '@/constants/game-catalog'
+import { useGetTournamentReplays } from '@/api/generated/tournament-replays/tournament-replays'
 
 export function TournamentMapOrder() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const { tournament, config, results, resultsError, detail } = useTournamentDetails()
+  const navigate = useNavigate()
+  const replays = useGetTournamentReplays(tournament.id, { query: { retry: false } })
   const cache = useQueryClient()
   const requests = useRef(new Map<string, RetryMatchAnalysis>())
   const retry = useMutation({
@@ -41,12 +45,14 @@ export function TournamentMapOrder() {
     const catalog = mapCatalog.find(item => item.id === id)
     const active = tournament.status === 'ongoing' && !!detail.run && ['Warmup','Live','Paused'].includes(detail.run.phase) && Number(detail.run.mapIndex) === index
     const canRetry = user?.grantedPermissions?.includes('tournaments.manage.all') && map?.analysisStatus === 'Failed' && !!map.analysis
+    const replay = replays.data?.replays.find(replay => Number(replay.mapIndex) === index)
     const score = active && detail.run ? formatScore(detail.run.alpha, detail.run.bravo) : map?.alphaScore != null && map.bravoScore != null ? formatScore(map.alphaScore, map.bravoScore) : null
     const analysis = map?.analysisStatus
     const state = !active && !results ? null : active ? t('operations.phaseLive') : analysis === 'Succeeded' || analysis === 'Processing' || analysis === 'Pending' || analysis === 'Failed' ? t(`matchResults.${analysis}`) : t(map?.completed ? 'tournaments.completed' : 'tournaments.upcoming')
     return { id: String(index), name: catalog?.name ?? id, image: catalog?.image, active, score, state,
-      succeeded: analysis === 'Succeeded', actionLabel: canRetry ? t('matchResults.retry') : undefined,
-      actionDisabled: retry.isPending, onAction: canRetry && map ? () => retry.mutate(map) : undefined }
+      succeeded: analysis === 'Succeeded', actionLabel: canRetry ? t('matchResults.retry') : replay ? t('demoPlayer.chooseReplay') : undefined,
+      actionDisabled: !!canRetry && retry.isPending, onAction: canRetry && map ? () => retry.mutate(map)
+        : replay ? () => navigate(`/demo-player?tournamentId=${tournament.id}&captureId=${replay.captureId}`) : undefined }
   })
   return <MatchMapOrder maps={maps}
     help={results && !results.analysisEnabled && <StatisticExplanation label={t('states.help')} explanation={t('matchResults.analysisDisabled')} />}

@@ -22,6 +22,8 @@ public static class IdentitySetup
         services.AddHostedService<CorleonMatch.Infrastructure.Telemetry.MatchAnalysisDispatcher>();
         services.AddSingleton<CorleonMatch.Application.Agent.Releases.IAgentReleaseStorage, CorleonMatch.Infrastructure.Storage.MinioAgentReleaseStorage>();
         services.AddSingleton<CorleonMatch.Application.Agent.DemoUploads.IDemoStorage, CorleonMatch.Infrastructure.Storage.MinioDemoStorage>();
+        services.AddSingleton<CorleonMatch.Application.Matches.Replays.ITournamentReplayStorage, CorleonMatch.Infrastructure.Storage.MinioDemoStorage>();
+        services.AddSingleton<CorleonMatch.Application.Matches.Replays.IReplayAssetStorage, CorleonMatch.Infrastructure.Storage.LocalReplayAssetStorage>();
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {
             options.Password.RequiredLength = 6;

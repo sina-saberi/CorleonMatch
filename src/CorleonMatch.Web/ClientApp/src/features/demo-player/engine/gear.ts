@@ -1,0 +1,95 @@
+import {
+  AdditiveBlending, Bone, Mesh, MeshBasicMaterial, OctahedronGeometry,
+  PropertyBinding, type Group, type Object3D,
+} from 'three'
+import type { Pose } from './replay'
+
+export function modelKey(value: string, team: number) {
+  const id = value.trim().toLowerCase().replace(/^weapon_/, '')
+  if (id === 'knife') return team === 2 ? 'knife_t' : 'knife_ct'
+  if (id === 'mp5navy') return 'mp5'
+  if (id === 'glock18') return 'glock'
+  return id
+}
+
+const firearms = new Set(['ak47', 'aug', 'awp', 'deagle', 'elite', 'famas', 'fiveseven',
+  'g3sg1', 'galil', 'glock', 'm249', 'm3', 'm4a1', 'mac10', 'mp5', 'p228', 'p90',
+  'scout', 'sg550', 'sg552', 'tmp', 'ump45', 'usp', 'xm1014'])
+
+export function firingAge(pose: Pose) {
+  const key = modelKey(pose.item || pose.shot?.item || '', pose.team)
+  return pose.death === undefined && pose.shot && firearms.has(key)
+    && modelKey(pose.shot.item, pose.team) === key ? pose.shot.age : undefined
+}
+
+export function recoil(pose: Pose | undefined) {
+  const age = pose && firingAge(pose)
+  if (age === undefined || age < 0 || age > 0.22) return 0
+  // Absolute demo time makes pause, reverse seeking and speed changes agree.
+  return Math.sin(Math.min(1, age / 0.035) * Math.PI / 2) * Math.pow(1 - age / 0.22, 2)
+}
+
+export function wardrobe(root: Object3D, team: number, pack?: Group) {
+  const bones = new Map<string, Bone>()
+  root.traverse(node => {
+    if (node instanceof Bone) bones.set(node.name, node)
+  })
+
+  // Instances share the imported meshes/materials, but each belongs to one cloned skeleton.
+  const items = new Map<string, Object3D>()
+  const flash = new Mesh(new OctahedronGeometry(1), new MeshBasicMaterial({
+    color: 0xffdf95, transparent: true, depthWrite: false, blending: AdditiveBlending,
+  }))
+  flash.frustumCulled = false
+  let equipped: Object3D | undefined
+  let effect: Object3D | undefined
+  let lastKey = ''
+
+  function equip(key: string) {
+    if (lastKey === key) return
+    lastKey = key
+    if (equipped) equipped.visible = false
+    effect = undefined
+    equipped = items.get(key)
+    if (!equipped && key) {
+      const source = pack?.getObjectByProperty('name', 'css_' + key)
+      if (!source || source.userData.asset !== key || typeof source.userData.socket !== 'string') return
+      const socket = bones.get(PropertyBinding.sanitizeNodeName(source.userData.socket))
+      if (!socket) return
+      equipped = source.clone()
+      // Geometry was exported in glTF Y-up, but the animated socket is a
+      // bone-local Source frame. Undo only the geometry's root-axis conversion.
+      equipped.rotation.x = Math.PI / 2
+      socket.add(equipped)
+      items.set(key, equipped)
+    }
+    if (!equipped) return
+    equipped.visible = true
+    effect = equipped.children.find(child => child.userData.cosmeticFlash)
+    effect?.add(flash)
+  }
+
+  function update(pose: Pose) {
+    const recorded = modelKey(pose.item, team)
+    const eventKey = pose.shot && modelKey(pose.shot.item, team)
+    const key = recorded || eventKey || ''
+    equip(key)
+    const profile: string | undefined = equipped?.userData.profile
+    const shot = pose.shot
+    const age = shot && eventKey === key && profile && !['gren', 'knife', 'c4'].includes(profile)
+      ? shot.age : undefined
+    flash.visible = !!effect && age !== undefined && age < 0.075
+    if (flash.visible && age !== undefined) {
+      const fade = 1 - age / 0.075
+      flash.material.opacity = fade
+      flash.scale.setScalar(2.5 + 3 * fade)
+    }
+    return { profile, age }
+  }
+
+  function dispose() {
+    flash.geometry.dispose()
+    flash.material.dispose()
+  }
+  return { update, dispose }
+}

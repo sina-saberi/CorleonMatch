@@ -31,4 +31,5 @@
 **/ClientApp/pnpm-lock.yaml
 **/ClientApp/.npmrc
 **/ClientApp/.local
+**/ReplayAssets
 **/wwwroot

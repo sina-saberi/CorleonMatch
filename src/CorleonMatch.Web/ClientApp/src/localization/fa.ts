@@ -1,3 +1,4 @@
+import { demoPlayerPersian } from './demo-player'
 import { statisticsPersian } from './statistics'
 import { bodyHeatmapPersian } from './body-heatmap'
 import { tacticalMapPersian } from './tactical-map'
@@ -6,7 +7,7 @@ import type { en } from './en'
 type TranslationShape<T> = { [K in keyof T]: T[K] extends string ? string : TranslationShape<T[K]> }
 
 export const fa = {
-  demoPlayer: { sidebar: 'نوار کناری تماشاگر', matchInfo: 'اطلاعات مسابقه', unknownTournament: 'اطلاعات تورنمنت در دسترس نیست', unknownMap: 'نقشه نامشخص', players: 'بازیکنان', events: 'رویدادها', terrorists: 'تروریست‌ها', counterTerrorists: 'ضدتروریست‌ها', noPlayerData: 'آمار بازیکنان در دسترس نیست.', spectatedPlayer: 'بازیکن تحت تماشا', kills: 'کشتن', deaths: 'مرگ', headshots: 'هدشات', selectPlayer: 'برای مشاهده جزئیات یک بازیکن را انتخاب کنید.', spectatorFocusPending: 'تمرکز دوربین پس از اتصال پخش دمو فعال می‌شود.', liveVitalsUnavailable: 'جان، زره و تجهیزات به داده‌های دمو نیاز دارند.', damageShort: 'آسیب', round: 'راند', tick: 'تیک', noEventData: 'اطلاعات رویداد موجود نیست.', bombDataPending: 'رویدادهای بمب پس از اتصال داده‌های دمو نمایش داده می‌شوند.', controls: 'کنترل پخش', seek: 'موقعیت پخش', previous: 'راند قبلی', next: 'راند بعدی', play: 'پخش', speed: 'سرعت پخش', volume: 'صدا', fullscreen: 'تمام صفحه', controlsUnavailable: 'کنترل‌های پخش پس از بارگذاری دمو در دسترس خواهند بود.', title: 'پخش دمو', viewport: 'نمای تماشاگر', empty: 'دمویی انتخاب نشده است.' },
+  demoPlayer: { ...demoPlayerPersian, sidebar: 'نوار کناری تماشاگر', matchInfo: 'اطلاعات مسابقه', unknownTournament: 'اطلاعات تورنمنت در دسترس نیست', unknownMap: 'نقشه نامشخص', players: 'بازیکنان', events: 'رویدادها', terrorists: 'تروریست‌ها', counterTerrorists: 'ضدتروریست‌ها', noPlayerData: 'آمار بازیکنان در دسترس نیست.', spectatedPlayer: 'بازیکن تحت تماشا', kills: 'کشتن', deaths: 'مرگ', headshots: 'هدشات', selectPlayer: 'برای مشاهده جزئیات یک بازیکن را انتخاب کنید.', spectatorFocusPending: 'تمرکز دوربین پس از اتصال پخش دمو فعال می‌شود.', liveVitalsUnavailable: 'جان، زره و تجهیزات به داده‌های دمو نیاز دارند.', damageShort: 'آسیب', round: 'راند', tick: 'تیک', noEventData: 'اطلاعات رویداد موجود نیست.', bombDataPending: 'رویدادهای بمب پس از اتصال داده‌های دمو نمایش داده می‌شوند.', controls: 'کنترل پخش', seek: 'موقعیت پخش', previous: 'راند قبلی', next: 'راند بعدی', play: 'پخش', speed: 'سرعت پخش', volume: 'صدا', fullscreen: 'تمام صفحه', controlsUnavailable: 'کنترل‌های پخش پس از بارگذاری دمو در دسترس خواهند بود.', title: 'پخش دمو', viewport: 'نمای تماشاگر', empty: 'دمویی انتخاب نشده است.' },
   states: { pageError: 'نمایش این صفحه ممکن نشد.', help: 'اطلاعات بیشتر', empty: 'هنوز نتیجه‌ای وجود ندارد.' },
   casualMatches: {
     removeConfirm: 'این بازیکن از مسابقه حذف شود؟',
