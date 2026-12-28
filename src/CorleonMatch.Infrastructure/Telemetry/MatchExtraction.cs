@@ -238,7 +238,8 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 extractedRounds, authoritative, combatLog, extractedPlayers, combatStatsReconciled,
                 damageEventsReconciled, entityStatistics, gameEvents,
                 tickInterval,
-                activity, verifiedParticipation) with { AccuracyStatus = accuracy.Status };
+                activity, verifiedParticipation, combatLog.FirearmEvidence.ReadClutches(players, userIds, teamByPlayer,
+                    authoritative, eligibleRounds, candidates, combatLog, combatStatsReconciled, verifiedParticipation)) with { AccuracyStatus = accuracy.Status };
             statistics = statistics with { Players = statistics.Players.Select(p => p with
                 { WeaponAccuracy = accuracy.Weapons?.GetValueOrDefault(p.MatchPlayerId) }).ToArray(),
                 BodyHits = SourceBodyHitEvidence.Build(combatLog, authoritative, extractedRounds,

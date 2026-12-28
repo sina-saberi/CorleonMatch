@@ -66,6 +66,154 @@ public sealed class SourceFirearmEvidence
 
     public sealed record RoundParticipation(IReadOnlySet<Guid> Played, IReadOnlySet<Guid> Survived);
 
+    public IReadOnlyList<ClutchEvidence>? ReadClutches(IReadOnlyList<MatchPlayer> players,
+        IReadOnlyDictionary<int, MatchPlayer> sessions, IReadOnlyDictionary<Guid, TeamSide> teams,
+        IReadOnlyList<SourceServerEvidenceDecoder.RoundScore> scores, IReadOnlyList<ExtractedRound> official,
+        IReadOnlyList<SourceRound> demoRounds, SourceServerCombatDecoder combat, bool reconciled,
+        IReadOnlyList<RoundParticipation>? participation)
+    {
+        var rows = VerifiedRows(scores, official, reconciled);
+        if (rows is null || participation?.Count != scores.Count ||
+            !SourceKillReconciliation.Ordered(demoRounds, scores, combat, sessions, teams)) return null;
+        var identities = rows.Where(r => r.Kind == "identity").ToLookup(r => r.Owner);
+        var ends = rows.Where(r => r.Kind == "round_end").ToArray();
+        if (ends.Length != scores.Count) return null;
+        var result = new List<ClutchEvidence>();
+        for (var index = 0; index < scores.Count; index++)
+        {
+            var before = index == 0 ? 0 : ends[index - 1].Sequence;
+            var window = rows.Where(r => r.Sequence > before && r.Sequence < ends[index].Sequence).ToArray();
+            var start = window.LastOrDefault(r => r.Kind == "round_start" && r.Text("phase") == "Live");
+            if (start is null) return null;
+            var deaths = window.Where(r => r.Sequence > start.Sequence && r.Kind == "player_death").ToArray();
+            var demoDeaths = demoRounds[index].CombatEvents.Where(e => e.Name == "player_death").ToArray();
+            var native = combat.Rounds[scores[index].Sequence].Kills;
+            if (deaths.Length != native.Count || deaths.Length != demoDeaths.Length) return null;
+            for (var i = 0; i < deaths.Length; i++)
+                if (deaths[i].Number("uid") != native[i].VictimUserId || deaths[i].Number("attacker") != native[i].AttackerUserId ||
+                    deaths[i].Weapon != SourceCombatBreakdown.NormalizeWeapon(native[i].Weapon) ||
+                    deaths[i].Number("headshot") != (native[i].Headshot ? 1 : 0)) return null;
+            var lives = new Dictionary<int, (Guid Player, bool Alive, int Team)>();
+            var spawned = new HashSet<Guid>();
+            var candidates = new Dictionary<Guid, (int N, int Tick, int UserId)>();
+            var teamTicks = demoRounds[index].CombatEvents.Where(e => e.Name == "player_team" &&
+                    e.Fields.GetValueOrDefault("userid") is int && e.Fields.GetValueOrDefault("team") is int &&
+                    e.Fields.GetValueOrDefault("oldteam") is int)
+                .GroupBy(e => ((int)e.Fields["userid"], (int)e.Fields["team"], (int)e.Fields["oldteam"]))
+                .ToDictionary(g => g.Key, g => new Queue<int>(g.Select(e => e.Tick)));
+            var started = false;
+            var deathIndex = 0;
+            bool Resolve(Row row, out MatchPlayer player)
+            {
+                player = null!;
+                if (!sessions.TryGetValue(row.Number("uid"), out var known)) return false;
+                var identity = identities[row.Owner];
+                if (row.Number("serial") <= 0 || !identity.Any(r => r.Sequence < row.Sequence) ||
+                    identity.Any(r => r.Text("player") != known.UserId)) return false;
+                player = known;
+                return true;
+            }
+            HashSet<Guid>? Living()
+            {
+                var active = lives.Values.Where(l => l.Alive && l.Team is 2 or 3).ToArray();
+                if (active.Select(l => l.Player).Distinct().Count() != active.Length || active.Any(l =>
+                    !teams.TryGetValue(l.Player, out var team) || l.Team != (team.ToString() == official[index].CounterTerroristTeam ? 3 : 2))) return null;
+                return active.Select(l => l.Player).ToHashSet();
+            }
+            bool Observe(int? tick)
+            {
+                var alive = Living();
+                if (alive is null) return false;
+                foreach (var side in new[] { TeamSide.Alpha, TeamSide.Bravo })
+                {
+                    var own = alive.Where(id => teams[id] == side).ToArray();
+                    var enemies = alive.Count(id => teams[id] != side);
+                    // A returning teammate ends an ongoing solo attempt.
+                    if (own.Length > 1)
+                        foreach (var id in candidates.Keys.Where(id => teams[id] == side &&
+                            lives.TryGetValue(candidates[id].UserId, out var life) && life.Alive && life.Team is 2 or 3).ToArray()) candidates.Remove(id);
+                    if (own.Length != 1 || enemies == 0 || candidates.ContainsKey(own[0])) continue;
+                    // Never invent a SourceTV tick for an unmatched spawn/team event.
+                    if (tick is null) return false;
+                    candidates.Add(own[0], (enemies, tick.Value, lives.Single(l => l.Value.Player == own[0] && l.Value.Alive && l.Value.Team is 2 or 3).Key));
+                }
+                return true;
+            }
+            foreach (var row in window)
+            {
+                // Complete the start frame first: halftime team switches and
+                // respawns share its tick. Later life changes remain ordered.
+                if (!started && row.Sequence > start.Sequence && row.Tick > start.Tick)
+                { started = true; if (!Observe(demoRounds[index].StartTick)) return null; }
+                if (started && row.Kind is "position" or "weapon_fire" && sessions.ContainsKey(row.Number("uid")) &&
+                    (!lives.TryGetValue(row.Number("uid"), out var observedLife) || !observedLife.Alive ||
+                     observedLife.Team is not (2 or 3) || row.Number("team") != observedLife.Team)) return null;
+                if (row.Kind is not ("player_spawn" or "player_team" or "player_disconnect" or "player_death")) continue;
+                if (row.Kind == "player_death" && row.Sequence < start.Sequence) continue;
+                if (row.Kind == "player_death" && row.Tick == start.Tick) return null;
+                if (row.Sequence > start.Sequence && (row.Number("round") != index + 1 ||
+                    row.Number("alpha") != (index == 0 ? 0 : scores[index - 1].Alpha) ||
+                    row.Number("bravo") != (index == 0 ? 0 : scores[index - 1].Bravo) ||
+                    row.Text("phase") is not ("Live" or "Paused"))) return null;
+                int? teamTick = row.Kind == "player_team" && teamTicks.TryGetValue((row.Number("uid"), row.Number("newTeam"), row.Number("oldTeam")), out var ticks) && ticks.TryDequeue(out var observedTick) ? observedTick : null;
+                var known = sessions.ContainsKey(row.Number("uid"));
+                if (!known)
+                {
+                    if (row.Kind == "player_death" || row.Number("team") is 2 or 3 || row.Number("newTeam") is 2 or 3) return null;
+                    continue; // An unadmitted spectator does not enter the playing roster.
+                }
+                // Team selection can precede admission and spawn. It cannot
+                // establish a living player on its own.
+                if (row.Kind == "player_team" && !lives.ContainsKey(row.Number("uid"))) continue;
+                if (!Resolve(row, out var player)) return null;
+                var uid = row.Number("uid");
+                int? tick = null;
+                if (row.Kind == "player_spawn")
+                {
+                    lives[uid] = (player.Id, true, row.Number("team"));
+                    if (row.Number("team") is 2 or 3) spawned.Add(player.Id);
+                    // The persisted model has one attempt per player/round;
+                    // do not merge two different lives into a fabricated win.
+                    if (started && candidates.ContainsKey(player.Id)) return null;
+                }
+                else if (row.Kind == "player_team")
+                {
+                    // Selecting a playing team after leaving does not prove a
+                    // respawn. Only a subsequent spawn can establish life again.
+                    if (lives.TryGetValue(uid, out var life)) lives[uid] = life with
+                    { Team = row.Number("newTeam"), Alive = life.Alive && row.Number("newTeam") is 2 or 3 };
+                    tick = teamTick;
+                }
+                else if (row.Kind == "player_disconnect")
+                {
+                    lives.Remove(uid);
+                    tick = demoRounds[index].CombatEvents.FirstOrDefault(e => e.Name == "player_disconnect" &&
+                        e.Fields.TryGetValue("userid", out var user) && user is int id && id == uid)?.Tick;
+                }
+                else
+                {
+                    if (!lives.TryGetValue(uid, out var life) || !life.Alive) return null;
+                    lives[uid] = life with { Alive = false };
+                    tick = demoDeaths[deathIndex++].Tick;
+                }
+                if (started && !Observe(tick)) return null;
+            }
+            if (!started && !Observe(demoRounds[index].StartTick)) return null;
+            var survivors = Living();
+            if (survivors is null || !spawned.SetEquals(participation![index].Played) ||
+                !survivors.SetEquals(participation[index].Survived)) return null;
+            foreach (var (id, candidate) in candidates)
+            {
+                var player = players.Single(p => p.Id == id);
+                result.Add(new(id, player.TournamentTeamId, teams[id].ToString(),
+                    teams[id].ToString() == official[index].CounterTerroristTeam ? "CT" : "T", official[index].Sequence,
+                    candidate.Tick, candidate.N, official[index].Winner == teams[id].ToString() && survivors.Contains(id) &&
+                    lives.TryGetValue(candidate.UserId, out var finalLife) && finalLife.Alive && finalLife.Team is 2 or 3 ? "Won" : "Lost"));
+            }
+        }
+        return result;
+    }
+
     public bool HasParticipation => _rows.Values.Any(row => row.Text("participation").Length != 0 || row.Kind == "participation");
 
     public IReadOnlyList<RoundParticipation>? ReadParticipation(IReadOnlyList<MatchPlayer> players,

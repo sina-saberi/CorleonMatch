@@ -54,6 +54,24 @@ const {getGetCurrentUserQueryKey}=await import('../src/api/generated/authenticat
 const {getGetHistoricalResultsQueryKey}=await import('../src/api/generated/reports/reports.ts')
 const fixture=process.env.STATISTICS_RENDER_REPORT
 
+test('unavailable awards do not claim that no player was eligible', {skip:!fixture}, async()=>{
+  const report=JSON.parse(readFileSync(fixture,'utf8'))
+  report.statistics.duels={status:'IncompleteEvidence',pairs:[]}
+  for(const [language,resource] of [['en',en],['fa',fa]]){
+    const instance=i18next.createInstance()
+    await instance.init({lng:language,resources:{[language]:{translation:resource}},interpolation:{escapeValue:false}})
+    const cache=new QueryClient({defaultOptions:{queries:{retry:false}}})
+    const render=()=>renderToStaticMarkup(React.createElement(QueryClientProvider,{client:cache},React.createElement(I18nextProvider,{i18n:instance},React.createElement(MemoryRouter,null,React.createElement(TournamentStatisticsPage)))))
+    globalThis.statisticsTestContext={results:report,resultsPending:false,resultsError:false}
+    for(const award of report.statistics.awards){award.winners=[];award.metric={value:null,status:'IncompleteEvidence',explanation:'ComparisonIncomplete'}}
+    assert.equal(render().includes(resource.statisticsPage.noEligiblePlayer),false)
+    assert.ok(render().includes(resource.statisticsPage.states.IncompleteEvidence))
+    for(const award of report.statistics.awards)award.metric.status='NoWinner'
+    assert.ok(render().includes(resource.statisticsPage.noEligiblePlayer))
+    cache.clear()
+  }
+})
+
 test('reconnect gaps retain the global rank and show localized rating map coverage', async()=>{
   const rows=['verified','interrupted'].map((id,index)=>({tournamentId:'cup',tournamentName:'Cup',result:{
     mapMatchId:id,name:'de_dust2',alphaScore:3,bravoScore:1,

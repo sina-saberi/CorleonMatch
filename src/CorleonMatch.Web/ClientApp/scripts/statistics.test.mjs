@@ -31,3 +31,15 @@ test('sorting uses unrounded values, keeps missing evidence last and preserves n
   assert.deepEqual(sortedStatisticsPlayers(data,'rating',true).map(p=>p.userId),['zero','low','high','missing'])
   assert.deepEqual(data.map(p=>p.userId),['missing','low','high','zero'])
 })
+
+
+const { tournamentWinner } = await import('../src/features/tournaments/tournament-result-data.ts')
+test('tournament winner follows the aggregate round score, including split map wins', () => {
+  const map=(alphaScore,bravoScore,completed=true)=>({alphaScore,bravoScore,completed})
+  assert.equal(tournamentWinner([map(5,11),map(10,6)]),'Bravo')
+  assert.equal(tournamentWinner([map(11,5),map(6,10)]),'Alpha')
+  assert.equal(tournamentWinner([map(9,7),map(9,7),map(0,16)]),'Bravo')
+  assert.equal(tournamentWinner([map(5,11),map(11,5)]),'Draw')
+  assert.equal(tournamentWinner([map(5,11),map(null,null,false)]),null)
+  assert.equal(tournamentWinner([]),null)
+})

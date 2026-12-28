@@ -12,8 +12,8 @@ const ratio = (a: number | null, b: number | null) => a == null || b == null || 
 
 export function tournamentWinner(maps: TournamentMapResult[]): 'Alpha' | 'Bravo' | 'Draw' | null {
   if (!maps.length || !maps.every(map => map.completed && map.alphaScore != null && map.bravoScore != null)) return null
-  const alpha = maps.filter(map => Number(map.alphaScore) > Number(map.bravoScore)).length
-  const bravo = maps.filter(map => Number(map.bravoScore) > Number(map.alphaScore)).length
+  const alpha = maps.reduce((sum, map) => sum + Number(map.alphaScore), 0)
+  const bravo = maps.reduce((sum, map) => sum + Number(map.bravoScore), 0)
   return alpha === bravo ? 'Draw' : alpha > bravo ? 'Alpha' : 'Bravo'
 }
 

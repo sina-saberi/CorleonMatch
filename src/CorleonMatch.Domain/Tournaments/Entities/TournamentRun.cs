@@ -29,6 +29,18 @@ public sealed class TournamentRun
         UpdatedTime = TimeOnly.FromDateTime(now);
         Version = Guid.NewGuid();
     }
+    public void ReleaseForAbort()
+    {
+        if (ActiveSlot is null) return;
+        ActiveSlot = null;
+        Endpoint = "";
+        Phase = "Stopped";
+        var now = DateTime.UtcNow;
+        UpdatedDate = DateOnly.FromDateTime(now);
+        UpdatedTime = TimeOnly.FromDateTime(now);
+        Version = Guid.NewGuid();
+    }
+
     public void Observe(string phase, int mapIndex, int sequence, int alpha, int bravo, string endpoint, string resultsJson)
     {
         if (sequence <= Sequence) throw new InvalidOperationException("Observation is stale.");

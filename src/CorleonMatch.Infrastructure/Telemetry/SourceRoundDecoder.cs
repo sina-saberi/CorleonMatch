@@ -58,6 +58,7 @@ public sealed class SourceRoundDecoder
             case "flashbang_detonate":
             case "smokegrenade_detonate":
             case "player_disconnect":
+            case "player_team":
             case "player_spawn":
                 if (_start.HasValue) _combat.Add(e);
                 break;

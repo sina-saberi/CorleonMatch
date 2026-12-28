@@ -1,3 +1,4 @@
+using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
@@ -8,7 +9,7 @@ namespace CorleonMatch.Application.Tournaments;
 public static class ApplyTournamentActionHandler
 {
     public static async Task<Guid> Handle(ApplyTournamentActionCommand command, IAuthenticationService authentication,
-        IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IUnitOfWork unitOfWork, CancellationToken token)
+        IRepository<Tournament> tournaments, IRepository<AuditLog> audit, IRepository<TournamentRun> runs, IUnitOfWork unitOfWork, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
@@ -20,7 +21,10 @@ public static class ApplyTournamentActionHandler
             case "archive": tournament.Archive(user.Id, true); break;
             case "restore": tournament.Restore(user.Id, true); break;
             case "cancel": tournament.Cancel(user.Id, true); break;
-            case "abort": tournament.Abort(user.Id, true); break;
+            case "abort":
+                tournament.Abort(user.Id, true);
+                await TournamentRunReservations.ReleaseForAbortAsync(tournament.Id, runs, token);
+                break;
             default: throw new ArgumentException("Unknown tournament action.");
         }
         var action = command.Action switch

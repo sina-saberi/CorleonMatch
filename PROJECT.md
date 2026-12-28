@@ -1,9 +1,27 @@
 # CorleonMatch project record
 
+## 2026-12-27 — Iron Shield clutch reconciliation and tournament winner
+
+- Owner reported Best clutch as both "No eligible player" and "Incomplete evidence", plus a drawn tournament beside Alpha 15 : 17 Bravo. Winner calculation previously counted map victories (one apiece here), while the header summed rounds. Tournament detail/cards and historical outcome/cup metadata now determine the winner from complete aggregate round scores: Bravo wins this tournament 17–15. Map-level win rates retain their existing meaning. Empty award cards now reserve "No eligible player" for a verified `NoWinner`; missing evidence displays its actual evidence state.
+- The Agent's fresh local uploads were observed through the authenticated results API: both maps succeeded under policy v20 and all six players had ratings, but Mirage had `OrderedCombatComplete=false`. The remaining clutch gate rejected the whole map around reconnect life changes. Extracted the original Mirage demo privately with the configured pinned WSL extractor (exit 0, no event decoding errors) and reconciled it against its continuous native capture.
+- Policy v21 reconstructs clutch lives from verified capture identities, spawn/team/disconnect events and ordered deaths. Reconciles every death to native/SourceTV order and each round's played/survived set to structured participation. Includes SourceTV team events in round observations, handles halftime changes within the starting frame, ignores unadmitted spectators, and does not treat team selection as proof of respawning. A returning living teammate cancels an ongoing solo attempt; a new life cannot inherit a prior life's winning attempt. Missing identities, gaps, unmatched transition ticks, contradictory survivors and unsupported repeated solo lives remain unavailable rather than becoming fabricated clutch wins. Existing SourceTV reconstruction remains the fallback when the new evidence path is unavailable.
+- Backed up the local database again as `%LOCALAPPDATA%/CorleonMatch/ReplayBackups/iron-shield-20261227-230824/corleonmatch-before-clutch-v21.dump`. Reprocessed only the two local replay maps using the established reprocess/extraction/persistence/publisher handlers inside a transaction, preserving prior revisions and original artifacts. Both v21 revisions succeeded with complete clutch evidence; live authenticated results return Erfan (عرفان افتخاری) as Best clutch, 1v3. Original Mirage replay independently yields 25 clutch attempts, eight won. Tournament winner under the corrected calculation is Bravo.
+- Validation: isolated full solution build and 121 focused backend checks passed, including reconnect life, missing-identity/gap/death-order/survivor failures, objective-only rounds and aggregate-score winner cases. Frontend production build/typecheck, lint and explicit API drift check passed; four statistics checks, nineteen report-data checks and two real-component English/Persian report/award-state renders passed. Existing YamlDotNet NU1903, bundle-size and offline WebRootPath warnings remain.
+- Runtime boundary: the running backend still returns the former `Draw` in historical outcome metadata until Web/AppHost is rebuilt and restarted with these source changes. The live clutch result is already corrected by the new persisted analysis revisions. No debugger or game/Agent process was terminated, no computer-use tool was used, and this follow-up has not been committed or pushed. Interactive visual acceptance and additional live reconnect gameplay remain unverified.
+
+## 2026-12-27 — Owner-authorized local Iron Shield upload replay
+
+- Owner subsequently authorized changing local data to exercise the reconnect fix through fresh Agent synchronization. Recreated Operation Iron Shield in the existing development database with its original tournament/run/map IDs, existing six player identities, original teams/settings, and confirmed map scores (Dust II 5–11, Mirage 10–6). Saved it as completed, with two frozen map snapshots and twelve frozen player rows. No captures, analysis revisions or player-result rows were imported; verified zero analysis revisions before the next restart. Other tournaments and accounts were preserved.
+- Backed up the full local database and the previous Agent storage preference under `%LOCALAPPDATA%/CorleonMatch/ReplayBackups/iron-shield-20261227-230824`. The original Agent `Data` directory, its interrupted recovery checkpoint and its receipts remain intact.
+- Staged only the two canonical official captures from the supplied archive under `%LOCALAPPDATA%/CorleonMatch/Data-IronShieldReplay-20261227-231134`; verified all eight artifact sizes/hashes byte-for-byte, plus their two manifests. No upload receipts were copied. Created locally scoped, DPAPI-protected completed metadata; the Agent's actual snapshot loader and checkpoint deserializer accepted it. The replay directory has no `operations/current.dat`, so startup retries evidence uploads without trying to resume or launch a game server.
+- Changed `storage-path.txt` to select this isolated replay directory on the next Agent launch. The currently running Agent retains its previously loaded directory. On restart, its normal queue should upload all ten files, with new analysis revisions using the corrected extraction policy. The original signed-in local operator and endpoint (`http://localhost:5072`) are retained. The second captured map is Mirage; the earlier Inferno label in the investigation record has been corrected.
+- Local infrastructure was unavailable: Docker was stopped and the running Aspire session referenced a removed session network. Started Docker Desktop, confirmed the original named database volume, and used a temporary PostgreSQL maintenance container against that existing volume while all other database containers were stopped. Completed the database backup and scoped transaction, then stopped the maintenance container to release the volume. No named volumes or existing containers were deleted. A full Aspire/AppHost rerun is still needed to recreate its session network; no active debugger/Agent process was terminated.
+- Verification boundary: preparation is complete, not an observed successful resynchronization. Fresh uploads, extraction and final report values remain to be verified after restarting Aspire/AppHost and the Agent. Existing AppHost telemetry configuration enables the pinned WSL extractor in Ubuntu.
+
 ## 2026-12-27 — Reconnect evidence and global report isolation
 
 - Owner reported repeated IronMan/Meysam disconnects during Operation Iron Shield and requested prevention, without restoring or reprocessing historical data. Work started from synchronized master and is on `sina/fix-disconnect-reporting`; owner authorized the local commit. No push or deployment performed.
-- Examined the supplied `agent-backup-20261227T173830Z.zip` offline. Its historical report retains Meysam's 10 Dust II kills and 14 Inferno kills, with reconnect admissions mapped to the same application identity. Inferno has 10 native connection-state events; the old damage reconciliation, assist coverage and ordered-death gates reject a whole map merely for containing such an event. Missing map rating/assists then propagate null through career aggregates, suppressing otherwise valid global ranks. Both captures also contain Agent certification warnings about a post-final engine round; these sidecar warnings do not gate the Web statistics, and Dust II has valid metrics despite the same warning.
+- Examined the supplied `agent-backup-20261227T173830Z.zip` offline. Its historical report retains Meysam's 10 Dust II kills and 14 Mirage kills, with reconnect admissions mapped to the same application identity. Mirage has 10 native connection-state events; the old damage reconciliation, assist coverage and ordered-death gates reject a whole map merely for containing such an event. Missing map rating/assists then propagate null through career aggregates, suppressing otherwise valid global ranks. Both captures also contain Agent certification warnings about a post-final engine round; these sidecar warnings do not gate the Web statistics, and Dust II has valid metrics despite the same warning.
 - Extraction policy v20 removes connection changes as blanket blockers for native damage/assists and reconciled death order. Actual health uncertainty, missing lethal attacks, identity/team mismatches, missing events and death-order disagreement still fail their existing checks. Departing attackers retain qualifying earlier assist contributions; reconnect session contributions share one player threshold and cannot award self-assists. Survival can be established independently for players with complete opening life evidence; verified participation remains preferred. Clutches still require stable, reconciled life evidence.
 - Global career metrics now aggregate available verified observations independently. Ratios and per-map averages use matching covered subsets, and career rating remains round-weighted over valid formula-v1 ratings. Unavailable later maps cannot erase earlier ratings, ranks or known counts. Map totals and chemistry retain covered observations; comparison averages use covered map counts. Global rankings show partial-history help and localized rating map counts. Tournament-wide award comparison stays conservative when required evidence is genuinely missing.
 - Verification: isolated full solution build passed; 99 focused backend checks passed, including reconnect damage/assist/life regressions. Offline native-log replay passes assist coverage with no unknown damage contributors for both supplied maps (16 rounds each). Offline aggregation of the supplied historical JSON keeps all six players ranked and retains Meysam's 24 kills, using one of two maps for his available career rating. No stored results were changed by these checks.
@@ -1836,3 +1854,186 @@ without introducing content, moving reports or fixing a desktop pixel height;
 mobile remains naturally stacked. Frontend production build/typecheck, lint and
 statistics tests 3/3 passed. The owner reported the layout was better; no new
 browser/computer interaction was performed by the assistant.
+
+
+## 2026-12-27 — Shared tournament and casual match details
+
+Refactored tournament detail presentation into shared components used by casual
+and Deathmatch details: page template, artwork header, Agent controls, connection
+card, summary cards, section navigation, overview/map rows, team board,
+configuration rows/cards and player/bot/removal dialogs. Feature containers keep
+their own API contracts, permissions, queries, mutations and mode-specific data.
+Tournament routing, participation, reporting actions, warmup and retry behavior
+remain in the tournament feature. Casual statistics retain their existing
+recorded kill/death evidence rather than inventing tournament telemetry.
+
+Casual roster management now uses the tournament interaction: click two handles
+or drag one player onto another to swap; auto-balance saves immediately; manage
+bots and add players use the same responsive dialogs; removals require the same
+confirmation pattern. Pending mutations lock editing and refresh detail, list
+and Agent availability after settlement. The draft form and separate Save teams
+step are removed. Casual still requires at least one player on each saved team:
+initial selections require both teams, additions fill the smaller team, and the
+last player on a side cannot be removed individually. Team management remains
+read-only after start. Standalone reset retains its restart without warmup,
+Deathmatch finish remains mode-specific, and the Web handler now allows reset
+for casual/Deathmatch while retaining existing ownership/version/phase checks
+and rejecting standalone warmup. No API contract or persistence changes.
+
+Implementation remains uncommitted on `sina/casual-match-controls` in
+`D:/CorleonMatch-CasualControls`. Applied the reviewed changes to the existing
+`D:/CorleonMatch` development checkout so Vite on port 5173 serves the requested
+page immediately. Applied patches preserved its existing reporting edits,
+including tournamentWinner and extra reporting translations. No running debug
+process was stopped; no commit, push or merge performed.
+
+Verification: frontend production build/typecheck and lint passed, including
+the running checkout with reporting edits. Seven focused Node tests passed for
+roster reconciliation, Agent controls, editable/read-only teams, and English/
+Persian casual detail rendering. Eight focused backend control tests passed
+without database access. Solution build passed; API drift check passed and
+preserved the generated client. Read-only HTTP checks confirm Vite serves the
+updated modules. Existing warnings: large Vite chunks, the AppHost YamlDotNet
+18.1.0 NU1903 advisory, and absent wwwroot during the offline contract export.
+
+The broader existing reporting render suite was also attempted in the active
+checkout: 3 passed, 5 skipped, 2 failed. One failure requires the unset
+STATISTICS_RENDER_REPORT acceptance fixture; the other is the directory profile
+link assertion in the existing identity test. Those tests and their owning
+pages were not changed by this task. Browser/mobile/RTL visual acceptance,
+drag/drop interaction in a browser, and live Web-to-Agent commands remain
+unverified. The backend reset correction requires the running Web process to
+reload/restart before it is active; its debugging session was preserved.
+No computer-use automation was performed.
+
+
+### Casual single-map card adjustment
+
+Replaced the casual/Deathmatch detail overview's map-order list with one artwork
+card displaying the map name, match phase/status and score when available. It
+uses the existing overview column and stretches alongside team management on
+desktop, with a readable minimum height when stacked on mobile. Tournament
+map-order presentation and shared overview layout are unchanged. Applied to
+the task worktree and active Vite checkout. Visual acceptance remains with the
+owner; no computer-use automation performed.
+
+Validation for this adjustment: frontend production build/typecheck, lint and
+all seven existing match-detail tests passed. Vite retains its large chunk
+warning. No tournament files were changed by this adjustment.
+
+Map-card height follow-up: fixed the casual single-map artwork card at its
+default h-52 (13rem), capped at max-h-52 and aligned to the top of the overview
+row. Adding players no longer stretches it with the team-management column.
+Tournament layout remains unchanged.
+
+
+## Aborted tournaments release their run reservation
+
+Owner decision: abort is final and must not block another tournament or casual
+match, including when its old run is interrupted and its hosting Agent is gone.
+Previously the admin abort changed only Tournament.Status; ActiveSlot stayed
+reserved until an Agent shutdown report, so orphaned interrupted runs blocked
+all future matches even though the tournament UI showed Aborted.
+
+Added TournamentRun.ReleaseForAbort to close the reservation, clear its endpoint
+and mark the operational run Stopped while preserving its map, sequence, scores
+and ResultsJson. ApplyTournamentActionHandler releases the associated run in
+the same SaveChanges as abort and its audit entry. Shared active-run lookup
+repairs legacy aborted reservations before remote operations and direct Agent
+claims; the repair is persisted before inserting a replacement run, retaining
+the unique active-slot constraint. Genuine ongoing Live/Paused/Interrupted runs
+still block another claim. Idempotent old claims and delayed observations cannot
+reactivate or overwrite an aborted run; observation ownership checks remain.
+
+Agent polling now checks abort before pending reset reconciliation. It still
+stops its owned server and preserves artifacts, then archives its checkpoint;
+it skips observation publication when the backend has already closed that run.
+Removed the obsolete shutdown warning that claimed the global lock always stays
+held until Agent acknowledgement. README and TournamentOperations.http now
+state the explicit abort behavior; an interrupted ongoing match still retains
+its reservation until stopped or explicitly aborted.
+
+Authorized live repair: backed up the stale run to
+research/aborted-winter-trident-reservation-before.json, then executed the
+single-run, guarded transaction in
+research/repair-aborted-winter-trident-reservation.sql against local PostgreSQL.
+Only run 52cf80cf-ad12-4e5a-b633-d96e2e20db22 for Operation Winter Trident
+(96c86dc5-c936-4d0b-bdbe-c5f33e82e501) changed. Tournament remains Aborted;
+run is now Stopped/inactive. Transaction assertions verified sequence 5,
+map index, score 0–1 and ResultsJson are unchanged. The post-repair query showed
+zero active reservations. No tournament, report, recording or checkpoint was
+deleted; no game server was started or stopped by this repair.
+
+Implementation: sina/abort-releases-active-run from current origin/master in
+D:/CorleonMatch-AbortReservations. Applied the reviewed source changes to the
+active D:/CorleonMatch checkout while retaining its casual UI and reporting
+work. No commit, push or merge. Existing debugging processes were preserved;
+Web and Agent must reload the rebuilt code to use the permanent behavior.
+The current stale database lock is already repaired, so retrying the match start
+does not depend on that reload.
+
+Verification: solution build passed, 25 focused regression checks passed
+(in-memory repositories; no database required), and npm run api:check passed
+in the active checkout with generated source restored and no contract drift.
+Tests cover abort during Starting/Prepared/Live/Paused/Interrupted/Resetting/
+MapComplete, preserved completed score JSON, legacy cleanup before remote start
+and claim, active-slot reuse ordering, ongoing-run exclusion, repeated claims,
+late Live/Completed/Stopped observations and operator ownership. Existing
+AppHost YamlDotNet 18.1.0 NU1903 and offline-export missing-wwwroot warnings
+remain. Live Agent shutdown after abort and future HTTP abort/claim behavior
+remain unverified on reloaded binaries; requests are provided for Visual Studio.
+No database/provider migration or schema change was needed.
+
+
+### Aborted-server installation marker reconciliation
+
+Follow-up error: "Previous server ownership requires operator reconciliation."
+The shared game installation E:/Counter-Strike Source still held Winter
+Trident's .corleon-server.lock, naming PID 33148 from 2026-12-25, after the
+backend run reservation had been released. No srcds/srcds_win64 process was
+running. The new casual match 509e9864-6bcd-49db-8ab3-7a0d951a3180 had already
+claimed run 7bf75cd9-f467-4870-ad43-eebabbc8fa01, then failed before creating
+its server/config/logs; it remains Interrupted at 0–0 and should use Recover
+server to retry the same run rather than creating or resetting another match.
+
+Authorized local reconciliation verified that Winter Trident remained Aborted
+and inactive in PostgreSQL, acquired its installation lease exclusively,
+rechecked absence of both dedicated-server process names, and verified the
+marker still belonged to that exact tournament. Preserved the original marker
+and moved its private configuration (same-volume ACL-preserving move) into:
+E:/Counter-Strike Source/.corleon-aborted/96c86dc5c9364d0bbdbec5f33e82e501/c09d187272a4414e96c4a68e7d74e22a.
+Configuration hash verification passed without exposing its contents. Only after
+those backups succeeded was the installation marker truncated/flushed. Marker
+length is now zero. No recordings, results, old checkpoints or the new run were
+deleted; no game process was stopped or started. The failed new attempt has no
+official demo or native log directory, consistent with the lease check failing
+before a process launch.
+
+Permanent Agent correction: before fresh startup or interrupted-server recovery,
+a marker for a different tournament can be reconciled only after fresh backend
+permission and Aborted-status verification. The file layer reacquires the
+exclusive lease, validates the unchanged tournament ID, rejects live dedicated
+servers, archives marker/private configuration, then releases the marker.
+Malformed/oversized markers, changed ownership, active/non-aborted tournaments
+and other Agents holding the lease remain blocking. A marker/session belonging
+to the same current run stays under the existing recovery path so recoverable
+live servers are not discarded. No arbitrary marker clearing or process killing.
+
+Applied to sina/abort-releases-active-run and the active checkout. Solution
+build passed (existing AppHost YamlDotNet NU1903 advisory); 42 focused checks
+passed: nine filesystem ownership checks, eight startup recovery checks, and
+25 abort/control checks. Running Agent was preserved; the automatic path needs
+the updated Agent build/reload. The immediate local marker repair is effective
+already, so Recover server can be used without another data repair. End-to-end
+Agent launch/recovery remains owner acceptance; no computer-use automation.
+
+
+### Owner-authorized branch backup
+
+The owner requested committing and pushing every branch. Preserve each current
+branch snapshot, including the combined development checkout, without merging
+branches. Preserve the existing stash and clean detached LocalAI worktree.
+The combined checkout passed a Release solution build with isolated artifacts,
+frontend production build/typecheck, lint, seven match-detail tests and four
+statistics tests. Existing dependency/bundle warnings and the previously recorded
+live-acceptance limits remain.

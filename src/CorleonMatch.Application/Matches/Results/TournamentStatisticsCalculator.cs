@@ -16,6 +16,14 @@ public sealed record TournamentStatisticsReport(string FormulaVersion, IReadOnly
 
 public static class TournamentStatisticsCalculator
 {
+    public static string? Winner(IReadOnlyList<TournamentMapResult> maps)
+    {
+        if (maps.Count == 0 || maps.Any(m => !m.Completed || m.AlphaScore is null || m.BravoScore is null)) return null;
+        var alpha = maps.Sum(m => m.AlphaScore!.Value);
+        var bravo = maps.Sum(m => m.BravoScore!.Value);
+        return alpha == bravo ? "Draw" : alpha > bravo ? "Alpha" : "Bravo";
+    }
+
     private static StatisticMetric Known(decimal value) => new(value, "Complete", "Complete");
     private static StatisticMetric Missing(string status = "IncompleteEvidence", string? reason = null) => new(null, status, reason ?? status);
     private static int? Sum(IEnumerable<int?> values)

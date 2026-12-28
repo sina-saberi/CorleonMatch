@@ -13,6 +13,20 @@ namespace CorleonMatch.Infrastructure.Tests;
 public sealed class TournamentStatisticsPolicyTests
 {
     [Fact]
+    public void TournamentWinnerUsesAggregateRoundsAndRequiresCompleteScores()
+    {
+        var map = ReportMap(16, 0, 0, 0, 0);
+        var first = map with { AlphaScore = 5, BravoScore = 11 };
+        var second = map with { AlphaScore = 10, BravoScore = 6 };
+        Assert.Equal("Bravo", TournamentStatisticsCalculator.Winner([first, second]));
+        Assert.Equal("Alpha", TournamentStatisticsCalculator.Winner([first with { AlphaScore = 11, BravoScore = 5 }, second]));
+        Assert.Equal("Draw", TournamentStatisticsCalculator.Winner([first, first with { AlphaScore = 11, BravoScore = 5 }]));
+        Assert.Null(TournamentStatisticsCalculator.Winner([first, second with { Completed = false }]));
+        Assert.Null(TournamentStatisticsCalculator.Winner([first, second with { AlphaScore = null }]));
+        Assert.Null(TournamentStatisticsCalculator.Winner([]));
+    }
+
+    [Fact]
     public void ReferenceRatingIsOneAndUnknownInputCannotBecomeZero()
     {
         Assert.Equal(1m, CorleonRating.Calculate(14, 20, 3, 1500, 7));

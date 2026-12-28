@@ -15,3 +15,18 @@ export function matchStatusLabel(status: string) {
     default: return 'casualMatches.unknown'
   }
 }
+
+export function matchPhaseLabel(phase: string) {
+  switch (phase) {
+    case 'Starting': case 'Restarting': return 'operations.phaseStarting'
+    case 'Prepared': return 'operations.phasePrepared'
+    case 'Live': return 'operations.phaseLive'
+    case 'Paused': return 'operations.phasePaused'
+    case 'Resetting': return 'operations.phaseResetting'
+    case 'MapComplete': return 'operations.phaseMapComplete'
+    case 'Interrupted': return 'operations.phaseInterrupted'
+    case 'Stopped': return 'operations.phaseStopped'
+    case 'Completed': return 'operations.phaseCompleted'
+    default: return 'casualMatches.unknown'
+  }
+}

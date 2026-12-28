@@ -15,7 +15,8 @@ public static class SourceAdvancedStatistics
         IReadOnlyList<ExtractedPlayerResult> totals, bool combatComplete, bool damageComplete,
         SourceEntityStatisticsCollector entities, IReadOnlyList<SourceGameEvent> events,
         double? demoSecondsPerTick = null, SourceFirearmEvidence.PlayerActivity? activity = null,
-        IReadOnlyList<SourceFirearmEvidence.RoundParticipation>? participation = null)
+        IReadOnlyList<SourceFirearmEvidence.RoundParticipation>? participation = null,
+        IReadOnlyList<ClutchEvidence>? reconciledClutches = null)
     {
         var completed = rounds.Where(r => official.Any(o => o.Sequence == r.Sequence && o.Eligible)).ToArray();
         var stable = !completed.Any(r => events.Any(e => e.Tick > r.StartTick && e.Tick < r.EndTick &&
@@ -136,6 +137,11 @@ public static class SourceAdvancedStatistics
                 { plantComplete = false; continue; }
                 plants.Add(new(planter.Id, planter.TournamentTeamId, teams[planter.Id].ToString(), Side(planter.Id), round.Sequence, e.Tick));
             }
+        }
+        if (orderedDeaths && participation is not null && reconciledClutches is not null)
+        {
+            clutches = reconciledClutches.ToList();
+            ordered = true;
         }
         // Native logs independently cover plant events, unlike the missing blindness stream.
         plantComplete &= combat.Plants.Count == plants.Count && combat.Plants.GroupBy(p => p.Sequence)

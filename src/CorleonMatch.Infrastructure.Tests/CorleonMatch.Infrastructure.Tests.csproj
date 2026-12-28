@@ -19,6 +19,7 @@
     <ProjectReference Include="../CorleonMatch.Infrastructure/CorleonMatch.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../CorleonMatch.Agent/GameServer/ServerOwnershipReconciliation.cs" Link="AgentSource/ServerOwnershipReconciliation.cs" />
     <!-- Pure Agent projections/protocol checks can run without loading WPF or starting a server. -->
     <Compile Include="../CorleonMatch.Agent/GameClient/GameIdentityLogReader.cs" Link="AgentSource/GameIdentityLogReader.cs" />
     <Compile Include="../CorleonMatch.Agent/Tournaments/AgentTournamentPresentation.cs" Link="AgentSource/AgentTournamentPresentation.cs" />

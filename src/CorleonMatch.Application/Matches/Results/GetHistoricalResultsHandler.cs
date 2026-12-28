@@ -42,9 +42,7 @@ public static class GetHistoricalResultsHandler
             string? winner = null;
             if (completed)
             {
-                var alphaWins = report.Maps.Count(m => m.AlphaScore > m.BravoScore);
-                var bravoWins = report.Maps.Count(m => m.BravoScore > m.AlphaScore);
-                winner = alphaWins == bravoWins ? "Draw" : alphaWins > bravoWins ? "Alpha" : "Bravo";
+                winner = TournamentStatisticsCalculator.Winner(report.Maps);
             }
             foreach (var map in report.Maps.Where(m => m.Completed && m.MapMatchId != null))
             {

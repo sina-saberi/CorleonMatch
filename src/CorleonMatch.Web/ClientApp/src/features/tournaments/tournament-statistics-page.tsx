@@ -67,7 +67,7 @@ export function TournamentStatisticsPage() {
       const label=key==='utility'?t('statisticsPage.utilityTitle'):t(`tournamentStats.${key}`)
       return <Card key={key} size="sm" className="min-w-0 gap-2 border p-3 ring-0">
         <div className="flex items-center gap-1 text-xs text-muted-foreground"><Icon className="me-1 size-4 shrink-0 text-primary"/><span>{label}</span>{titleHelp(label,t(`statisticsPage.help.${key}`))}</div>
-        {award?.winners.length?<p className="break-words text-sm font-medium" dir="auto">{award.winners.map((w,index)=><span key={w.userId}>{index>0&&' / '}<Link to={'/players/'+encodeURIComponent(w.userId)} className="hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">{w.name}</Link></span>)}</p>:<p className="text-xs text-muted-foreground">{t('statisticsPage.noEligiblePlayer')}</p>}
+        {award?.winners.length?<p className="break-words text-sm font-medium" dir="auto">{award.winners.map((w,index)=><span key={w.userId}>{index>0&&' / '}<Link to={'/players/'+encodeURIComponent(w.userId)} className="hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">{w.name}</Link></span>)}</p>:award?.metric.status==='NoWinner'?<p className="text-xs text-muted-foreground">{t('statisticsPage.noEligiblePlayer')}</p>:null}
         <strong className="text-sm font-bold text-primary tabular-nums">{key==='clutch'&&award?.metric.status==='Complete'&&award.metric.value!=null?t('statisticsPage.clutchSize',{countText:number(award.metric.value)}):display(award?.metric,key==='mvp'?2:0,key==='accuracy')}</strong>
       </Card>
     })}</div>

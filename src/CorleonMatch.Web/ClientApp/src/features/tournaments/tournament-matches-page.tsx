@@ -3,7 +3,7 @@ import { StatisticExplanation } from '@/components/molecules/statistic-explanati
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { MatchMapOrder, type MatchMapItem } from '@/components/organisms/match-map-order'
 import { useSession } from '@/features/auth/auth-queries'
 import { retryMatchAnalysis } from '@/api/generated/match-analyses/match-analyses'
 import { getGetTournamentResultsQueryKey } from '@/api/generated/tournament-results/tournament-results'
@@ -12,7 +12,6 @@ import { useTournamentDetails } from './tournament-details-context'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import { mapCatalog } from '@/constants/game-catalog'
-import { Map as MapIcon } from 'lucide-react'
 
 export function TournamentMapOrder() {
   const { t, i18n } = useTranslation()
@@ -37,7 +36,7 @@ export function TournamentMapOrder() {
   const formatScore = (alpha: number | string, bravo: number | string) => t('operations.alpha') + ' ' + number(alpha) + ' : ' + number(bravo) + ' ' + t('operations.bravo')
   const message = resultsError ? t('common.connectionError') : retry.isError ? t('matchResults.retryError')
     : null
-  return <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" />{t('tournaments.maps')}{results && !results.analysisEnabled && <StatisticExplanation label={t('states.help')} explanation={t('matchResults.analysisDisabled')} />}</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">{config.maps.map((id, index) => {
+  const maps: MatchMapItem[] = config.maps.map((id, index) => {
     const map = results?.maps.find(item => Number(item.mapIndex) === index)
     const catalog = mapCatalog.find(item => item.id === id)
     const active = tournament.status === 'ongoing' && !!detail.run && ['Warmup','Live','Paused'].includes(detail.run.phase) && Number(detail.run.mapIndex) === index
@@ -45,11 +44,11 @@ export function TournamentMapOrder() {
     const score = active && detail.run ? formatScore(detail.run.alpha, detail.run.bravo) : map?.alphaScore != null && map.bravoScore != null ? formatScore(map.alphaScore, map.bravoScore) : null
     const analysis = map?.analysisStatus
     const state = !active && !results ? null : active ? t('operations.phaseLive') : analysis === 'Succeeded' || analysis === 'Processing' || analysis === 'Pending' || analysis === 'Failed' ? t(`matchResults.${analysis}`) : t(map?.completed ? 'tournaments.completed' : 'tournaments.upcoming')
-    return <div key={index} className={'flex items-center gap-3 rounded-lg border p-2 ' + (active ? 'border-primary bg-primary/10' : 'bg-background/30')}>
-      <span className="w-5 text-center font-semibold text-primary">{number(index + 1)}</span>
-      {catalog?.image ? <img src={catalog.image} alt="" className="h-12 w-20 shrink-0 rounded object-cover" /> : <div className="grid h-12 w-20 shrink-0 place-items-center rounded bg-muted"><MapIcon className="size-5 text-muted-foreground" /></div>}
-      <div className="min-w-0 flex-1"><p className="font-medium">{catalog?.name ?? id}</p>{score && <p className="text-xs font-medium tabular-nums">{score}</p>}</div>
-      {state && <button type="button" disabled={!canRetry || retry.isPending} onClick={() => { if (map && canRetry) retry.mutate(map) }} title={canRetry ? t('matchResults.retry') : undefined} className={'shrink-0 rounded-md px-2 py-1 text-xs font-medium ' + (active ? 'bg-primary text-primary-foreground' : analysis === 'Succeeded' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-muted text-muted-foreground')}>{state}</button>}
-    </div>
-  })}{message && <ContentState mode="error" message={message} />}</CardContent></Card>
+    return { id: String(index), name: catalog?.name ?? id, image: catalog?.image, active, score, state,
+      succeeded: analysis === 'Succeeded', actionLabel: canRetry ? t('matchResults.retry') : undefined,
+      actionDisabled: retry.isPending, onAction: canRetry && map ? () => retry.mutate(map) : undefined }
+  })
+  return <MatchMapOrder maps={maps}
+    help={results && !results.analysisEnabled && <StatisticExplanation label={t('states.help')} explanation={t('matchResults.analysisDisabled')} />}
+    message={message && <ContentState mode="error" message={message} />} />
 }
