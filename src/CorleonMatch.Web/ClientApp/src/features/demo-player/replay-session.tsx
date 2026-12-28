@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReplayRosterPlayer, TournamentReplay } from '@/api/generated/models'
@@ -16,9 +17,9 @@ import { resolveLanguage } from '@/localization/i18n'
 
 const ReplayCanvas = lazy(() => import('./replay-canvas'))
 
-export function ReplaySession({ tournamentId, replay, tournamentName, roster, onChoose }: {
+export function ReplaySession({ tournamentId, replay, tournamentName, roster, onChoose, playlist }: {
   tournamentId: string, replay: TournamentReplay, tournamentName: string,
-  roster: ReplayRosterPlayer[], onChoose: () => void,
+  roster: ReplayRosterPlayer[], onChoose: () => void, playlist?: ReactNode,
 }) {
   const { t, i18n } = useTranslation()
   const data = useTournamentReplay(tournamentId, replay)
@@ -28,17 +29,17 @@ export function ReplaySession({ tournamentId, replay, tournamentName, roster, on
   if (!data.match) return <>
     <div className="flex min-h-0 min-w-0 flex-col gap-4">
       <SpectatorViewport onChoose={onChoose} message={message} error={data.download.isError || !!data.failure} />
-      <PlaybackControls />
+      <PlaybackControls playlist={playlist} />
     </div>
     <SpectatorSidebar tournamentName={tournamentName} mapName={replay.mapName} onChoose={onChoose} />
   </>
   return <DecodedReplay match={data.match} world={data.world} roster={roster} tournamentName={tournamentName}
-    mapName={replay.mapName} message={message} failed={!!data.failure} onChoose={onChoose} />
+    mapName={replay.mapName} message={message} failed={!!data.failure} onChoose={onChoose} playlist={playlist} />
 }
 
-function DecodedReplay({ match, world, roster, tournamentName, mapName, message, failed, onChoose }: {
+function DecodedReplay({ match, world, roster, tournamentName, mapName, message, failed, onChoose, playlist }: {
   match: Match, world?: World, roster: ReplayRosterPlayer[], tournamentName: string, mapName: string,
-  message: string, failed: boolean, onChoose: () => void,
+  message: string, failed: boolean, onChoose: () => void, playlist?: ReactNode,
 }) {
   const { t, i18n } = useTranslation()
   const [start] = useState(() => initialView(match))
@@ -124,7 +125,7 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
             onTime={updateTime} onReady={setReady} onSelectPlayer={setSelected} />
         </Suspense>}
       </SpectatorViewport>
-      <PlaybackControls duration={playback.duration} time={time} playing={playing} speed={speed} disabled={!ready}
+      <PlaybackControls playlist={playlist} duration={playback.duration} time={time} playing={playing} speed={speed} disabled={!ready}
         cameraMode={cameraMode} onCameraMode={selected >= 0 ? setCameraMode : undefined}
         previousDisabled={previous === undefined} nextDisabled={next === undefined} onSeek={seek}
         onToggle={() => { playback.toggle(); updateTime(playback.time) }}

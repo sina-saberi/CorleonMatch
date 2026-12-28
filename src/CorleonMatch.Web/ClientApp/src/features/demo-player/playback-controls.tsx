@@ -1,4 +1,5 @@
 import { Camera, Eye, Maximize, Pause, PersonStanding, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { clock } from './engine/playback'
@@ -7,6 +8,7 @@ import { resolveLanguage } from '@/localization/i18n'
 import type { Mode } from './engine/camera'
 
 type Props = {
+  playlist?: ReactNode
   duration?: number
   time?: number
   playing?: boolean
@@ -24,7 +26,7 @@ type Props = {
   onCameraMode?: (mode: 'Eyes' | 'Chase') => void
 }
 
-export function PlaybackControls({ duration, time = 0, playing = false, speed = 1, disabled = true,
+export function PlaybackControls({ playlist, duration, time = 0, playing = false, speed = 1, disabled = true,
   previousDisabled = true, nextDisabled = true, onSeek, onToggle, onPrevious, onNext, onSpeed, onFullscreen, cameraMode = 'Eyes', onCameraMode }: Props) {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
@@ -47,6 +49,7 @@ export function PlaybackControls({ duration, time = 0, playing = false, speed = 
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={disabled} onClick={onSpeed} variant="outline" aria-label={t('demoPlayer.speed')}><bdi>{formatNumber(speed, language)}x</bdi></Button>
+        {playlist}
         <Button disabled={disabled || !onCameraMode} variant="outline" size="icon" aria-label={cameraLabel} title={cameraLabel}
           onClick={() => onCameraMode?.(cameraMode === 'Eyes' ? 'Chase' : 'Eyes')}><CameraIcon aria-hidden="true" /></Button>
         <Volume2 aria-hidden="true" className="size-4 text-muted-foreground" />

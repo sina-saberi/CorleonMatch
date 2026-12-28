@@ -45,14 +45,14 @@ export function TournamentMapOrder() {
     const catalog = mapCatalog.find(item => item.id === id)
     const active = tournament.status === 'ongoing' && !!detail.run && ['Warmup','Live','Paused'].includes(detail.run.phase) && Number(detail.run.mapIndex) === index
     const canRetry = user?.grantedPermissions?.includes('tournaments.manage.all') && map?.analysisStatus === 'Failed' && !!map.analysis
-    const replay = replays.data?.replays.find(replay => Number(replay.mapIndex) === index)
+    const replay = replays.data?.replays.find(replay => replay.tournamentMapId === map?.tournamentMapId)
     const score = active && detail.run ? formatScore(detail.run.alpha, detail.run.bravo) : map?.alphaScore != null && map.bravoScore != null ? formatScore(map.alphaScore, map.bravoScore) : null
     const analysis = map?.analysisStatus
     const state = !active && !results ? null : active ? t('operations.phaseLive') : analysis === 'Succeeded' || analysis === 'Processing' || analysis === 'Pending' || analysis === 'Failed' ? t(`matchResults.${analysis}`) : t(map?.completed ? 'tournaments.completed' : 'tournaments.upcoming')
     return { id: String(index), name: catalog?.name ?? id, image: catalog?.image, active, score, state,
-      succeeded: analysis === 'Succeeded', actionLabel: canRetry ? t('matchResults.retry') : replay ? t('demoPlayer.chooseReplay') : undefined,
-      actionDisabled: !!canRetry && retry.isPending, onAction: canRetry && map ? () => retry.mutate(map)
-        : replay ? () => navigate(`/demo-player?tournamentId=${tournament.id}&captureId=${replay.captureId}`) : undefined }
+      succeeded: analysis === 'Succeeded', actionLabel: canRetry ? t('matchResults.retry') : undefined,
+      actionDisabled: !!canRetry && retry.isPending, onAction: canRetry && map ? () => retry.mutate(map) : undefined,
+      onPlay: map?.completed && replay ? () => navigate(`/demo-player?tournamentId=${encodeURIComponent(tournament.id)}&captureId=${encodeURIComponent(replay.captureId)}`) : undefined }
   })
   return <MatchMapOrder maps={maps}
     help={results && !results.analysisEnabled && <StatisticExplanation label={t('states.help')} explanation={t('matchResults.analysisDisabled')} />}

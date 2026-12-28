@@ -7,6 +7,7 @@ import { PlaybackControls } from './playback-controls'
 import { SpectatorSidebar } from './spectator-sidebar'
 import { ReplayPickerDialog } from './replay-picker-dialog'
 import { ReplaySession } from './replay-session'
+import { ReplayPlaylist } from './replay-playlist'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -30,7 +31,7 @@ export function DemoPlayerPage() {
   return <div className="flex min-w-0 flex-col gap-4 xl:h-full xl:min-h-[460px]">
     <div className="grid min-w-0 gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_20rem]">
       {replay && catalog.data ? <ReplaySession key={tournamentId + ':' + replay.captureId} tournamentId={tournamentId}
-        replay={replay} tournamentName={catalog.data.tournamentName} roster={roster} onChoose={choose} /> : <>
+        replay={replay} tournamentName={catalog.data.tournamentName} roster={roster} onChoose={choose} playlist={<ReplayPlaylist replays={catalog.data.replays} captureId={replay.captureId} onSelect={next => setParameters({ tournamentId, captureId: next.captureId })} />} /> : <>
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
           <SpectatorViewport onChoose={choose} message={message} error={failed} />
           <PlaybackControls />
