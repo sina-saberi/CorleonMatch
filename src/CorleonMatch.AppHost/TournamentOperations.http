@@ -45,9 +45,11 @@ X-CSRF-TOKEN: {{operationCsrf.response.body.$.token}}
   "endpoint": "192.168.1.10:27015"
 }
 
-# Owner acceptance: Paused/Interrupted retain exclusivity; Agent restart retains it.
-# Only after owned-server exit may the Agent report Stopped, or Completed after final MapComplete.
-# Check that a new tournament can start only after that acknowledgement.
+# Owner acceptance: Paused/Interrupted ongoing tournaments retain exclusivity; Agent restart retains it.
+# Explicit abort releases the reservation immediately, even when the Agent is offline.
+# A connected Agent still shuts down its owned server and preserves files on its next synchronization.
+# Late Agent reports must not reactivate an aborted run or overwrite its saved results.
+# Without explicit abort, normal stop/completion still requires the Agent acknowledgement.
 # Requests are provided for Visual Studio acceptance; no live PostgreSQL workflow was run in this pass.
 
 
@@ -102,4 +104,21 @@ X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
   "id": "{{tournamentId}}",
   "expectedVersion": "{{expectedVersion}}",
   "userId": "{{participantUserId}}"
+}
+
+
+### Abort a disposable test tournament (200 administrator; 403 other users; 409 stale version)
+# Use a dedicated test tournament in Live/Interrupted/Resetting, including with its Agent offline.
+# Afterwards GET /api/agent/runs/{tournamentId} must report active=false and phase=Stopped.
+# Verify saved scores/results are preserved and a different ready match can claim the active slot.
+# Repeating an old claim or sending a delayed observation must not reactivate the aborted run.
+# This acceptance request has not been run against the owner's live tournaments.
+POST {{host}}/api/tournaments/{{tournamentId}}/actions
+Content-Type: application/json
+X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
+
+{
+  "id": "{{tournamentId}}",
+  "expectedVersion": "{{expectedVersion}}",
+  "action": "abort"
 }

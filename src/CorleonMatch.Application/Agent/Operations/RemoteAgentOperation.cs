@@ -41,7 +41,7 @@ public static class RemoteAgentOperationHandler
 
     public static async Task<AgentOperationReceipt> Handle(ExecuteRemoteAgentOperation command,
         IAuthenticationService authentication, IRepository<Tournament> tournaments, IRepository<TournamentRun> runs,
-        IRemoteAgentOperations agents, CancellationToken token)
+        IRemoteAgentOperations agents, IUnitOfWork work, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
@@ -49,7 +49,7 @@ public static class RemoteAgentOperationHandler
             throw new UnauthorizedAccessException();
         if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join" or "reset" or "finish"))
             throw new ArgumentException("Unknown operation.");
-        if (tournament.Kind != SessionKind.Tournament && command.Action is "warmup" or "reset" ||
+        if (tournament.Kind != SessionKind.Tournament && command.Action == "warmup" ||
             command.Action == "finish" && tournament.Kind != SessionKind.Deathmatch)
             throw new ArgumentException("Operation is unavailable for this match type.");
         if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||
@@ -57,8 +57,7 @@ public static class RemoteAgentOperationHandler
             throw new TournamentOperationRejectedException("TournamentChanged", "Tournament changed or has ended.");
         if (tournament.Kind != SessionKind.Tournament && command.Action == "start" && tournament.TeamMembers.Count == 0)
             throw new TournamentOperationRejectedException("RosterNotReady", "Save the match teams before starting.");
-        var active = (await runs.ListAsync(x => x.ActiveSlot == 1, x => x,
-            q => q.OrderBy(x => x.Id), 0, 1, token)).SingleOrDefault();
+        var active = await TournamentRunReservations.FindActiveAsync(tournaments, runs, work, token);
         if (active is not null && active.TournamentId != tournament.Id)
             throw new TournamentOperationRejectedException("AnotherTournamentActive", "Another tournament is active. Complete or stop it first.");
         if (active is not null && active.OwnerUserId != user.Id)

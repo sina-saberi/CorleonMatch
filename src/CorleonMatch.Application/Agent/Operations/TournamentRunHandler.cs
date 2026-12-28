@@ -22,8 +22,17 @@ public static class TournamentRunHandler
         if (!user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
         if(c.RunId==Guid.Empty) throw new ArgumentException("Run identifier is required.");
         var previous=await runs.FindAsync([c.RunId],token);
-        if(previous!=null) { if(previous.TournamentId!=t.Id || previous.OwnerUserId!=user.Id) throw new UnauthorizedAccessException(); return State(previous); }
-        if(await runs.CountAsync(r=>r.ActiveSlot==1,token)>0)
+        if(previous!=null)
+        {
+            if(previous.TournamentId!=t.Id || previous.OwnerUserId!=user.Id) throw new UnauthorizedAccessException();
+            if (t.Status == TournamentStatus.Aborted && previous.ActiveSlot is not null)
+            {
+                previous.ReleaseForAbort();
+                await work.SaveChangesAsync(token);
+            }
+            return State(previous);
+        }
+        if(await TournamentRunReservations.FindActiveAsync(tournaments,runs,work,token) is not null)
             throw new TournamentOperationRejectedException("AnotherTournamentActive", "Another tournament is active. Complete or explicitly stop its owned server first.");
         if(t.Version!=c.ExpectedVersion)
             throw new TournamentOperationRejectedException("TournamentChanged", "Tournament configuration changed; refresh it.");
@@ -52,6 +61,16 @@ public static class TournamentRunHandler
         var t = await tournaments.FindAsync([r.TournamentId], token);
         if (t is null) return null;
         if(r.OwnerUserId!=user.Id || !user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
+        if (t.Status == TournamentStatus.Aborted)
+        {
+            if (r.ActiveSlot is not null)
+            {
+                r.ReleaseForAbort();
+                await work.SaveChangesAsync(token);
+            }
+            // Delayed Agent observations cannot resume or overwrite an aborted run.
+            return State(r);
+        }
         if(c.Sequence==r.Sequence && c.Phase==r.Phase && c.MapIndex==r.MapIndex && c.Alpha==r.Alpha &&
             c.Bravo==r.Bravo && (c.Endpoint ?? "")==r.Endpoint)
         {

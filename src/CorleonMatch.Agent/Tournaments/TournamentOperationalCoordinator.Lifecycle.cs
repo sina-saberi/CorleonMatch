@@ -49,10 +49,24 @@ public sealed partial class TournamentOperationalCoordinator
         } catch(Exception e) when(IsOperationalError(e)) { _log.Error("Operational recovery requires operator attention: "+e.Message); }
         finally { _recovering=false;Changed?.Invoke(); }
     }
+    private async Task ReconcileAbortedOwnershipAsync(string installation, Guid currentTournamentId)
+    {
+        if (_server is not null) return;
+        var root = GameInstallation.Normalize(installation) ?? throw new TournamentOperationException("Invalid game installation.");
+        var previousId = ServerOwnershipReconciliation.ReadPreviousTournament(root);
+        if (previousId is null || previousId == currentTournamentId) return;
+        var previous = await _api.GetTournamentAsync(previousId.Value, _lifetime.Token);
+        if (!previous.Tournament.CanManage || previous.Tournament.Status != "Aborted")
+            throw new TournamentOperationException("The previous server belongs to a tournament that has not been aborted. Stop or recover that tournament first.");
+        ServerOwnershipReconciliation.ArchiveStopped(root, previousId.Value);
+        _log.Info($"Archived exited-server ownership for aborted tournament {previousId.Value}.");
+    }
+
     private async Task StartClaimedServerAsync()
     {
         var saved = _saved!;
         ValidateInstallation(saved.Detail, saved.Installation);
+        await ReconcileAbortedOwnershipAsync(saved.Installation, saved.Detail.Tournament.Id);
         // A lost response can only be retried with the persisted claim ID.
         PublishedState = await _realtime.ClaimAsync(
             new(saved.Detail.Tournament.Id, saved.RunId, saved.Detail.Tournament.Version), _lifetime.Token);
@@ -78,6 +92,7 @@ public sealed partial class TournamentOperationalCoordinator
             run.Id != saved.RunId || run.MapIndex != evidence.MapIndex)
             throw new TournamentOperationException("Only a server interrupted before the current map officially started can be restarted.");
 
+        await ReconcileAbortedOwnershipAsync(saved.Installation, saved.Detail.Tournament.Id);
         var demo = Path.Combine(saved.Installation, "cstrike", $"corleon_{saved.RunId}_{run.MapIndex}.dem");
         var history = EvidencePath(saved.RunId);
         var previous = saved.LastServerEvidence;
@@ -212,8 +227,8 @@ public sealed partial class TournamentOperationalCoordinator
         await StopDownloadsAsync();
         _saved=_saved with{Stopped=true,EndPhase=end};Save();
         Evidence=(Evidence??new(_saved.RunId,end,0,0,0,0,"",false)) with{Phase=end,Recording=false};
-        try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId)await ReportAsync();Finish(); }
-        catch(Exception e) when(e is System.Net.Http.HttpRequestException or OperationCanceledException) { _log.Warning("Server stopped; backend acknowledgement pending. The global tournament lock remains held until synchronization."); }
+        try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId && run.Active)await ReportAsync();Finish(); }
+        catch(Exception e) when(e is System.Net.Http.HttpRequestException or OperationCanceledException) { _log.Warning("Server stopped; backend acknowledgement pending. Synchronization will resume after reconnecting."); }
     }
     private void Finish() { _checkpoints.Archive(_saved!.RunId);_saved=null;_server?.Dispose();_server=null;Changed?.Invoke(); }
 }

@@ -1826,3 +1826,115 @@ without introducing content, moving reports or fixing a desktop pixel height;
 mobile remains naturally stacked. Frontend production build/typecheck, lint and
 statistics tests 3/3 passed. The owner reported the layout was better; no new
 browser/computer interaction was performed by the assistant.
+
+
+## Aborted tournaments release their run reservation
+
+Owner decision: abort is final and must not block another tournament or casual
+match, including when its old run is interrupted and its hosting Agent is gone.
+Previously the admin abort changed only Tournament.Status; ActiveSlot stayed
+reserved until an Agent shutdown report, so orphaned interrupted runs blocked
+all future matches even though the tournament UI showed Aborted.
+
+Added TournamentRun.ReleaseForAbort to close the reservation, clear its endpoint
+and mark the operational run Stopped while preserving its map, sequence, scores
+and ResultsJson. ApplyTournamentActionHandler releases the associated run in
+the same SaveChanges as abort and its audit entry. Shared active-run lookup
+repairs legacy aborted reservations before remote operations and direct Agent
+claims; the repair is persisted before inserting a replacement run, retaining
+the unique active-slot constraint. Genuine ongoing Live/Paused/Interrupted runs
+still block another claim. Idempotent old claims and delayed observations cannot
+reactivate or overwrite an aborted run; observation ownership checks remain.
+
+Agent polling now checks abort before pending reset reconciliation. It still
+stops its owned server and preserves artifacts, then archives its checkpoint;
+it skips observation publication when the backend has already closed that run.
+Removed the obsolete shutdown warning that claimed the global lock always stays
+held until Agent acknowledgement. README and TournamentOperations.http now
+state the explicit abort behavior; an interrupted ongoing match still retains
+its reservation until stopped or explicitly aborted.
+
+Authorized live repair: backed up the stale run to
+research/aborted-winter-trident-reservation-before.json, then executed the
+single-run, guarded transaction in
+research/repair-aborted-winter-trident-reservation.sql against local PostgreSQL.
+Only run 52cf80cf-ad12-4e5a-b633-d96e2e20db22 for Operation Winter Trident
+(96c86dc5-c936-4d0b-bdbe-c5f33e82e501) changed. Tournament remains Aborted;
+run is now Stopped/inactive. Transaction assertions verified sequence 5,
+map index, score 0–1 and ResultsJson are unchanged. The post-repair query showed
+zero active reservations. No tournament, report, recording or checkpoint was
+deleted; no game server was started or stopped by this repair.
+
+Implementation: sina/abort-releases-active-run from current origin/master in
+D:/CorleonMatch-AbortReservations. Applied the reviewed source changes to the
+active D:/CorleonMatch checkout while retaining its casual UI and reporting
+work. No commit, push or merge. Existing debugging processes were preserved;
+Web and Agent must reload the rebuilt code to use the permanent behavior.
+The current stale database lock is already repaired, so retrying the match start
+does not depend on that reload.
+
+Verification: solution build passed, 25 focused regression checks passed
+(in-memory repositories; no database required), and npm run api:check passed
+in the active checkout with generated source restored and no contract drift.
+Tests cover abort during Starting/Prepared/Live/Paused/Interrupted/Resetting/
+MapComplete, preserved completed score JSON, legacy cleanup before remote start
+and claim, active-slot reuse ordering, ongoing-run exclusion, repeated claims,
+late Live/Completed/Stopped observations and operator ownership. Existing
+AppHost YamlDotNet 18.1.0 NU1903 and offline-export missing-wwwroot warnings
+remain. Live Agent shutdown after abort and future HTTP abort/claim behavior
+remain unverified on reloaded binaries; requests are provided for Visual Studio.
+No database/provider migration or schema change was needed.
+
+
+### Aborted-server installation marker reconciliation
+
+Follow-up error: "Previous server ownership requires operator reconciliation."
+The shared game installation E:/Counter-Strike Source still held Winter
+Trident's .corleon-server.lock, naming PID 33148 from 2026-12-25, after the
+backend run reservation had been released. No srcds/srcds_win64 process was
+running. The new casual match 509e9864-6bcd-49db-8ab3-7a0d951a3180 had already
+claimed run 7bf75cd9-f467-4870-ad43-eebabbc8fa01, then failed before creating
+its server/config/logs; it remains Interrupted at 0–0 and should use Recover
+server to retry the same run rather than creating or resetting another match.
+
+Authorized local reconciliation verified that Winter Trident remained Aborted
+and inactive in PostgreSQL, acquired its installation lease exclusively,
+rechecked absence of both dedicated-server process names, and verified the
+marker still belonged to that exact tournament. Preserved the original marker
+and moved its private configuration (same-volume ACL-preserving move) into:
+E:/Counter-Strike Source/.corleon-aborted/96c86dc5c9364d0bbdbec5f33e82e501/c09d187272a4414e96c4a68e7d74e22a.
+Configuration hash verification passed without exposing its contents. Only after
+those backups succeeded was the installation marker truncated/flushed. Marker
+length is now zero. No recordings, results, old checkpoints or the new run were
+deleted; no game process was stopped or started. The failed new attempt has no
+official demo or native log directory, consistent with the lease check failing
+before a process launch.
+
+Permanent Agent correction: before fresh startup or interrupted-server recovery,
+a marker for a different tournament can be reconciled only after fresh backend
+permission and Aborted-status verification. The file layer reacquires the
+exclusive lease, validates the unchanged tournament ID, rejects live dedicated
+servers, archives marker/private configuration, then releases the marker.
+Malformed/oversized markers, changed ownership, active/non-aborted tournaments
+and other Agents holding the lease remain blocking. A marker/session belonging
+to the same current run stays under the existing recovery path so recoverable
+live servers are not discarded. No arbitrary marker clearing or process killing.
+
+Applied to sina/abort-releases-active-run and the active checkout. Solution
+build passed (existing AppHost YamlDotNet NU1903 advisory); 42 focused checks
+passed: nine filesystem ownership checks, eight startup recovery checks, and
+25 abort/control checks. Running Agent was preserved; the automatic path needs
+the updated Agent build/reload. The immediate local marker repair is effective
+already, so Recover server can be used without another data repair. End-to-end
+Agent launch/recovery remains owner acceptance; no computer-use automation.
+
+
+### Owner-authorized branch backup
+
+The owner requested committing and pushing every branch. Preserve each current
+branch snapshot, including the combined development checkout, without merging
+branches. Preserve the existing stash and clean detached LocalAI worktree.
+The combined checkout passed a Release solution build with isolated artifacts,
+frontend production build/typecheck, lint, seven match-detail tests and four
+statistics tests. Existing dependency/bundle warnings and the previously recorded
+live-acceptance limits remain.
