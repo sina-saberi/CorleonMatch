@@ -14,7 +14,7 @@ Engineering rules: [AGENTS.md](AGENTS.md). Business decisions, history and remai
 
 ## Prerequisites
 
-.NET 10 SDK, Node/npm, Docker, and Windows for the Agent. A compatible CS:S dedicated server installation with selected maps, SourceMod, cstrike, SDKTools and SDKHooks is required for matches. Use WSL Ubuntu and the pinned native extractor for development analysis.
+.NET 10 SDK, Node/npm, Docker, and Windows for the Agent. A compatible CS:S dedicated server installation with selected maps is required for matches. The Agent provisions its bundled server plugins and dependencies automatically. Use WSL Ubuntu and the pinned native extractor for development analysis.
 
 ## Local development
 
@@ -159,6 +159,54 @@ Saved pictures are reused in the player directory, tournament participant/team l
 Pictures use the private `corleonmatch-avatars` bucket in the existing configured MinIO/S3 service and the existing Identity avatar reference. Authenticated image requests enforce player-view/self/account-management permissions. Replacement changes the image URL version; no public bucket or storage credentials are exposed. Include the avatar bucket in storage backups. Previous objects are retained; automatic avatar cleanup is not configured. No avatar schema migration is required.
 
 ## Run the Agent
+
+Agent releases embed an offline server dependency bundle: CSS:DM `2.1.6-git328`
+(SourceMod 1.12 package), SourceMod Windows `1.12.0.7265` with the CS:S gamedata
+from commit `b1761f4` / build `7268`, and Metamod:Source `1.12.0.1231`.
+Build 7268 has no official Windows archive at preparation time; only its CS:S
+gamedata is overlaid on the reviewed Windows package. Both x86 and x64 CSS
+native modules are included and their PE architecture is checked before use.
+These are pinned dependencies, not a claim of in-game acceptance against every
+future Valve update.
+
+`Install-Agent.ps1` invokes the installed Agent's headless provisioning hook.
+With no selected/discovered valid game yet, provisioning is deferred to Agent
+setup. First launch after a portable update, installation detection/settings
+save and every stopped-server startup verify and repair the same embedded
+bundle. Installation and gameplay require no external plugin downloads.
+File hashes are verified before writes; valid files are left untouched. Repairs
+back up replaced managed files under the selected data folder's
+`dependency-backups/<old-content-hash>/`. Existing configs, INI/VDF files and
+unrelated plugins are preserved. A server lease or running SRCDS defers disk
+changes until ownership is reconciled and the server stops; failures are logged
+in `%LOCALAPPDATA%/CorleonMatch/Logs/agent.log` and retried before startup.
+
+CSS:DM plugins reside under `cstrike/addons/sourcemod/plugins/disabled/cssdm`.
+Legacy active CSS:DM copies are preserved under that disabled directory.
+Only Deathmatch loads the four gameplay plugins and initializes their native
+extension on a map reload. CorleonMatch owns bot quotas, so `dm_bot_quotas` stays
+disabled. Casual/tournament startup uses a new server process with CSS:DM
+plugins disabled; stop disables Deathmatch and clears its timer. Players join
+with normal CS:S clients and do not install these server dependencies.
+
+Upstream sources and licenses accompany the binaries in
+`cstrike/addons/corleon-dependencies/sources.zip` and `NOTICE.txt`: CSS:DM is
+GPL-2.0-or-later, SourceMod is GPL-3.0 with its upstream exceptions, and Metamod
+uses zlib/libpng. Source trees include pinned recursive submodules and build
+instructions. Optional GeoIP/MySQL/cURL extensions and the separate MaxMind
+database are excluded. The reviewed package URLs/hashes are in
+`scripts/agent/Prepare-ServerDependencies.ps1`; maintainers rebuild with
+PowerShell 7 (`pwsh -File scripts/agent/Prepare-ServerDependencies.ps1`).
+Publishing verifies the checked-in bundle checksum and embeds it in the
+single executable, including the accompanying source; no extra sidecar is
+needed by the existing portable updater. Web deployment remains separate.
+
+Use **Actions > Abort match** to terminate Deathmatch administratively. It
+retains `Aborted`/`Stopped` status and stores the stopped player totals without
+awarding natural completion. Timer expiry follows normal completion. An offline
+host stops on reconnection; abort is not a synchronous offline shutdown. Existing
+standalone policy does not record tournament SourceTV demos. Tournament demo
+preservation, pending uploads and processing remain on their existing paths.
 
 From the repository root:
 

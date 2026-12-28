@@ -10,6 +10,12 @@ if ($ApiUrl -and (($ApiUrl.Scheme -ne 'https' -and !($ApiUrl.Scheme -eq 'http' -
     throw 'Use an HTTPS backend origin (HTTP allowed only on loopback).'
 }
 $project = Join-Path $PSScriptRoot '../../src/CorleonMatch.Agent/CorleonMatch.Agent.csproj'
+$dependencies = Join-Path $PSScriptRoot '../../src/CorleonMatch.Agent/ServerDependencies/server-dependencies.zip'
+$dependencyHash = $dependencies + '.sha256'
+if (!(Test-Path -LiteralPath $dependencies) -or !(Test-Path -LiteralPath $dependencyHash) -or
+    (Get-FileHash -LiteralPath $dependencies).Hash -ne (Get-Content -LiteralPath $dependencyHash -Raw).Trim()) {
+    throw 'Bundled server dependencies are missing or changed. Rebuild them with scripts/agent/Prepare-ServerDependencies.ps1.'
+}
 $pluginSource = Join-Path $PSScriptRoot '../../src/CorleonMatch.Agent/ServerPlugin/corleon_match.sp'
 $pluginBinary = [IO.Path]::ChangeExtension($pluginSource, '.smx')
 $pluginIncludes = @('game_link_hash.inc', 'warmup-spawns.inc', 'warmup-navigation.inc') | ForEach-Object { Join-Path (Split-Path $pluginSource) $_ }

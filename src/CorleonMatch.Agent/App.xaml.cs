@@ -13,6 +13,12 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (e.Args.Length is 1 or 2 && e.Args[0] == GameServer.ServerDependencyInstaller.Argument)
+        {
+            var log = new Diagnostics.AgentLog(Dispatcher);
+            Shutdown(GameServer.ServerDependencyInstaller.Run(log.Info, log.Error, e.Args.ElementAtOrDefault(1)));
+            return;
+        }
         if (e.Args.Length > 0 && e.Args[0] == Updates.PortableAgentUpdater.HelperArgument)
         {
             Shutdown(Updates.PortableAgentUpdater.RunHelper(e.Args));

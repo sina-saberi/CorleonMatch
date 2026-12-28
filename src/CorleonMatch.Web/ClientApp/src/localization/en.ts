@@ -65,7 +65,7 @@ export const en = {
     "teamLimit": "Up to {{countText}} players per team.",
     "createError": "Could not create the match. Check the match settings.",
     "operationError": "The Agent could not complete the operation.",
-    "setupDeathmatch": "The host Agent needs CSS:DM installed for Deathmatch.",
+    "setupDeathmatch": "The host Agent prepares Deathmatch automatically.",
     "connect": "Game console command",
     "upcoming": "Ready to host",
     "ongoing": "In progress",

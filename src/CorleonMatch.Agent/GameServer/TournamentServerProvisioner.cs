@@ -25,13 +25,6 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
         if(!AgentWarmupFlow.IsStandalone(detail) && !AgentWarmupFlow.IsConfigured(detail))throw new TournamentOperationException(AgentWarmupFlow.ConfigurationError);
         installation ??= game();
         if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(storage(),installation).IsValid)throw new TournamentOperationException("Validate installation and storage first.");
-        if(!File.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","bin","sourcemod_mm.dll")) && !Directory.Exists(Path.Combine(installation,"cstrike","addons","sourcemod","plugins")))throw new TournamentOperationException("This CS:S installation requires MetaMod and SourceMod with cstrike/sdktools/sdkhooks extensions.");
-        if (detail.Tournament.Kind == "Deathmatch")
-        {
-            var plugins = Path.Combine(installation, "cstrike", "addons", "sourcemod", "plugins", "disabled", "cssdm");
-            if (DeathmatchPlugins.Any(plugin => !File.Exists(Path.Combine(plugins, plugin + ".smx"))))
-                throw new TournamentOperationException("Install CSS:DM in the Agent-managed disabled/cssdm plugin folder before starting Deathmatch.");
-        }
         foreach (var name in detail.Maps.SelectMany(map => new[] { map.Name, AgentWarmupFlow.PracticeMap(map) }).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Regex.IsMatch(name, "^[A-Za-z0-9_-]{1,128}$")) throw new TournamentOperationException("Invalid tournament map name.");
@@ -45,6 +38,7 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
     internal async Task InstallPluginAsync(string installation, CancellationToken token)
     {
         foreach(var name in new[]{"srcds","srcds_win64"})foreach(var process in Process.GetProcessesByName(name))using(process)if(!process.HasExited)throw new TournamentOperationException("A dedicated server already exists. Reconcile ownership first.");
+        await ServerDependencyBundle.EnsureAsync(installation, storage(), log.Info, token);
         if (PortableAgent.IsPortable)
         {
             var pluginTarget = Path.Combine(installation, "cstrike", "addons", "sourcemod", "plugins", "corleon_match.smx");

@@ -15,6 +15,7 @@
     <Content Include="ServerPlugin/corleon_match.games.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="ServerDependencies/server-dependencies.zip" LogicalName="CorleonMatch.ServerDependencies.zip" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Assets\*.png" />
