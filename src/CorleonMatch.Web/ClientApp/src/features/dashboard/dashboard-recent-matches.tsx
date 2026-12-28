@@ -21,7 +21,8 @@ export function DashboardRecentMatches() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col justify-center gap-2">
-        {!matches.length && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'error'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.dataUnavailable')} />}
+        {query.isPending && Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="flex items-center gap-2 rounded-lg border bg-background/30 p-2 motion-safe:animate-pulse"><div className="size-5 rounded bg-muted" /><div className="flex flex-1 flex-col gap-1"><div className="h-3 w-20 rounded bg-muted" /><div className="h-3 w-12 rounded bg-muted" /></div><div className="h-3 w-8 rounded bg-muted" /><div className="h-6 w-12 rounded bg-muted" /></div>)}
+        {!query.isPending && !matches.length && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'error'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.dataUnavailable')} />}
         {matches.map(match => {
           const known = match.playerTeam === 'Alpha' || match.playerTeam === 'Bravo'
           const won = match.playerTeam === 'Alpha' ? Number(match.alpha) > Number(match.bravo) : Number(match.bravo) > Number(match.alpha)

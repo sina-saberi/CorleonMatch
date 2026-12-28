@@ -31,6 +31,23 @@ const highlights = [
   { icon:Shield,key:'clutch' },{ icon:Flame,key:'streak' },{ icon:Bomb,key:'utility' },
 ] as const
 
+export function TournamentStatisticsSkeleton() {
+  const { t } = useTranslation()
+  return <div role="status" aria-busy="true" aria-label={t('common.loading')} className="flex min-w-0 flex-col gap-3">
+    <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6 motion-safe:animate-pulse">
+      {highlights.map(({ key, icon: Icon }) => <Card key={key} size="sm" className="min-w-0 gap-2 border p-3 ring-0"><div className="flex items-center gap-2 text-xs text-muted-foreground"><Icon className="size-4 text-primary" />{key === 'utility' ? t('statisticsPage.utilityTitle') : t(`tournamentStats.${key}`)}</div><div className="h-5 w-2/3 rounded bg-muted" /><div className="h-5 w-1/3 rounded bg-muted" /></Card>)}
+    </div>
+    <Card className="min-w-0 border ring-0"><CardHeader><CardTitle>{t('tournamentStats.leaderboard')}</CardTitle></CardHeader><CardContent className="overflow-x-auto">
+      <table className="w-full min-w-[540px] text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2 text-start">{t('tournamentStats.player')}</th>{columns.map(key => <th key={key} className="p-2 text-xs">{t(`tournamentStats.${key}`)}</th>)}</tr></thead><tbody aria-hidden="true" className="motion-safe:animate-pulse">{Array.from({ length: 10 }, (_, i) => <tr key={i} className="border-b last:border-0"><td className="p-3"><div className="flex items-center gap-2"><div className="size-5 rounded bg-muted" /><div className="size-8 rounded-full bg-muted" /><div className="h-4 w-24 rounded bg-muted" /></div></td>{columns.map(key => <td key={key} className="p-2"><div className="mx-auto h-3 w-8 rounded bg-muted" /></td>)}</tr>)}</tbody></table>
+    </CardContent></Card>
+    <Card className="min-w-0 border ring-0"><CardHeader><CardTitle>{t('statisticsPage.duelMatrix')}</CardTitle></CardHeader><CardContent><div aria-hidden="true" className="grid grid-cols-6 gap-1 motion-safe:animate-pulse">{Array.from({ length: 36 }, (_, i) => <div key={i} className="h-10 rounded bg-muted" />)}</div></CardContent></Card>
+    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      <Card className="border ring-0"><CardHeader><CardTitle>{t('tournamentStats.comparison')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3 motion-safe:animate-pulse">{comparisons.map(key => <div key={key} className="flex flex-col gap-1"><div className="mx-auto h-4 w-24 rounded bg-muted" /><div className="h-2 rounded-full bg-muted" /></div>)}</CardContent></Card>
+      <div className="flex flex-col gap-3"><Card className="border ring-0"><CardHeader><CardTitle>{t('tournamentStats.progression')}</CardTitle></CardHeader><CardContent><div className="flex h-56 flex-col justify-evenly motion-safe:animate-pulse">{Array.from({ length: 5 }, (_, i) => <div key={i} className="border-b border-dashed" />)}</div></CardContent></Card><Card className="border ring-0"><CardHeader><CardTitle>{t('statisticsPage.weaponPerformance')}</CardTitle></CardHeader><CardContent className="flex flex-col gap-3 motion-safe:animate-pulse">{Array.from({ length: 5 }, (_, i) => <div key={i} className="flex items-center gap-3"><div className="h-8 w-16 rounded bg-muted" /><div className="flex flex-1 flex-col gap-1"><div className="h-3 w-1/2 rounded bg-muted" /><div className="h-1.5 rounded bg-muted" /></div></div>)}</CardContent></Card></div>
+    </div>
+  </div>
+}
+
 export function TournamentStatisticsPage() {
   const { t,i18n } = useTranslation()
   const { results,resultsPending,resultsError,detail } = useTournamentDetails()
@@ -49,6 +66,7 @@ export function TournamentStatisticsPage() {
   const chartConfig=Object.fromEntries(leaders.map((p,index)=>['p'+index,{label:p.name,color:`var(--chart-${index%5+1})`}]))
   const chart=(report?.maps??[]).map(map=>({map:mapCatalog.find(m=>m.id===map.name)?.name??map.name,
     ...Object.fromEntries(leaders.map((p,index)=>{const v=map.players.find(row=>row.userId===p.userId)?.metrics[metric];return ['p'+index,v?.status==='Complete'&&v.value!=null?Number(v.value):null]}))}))
+  if(resultsPending)return <TournamentStatisticsSkeleton />
   if(resultsError)return <ContentState mode="error" message={t('common.connectionError')} />
   const hasAnalysis = results?.maps.some(map => map.analysisStatus === 'Succeeded' || map.players.some(player => player.kills != null))
   if (!report || !hasAnalysis) {

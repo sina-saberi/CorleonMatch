@@ -38,8 +38,9 @@ export function DashboardComparison() {
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" />{t('dashboard.you')}</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-muted-foreground" />{t('dashboard.playerAverage')}</span>
         </div>
-        {(query.isPending || query.isError || !data.length) && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />}
-        {data.length > 0 && <ChartContainer config={config} className="h-44 w-full aspect-auto" dir="ltr">
+        {query.isPending && <div role="status" aria-label={t('common.loading')} className="flex h-44 items-center justify-center motion-safe:animate-pulse"><div className="size-32 rounded-full border-8 border-muted bg-muted/30" /></div>}
+        {!query.isPending && (query.isError || !data.length) && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />}
+        {!query.isPending && !query.isError && data.length > 0 && <ChartContainer config={config} className="h-44 w-full aspect-auto" dir="ltr">
           <RadarChart data={data} outerRadius="70%" accessibilityLayer>
             <PolarRadiusAxis domain={[0,100]} tick={false} axisLine={false}/><PolarGrid stroke="var(--border)" />
             <PolarAngleAxis dataKey="skill" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} />

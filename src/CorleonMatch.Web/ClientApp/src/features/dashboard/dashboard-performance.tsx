@@ -35,7 +35,7 @@ export function DashboardPerformance() {
         </div>
       </CardHeader>
       <CardContent>
-        <ScrollableChartContainer categoryCount={data.length} config={config} className="h-48 w-full aspect-auto md:h-56 xl:h-48" dir="ltr">
+        {query.isPending ? <div role="status" aria-label={t('common.loading')} className="flex h-48 items-end gap-2 px-4 pb-5 md:h-56 xl:h-48 motion-safe:animate-pulse">{[25, 45, 32, 65, 48, 75, 55, 38, 68, 50, 80, 60].map((height, i) => <div key={i} className="flex-1 rounded-t bg-muted" style={{ height: height + '%' }} />)}</div> : !query.isError && <ScrollableChartContainer categoryCount={data.length} config={config} className="h-48 w-full aspect-auto md:h-56 xl:h-48" dir="ltr">
           <ComposedChart accessibilityLayer data={data} margin={{ left: 0, right: 0, top: 8, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={value => formatDateTime(value, language, 'shortDate').slice(5)} />
@@ -50,8 +50,8 @@ export function DashboardPerformance() {
             <Bar maxBarSize={48} yAxisId="count" dataKey="matches" fill="var(--color-matches)" fillOpacity={0.28} radius={[3, 3, 0, 0]} />
             <Line yAxisId="rate" dataKey="winRate" type="monotone" stroke="var(--color-winRate)" strokeWidth={2} dot={{ r: 2, fill: 'var(--color-winRate)' }} activeDot={{ r: 4 }} />
           </ComposedChart>
-        </ScrollableChartContainer>
-        {(query.isPending || query.isError) && (
+        </ScrollableChartContainer>}
+        {query.isError && (
           <ContentState mode={query.isPending ? 'loading' : 'error'} message={t(query.isPending ? 'common.loading' : 'common.connectionError')} />
         )}
       </CardContent>

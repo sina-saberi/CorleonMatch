@@ -1,3 +1,11 @@
+import domination from '@/assets/killfeed/domination.png'
+import headshot from '@/assets/killfeed/headshot.png'
+import noScope from '@/assets/killfeed/no-scope.png'
+import revenge from '@/assets/killfeed/revenge.png'
+import suicide from '@/assets/killfeed/suicide.png'
+import throughSmoke from '@/assets/killfeed/through-smoke.png'
+import wallbang from '@/assets/killfeed/wallbang.png'
+import whileFlashed from '@/assets/killfeed/while-flashed.png'
 import ak47 from '@/assets/weapons/ak47.svg'
 import flashbang from '@/assets/equipment/flashbang-killfeed.png'
 import smoke from '@/assets/equipment/smoke-grenade-killfeed.png'
@@ -31,6 +39,8 @@ import p90 from '@/assets/weapons/p90.svg'
 import m3 from '@/assets/weapons/nova.svg'
 import xm1014 from '@/assets/weapons/xm1014.svg'
 import m249 from '@/assets/weapons/m249.svg'
+
+export const killfeedAssets = { domination, headshot, noScope, revenge, suicide, throughSmoke, wallbang, whileFlashed } as const
 
 export const equipmentAssets = { flashbang, smoke, he, c4, knife, explosion } as const
 

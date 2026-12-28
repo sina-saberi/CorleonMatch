@@ -23,7 +23,8 @@ export function DashboardLeaderboard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
-        {query.isPending || query.isError || !players.length ? <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} /> : null}
+        {query.isPending && Array.from({ length: 5 }, (_, i) => <div key={i} aria-hidden="true" className="flex items-center gap-2 py-1 first:pt-0 last:pb-0 motion-safe:animate-pulse"><div className="size-4 rounded bg-muted" /><div className="size-8 rounded-full bg-muted" /><div className="h-3 w-24 rounded bg-muted" /><div className="ms-auto h-3 w-8 rounded bg-muted" /></div>)}
+        {!query.isPending && (query.isError || !players.length) ? <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} /> : null}
         {players.map((player) => (
           <div key={player.player.id} className="flex min-w-0 items-center gap-1 py-1 first:pt-0 last:pb-0">
             <span className="w-5 shrink-0 text-center text-xs font-bold tabular-nums text-primary">{formatNumber(player.rank, language)}</span>

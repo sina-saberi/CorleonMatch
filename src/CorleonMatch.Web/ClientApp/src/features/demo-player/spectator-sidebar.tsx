@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { killfeedAssets } from '@/constants/assets'
 import { Activity, Heart, Shield, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -94,7 +95,7 @@ export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, pl
         <p className="mt-1 text-sm font-medium">{event.title}</p>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {event.weapon ? <ReplayWeapon weapon={event.weapon} /> : <>{event.equipment && <ReplayWeapon weapon={event.equipment} />}{event.detail}</>}
-          {event.weapon && event.headshot && <span>{t('demoPlayer.headshot')}</span>}
+          {event.weapon && event.headshot && <img src={killfeedAssets.headshot} alt={t('demoPlayer.headshot')} title={t('demoPlayer.headshot')} className="size-4 shrink-0 object-contain brightness-0 invert" />}
         </p>
         </button>
       </li>)}</ol> : <p role="status" className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">{t(eventSearch.trim() ? 'demoPlayer.noMatchingEvents' : 'demoPlayer.noEventData')}</p>}

@@ -33,7 +33,8 @@ export function DashboardWeapons() {
             </div>
           </div>
         ))}
-        {(query.isPending || query.isError || !weapons.length) && (
+        {query.isPending && Array.from({ length: 5 }, (_, i) => <div key={i} aria-hidden="true" className="flex min-h-8 flex-1 items-center gap-3 motion-safe:animate-pulse"><div className="h-6 w-20 shrink-0 rounded bg-muted" /><div className="flex flex-1 flex-col gap-1.5"><div className="flex justify-between"><div className="h-3 w-16 rounded bg-muted" /><div className="h-3 w-8 rounded bg-muted" /></div><div className="h-1 rounded-full bg-muted" /></div></div>)}
+        {!query.isPending && (query.isError || !weapons.length) && (
           <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />
         )}
       </CardContent>

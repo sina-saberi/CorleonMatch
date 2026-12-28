@@ -22,7 +22,7 @@ export function TournamentCard({ tournament }: { tournament: TournamentPreview }
   const winner = resultWinner === 'Draw' ? t('matchResults.draw') : resultWinner ? t(resultWinner === 'Alpha' ? 'operations.alpha' : 'operations.bravo') : tournament.winner
   const upcoming = status === 'upcoming'
   const progress = upcoming ? players / capacity * 100 : completedMatches / maps.length * 100
-  const statusClass = status === 'upcoming' ? 'bg-primary text-primary-foreground' : status === 'ongoing' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-muted text-muted-foreground'
+  const statusClass = status === 'upcoming' ? 'bg-primary text-primary-foreground' : status === 'ongoing' ? 'bg-emerald-700 text-white' : 'bg-muted text-muted-foreground'
   const number = (value: number) => formatNumber(value, language)
 
   return (

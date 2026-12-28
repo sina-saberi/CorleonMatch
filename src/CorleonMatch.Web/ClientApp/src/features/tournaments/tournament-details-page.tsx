@@ -1,13 +1,16 @@
+import type { ReactNode } from 'react'
+import { MatchOverview } from '@/components/organisms/match-overview'
+import { Card } from '@/components/ui/card'
 import { ContentState } from '@/components/organisms/content-state'
 import { MatchDetailsTemplate } from '@/components/templates/match-details-template'
 import { MatchDetailsHeader } from '@/components/organisms/match-details-header'
 import { MatchDetailSummary } from '@/components/molecules/match-detail-summary'
 import { MatchConnectionCard } from '@/components/molecules/match-connection-card'
 import { MatchDetailsNavigation } from '@/components/molecules/match-details-navigation'
-import { ArrowLeft, CalendarDays, Map, Trophy, UsersRound, CheckCircle2, Swords } from 'lucide-react'
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
+import { CalendarDays, Map, Trophy, UsersRound, CheckCircle2, Swords } from 'lucide-react'
+import { TournamentStatisticsSkeleton } from './tournament-statistics-page'
+import { NavLink, Outlet, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -23,6 +26,28 @@ import { TournamentReprocessButton } from './tournament-reprocess-button'
 import { TournamentParticipationButton } from './tournament-participation-button'
 
 
+
+function TournamentDetailsSkeleton({ back, label }: { back: ReactNode; label: string }) {
+  const statistics = useLocation().pathname.endsWith('/statistics')
+  return <div role="status" aria-busy="true" aria-label={label}>
+    <MatchDetailsTemplate back={back}
+      header={<section aria-hidden="true" className="flex min-h-44 flex-col justify-end gap-3 rounded-xl border bg-card p-4 sm:min-h-52 sm:p-6 motion-safe:animate-pulse">
+        <div className="h-6 w-24 rounded bg-muted" />
+        <div className="h-8 w-2/5 rounded bg-muted" />
+        <div className="flex flex-wrap gap-4">{[0, 1, 2].map(i => <div key={i} className="h-5 w-28 rounded bg-muted" />)}</div>
+      </section>}
+      summary={<div aria-hidden="true" className="grid grid-cols-3 gap-2 sm:gap-3 motion-safe:animate-pulse">{[0, 1, 2].map(i => <Card key={i} className="min-w-0 gap-2 border p-3 ring-0"><div className="h-4 w-2/3 rounded bg-muted" /><div className="h-7 w-1/3 rounded bg-muted" /></Card>)}</div>}
+      navigation={<MatchDetailsNavigation active={statistics ? "statistics" : "overview"} />}>
+      {statistics ? <TournamentStatisticsSkeleton /> :
+      <MatchOverview maps={<Card aria-hidden="true" className="gap-3 border p-4 ring-0 motion-safe:animate-pulse"><div className="h-5 w-36 rounded bg-muted" />{[0, 1, 2].map(i => <div key={i} className="flex items-center gap-3 rounded-lg border p-2"><div className="h-16 w-24 shrink-0 rounded bg-muted" /><div className="flex flex-1 flex-col gap-2"><div className="h-4 w-2/3 rounded bg-muted" /><div className="h-3 w-1/2 rounded bg-muted" /></div></div>)}</Card>}>
+        <Card aria-hidden="true" className="gap-3 border p-4 ring-0 motion-safe:animate-pulse">
+          <div className="h-5 w-40 rounded bg-muted" />
+          <div className="grid gap-3 sm:grid-cols-2">{[0, 1].map(team => <div key={team} className="flex flex-col gap-2 rounded-lg border p-3"><div className="h-5 w-20 rounded bg-muted" />{Array.from({ length: 5 }, (_, i) => <div key={i} className="flex items-center gap-2 rounded-md bg-muted/30 p-2"><div className="size-8 shrink-0 rounded-full bg-muted" /><div className="h-4 w-1/2 rounded bg-muted" /><div className="ms-auto size-4 rounded bg-muted" /></div>)}</div>)}</div>
+        </Card>
+      </MatchOverview>}
+    </MatchDetailsTemplate>
+  </div>
+}
 
 export function TournamentDetailsPage() {
   const { id } = useParams()
@@ -43,8 +68,8 @@ export function TournamentDetailsPage() {
   }
   const config = detail ? detailConfiguration(detail) : undefined
   const number = (value: number) => formatNumber(value, language)
-  const back = <Button asChild variant="ghost" className="w-fit"><Link to="/tournaments"><ArrowLeft className="rtl:rotate-180" />{t('tournaments.back')}</Link></Button>
-  if (query.isPending) return <div className="flex flex-col gap-4">{back}<ContentState mode="loading" page /></div>
+  const back = null
+  if (query.isPending) return <TournamentDetailsSkeleton back={back} label={t('common.loading')} />
   if (!tournament || !config || !detail) return <div className="flex flex-col gap-4">{back}<ContentState mode="error" page message={t(query.isError ? 'common.connectionError' : 'tournaments.notFound')} onRetry={() => void query.refetch()} /></div>
   const upcoming = tournament.status === 'upcoming'
   const completed = tournament.status === 'completed'

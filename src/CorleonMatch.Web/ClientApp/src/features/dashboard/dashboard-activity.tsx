@@ -23,7 +23,8 @@ export function DashboardActivity() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
-        {(query.isPending || query.isError || !entries.length) && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />}
+        {query.isPending && Array.from({ length: 5 }, (_, i) => <div key={i} className="flex items-center gap-2 py-2 motion-safe:animate-pulse" aria-hidden="true"><div className="size-4 rounded bg-muted" /><div className="h-3 flex-1 rounded bg-muted" /><div className="h-3 w-12 rounded bg-muted" /></div>)}
+        {!query.isPending && (query.isError || !entries.length) && <ContentState mode={query.isPending ? 'loading' : query.isError ? 'error' : 'empty'} message={t(query.isPending ? 'common.loading' : query.isError ? 'common.connectionError' : 'dashboard.noReports')} />}
         {entries.map(({ id, icon: Icon, message, time }) => (
           <div key={id} className="flex min-w-0 items-center gap-2 py-2">
             <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
