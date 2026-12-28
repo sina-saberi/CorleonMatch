@@ -19,7 +19,7 @@ export function CasualMatchRoster({ match, disabled, onBusyChange }: Props) {
   const { t } = useTranslation()
   const cache = useQueryClient()
   const history = useHistoricalReports()
-  const canEdit = match.status === 'Upcoming' && match.canManage
+  const canEdit = match.status === 'Upcoming' && match.canManage && !match.archived
   const catalog = useGetTournamentPlayerCatalog({ query: { enabled: canEdit } })
   const [selected, setSelected] = useState<string | null>(null)
   const teams: TeamAssignments = [match.players.filter(player => player.team === 'Alpha').map(player => player.userId), match.players.filter(player => player.team === 'Bravo').map(player => player.userId)]

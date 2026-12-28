@@ -18,6 +18,12 @@
 - Updated shared form headings and submit labels to respect edit/read-only modes without changing tournament creation behavior. Saves/conflicts use existing feedback toasts; detail/catalog/Agent queries are refreshed after updates. English/Persian feedback and help are provided.
 - Frontend build, lint and all nine match-detail tests passed, including saved-value/payload checks for both match modes. Owner visual testing remains pending.
 
+## Casual match management — CMT-04
+
+- Added casual details-header Actions using the same Popover/Button and Dialog primitives as tournament actions: Configuration with settings icon, Archive with archive icon, and destructive Abort with CircleX. Viewers can inspect configuration; mutations require management permission, an allowed status and a non-archived match. Requests use the version captured when confirmation opened.
+- Operation/roster mutations disable competing lifecycle actions and vice versa. Stale detail queries disable actions; mutations show progress, block dialog dismissal, do not retry, and provide localized success/error/conflict toasts. Detail, catalog and Agent queries are refreshed after success/conflict. Abort remains available without an online Agent and explains deferred shutdown.
+- Archived detail links retain history and configuration inspection while hiding operational/roster editing controls. English/Persian strings and logical layout/RTL direction are supported. Frontend build and lint passed; visual/interaction review remains with the owner.
+
 ## 2026-12-28 — Build repair and branch consolidation
 
 - Owner authorized fixing build/lint/TypeScript failures, committing all pending work, integrating every feature branch into `dev`, and deleting merged feature branches locally/remotely. Owner explicitly chose to retain both `dev` and `master`; master remains unchanged.

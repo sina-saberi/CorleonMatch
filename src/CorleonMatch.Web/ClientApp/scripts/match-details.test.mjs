@@ -37,6 +37,7 @@ const { MatchTeams } = await import('../src/components/organisms/match-teams.tsx
 const { CasualMatchPage } = await import('../src/features/casual-matches/casual-match-page.tsx')
 const { reconcileCasualRoster } = await import('../src/features/casual-matches/casual-roster-data.ts')
 const { casualMatchFormValues, casualMatchSettings } = await import('../src/features/casual-matches/casual-match-form-data.ts')
+const { canApplyCasualMatchAction } = await import('../src/features/casual-matches/casual-match-actions-policy.ts')
 const { getGetCasualMatchQueryKey } = await import('../src/api/generated/casual-matches/casual-matches.ts')
 const { getGetTournamentAgentStatusQueryKey } = await import('../src/api/generated/tournament-operations/tournament-operations.ts')
 const match = {
@@ -87,6 +88,16 @@ test('deathmatch editing preserves duration and omits hidden round settings', ()
   assert.equal(payload.deathmatchMinutes, 17)
   for (const key of ['rounds', 'switchAfter', 'roundTime', 'buyTime', 'freezeTime', 'bombTime', 'startMoney']) assert.ok(!(key in payload))
 })
+
+test('casual actions follow lifecycle status, permission and archive restrictions', () => {
+  for (const status of ['Upcoming', 'Ongoing', 'Completed', 'Aborted', 'Cancelled', 'Unknown']) {
+    for (const canManage of [false, true]) for (const archived of [false, true]) {
+      const current = { ...match, status, canManage, archived }
+      assert.equal(canApplyCasualMatchAction(current, 'abort'), canManage && !archived && status === 'Ongoing')
+      assert.equal(canApplyCasualMatchAction(current, 'archive'), canManage && !archived && ['Upcoming', 'Completed', 'Aborted', 'Cancelled'].includes(status))
+    }
+  }
+})
 test('bot changes preserve humans and retained bots, and keep both teams populated after removal', () => {
   const teams = [['human-a', 'human-b'], ['bot-a', 'bot-b']]
   assert.deepEqual(reconcileCasualRoster(teams, ['bot-a', 'bot-b'], ['bot-b', 'bot-c'], true), [['human-a', 'human-b'], ['bot-b', 'bot-c']])
@@ -129,7 +140,20 @@ test('casual detail uses the shared layout, maps and team management in English 
     assert.match(html, /Dust2/)
     assert.ok(html.includes(language === 'fa' ? fa.tournamentTeams.addPlayers : en.tournamentTeams.addPlayers))
     assert.doesNotMatch(html, /Save teams/)
+    assert.ok(!buttons(html).some(button => button.label === (language === 'fa' ? fa.casualMatches.stop : en.casualMatches.stop)))
+    assert.ok(buttons(html).some(button => button.label === (language === 'fa' ? fa.tournamentActions.title : en.tournamentActions.title)))
   }
+})
+
+test('archived upcoming matches retain readable history and hide operational and roster editing controls', async () => {
+  const cache = new QueryClient()
+  cache.setQueryData(getGetCasualMatchQueryKey(match.id), { ...match, archived: true, canEditConfiguration: false })
+  const html = await render(React.createElement(Routes, {}, React.createElement(Route, { path: '/matches/:id', element: React.createElement(CasualMatchPage) })), { path: '/matches/' + match.id, cache })
+  assert.doesNotMatch(html, /draggable="true"/)
+  assert.ok(!html.includes(en.matchResults.resetMap))
+  assert.match(html, /Archived/)
+  assert.match(html, /One/)
+  assert.match(html, /Two/)
 })
 test('finished casual matches retain shared read-only teams and hide Agent controls', async () => {
   const cache = new QueryClient()

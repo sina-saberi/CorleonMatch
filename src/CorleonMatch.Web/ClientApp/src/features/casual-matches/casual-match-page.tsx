@@ -17,6 +17,7 @@ import { MatchOverview } from '@/components/organisms/match-overview'
 import { CasualMatchRoster } from './casual-match-roster'
 import { CasualMatchStatistics } from './casual-match-statistics'
 import { CasualMatchConfiguration } from './casual-match-configuration'
+import { CasualMatchActions } from './casual-match-actions'
 import { mapCatalog } from '@/constants/game-catalog'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
@@ -28,7 +29,7 @@ export function CasualMatchPage() {
   const language = resolveLanguage(i18n.resolvedLanguage)
   const detail = useGetCasualMatch(id, { query: { enabled: !!id, refetchInterval: 3000 } })
   const match = detail.data
-  const playable = match?.status === 'Upcoming' || match?.status === 'Ongoing'
+  const playable = !match?.archived && (match?.status === 'Upcoming' || match?.status === 'Ongoing')
   const agent = useGetTournamentAgentStatus(id, { query: { enabled: !!match?.canManage && playable, refetchInterval: 3000 } })
   const operation = useExecuteTournamentOperation({ mutation: {
     retry: false,
@@ -36,6 +37,7 @@ export function CasualMatchPage() {
   } })
   const controls = agent.isSuccess && !agent.isRefetchError && agent.data.available ? agent.data.controls ?? null : null
   const [rosterBusy, setRosterBusy] = useState(false)
+  const [lifecycleBusy, setLifecycleBusy] = useState(false)
   const [search, setSearch] = useSearchParams()
   const section = search.get('section')
   const tab: MatchDetailSection = section === 'statistics' || section === 'configuration' ? section : 'overview'
@@ -58,13 +60,14 @@ export function CasualMatchPage() {
   const canConnect = !!match.endpoint && live
 
   return <MatchDetailsTemplate back={back}
-    header={<MatchDetailsHeader image={map?.image} title={match.name} status={t(matchStatusLabel(match.status))}>
+    header={<MatchDetailsHeader image={map?.image} title={match.name} status={t(match.archived ? 'tournaments.archived' : matchStatusLabel(match.status))}
+      actions={<CasualMatchActions match={match} pending={operation.isPending || rosterBusy} stale={detail.isRefetchError} onBusyChange={setLifecycleBusy} />}>
       <span>{t(matchKindLabel(match.kind))}</span>
       <span className="flex items-center gap-2"><Map className="size-4 text-primary" />{map?.name ?? match.map}</span>
       <span className="flex items-center gap-2">{deathmatch ? <Timer className="size-4 text-primary" /> : <Swords className="size-4 text-primary" />}{deathmatch ? t('casualMatches.duration', { duration: number(match.deathmatchMinutes) }) : number(match.configuration.rounds) + ' ' + t('tournamentDetails.roundCount')}</span>
       {match.phase && <span className="flex items-center gap-2 tabular-nums"><Trophy className="size-4 shrink-0 text-primary" /><span>{t(matchPhaseLabel(match.phase))}{score && <> · <bdi dir="ltr">{score}</bdi></>}</span></span>}
     </MatchDetailsHeader>}
-    controls={showControls && <MatchControls controls={controls} pending={operation.isPending} standalone showStop={false} showFinish={deathmatch}
+    controls={showControls && <MatchControls controls={controls} pending={operation.isPending || lifecycleBusy} standalone showStop={false} showFinish={deathmatch}
       startBlocked={startBlocked}
       execute={action => operation.mutateAsync({ id, data: { tournamentId: id, expectedVersion: match.version, action } })}
       notice={<>
@@ -83,7 +86,7 @@ export function CasualMatchPage() {
     <div hidden={tab !== 'overview'}>
       <MatchOverview maps={<CasualMatchMapCard name={map?.name ?? match.map} image={map?.image} score={score}
         status={t(match.phase ? matchPhaseLabel(match.phase) : matchStatusLabel(match.status))} />}>
-        <CasualMatchRoster match={match} disabled={operation.isPending} onBusyChange={setRosterBusy} />
+        <CasualMatchRoster match={match} disabled={operation.isPending || lifecycleBusy} onBusyChange={setRosterBusy} />
       </MatchOverview>
     </div>
     {tab === 'statistics' && <CasualMatchStatistics match={match} />}

@@ -10,6 +10,12 @@ export const fa = {
   demoPlayer: { ...demoPlayerPersian, sidebar: 'نوار کناری تماشاگر', matchInfo: 'اطلاعات مسابقه', unknownTournament: 'اطلاعات تورنمنت در دسترس نیست', unknownMap: 'نقشه نامشخص', players: 'بازیکنان', events: 'رویدادها', terrorists: 'تروریست‌ها', counterTerrorists: 'ضدتروریست‌ها', noPlayerData: 'آمار بازیکنان در دسترس نیست.', spectatedPlayer: 'بازیکن تحت تماشا', kills: 'کشتن', deaths: 'مرگ', headshots: 'هدشات', selectPlayer: 'برای مشاهده جزئیات یک بازیکن را انتخاب کنید.', spectatorFocusPending: 'تمرکز دوربین پس از اتصال پخش دمو فعال می‌شود.', liveVitalsUnavailable: 'جان، زره و تجهیزات به داده‌های دمو نیاز دارند.', damageShort: 'آسیب', round: 'راند', tick: 'تیک', noEventData: 'اطلاعات رویداد موجود نیست.', bombDataPending: 'رویدادهای بمب پس از اتصال داده‌های دمو نمایش داده می‌شوند.', controls: 'کنترل پخش', seek: 'موقعیت پخش', previous: 'راند قبلی', next: 'راند بعدی', play: 'پخش', speed: 'سرعت پخش', volume: 'صدا', fullscreen: 'تمام صفحه', controlsUnavailable: 'کنترل‌های پخش پس از بارگذاری دمو در دسترس خواهند بود.', title: 'پخش دمو', viewport: 'نمای تماشاگر', empty: 'دمویی انتخاب نشده است.' },
   states: { pageError: 'نمایش این صفحه ممکن نشد.', help: 'اطلاعات بیشتر', empty: 'هنوز نتیجه‌ای وجود ندارد.' },
   casualMatches: {
+    abort: 'توقف مسابقه',
+    archive: 'بایگانی مسابقه',
+    abortConfirm: 'مسابقه {{name}} متوقف شود؟ عامل میزبان پس از اتصال، سرور را خاموش می‌کند. آمار و دموهای موجود حفظ می‌شوند.',
+    archiveConfirm: 'مسابقه {{name}} بایگانی شود؟ از فهرست مسابقه‌ها پنهان می‌شود و آمار و دموهای موجود حفظ می‌شوند.',
+    abortSucceeded: 'مسابقه متوقف شد. عامل میزبان پس از اتصال، سرور را خاموش می‌کند.',
+    archiveSucceeded: 'مسابقه بایگانی شد.',
     configurationHelp: 'نقشه و قوانین را بررسی کنید. تنظیمات پیش از آغاز مسابقه قابل ویرایش است.',
     configurationInvalid: 'تنظیمات و ظرفیت هر تیم برای بازیکنان فعلی را بررسی کنید.',
     changed: 'این مسابقه تغییر کرده یا آغاز شده است. پیش از تلاش دوباره، تنظیمات فعلی را بررسی کنید.',
