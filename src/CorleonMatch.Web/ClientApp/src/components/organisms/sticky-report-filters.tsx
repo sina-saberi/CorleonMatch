@@ -37,7 +37,7 @@ export function StickyReportFilters({ id, label, scopeRef, children, embedded = 
   </>
   return <div ref={panelRef} className={embedded
     ? `${sticky ? 'sticky top-0 z-30 ' : ''}border-b bg-card pb-3`
-    : `${sticky ? 'sticky -top-5 z-30 ' : ''}-mx-4 bg-background px-4 pt-5 pb-3`}>
+    : sticky ? 'sticky -top-5 z-30 -mx-4 bg-background px-4 pt-5 pb-3' : 'bg-background'}>
     {embedded ? content : <Card className="gap-0 border bg-card py-0 shadow-sm ring-0 md:py-6">{content}</Card>}
   </div>
 }
