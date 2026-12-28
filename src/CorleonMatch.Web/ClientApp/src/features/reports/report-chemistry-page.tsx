@@ -22,9 +22,8 @@ const shade=(v:number)=>v>=.8?'bg-emerald-500/45 text-emerald-100':v>=.6?'bg-eme
 export function ReportChemistryPage(){
   const {t,i18n}=useTranslation()
   const language=resolveLanguage(i18n.resolvedLanguage)
-  const matches=useOutletContext<ReportMatch[]>()
+  const {matches,minimum}=useOutletContext<{matches:ReportMatch[];minimum:string}>()
   const report=chemistryReport(matches)
-  const [minimum,setMinimum]=useState('1')
   const [selection,setSelection]=useState('')
   const [sort,setSort]=useState<{key:Column;asc:boolean}>({key:'pairWinRate',asc:false})
   const n=(v:number|null,digits=0)=>v==null?'—':formatNumber(v,language,{minimumFractionDigits:digits,maximumFractionDigits:digits})
@@ -43,7 +42,6 @@ export function ReportChemistryPage(){
   const identity=(p:Pair)=><div className="flex flex-wrap items-center gap-1"><PlayerIdentity name={p.first.name} playerId={p.first.id} avatar={p.first.avatar}/><span className="text-xs text-muted-foreground">&</span><PlayerIdentity name={p.second.name} playerId={p.second.id} avatar={p.second.avatar}/></div>
   const choose=(id:string)=>setSelection(id)
   return <div className="flex min-w-0 flex-col gap-4">
-    <Card className="border ring-0"><CardContent className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm font-medium">{t('reports.minimumMatches')}</span><Select value={minimum} onValueChange={setMinimum} dir={i18n.dir()}><SelectTrigger className="min-w-32" aria-label={t('reports.minimumMatches')}><SelectValue/></SelectTrigger><SelectContent><SelectGroup>{['1','2','3','5','10'].map(v=><SelectItem key={v} value={v}>{n(Number(v))}</SelectItem>)}</SelectGroup></SelectContent></Select></CardContent></Card>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Card className="gap-2 border p-4 ring-0"><div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">{t('reports.partnerships')}</span><Handshake className="size-5 text-primary"/></div><strong className="text-3xl tabular-nums">{n(pairs.length)}</strong></Card>
       <Card className="gap-2 border p-4 ring-0"><div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">{t('reports.averagePairWinRate')}</span><TrendingUp className="size-5 text-primary"/></div><strong className="text-3xl tabular-nums">{pairs.length?pct(average):'—'}</strong></Card>

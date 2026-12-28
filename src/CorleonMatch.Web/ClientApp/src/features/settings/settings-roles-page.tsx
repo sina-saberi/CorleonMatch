@@ -1,3 +1,4 @@
+import { RolesSkeleton } from './settings-skeleton'
 import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { Plus, ShieldCheck, LockKeyhole, Trash2, Check, UsersRound } from 'lucide-react'
@@ -88,7 +89,7 @@ export function SettingsRolesPage() {
   }
   const create = useCreateRoleSettings({ mutation: { onSuccess: result => { setId(result.id); setCreating(false); refresh() } } })
   const remove = useDeleteRoleSettings({ mutation: { onSuccess: () => { setDeleting(null); setId(''); refresh() } } })
-  if (query.isPending) return <ContentState mode="loading" message={t('common.loading')} />
+  if (query.isPending) return <RolesSkeleton groups={permissionGroups} />
   if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />
   const roles = query.data.roles
   const role = roles.find(r => r.id === id) ?? roles[0]

@@ -45,12 +45,6 @@ export function ReportEconomyPage() {
   }
 
   return <div className="flex min-w-0 flex-col gap-4">
-    <p className="text-sm text-muted-foreground">
-      {t('reports.spendingCoverage', { covered: n(report.matches.length), total: n(matches.length) })}
-      {report.coveredPlayers < report.totalPlayers && (
-        <> {t('reports.spendingPlayerCoverage', { covered: n(report.coveredPlayers), total: n(report.totalPlayers) })}</>
-      )}
-    </p>
     <div className="grid gap-3 sm:grid-cols-3">
       {summary.map(({ key, icon: Icon, value }) => (
         <Card key={key} className="min-w-0 gap-2 border p-4 ring-0">

@@ -501,7 +501,7 @@ export const en = {
 
     "pair": "Player pair",
 
-    "minimumMatches": "Minimum shared matches",
+    "minimumMatches": "Shared matches",
 
     "allPairs": "All pairs",
 

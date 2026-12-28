@@ -315,7 +315,7 @@ export const fa = {
     "chemistryMatrix": "ماتریس نرخ برد زوج‌ها",
     "pairLeaderboard": "رتبه‌بندی زوج‌ها",
     "pair": "زوج بازیکنان",
-    "minimumMatches": "حداقل بازی مشترک",
+    "minimumMatches": "بازی مشترک",
     "allPairs": "همه زوج‌ها",
     "teamResults": "نتایج تاریخی تیم‌ها",
     "teamComposition": "ترکیب تیم",

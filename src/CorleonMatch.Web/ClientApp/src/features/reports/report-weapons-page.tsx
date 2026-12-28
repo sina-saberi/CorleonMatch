@@ -1,4 +1,3 @@
-import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
 import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { Crosshair, Target, TrendingUp, Search, Trophy, UsersRound } from 'lucide-react'
@@ -66,7 +65,6 @@ export function ReportWeaponsPage(){
   const choose=(id:string)=>{setSelectedId(id);setPlayerSort({key:'kills',asc:false})}
   if(!all.length)return <ContentState mode="empty" message={t('reports.noWeaponResults')} />
   return <div className="flex min-w-0 flex-col gap-4">
-    <StatisticExplanation label={t('states.help')} explanation={t('reports.weaponAccuracyCoverage', { covered: n(all[0].covered), total: n(all[0].total) })} />
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {leaders.map(({key,weapon,metric,icon:Icon})=>weapon&&<Card key={key} className="min-w-0 gap-3 border p-4 ring-0"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground sm:text-sm">{t(`reports.${key}`)}</span><Icon className="size-5 shrink-0 text-primary"/></div><div className="flex min-w-0 items-center gap-3"><img src={weapon.image} alt="" className="h-10 w-24 shrink-0 object-contain opacity-85"/><div className="min-w-0"><p className="truncate text-sm font-medium" dir="auto">{weapon.name}</p><strong className="text-xl tabular-nums text-primary">{display(metric,weapon[metric])}</strong></div></div></Card>)}
       <Card className="min-w-0 gap-3 border p-4 ring-0"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground sm:text-sm">{t('reports.weaponVariety')}</span><Crosshair className="size-5 text-primary"/></div><strong className="text-3xl tabular-nums">{n(all.length)}</strong><p className="text-xs text-muted-foreground">{t('reports.totalKills')}: {n(total)}</p></Card>

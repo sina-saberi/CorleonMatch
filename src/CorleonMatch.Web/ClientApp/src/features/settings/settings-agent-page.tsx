@@ -1,3 +1,4 @@
+import { AgentReleaseSkeleton } from './settings-skeleton'
 import { ContentState } from '@/components/organisms/content-state'
 import { useState } from 'react'
 import { Upload } from 'lucide-react'
@@ -34,7 +35,7 @@ export function SettingsAgentPage() {
       <CardHeader><CardTitle>{t('agentRelease.manage')}</CardTitle></CardHeader>
       <CardContent className="space-y-5">
         <p className="text-sm text-muted-foreground">{t('agentRelease.adminDescription')}</p>
-        {latest.isPending ? <ContentState mode="loading" /> : latest.isError ? <ContentState mode="error" onRetry={() => void latest.refetch()} /> : latest.data?.latest ? <p className="rounded-lg border bg-muted/25 p-3 text-sm">{t('agentRelease.current', { version: latest.data.latest.version })}</p> : <ContentState message={t('agentRelease.noRelease')} />}
+        {latest.isPending ? <AgentReleaseSkeleton /> : latest.isError ? <ContentState mode="error" onRetry={() => void latest.refetch()} /> : latest.data?.latest ? <p className="rounded-lg border bg-muted/25 p-3 text-sm">{t('agentRelease.current', { version: latest.data.latest.version })}</p> : <ContentState message={t('agentRelease.noRelease')} />}
 
         <form className="max-w-lg space-y-4" onSubmit={event => {
           event.preventDefault()

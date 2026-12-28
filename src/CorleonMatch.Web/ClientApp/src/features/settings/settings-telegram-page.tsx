@@ -1,3 +1,4 @@
+import { TelegramSkeleton } from './settings-skeleton'
 import { ContentState } from '@/components/organisms/content-state'
 import { useState, type ReactNode } from 'react'
 import { Bot, Send, Network, Bell, ShieldCheck } from 'lucide-react'
@@ -13,7 +14,7 @@ import { getGetTelegramSettingsQueryKey, useGetTelegramSettings, useSaveTelegram
 
 function ConfigSection({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return <Card className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2">{icon}{title}</CardTitle></CardHeader>
-    <CardContent><div className="mx-auto flex w-full max-w-xl flex-col gap-4">{children}</div></CardContent></Card>
+    <CardContent><div className="flex w-full min-w-0 flex-col gap-4">{children}</div></CardContent></Card>
 }
 
 function TelegramForm({ config }: { config: TelegramSettingsView }) {
@@ -59,7 +60,7 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
   const toggle = (key: 'enabled' | 'proxyEnabled' | 'announce' | 'polls' | 'results' | 'highlights' | 'clearToken') =>
     <label key={key} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
       <span>{t(key === 'enabled' ? 'adminSettings.telegramEnabled' : `adminSettings.${key}`)}</span><input type="checkbox" className="size-4 shrink-0 accent-primary" checked={draft[key]} onChange={event => update(key, event.target.checked)}/></label>
-  return <form className="flex min-w-0 flex-col gap-3" onSubmit={event => {
+  return <form className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2" onSubmit={event => {
     event.preventDefault()
     setSubmitted(true)
     if (!validationError) save.mutate({ data: draft })
@@ -86,7 +87,7 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
     <ConfigSection title={t('adminSettings.announcements')} icon={<Bell className="size-5 text-primary"/>}>
       {(['announce', 'polls', 'results', 'highlights'] as const).map(toggle)}
     </ConfigSection>
-    <div className="flex items-center justify-end gap-3">
+    <div className="flex flex-wrap items-center justify-end gap-3 lg:col-span-2">
       {saved && <span role="status" className="text-sm text-emerald-400">{t('adminSettings.saved')}</span>}
       {submitted && validationError && <span role="alert" className="text-sm text-destructive">{t(validationError)}</span>}
       {save.isError && <span role="alert" className="text-sm text-destructive">{t(save.error instanceof ApiError && save.error.status === 400 ? 'adminSettings.telegramSettingsInvalid' : 'adminSettings.telegramSaveFailed')}</span>}
@@ -98,7 +99,7 @@ function TelegramForm({ config }: { config: TelegramSettingsView }) {
 export function SettingsTelegramPage() {
   const { t } = useTranslation()
   const query = useGetTelegramSettings()
-  if (query.isPending) return <ContentState mode="loading" message={t('common.loading')} />
+  if (query.isPending) return <TelegramSkeleton />
   if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />
   return <TelegramForm config={query.data}/>
 }
