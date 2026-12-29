@@ -4,7 +4,7 @@ import type { HistoricalMapResult } from '@/api/generated/models'
 import { reportMatches } from './report-data'
 import { useSession } from '@/features/auth/auth-queries'
 
-// Public historical report interface shared by the report pages and player catalog.
+// Public historical report interface shared by report pages and player profiles.
 export function useHistoricalReports() {
   const { user } = useSession()
   return useQuery({

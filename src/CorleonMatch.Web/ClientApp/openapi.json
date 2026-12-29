@@ -9862,6 +9862,42 @@
               "null",
               "string"
             ]
+          },
+          "matches": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "winRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -10824,7 +10860,10 @@
           "scheduledTime",
           "capacity",
           "playerCount",
-          "maps"
+          "maps",
+          "completedMatches",
+          "mapProgressAvailable",
+          "winner"
         ],
         "type": "object",
         "properties": {
@@ -10870,6 +10909,23 @@
             "items": {
               "type": "string"
             }
+          },
+          "completedMatches": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mapProgressAvailable": {
+            "type": "boolean"
+          },
+          "winner": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

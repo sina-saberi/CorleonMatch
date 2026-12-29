@@ -4,7 +4,7 @@ import { HttpError, HubConnectionBuilder, HubConnectionState } from '@microsoft/
 import { useQueryClient } from '@tanstack/react-query'
 import { getGetCurrentUserQueryKey } from '@/api/generated/authentication/authentication'
 import { getGetAgentTournamentQueryKey, getGetAgentTournamentsQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
-import { getGetTournamentCatalogQueryKey } from '@/api/generated/tournament-administration/tournament-administration'
+import { getGetTournamentCatalogQueryKey, getGetTournamentPlayerCatalogQueryKey } from '@/api/generated/tournament-administration/tournament-administration'
 import { realtime, type TournamentChange } from './realtime-contract.generated'
 
 export function useTournamentRealtime(userKey: string | undefined, pathname: string) {
@@ -26,25 +26,26 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
       queryClient.setQueriesData({ queryKey: ['live-players'] }, null)
     }
 
-    const catalog = () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() }),
+    const catalog = (cancelRefetch = true) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() }, { cancelRefetch }),
+      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() }, { cancelRefetch }),
+      queryClient.invalidateQueries({ queryKey: getGetTournamentPlayerCatalogQueryKey() }, { cancelRefetch }),
     ])
-    const detail = ({ tournamentId }: TournamentChange) =>
-      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(tournamentId) })
+    const detail = ({ tournamentId }: TournamentChange, cancelRefetch = true) =>
+      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(tournamentId) }, { cancelRefetch })
     const subscribe = () => {
       subscription = subscription.catch(() => undefined).then(async () => {
         if (disposed || connection.state !== HubConnectionState.Connected) return
         clearLive()
         const id = requested.current
         await connection.invoke<boolean>(realtime.Subscribe, id)
-        if (!disposed && id) await detail({ tournamentId: id, operational: false })
+        if (!disposed && id) await detail({ tournamentId: id, operational: false }, false)
       })
       return subscription
     }
     const synchronize = async () => {
       await subscribe()
-      if (!disposed) await catalog()
+      if (!disposed) await catalog(false)
     }
     const retryStart = () => {
       if (disposed) return

@@ -77,7 +77,7 @@ public sealed class AgentHub(IMessageBus bus, TournamentNotifications notificati
             if (run.Phase is not ("Live" or "Paused") ||
                 store.Get(run.TournamentId) is { } snapshot && (snapshot.RunId != run.Id || snapshot.MapIndex != run.MapIndex))
                 store.Clear(run.TournamentId);
-            await notifications.ChangedAsync(run.TournamentId, operational: true, catalog: run.Phase is "Completed" or "Stopped");
+            await notifications.ChangedAsync(run.TournamentId, operational: true, catalog: run.Phase is "MapComplete" or "Completed" or "Stopped");
         }
         return outcome;
     }

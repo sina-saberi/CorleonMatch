@@ -27,7 +27,7 @@ public sealed class AgentRunsController(IMessageBus bus, TournamentNotifications
             if (result is null) return command is GetTournamentRunQuery ? NoContent() : NotFound();
             if (command is not GetTournamentRunQuery)
                 await notifications.ChangedAsync(result.TournamentId, operational: true,
-                    catalog: command is ClaimTournamentRunCommand || result.Phase is "Stopped" or "Completed");
+                    catalog: command is ClaimTournamentRunCommand || result.Phase is "MapComplete" or "Stopped" or "Completed");
             return Ok(result);
         }
         catch(UnauthorizedAccessException) { return Forbid(); }

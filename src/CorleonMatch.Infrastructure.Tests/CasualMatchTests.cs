@@ -158,7 +158,7 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         Assert.Contains("\"Kills\":3", stored!.ResultsJson);
         var list = await GetCasualMatchesHandler.Handle(new(), auth, matches, default);
         Assert.Contains(list, item => item.Id == match.Id && item.Status == "Completed" && item.Kind == kind);
-        var tournaments = await GetTournamentCatalogHandler.Handle(new(), auth, matches, default);
+        var tournaments = await GetTournamentCatalogHandler.Handle(new(), auth, matches, runs, default);
         Assert.DoesNotContain(tournaments, item => item.Id == match.Id);
 
         // Archiving is metadata-only: retain the final scores and recording references.

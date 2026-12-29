@@ -62,7 +62,15 @@ X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
 
 ### Catalog: View Tournaments includes historical/archived tournaments without roster membership (200)
 # Manage Own without View Tournaments lists hosted tournaments. No tournament grant returns 403.
+# Each item includes completedMatches, mapProgressAvailable and winner (Alpha/Bravo/Draw/null).
+# Counts use valid completed map scores from the current/latest run; winner is null until every map is complete.
 GET {{host}}/api/tournaments
+
+### Player catalog with career summaries (200; metrics null without report visibility)
+# Matches count completed tournament maps, excluding Casual/Deathmatch and zero eligible-round entries.
+# kd uses paired known kills/deaths; rating weights supported v1 ratings by eligible rounds.
+# No history/report requests are needed to render the Players list.
+GET {{host}}/api/tournaments/players
 
 ### Completed tournament detail as a nonparticipant with View Tournaments (200)
 GET {{host}}/api/agent/tournaments/{{completedTournamentId}}

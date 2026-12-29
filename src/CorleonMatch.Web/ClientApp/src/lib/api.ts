@@ -10,6 +10,11 @@ export class ApiError extends Error {
 }
 
 async function request(url: string, options: RequestInit = {}): Promise<Response> {
+  if (options.signal) {
+    // Let synchronous observer cleanup cancel a read before it reaches the network.
+    await Promise.resolve()
+    options.signal.throwIfAborted()
+  }
   const response = await fetch(url, {
     ...options,
     credentials: 'same-origin',

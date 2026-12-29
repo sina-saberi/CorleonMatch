@@ -1,7 +1,5 @@
 import { ContentState } from '@/components/organisms/content-state'
 import { PlayerActions } from './player-actions'
-import { useHistoricalReports } from '@/features/reports/report-queries'
-import { rankPlayers, compareMetric } from '@/features/reports/report-data'
 import { useState } from 'react'
 import { UsersRound, Plus, Search, ArrowDownUp, ChevronLeft, ChevronRight, ListFilter, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -28,8 +26,6 @@ export function PlayersPage() {
     const { user } = useSession()
     const administrator = !!user?.grantedPermissions?.includes('users.manage')
     const query = useGetTournamentPlayerCatalog()
-    const reports = useHistoricalReports()
-    const career = new Map(rankPlayers(reports.data ?? []).map(p => [p.player.id, p]))
     const players = query.data ?? []
     const [search, setSearch] = useState('')
     const [sort, setSort] = useState<Column>('name')
@@ -38,8 +34,11 @@ export function PlayersPage() {
     const [filterOpen, setFilterOpen] = useState(false)
     const language = resolveLanguage(i18n.resolvedLanguage)
     const n = (value: number | null | undefined, digits = 0) => value == null ? '—' : formatNumber(value, language, { maximumFractionDigits: digits, minimumFractionDigits: digits })
-    const value = (p: PlayerCatalogItem, key: Column) => key === 'name' ? p.displayName : reports.isSuccess ? career.get(p.id)?.[key] ?? (key === 'matches' ? 0 : null) : null
-    const filtered = players.filter(p => !p.isBot && p.displayName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).sort((a, b) => { const x = value(a, sort), y = value(b, sort); return compareMetric(x, y, asc) })
+    const value = (p: PlayerCatalogItem, key: Column): string | number | null => key === 'name' ? p.displayName : p[key] == null ? null : Number(p[key])
+    const filtered = players.filter(p => !p.isBot && p.displayName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).sort((a, b) => {
+        const x = value(a, sort), y = value(b, sort)
+        return x == null ? y == null ? 0 : 1 : y == null ? -1 : (typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y)) * (asc ? 1 : -1)
+    })
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
     const current = Math.min(page, pages - 1)
     return <div className="flex min-w-0 flex-col gap-4">
@@ -55,7 +54,6 @@ export function PlayersPage() {
         <Card className="min-w-0 border ring-0"><CardContent className="flex flex-col gap-3">
             <div className="overflow-x-auto [scrollbar-width:thin]"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b text-muted-foreground">{columns.map(key => <th key={key} scope="col" aria-sort={sort === key ? (asc ? 'ascending' : 'descending') : 'none'} className={key === 'name' ? 'text-start' : 'text-center'}><Button variant="ghost" size="sm" onClick={() => { setAsc(sort === key ? !asc : key === 'name'); setSort(key); setPage(0) }}>{t(`players.${key}`)}<ArrowDownUp className="size-3" /></Button></th>)}<th scope="col" className="text-end pe-2">{t('players.actions')}</th></tr></thead>
                 <tbody>{filtered.slice(current * pageSize, (current + 1) * pageSize).map(p => <tr key={p.id} className="border-b last:border-0"><td className="p-2"><PlayerIdentity name={p.displayName} playerId={p.id} /></td>{(['matches', 'kd', 'winRate', 'rating'] as const).map(key => { const metric = value(p, key); return <td key={key} className="text-center tabular-nums">{typeof metric === 'number' ? key === 'winRate' ? formatNumber(metric, language, { style: 'percent', maximumFractionDigits: 1 }) : n(metric, key === 'kd' || key === 'rating' ? 2 : 0) : '—'}</td> })}<td className="text-end pe-2"><PlayerActions player={p} administrator={administrator} self={p.id === user?.id} /></td></tr>)}</tbody></table></div>
-            {reports.isError && <ContentState mode="error" message={t('common.connectionError')} />}
             {query.isPending && <ContentState mode="loading" message={t('common.loading')} />}
             {query.isError && <ContentState mode="error" message={t('common.connectionError')} />}
             {query.isSuccess && !filtered.length && <ContentState mode="empty" message={t('players.empty')} />}

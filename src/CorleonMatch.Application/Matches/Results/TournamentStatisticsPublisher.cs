@@ -5,13 +5,14 @@ using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Application.Matches.Processing;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Application.Tournaments;
 
 namespace CorleonMatch.Application.Matches.Results;
 
 public sealed class TournamentStatisticsPublisher(IRepository<MapMatch> maps, IRepository<Tournament> tournaments,
     IRepository<TournamentRun> runs, IRepository<MatchAnalysisRevision> revisions, IRepository<MatchPlayer> players,
     IRepository<MatchPlayerResult> results, IRepository<MatchRound> rounds, IMatchExtraction extraction,
-    IRepository<TournamentStatisticsSnapshot> snapshots, IUnitOfWork work)
+    IRepository<TournamentStatisticsSnapshot> snapshots, IUnitOfWork work, IEnumerable<ITournamentChangeNotification> notifications)
 {
     public async Task PublishAsync(Guid mapId, CancellationToken token)
     {
@@ -27,5 +28,7 @@ public sealed class TournamentStatisticsPublisher(IRepository<MapMatch> maps, IR
         snapshots.Add(new() { Id = fingerprint, TournamentId = tournament.Id, FormulaVersion = statistics.FormulaVersion,
             ReportJson = JsonSerializer.Serialize(statistics), CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) });
         await work.SaveChangesAsync(token);
+        foreach (var notification in notifications)
+            await notification.ChangedAsync(tournament.Id, operational: true);
     }
 }

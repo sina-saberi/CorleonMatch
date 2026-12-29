@@ -34,6 +34,11 @@ const { en } = await import('../src/localization/en.ts')
 const { fa } = await import('../src/localization/fa.ts')
 const { MatchControls } = await import('../src/components/organisms/match-controls.tsx')
 const { MatchTeams } = await import('../src/components/organisms/match-teams.tsx')
+const { TournamentCard } = await import('../src/features/tournaments/tournament-card.tsx')
+const { catalogPresentation } = await import('../src/features/tournaments/tournament-data.ts')
+const { PlayersPage } = await import('../src/features/players/players-page.tsx')
+const { getGetTournamentPlayerCatalogQueryKey } = await import('../src/api/generated/tournament-administration/tournament-administration.ts')
+const { getGetCurrentUserQueryKey } = await import('../src/api/generated/authentication/authentication.ts')
 const { CasualMatchPage } = await import('../src/features/casual-matches/casual-match-page.tsx')
 const { reconcileCasualRoster } = await import('../src/features/casual-matches/casual-roster-data.ts')
 const { casualMatchFormValues, casualMatchSettings } = await import('../src/features/casual-matches/casual-match-form-data.ts')
@@ -48,6 +53,35 @@ const match = {
   players: [{ userId: 'one', name: 'One', isBot: false, team: 'Alpha', kills: null, deaths: null }, { userId: 'two', name: 'Two', isBot: true, team: 'Bravo', kills: null, deaths: null }],
 }
 const allowed = { startAction: 'start', canStart: true, canReset: true, canPause: false, canResume: false, canJoin: false, canRecover: false, canFinish: false }
+test('tournament cards render catalog summaries without a query provider or report requests', async () => {
+  for (const language of ['en', 'fa']) {
+    const i18n = i18next.createInstance()
+    await i18n.init({ lng: language, resources: { en: { translation: en }, fa: { translation: fa } } })
+    const tournament = catalogPresentation({ id: 'cup', name: 'Catalog Cup', status: 'Completed', archived: false,
+      scheduledDate: '2026-12-29', scheduledTime: '18:00:00', capacity: 10, playerCount: 10, maps: ['de_dust2'],
+      completedMatches: 1, mapProgressAvailable: true, winner: 'Draw' })
+    const html = renderToStaticMarkup(React.createElement(I18nextProvider, { i18n },
+      React.createElement(MemoryRouter, {}, React.createElement(TournamentCard, { tournament }))))
+    assert.match(html, /Catalog Cup/)
+    assert.ok(html.includes(language === 'fa' ? fa.matchResults.draw : en.matchResults.draw))
+    assert.equal(tournament.completedMatches, 1)
+    assert.equal(tournament.mapProgressAvailable, true)
+  }
+})
+test('players list renders career metrics from its catalog without observing historical reports', async () => {
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+  const observed = []
+  cache.getQueryCache().subscribe(event => { if (event.type === 'added') observed.push(event.query.queryKey) })
+  cache.setQueryData(getGetCurrentUserQueryKey(), { id: 'viewer', name: 'Viewer', grantedPermissions: ['players.view', 'reports.view', 'tournaments.view'] })
+  cache.setQueryData(getGetTournamentPlayerCatalogQueryKey(), [{ id: 'player', displayName: 'Catalog Player', isBot: false,
+    avatarUrl: null, matches: 4, kd: '2.5', winRate: '0.75', rating: '1.23' }])
+  const html = await render(React.createElement(PlayersPage), { cache, path: '/players' })
+  assert.match(html, /Catalog Player/)
+  assert.match(html, /2\.50/)
+  assert.match(html, /75%/)
+  assert.match(html, /1\.23/)
+  assert.ok(observed.every(key => key[0] === getGetCurrentUserQueryKey()[0] || key[0] === getGetTournamentPlayerCatalogQueryKey()[0]))
+})
 async function render(element, { language = 'en', path = '/', cache = new QueryClient({ defaultOptions: { queries: { retry: false } } }) } = {}) {
   const i18n = i18next.createInstance()
   await i18n.init({ lng: language, fallbackLng: 'en', resources: { en: { translation: en }, fa: { translation: fa } }, interpolation: { escapeValue: false } })

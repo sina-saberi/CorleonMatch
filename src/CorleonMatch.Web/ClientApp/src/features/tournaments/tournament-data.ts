@@ -11,12 +11,14 @@ export function catalogPresentation(item: TournamentCatalogItem): TournamentPrev
   return { id:item.id, name:item.name, status:status(item.status), archived:item.archived,
     date:`${item.scheduledDate}T${item.scheduledTime}Z`, players:Number(item.playerCount), capacity:Number(item.capacity), maps:item.maps,
     image:mapCatalog.find(m=>m.id===item.maps[0])?.image ?? mapAssets.dust2,
-    completedMatches:0, mapProgressAvailable:false, matchEvidenceAvailable:false }
+    completedMatches:Number(item.completedMatches), mapProgressAvailable:item.mapProgressAvailable, matchEvidenceAvailable:false,
+    winner:item.winner ?? undefined }
 }
 export function detailPresentation(detail: AgentTournamentDetail): TournamentPreview {
   const presentation=catalogPresentation({id:detail.tournament.id,name:detail.tournament.name,status:detail.tournament.status,
     archived:detail.isArchived,scheduledDate:detail.tournament.scheduledDate,scheduledTime:detail.tournament.scheduledTime,
-    capacity:detail.capacity,playerCount:detail.participantCount,maps:detail.maps.map(m=>m.name)})
+    capacity:detail.capacity,playerCount:detail.participantCount,maps:detail.maps.map(m=>m.name),
+    completedMatches:0,mapProgressAvailable:false,winner:null})
   if(detail.run) {
     try { const results:unknown=JSON.parse(detail.run.resultsJson);if(Array.isArray(results))presentation.completedMatches=results.filter((r:unknown)=>typeof r==='object'&&r!==null&&'MapIndex' in r&&typeof r.MapIndex==='number').length } catch { /* Missing result evidence remains unknown. */ }
     presentation.mapProgressAvailable=true

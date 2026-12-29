@@ -17,4 +17,9 @@ export interface TournamentCatalogItem {
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   playerCount: number | string;
   maps: string[];
+  /** @pattern ^-?(?:0|[1-9]\d*)$ */
+  completedMatches: number | string;
+  mapProgressAvailable: boolean;
+  /** @nullable */
+  winner: string | null;
 }
