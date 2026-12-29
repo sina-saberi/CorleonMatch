@@ -8,8 +8,10 @@ const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 // Request only the named, authorized GLBs needed by this tournament recording.
 async function localGlb(tournamentId: string, stem: string, onDownloadProgress: (fraction: number) => void) {
   if (!/^[\w-]+$/.test(stem)) return
-  try { return await (await downloadTournamentReplayAsset(tournamentId, stem, { onDownloadProgress })).arrayBuffer() }
-  catch (error) {
+  try {
+    const asset = await downloadTournamentReplayAsset(tournamentId, stem, { cache: 'no-cache', onDownloadProgress })
+    return await asset.arrayBuffer()
+  } catch (error) {
     if (error instanceof ApiError && error.status === 404) return
     throw error
   }

@@ -13,7 +13,7 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
   const response = await fetch(url, {
     ...options,
     credentials: 'same-origin',
-    cache: 'no-store',
+    cache: options.cache ?? 'no-store',
   })
   if (!response.ok) {
     const problem: unknown = response.headers.get('Content-Type')?.startsWith('application/problem+json')
