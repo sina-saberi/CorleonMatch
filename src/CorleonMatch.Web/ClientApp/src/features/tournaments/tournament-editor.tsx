@@ -14,6 +14,7 @@ import { getGetDashboardQueryKey } from '@/api/generated/dashboard/dashboard'
 import { getGetAgentTournamentsQueryKey, getGetAgentTournamentQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
 import { TournamentForm } from './tournament-form'
 import { tournamentDefaults, type TournamentCreateValues } from './tournament-create-schema'
+import { detailConfiguration } from './tournament-data'
 
 import type { AgentTournamentDetail, CreateTournamentCommand } from '@/api/generated/models'
 export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentTournamentDetail; readOnly?: boolean }) {
@@ -23,16 +24,8 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
   const cache = useQueryClient()
   const administrator = !!user?.grantedPermissions?.includes(detail ? 'tournaments.manage.all' : 'tournaments.create')
   const catalog = useGetTournamentPlayerCatalog({ query: { enabled: administrator } })
-  const [defaults] = useState<TournamentCreateValues>(() => {
-    if (!detail) return tournamentDefaults(resolveLanguage(i18n.resolvedLanguage))
-    const local = moment.utc(`${detail.tournament.scheduledDate}T${detail.tournament.scheduledTime}`).local()
-    const s = detail.configuration
-    return { name: detail.tournament.name, description: detail.description, date: local.format('YYYY-MM-DD'), time: local.format('HH:mm'),
-      capacity: Number(detail.capacity), maps: detail.maps.map(m => m.name), rounds: Number(s.rounds), switchAfter: Number(s.switchAfter),
-      roundTime: Number(s.roundTime), buyTime: Number(s.buyTime), freezeTime: Number(s.freezeTime), bombTime: Number(s.bombTime), startMoney: Number(s.startMoney), friendlyFire: s.friendlyFire,
-      warmup: { enabled: detail.warmup.enabled, beforeEveryMap: detail.warmup.beforeEveryMap, friendlyFire: detail.warmup.friendlyFire,
-        maps: detail.maps.filter(m => m.warmupEnabled).map(m => m.name), allowedWeapons: detail.warmupWeapons }, restrictedWeapons: detail.restrictedWeapons }
-  })
+  const [defaults] = useState<TournamentCreateValues>(() =>
+    detail ? detailConfiguration(detail) : tournamentDefaults(resolveLanguage(i18n.resolvedLanguage)))
   const [host, setHost] = useState(detail?.hostUserId ?? '')
   const [teams, setTeams] = useState<Record<string, string>>(() => Object.fromEntries(detail?.roster.map(p => [p.userId, p.team]) ?? []))
   const [failed, setFailed] = useState(false)
@@ -42,8 +35,8 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
     try {
       const request: CreateTournamentCommand = { ...v, hostUserId: host || user!.id,
         scheduledDate: instant.format('YYYY-MM-DD'), scheduledTime: instant.format('HH:mm:ss'),
-        warmupEnabled: v.warmup.enabled, beforeEveryMap: v.warmup.beforeEveryMap,
-        warmupFriendlyFire: v.warmup.friendlyFire, warmupMaps: v.warmup.maps, warmupWeapons: v.warmup.allowedWeapons }
+        warmupEnabled: v.warmup.enabled, beforeEveryMap: v.warmup.enabled,
+        warmupFriendlyFire: v.warmup.friendlyFire, warmupMaps: v.warmup.enabled ? v.maps : [], warmupWeapons: v.warmup.allowedWeapons }
       const id = detail
         ? await updateTournament(detail.tournament.id, {
             id: detail.tournament.id,

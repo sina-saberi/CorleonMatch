@@ -30,8 +30,8 @@ public static class UpdateTournamentHandler
             tournament.Withdraw(participant.UserId);
         tournament.Edit(user.Id, true, c.Name, c.Description, c.ScheduledDate, c.ScheduledTime, c.Maps,
             new MatchConfiguration(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire),
-            new WarmupConfiguration(c.WarmupEnabled, c.BeforeEveryMap, c.WarmupFriendlyFire), c.Capacity,
-            c.WarmupMaps, c.WarmupWeapons, c.RestrictedWeapons);
+            new WarmupConfiguration(c.WarmupEnabled, c.WarmupFriendlyFire), c.Capacity,
+            c.WarmupWeapons, c.RestrictedWeapons);
         tournament.AssignHost(user.Id, true, c.HostUserId);
         foreach (var id in ids) { tournament.Join(id); tournament.SetReady(id, true); }
         tournament.AssignTeams(user.Id, true, c.Alpha, c.Bravo);

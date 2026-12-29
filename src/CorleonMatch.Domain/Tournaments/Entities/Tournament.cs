@@ -43,7 +43,7 @@ public sealed class Tournament
     public static Tournament Create(string hostUserId, string name, string description,
         DateOnly scheduledDate, TimeOnly scheduledTime, IEnumerable<string> maps,
         MatchConfiguration? configuration = null, WarmupConfiguration? warmup = null,
-        int capacity = 10, IEnumerable<string>? warmupMaps = null,
+        int capacity = 10,
         IEnumerable<string>? warmupWeapons = null, IEnumerable<string>? restrictedWeapons = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hostUserId);
@@ -56,7 +56,7 @@ public sealed class Tournament
         };
         tournament.Configure(name, description, scheduledDate, scheduledTime, maps,
             configuration ?? new MatchConfiguration(), warmup ?? new WarmupConfiguration(),
-            capacity, warmupMaps, warmupWeapons, restrictedWeapons, now);
+            capacity, warmupWeapons, restrictedWeapons, now);
         tournament._teams.Add(new TournamentTeam(tournament.Id, TeamSide.Alpha));
         tournament._teams.Add(new TournamentTeam(tournament.Id, TeamSide.Bravo));
         return tournament;
@@ -84,13 +84,13 @@ public sealed class Tournament
     public void Edit(string actorId, bool isAdministrator, string name, string description,
         DateOnly scheduledDate, TimeOnly scheduledTime, IEnumerable<string> maps,
         MatchConfiguration configuration, WarmupConfiguration warmup, int capacity,
-        IEnumerable<string> warmupMaps, IEnumerable<string> warmupWeapons, IEnumerable<string> restrictedWeapons)
+        IEnumerable<string> warmupWeapons, IEnumerable<string> restrictedWeapons)
     {
         DemandManagement(actorId, isAdministrator);
         DemandUpcoming();
         var now = DateTime.UtcNow;
         Configure(name, description, scheduledDate, scheduledTime, maps, configuration,
-            warmup, capacity, warmupMaps, warmupWeapons, restrictedWeapons, now);
+            warmup, capacity, warmupWeapons, restrictedWeapons, now);
         Touch(now);
     }
 
@@ -109,14 +109,14 @@ public sealed class Tournament
             throw new ArgumentException("Capacity must accommodate the existing teams.");
         var now = DateTime.UtcNow;
         Configure(name, description, ScheduledDate, ScheduledTime, [map], configuration,
-            new WarmupConfiguration(false), capacity, [], [], restrictedWeapons, now);
+            new WarmupConfiguration(false), capacity, [], restrictedWeapons, now);
         if (Kind == SessionKind.Deathmatch) DeathmatchMinutes = deathmatchMinutes;
         Touch(now);
     }
 
     private void Configure(string name, string description, DateOnly date, TimeOnly time,
         IEnumerable<string> maps, MatchConfiguration configuration, WarmupConfiguration warmup,
-        int capacity, IEnumerable<string>? warmupMaps, IEnumerable<string>? warmupWeapons,
+        int capacity, IEnumerable<string>? warmupWeapons,
         IEnumerable<string>? restrictedWeapons, DateTime now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -127,11 +127,8 @@ public sealed class Tournament
         if (capacity is < 2 or > 32 || capacity % 2 != 0 || ActiveParticipants().Count() > capacity)
             throw new ArgumentOutOfRangeException(nameof(capacity));
         var mapNames = ValidateMaps(maps);
-        var warmupNames = warmup.Enabled ? ValidateMaps(warmupMaps ?? mapNames) : [];
         if (mapNames.Any(map => map.Equals("aim_warmup", StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("Warmup-only maps cannot be used for official matches.");
-        if (warmupNames.Length > mapNames.Length)
-            throw new ArgumentException("Select no more warmup maps than official maps.");
         var allowed = WeaponRestrictions.Validate(warmupWeapons ?? WeaponRestrictions.DefaultWarmupWeapons);
         var banned = WeaponRestrictions.Validate(restrictedWeapons ?? WeaponRestrictions.DefaultRestrictedWeapons);
         if (warmup.Enabled && allowed.Length == 0) throw new ArgumentException("Warmup requires allowed weapons.");
@@ -141,11 +138,9 @@ public sealed class Tournament
         for (var index = 0; index < mapNames.Length; index++)
         {
             var map = mapNames[index];
-            var warmupMap = warmup.Enabled ? warmupNames[index % warmupNames.Length] : null;
-            var warmupEnabled = warmup.Enabled && (index == 0 || warmup.BeforeEveryMap);
             var existing = _maps.SingleOrDefault(m => m.Order == index + 1);
-            if (existing is null) _maps.Add(new TournamentMap(Id, map, index + 1, warmupEnabled, warmupMap));
-            else existing.Configure(map, warmupEnabled, warmupMap);
+            if (existing is null) _maps.Add(new TournamentMap(Id, map, index + 1, warmup.Enabled));
+            else existing.Configure(map, warmup.Enabled);
         }
         _warmupWeapons.Clear(); _warmupWeapons.AddRange(allowed);
         _restrictedWeapons.Clear(); _restrictedWeapons.AddRange(banned);

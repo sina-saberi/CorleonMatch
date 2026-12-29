@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { Timer, Settings2, ShieldCheck, Download } from 'lucide-react'
+import { Timer, Settings2, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useController, useFormContext, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field'
-import { SelectableImageCard } from '@/components/molecules/selectable-image-card'
-import { formatNumber } from '@/lib/number-format'
+import { ConfigurationMapList } from '@/components/organisms/match-configuration-view'
 import { resolveLanguage } from '@/localization/i18n'
-import { mapCatalog } from '@/constants/game-catalog'
 import { TournamentWarmupWeaponPicker } from './tournament-warmup-weapon-picker'
 import type { TournamentCreateValues } from './tournament-create-schema'
 
@@ -22,13 +20,10 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
   const maps = useWatch({ control, name: 'maps' })
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Warmup>(field.value)
-  const max = maps.length
-  const invalidMaps = draft.maps.length === 0 || draft.maps.length > max
   const invalidWeapons = draft.allowedWeapons.length === 0
-  const number = (n: number) => formatNumber(n, language)
 
   function changeOpen(next: boolean) {
-    if (next) setDraft({ ...field.value, maps: [...field.value.maps], allowedWeapons: [...field.value.allowedWeapons] })
+    if (next) setDraft(field.value)
     setOpen(next)
   }
 
@@ -54,24 +49,15 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
             <Button type="button" variant={!draft.enabled ? 'default' : 'outline'} aria-pressed={!draft.enabled} onClick={() => setDraft(old => ({ ...old, enabled: false }))}>{t('warmup.off')}</Button>
           </div>
           {draft.enabled && <>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(['beforeEveryMap', 'friendlyFire'] as const).map(key => <label key={key} className="flex items-center gap-2 rounded-lg border p-3 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={draft[key]} onChange={event => setDraft(old => ({ ...old, [key]: event.target.checked }))} />{t(`warmup.${key}` as const)}</label>)}
-            </div>
-            <section className="flex flex-col gap-2 border-t pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">{t('warmup.maps')}</h3>
-                <Button type="button" size="sm" variant="outline" onClick={() => setDraft(old => ({ ...old, maps: [...maps] }))}>{t('warmup.sameMaps')}</Button>
-              </div>
-              <p className="text-xs text-muted-foreground">{t('warmup.mapLimit', { selected: number(draft.maps.length), max: number(max) })}</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {mapCatalog.map(map => {
-                  const selected = draft.maps.includes(map.id)
-                  const blocked = !selected && draft.maps.length >= max
-                  return <div key={map.id} className={blocked ? 'opacity-45' : undefined}><SelectableImageCard title={map.name} image={map.image} selected={selected} disabled={blocked} onClick={() => setDraft(old => ({ ...old, maps: selected ? old.maps.filter(id => id !== map.id) : [...old.maps, map.id] }))}>{map.custom && <Download className="size-4 text-muted-foreground" />}{selected && <span className="text-xs text-primary">{number(draft.maps.indexOf(map.id) + 1)}</span>}</SelectableImageCard></div>
-                })}
-              </div>
-              {invalidMaps && <FieldError>{t('validation.warmupMaps')}</FieldError>}
-            </section>
+            <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+              <input type="checkbox" className="size-4 accent-primary" checked={draft.friendlyFire}
+                onChange={event => setDraft(old => ({ ...old, friendlyFire: event.target.checked }))} />
+              {t('warmup.friendlyFire')}
+            </label>
+            {maps.length > 0 && <section className="flex flex-col gap-2 border-t pt-3">
+              <h3 className="font-semibold">{t('warmup.maps')}</h3>
+              <ConfigurationMapList ids={maps} />
+            </section>}
             <div className="border-t pt-3"><TournamentWarmupWeaponPicker value={draft.allowedWeapons} onChange={allowedWeapons => setDraft(old => ({ ...old, allowedWeapons }))} />{invalidWeapons && <FieldError>{t('validation.warmupWeapons')}</FieldError>}</div>
           </>}
           <div className="flex gap-2 rounded-lg border p-3 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />{t('warmup.manualStart')}</div>
@@ -79,11 +65,10 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('createTournament.cancel')}</Button>
-          <Button type="button" disabled={readOnly || (draft.enabled && (invalidMaps || invalidWeapons))} onClick={() => { field.onChange(draft); field.onBlur(); void trigger('warmup'); setOpen(false) }}>{t('warmup.applyConfig')}</Button>
+          <Button type="button" disabled={readOnly || (draft.enabled && invalidWeapons)} onClick={() => { field.onChange(draft); field.onBlur(); void trigger('warmup'); setOpen(false) }}>{t('warmup.applyConfig')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    {errors.warmup?.maps && <FieldError>{t('validation.warmupMaps')}</FieldError>}
     {errors.warmup?.allowedWeapons && <FieldError>{t('validation.warmupWeapons')}</FieldError>}
   </div>
 }

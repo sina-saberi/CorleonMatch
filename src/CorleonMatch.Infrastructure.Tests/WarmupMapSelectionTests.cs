@@ -9,28 +9,51 @@ namespace CorleonMatch.Infrastructure.Tests;
 public sealed class WarmupMapSelectionTests
 {
     [Fact]
-    public void SeparateWarmupMapsRepeatInOrderWithoutChangingOfficialMaps()
+    public void EnabledWarmupUsesEachScheduledMapInOrder()
     {
-        var tournament=Create(["aim_warmup","de_nuke"]);
-        Assert.Equal(["de_dust2","de_inferno","de_train"],tournament.Maps.OrderBy(m=>m.Order).Select(m=>m.MapName));
-        Assert.Equal(["aim_warmup","de_nuke","aim_warmup"],tournament.Maps.OrderBy(m=>m.Order).Select(m=>m.WarmupMapName));
-        Assert.All(tournament.Maps,map=>Assert.True(map.WarmupEnabled));
+        var tournament = Create();
+
+        Assert.True(tournament.Warmup.Enabled);
+        Assert.True(tournament.Warmup.BeforeEveryMap);
+        Assert.Equal(["de_dust2", "de_inferno", "de_train"], tournament.Maps.OrderBy(m => m.Order).Select(m => m.MapName));
+        Assert.All(tournament.Maps, map =>
+        {
+            Assert.True(map.WarmupEnabled);
+            Assert.Null(map.WarmupMapName);
+            var agentMap = new AgentMap(map.Id, map.MapName, map.Order, map.WarmupEnabled);
+            Assert.Equal(map.MapName, AgentWarmupFlow.PracticeMap(agentMap));
+            Assert.False(AgentWarmupFlow.NeedsOfficialMap(agentMap, AgentWarmupFlow.PracticeMap(agentMap)));
+        });
     }
+
     [Fact]
-    public void FirstMapOnlyWarmupKeepsLaterMapsForOfficialReadiness()
+    public void EditingMapOrderAndWarmupAppliesToAllSlots()
     {
-        var tournament=Create(["aim_warmup"],false);
-        Assert.Equal([true,false,false],tournament.Maps.OrderBy(m=>m.Order).Select(m=>m.WarmupEnabled));
-        Assert.All(tournament.Maps,map=>Assert.Equal("aim_warmup",map.WarmupMapName));
+        var tournament = Create();
+        tournament.Edit("host", false, "test", "", new(2099, 1, 1), new(12, 0), ["de_train", "de_dust2"],
+            tournament.Configuration, new WarmupConfiguration(enabled: false), 10, [], []);
+
+        Assert.False(tournament.Warmup.BeforeEveryMap);
+        Assert.Equal(["de_train", "de_dust2"], tournament.Maps.OrderBy(m => m.Order).Select(m => m.MapName));
+        Assert.All(tournament.Maps, map =>
+        {
+            Assert.False(map.WarmupEnabled);
+            Assert.Null(map.WarmupMapName);
+        });
+
+        tournament.Edit("host", false, "test", "", new(2099, 1, 1), new(12, 0), ["de_train", "de_dust2"],
+            tournament.Configuration, new WarmupConfiguration(), 10, ["glock"], []);
+        Assert.All(tournament.Maps, map => Assert.True(map.WarmupEnabled));
     }
+
     [Fact]
-    public void TooManyWarmupMapsAndWarmupOnlyOfficialMapsAreRejected()
+    public void WarmupOnlyMapIsRejectedForOfficialPlay()
     {
-        Assert.Throws<ArgumentException>(()=>Create(["aim_warmup","de_nuke","de_aztec","de_overpass"]));
-        Assert.Throws<ArgumentException>(()=>Tournament.Create("host","test","",new(2099,1,1),new(12,0),["aim_warmup"]));
+        Assert.Throws<ArgumentException>(() => Tournament.Create("host", "test", "", new(2099, 1, 1), new(12, 0), ["aim_warmup"]));
     }
+
     [Fact]
-    public void AgentResolvesLegacySameMapAndSeparateMapTransitions()
+    public void AgentCanStillRecoverALegacySeparateMapSnapshot()
     {
         var legacy=new AgentMap(Guid.NewGuid(),"de_dust2",1,true);
         Assert.Equal("de_dust2",AgentWarmupFlow.PracticeMap(legacy));
@@ -40,6 +63,6 @@ public sealed class WarmupMapSelectionTests
         Assert.False(AgentWarmupFlow.NeedsOfficialMap(separate,"de_dust2"));
         Assert.Equal("de_dust2",AgentWarmupFlow.PracticeMap(separate with { WarmupEnabled=false }));
     }
-    private static Tournament Create(string[] warmup,bool every=true)=>Tournament.Create("host","test","",new(2099,1,1),new(12,0),
-        ["de_dust2","de_inferno","de_train"],warmup:new WarmupConfiguration(beforeEveryMap:every),warmupMaps:warmup);
+    private static Tournament Create() => Tournament.Create("host", "test", "", new(2099, 1, 1), new(12, 0),
+        ["de_dust2", "de_inferno", "de_train"]);
 }
