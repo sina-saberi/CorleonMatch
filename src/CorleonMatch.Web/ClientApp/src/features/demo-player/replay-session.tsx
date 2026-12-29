@@ -90,7 +90,8 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
         defused: 'defuse defuses defused', begin_defuse: 'defuse started', exploded: 'explosion exploded', dropped: 'dropped', pickup: 'pickup picked up' }[event.action])
       : event.type === 'round_start' || event.type === 'round_end' || event.type === 'freeze_end' ? 'round rounds ' + event.type.replaceAll('_', ' ')
       : event.type === 'grenade' ? 'grenade grenades ' + event.kind : event.type
-    return [{ id: String(index), time: event.t, tick: event.tick, round, searchText, ...describe(event),
+    const playerId = event.type === 'kill' ? event.killer : event.type === 'bomb' || event.type === 'grenade' ? event.player : undefined
+    return [{ id: String(index), time: event.t, tick: event.tick, round, searchText, playerId, ...describe(event),
       ...(event.type === 'kill' ? { weapon: event.weapon, headshot: event.headshot } : {}),
       ...(event.type === 'bomb' ? { equipment: event.action === 'exploded' ? 'explosion' : 'c4' } : event.type === 'grenade' ? { equipment: event.kind } : {}) }]
   }), [match, describe, playback.duration])
@@ -113,7 +114,15 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
     }
     return []
   }).slice(-3)
-  function seek(time: number) { playback.seek(time); updateTime(playback.time) }
+  const seek = useCallback((time: number) => { playback.seek(time); updateTime(playback.time) }, [playback, updateTime])
+  const seekEvent = useCallback((event: ReplayEventRow) => {
+    if (event.playerId !== undefined && match.players[event.playerId]) {
+      playback.selectPlayer()
+      setSelected(event.playerId)
+      setCameraMode('Eyes')
+    }
+    seek(Math.max(0, event.time - 3))
+  }, [match.players, playback, seek])
   const roundIndex = match.rounds.findLastIndex(round => round.start <= time)
   const currentRound = match.rounds[roundIndex]
   const previous = currentRound && time > currentRound.start + 1 ? currentRound.start : match.rounds[roundIndex - 1]?.start
@@ -147,6 +156,6 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
       </div>
     </div>
     <SpectatorSidebar tournamentName={tournamentName} mapName={mapName} score={score} alphaSide={alphaSide}
-      players={players} events={events} selectedPlayerId={selected} onSelectPlayer={id => { playback.selectPlayer(); setSelected(id); if (cameraMode === 'Free') setCameraMode('Eyes') }} onSeek={seek} onChoose={onChoose} teamSizes={teamSizes} />
+      players={players} events={events} selectedPlayerId={selected} onSelectPlayer={id => { playback.selectPlayer(); setSelected(id); if (cameraMode === 'Free') setCameraMode('Eyes') }} onSelectEvent={seekEvent} onChoose={onChoose} teamSizes={teamSizes} />
   </>
 }

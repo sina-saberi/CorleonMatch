@@ -28,6 +28,7 @@ export type ReplayEventRow = {
   equipment?: string
   weapon?: string
   headshot?: boolean
+  playerId?: number
 }
 
 export const sideName = (side: number | undefined): ReplaySide => side === 2 ? 'T' : side === 3 ? 'CT' : 'unknown'

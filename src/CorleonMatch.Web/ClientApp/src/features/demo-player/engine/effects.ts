@@ -159,29 +159,31 @@ export class ReplayEffects {
   }
 
   private updateBlood(hits: Match['bloodHits'], time: number, roundStart: number) {
-    const lifetime = 0.28
+    const lifetime = 0.6
     let used = 0
-    for (let index = hits.length - 1; index >= 0 && used < 84; index--) {
+    for (let index = hits.length - 1; index >= 0 && used < 384; index--) {
       const { t, pos } = hits[index]
       const age = time - t
       if (age < 0) continue
       if (age >= lifetime || t < roundStart) break
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 12; i++) {
         let drop = this.droplets[used++]
         if (!drop) {
           drop = new T.Mesh(this.bloodGeometry, new T.MeshBasicMaterial({
-            color: 0x9d1821, transparent: true, depthWrite: false,
+            color: 0xbd202a, transparent: true, depthWrite: false,
           }))
           drop.layers.set(3)
           this.world.add(drop)
           this.droplets.push(drop)
         }
         const angle = 2.4 * i + t * 7
-        const spread = age * (32 + (i % 3) * 21)
+        // Start outside the impact point so the victim's surface does not
+        // conceal the entire burst during its first frames.
+        const spread = 5 + age * (25 + (i % 3) * 16)
         drop.position.set(pos[0] + Math.cos(angle) * spread, pos[1] + Math.sin(angle) * spread,
-          pos[2] + age * (14 + (i % 4) * 9) - 145 * age * age)
-        drop.scale.setScalar(1.05 + (i % 3) * 0.38)
-        drop.material.opacity = 0.9 * (1 - age / lifetime)
+          pos[2] + age * (14 + (i % 4) * 9) - 70 * age * age)
+        drop.scale.setScalar((2.2 + (i % 3) * 0.65) * (1 - 0.35 * age / lifetime))
+        drop.material.opacity = 0.95 * (1 - T.MathUtils.smoothstep(age, 0.12, lifetime))
         drop.visible = true
       }
     }

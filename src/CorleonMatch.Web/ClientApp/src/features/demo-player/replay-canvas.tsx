@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { assetDownloadPercent, type World } from './engine/assets'
-import { Spectator, type Mode, type MouseCapture } from './engine/camera'
+import { hitImpact, Spectator, type Mode, type MouseCapture } from './engine/camera'
 import { disposePreparedWorld, prepare } from './engine/glb'
 import type { Playback } from './engine/playback'
 import { sample, type Match } from './engine/replay'
@@ -79,7 +79,8 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
             }
             const subject = poses.get(view.current.selected)
             const mode = view.current.selected < 0 ? 'Free' : view.current.cameraMode
-            spectator.update(mode, subject, seconds, view.current.selected)
+            spectator.update(mode, subject, seconds, view.current.selected,
+              mode === 'Eyes' ? hitImpact(match, view.current.selected, playback.time) : undefined)
             stage.draw(spectator.camera, poses, view.current.selected, mode, playback.time, match)
             if (now - lastHud >= 65) {
               view.current.onTime(playback.time)

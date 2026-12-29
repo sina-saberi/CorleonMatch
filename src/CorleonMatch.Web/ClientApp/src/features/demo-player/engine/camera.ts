@@ -1,8 +1,27 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
-import type { Pose } from './replay'
+import type { Match, Pose } from './replay'
 
 export type Mode = 'Eyes' | 'Chase' | 'Free'
 export type MouseCapture = 'idle' | 'dragging'
+
+// Degrees, derived from absolute replay time so pause and seeking do not
+// accumulate rotation. Bound overlapping impacts, including shotgun pellets.
+export function hitImpact(match: Pick<Match, 'bloodHits' | 'rounds'>, selected: number, time: number) {
+  let pitch = 0, yaw = 0, roll = 0
+  const roundStart = match.rounds.findLast(round => round.start <= time)?.start ?? 0
+  for (let i = match.bloodHits.length - 1; i >= 0; i--) {
+    const hit = match.bloodHits[i], age = time - hit.t
+    if (age < 0) continue
+    if (age >= 0.42 || hit.t < roundStart) break
+    if (hit.victim !== selected) continue
+    const envelope = Math.pow(1 - age / 0.42, 2)
+    const side = Math.sin(hit.t * 37 + selected * 13) >= 0 ? 1 : -1
+    pitch += 3.2 * Math.cos(age * 26) * envelope
+    yaw += side * 1.2 * Math.cos(age * 31) * envelope
+    roll += side * 2.4 * Math.cos(age * 23) * envelope
+  }
+  return { pitch: MathUtils.clamp(pitch, -5, 5), yaw: MathUtils.clamp(yaw, -2, 2), roll: MathUtils.clamp(roll, -4, 4) }
+}
 
 export class Spectator {
   readonly camera = new PerspectiveCamera(76, 1, 1, 40000)
@@ -92,7 +111,7 @@ export class Spectator {
     this.camera.position.set(0, 0, 128)
   }
 
-  update(mode: Mode, pose: Pose | undefined, seconds: number, selected = -1) {
+  update(mode: Mode, pose: Pose | undefined, seconds: number, selected = -1, impact?: ReturnType<typeof hitImpact>) {
     const { camera } = this
     if (mode !== this.mode || selected !== this.selected) {
       this.distance = 112
@@ -135,6 +154,11 @@ export class Spectator {
       camera.position.z += speed * axis('KeyE', 'KeyQ')
     }
     camera.lookAt(forward.add(camera.position))
+    if (mode === 'Eyes' && pose && impact) {
+      camera.rotateX(MathUtils.degToRad(impact.pitch))
+      camera.rotateY(MathUtils.degToRad(impact.yaw))
+      camera.rotateZ(MathUtils.degToRad(impact.roll))
+    }
   }
 
   dispose() {

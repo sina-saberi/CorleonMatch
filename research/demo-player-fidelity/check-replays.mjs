@@ -18,6 +18,7 @@ const { AutoSpectator } = await import(pathToFileURL(resolve(temp,'auto-spectato
 const { blindness, smokeWindow, ReplayEffects } = await import(pathToFileURL(resolve(temp,'effects.mjs')))
 const { plantedBombAt } = await import(pathToFileURL(resolve(temp,'planted-bomb.mjs')))
 const { Playback } = await import(pathToFileURL(resolve(temp,'playback.mjs')))
+const { hitImpact } = await import(pathToFileURL(resolve(temp,'camera.mjs')))
 const duplicateShots=[{type:'shot',player:0,weapon:'elite',t:1,tick:1},{type:'shot',player:0,weapon:'elite',t:1,tick:1},{type:'shot',player:0,weapon:'elite',t:2,tick:2}]
 const indexed=indexMotion({count:0,time:new Float32Array(),tick:new Int32Array()},[{}],duplicateShots)
 assert.equal(indexed[0].shots.length,2,'duplicate sources produce one visual trigger')
@@ -101,15 +102,38 @@ for (const map of ['de_dust2','de_mirage']) {
   }
   const effects=new ReplayEffects()
   assert.equal(m.events.filter(e => e.type === 'hurt').length, 0, 'these SourceTV fixtures omit damage events')
-  assert.equal(bloodHits.length, m.events.filter(e => e.type === 'kill' && e.headshot && e.pos).length,
-    'confirmed headshot deaths produce blood when damage events are absent')
+  assert(bloodHits.length > m.events.filter(e => e.type === 'kill').length,
+    'native blood impacts include nonfatal body hits even without damage events')
+  assert(bloodHits.every(hit => hit.pos.every(Number.isFinite)), 'recorded impact positions are finite')
+  assert(bloodHits.every((hit, i) => !i || hit.t >= bloodHits[i - 1].t), 'native and fallback hits are sorted')
+  assert(bloodHits.some(hit => hit.victim !== undefined), 'real capture identifies impact victims')
+  if (map === 'de_dust2') {
+    const erfan = m.players.findIndex(player => player.name === 'erfan')
+    assert(erfan >= 0, 'reported victim is present in the retained recording')
+    for (const [time, hp] of [[24.25, 70], [24.49, 40], [24.73, 10]]) {
+      const frame = m.frames.time.findIndex(t => t >= time)
+      assert.equal(m.tracks[erfan].hp[frame], hp, 'reported nonfatal health loss is recorded')
+    }
+    for (const time of [24.18, 24.42, 24.66]) {
+      const hit = bloodHits.find(hit => hit.victim === erfan && Math.abs(hit.t - time) < 0.01)
+      assert(hit, 'each reported nonfatal hit supplies blood for Erfan')
+      const impact = hitImpact(match, erfan, hit.t + 0.02)
+      assert(Math.abs(impact.pitch) > 1, 'each reported nonfatal hit shakes Erfan’s first-person camera')
+      effects.update({ ...match, events: [], grenades: [], rounds: [], bursts: [], bloodHits: [hit] }, hit.t + 0.1)
+      assert.equal(effects.world.children.filter(node => node.visible).length, 12, 'each reported nonfatal hit supplies a blood burst')
+    }
+  }
   const hit = bloodHits[0]
   const bloodOnly = { ...match, events: [], grenades: [], rounds: [], bursts: [], bloodHits: [hit] }
   const shown = () => effects.world.children.filter(node => node.visible).map(node => node.position.toArray())
   effects.update(bloodOnly, hit.t + 0.1)
   const drops = shown()
-  assert.equal(drops.length, 7)
+  assert.equal(drops.length, 12)
   effects.update(bloodOnly, hit.t + 0.3)
+  assert.equal(shown().length, 12, 'blood remains visible beyond the old lifetime')
+  assert(effects.world.children.filter(node => node.visible).every(node => node.material.opacity > 0.6),
+    'blood retains substantial opacity halfway through the burst')
+  effects.update(bloodOnly, hit.t + 0.61)
   assert.equal(shown().length, 0)
   effects.update(bloodOnly, hit.t - 0.1)
   assert.equal(shown().length, 0)
@@ -137,6 +161,20 @@ for (const map of ['de_dust2','de_mirage']) {
 assert.equal(grenades,64); assert.equal(flashes,26);assert(scopes>0);assert(bombs>0)
 console.log(JSON.stringify({passed:true,deaths,grenades,flashes,scopes,bombs,checks:['grace period','same-team priority','seek/manual reset','respawn','disabled/free/no-target','pause/speed revisions','overlapping blindness','smoke seek reconstruction','recorded throw gesture','FOV extraction','C4 positions']}))
 const { Spectator } = await import(pathToFileURL(resolve(temp,'camera.mjs')))
+const impactMatch = { rounds: [], bloodHits: [{ t: 10, pos: [0, 0, 64], victim: 0 }] }
+const noImpact = { pitch: 0, yaw: 0, roll: 0 }
+assert.deepEqual(hitImpact(impactMatch, 0, 9.9), noImpact, 'no jolt before the impact')
+assert.deepEqual(hitImpact(impactMatch, 1, 10.02), noImpact, 'another victim does not shake the viewed player')
+assert.deepEqual(hitImpact(impactMatch, 0, 10.43), noImpact, 'jolt expires')
+assert.deepEqual(hitImpact({ ...impactMatch, rounds: [{ start: 10.01 }] }, 0, 10.02), noImpact, 'new round clears the jolt')
+const jolt = hitImpact(impactMatch, 0, 10.02)
+assert(Math.abs(jolt.pitch) > 1, 'impact has a noticeable initial kick')
+for (const height of [20, 36, 48, 58, 64]) {
+  assert.deepEqual(hitImpact({ ...impactMatch, bloodHits: [{ ...impactMatch.bloodHits[0], pos: [0, 0, height] }] }, 0, 10.02), jolt,
+    'leg, stomach, chest, neck and head hits all trigger the jolt')
+}
+const stacked = hitImpact({ ...impactMatch, bloodHits: Array(50).fill(impactMatch.bloodHits[0]) }, 0, 10.02)
+assert(Math.abs(stacked.pitch) <= 5 && Math.abs(stacked.yaw) <= 2 && Math.abs(stacked.roll) <= 4, 'pellet jolts remain bounded')
 globalThis.document = new EventTarget()
 globalThis.window = new EventTarget()
 class Canvas extends EventTarget {
@@ -167,5 +205,20 @@ pointer('pointerdown',1,100,100);pointer('pointerdown',2,200,100);const beforePi
 assert(beforePinch.distanceTo(camera.camera.position)>1,'pinch zooms')
 pointer('pointercancel',1,100,100);pointer('lostpointercapture',2,260,100);const cancelled=camera.camera.position.clone();pointer('pointermove',2,400,200);camera.update('Chase',pose,0,0)
 assert.deepEqual(camera.camera.position.toArray(),cancelled.toArray(),'cancel/lost capture stop gestures')
+camera.update('Eyes', pose, 0, 0)
+const baseRotation = camera.camera.quaternion.clone()
+camera.update('Eyes', pose, 0, 0, jolt)
+const shaken = camera.camera.quaternion.clone()
+assert(baseRotation.angleTo(shaken) > 0.01, 'first-person camera rotates on impact')
+camera.update('Eyes', pose, 0, 0, jolt)
+assert(shaken.angleTo(camera.camera.quaternion) < 1e-7, 'paused impact never accumulates rotation')
+camera.update('Eyes', pose, 0, 0, noImpact)
+assert(baseRotation.angleTo(camera.camera.quaternion) < 1e-7, 'expiry restores the recorded aim')
+camera.update('Eyes', pose, 0, 0, hitImpact(impactMatch, 0, 10.02))
+assert(shaken.angleTo(camera.camera.quaternion) < 1e-7, 'seeking back reproduces the jolt')
+camera.update('Chase', pose, 0, 0)
+const chaseRotation = camera.camera.quaternion.clone()
+camera.update('Chase', pose, 0, 0, jolt)
+assert(chaseRotation.angleTo(camera.camera.quaternion) < 1e-7, 'third-person camera stays steady')
 camera.dispose()
 console.log(JSON.stringify({cameraChecks:true,checks:['recorded zoom','third-person FOV reset','drag orbit','release','wheel','pinch','pointer cancellation','no Pointer Lock']}))

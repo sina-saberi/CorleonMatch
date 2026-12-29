@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { killfeedAssets } from '@/constants/assets'
 import { Activity, Heart, Shield, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -20,19 +20,18 @@ type Props = {
   events?: ReplayEventRow[]
   selectedPlayerId?: number
   onSelectPlayer?: (id: number) => void
-  onSeek?: (time: number) => void
+  onSelectEvent?: (event: ReplayEventRow) => void
   onChoose?: () => void
   teamSizes?: { Alpha: number, Bravo: number }
 }
 
 
 
-export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, players = [], events = [], selectedPlayerId, onSelectPlayer, onSeek, onChoose, teamSizes }: Props) {
+export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, players = [], events = [], selectedPlayerId, onSelectPlayer, onSelectEvent, onChoose, teamSizes }: Props) {
   const { t, i18n } = useTranslation()
   const numeric = (value: number | null | undefined) => value == null ? '—' : formatNumber(value, resolveLanguage(i18n.resolvedLanguage))
   const [activeTab, setActiveTab] = useState<'players' | 'events'>('players')
   const [eventSearch, setEventSearch] = useState('')
-  const filteredEvents = filterReplayEvents(events, eventSearch, t('demoPlayer.round'), t('demoPlayer.tick'))
 
 
   // Team membership is stable; the replay supplies the current side assignment.
@@ -85,12 +84,27 @@ export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, pl
           <ReplayInventory items={player.inventory} activeWeapon={player.activeWeapon} />
         </Button>)}</div> : <p className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">{t('demoPlayer.noPlayerData')}</p>}
       </section>)}
-    </div> : <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-      <Input type="search" value={eventSearch} onChange={event => setEventSearch(event.target.value)}
+    </div> : <ReplayEventLog events={events} search={eventSearch} onSearch={setEventSearch} onSelectEvent={onSelectEvent} />}
+  </aside>
+}
+
+// The log is independent of playback time and live player statistics. Keep
+// its large row tree out of the HUD's frequent playback updates.
+const ReplayEventLog = memo(function ReplayEventLog({ events, search, onSearch, onSelectEvent }: {
+  events: ReplayEventRow[]
+  search: string
+  onSearch: (value: string) => void
+  onSelectEvent?: (event: ReplayEventRow) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const numeric = (value: number | undefined) => value == null ? '—' : formatNumber(value, resolveLanguage(i18n.resolvedLanguage))
+  const filteredEvents = filterReplayEvents(events, search, t('demoPlayer.round'), t('demoPlayer.tick'))
+  return <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+      <Input type="search" value={search} onChange={event => onSearch(event.target.value)}
         aria-label={t('demoPlayer.searchEvents')} placeholder={t('demoPlayer.searchEventsPlaceholder')} className="shrink-0" />
       <div className="min-h-0 flex-1 overflow-y-auto">
       {filteredEvents.length ? <ol className="space-y-2">{filteredEvents.map(event => <li key={event.id} className="rounded-lg border p-3">
-        <button type="button" onClick={() => onSeek?.(event.time)} className="w-full text-start focus-visible:outline-primary">
+        <button type="button" onClick={() => onSelectEvent?.(event)} className="w-full text-start focus-visible:outline-primary">
         <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{t('demoPlayer.round')} {numeric(event.round)}</span><span className="text-xs tabular-nums text-muted-foreground">{t('demoPlayer.tick')} {numeric(event.tick)}</span></div>
         <p className="mt-1 text-sm font-medium">{event.title}</p>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -98,8 +112,7 @@ export function SpectatorSidebar({ mapName, tournamentName, score, alphaSide, pl
           {event.weapon && event.headshot && <img src={killfeedAssets.headshot} alt={t('demoPlayer.headshot')} title={t('demoPlayer.headshot')} className="size-4 shrink-0 object-contain brightness-0 invert" />}
         </p>
         </button>
-      </li>)}</ol> : <p role="status" className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">{t(eventSearch.trim() ? 'demoPlayer.noMatchingEvents' : 'demoPlayer.noEventData')}</p>}
+      </li>)}</ol> : <p role="status" className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">{t(search.trim() ? 'demoPlayer.noMatchingEvents' : 'demoPlayer.noEventData')}</p>}
       </div>
-    </div>}
-  </aside>
-}
+    </div>
+})

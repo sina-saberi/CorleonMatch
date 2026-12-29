@@ -8,10 +8,11 @@ import { createSource1Engine, slotPlayer, userPlayer, type Entity, type Source1P
 const game = {
   ...cssGame,
   watch(cls: Entity['cls']) {
-    if (['CTEFireBullets', 'CTEExplosion', 'CTEDynamicLight'].includes(cls.name)) return Object.fromEntries(cls.props.map(p => [p.name, p.name]))
+    if (['CTEFireBullets', 'CTEExplosion', 'CTEDynamicLight', 'CTEEffectDispatch'].includes(cls.name)) return Object.fromEntries(cls.props.map(p => [p.name, p.name]))
     return cssGame.watch(cls)
   },
-  tempEntities(p: Source1Parser, data: BitReader, count: number, bursts: VisualBurst[] = []) {
+  tempEntities(p: Source1Parser, data: BitReader, count: number, bursts: VisualBurst[] = [],
+    onEffect?: (p: Source1Parser, entity: Entity, t: number) => void) {
     let previous: Entity | undefined
     try {
       for (let i = 0; i < (count || 1); i++) {
@@ -24,6 +25,7 @@ const game = {
         }
         p.applyUpdate(entity, data)
         previous = entity
+        if (cls.name === 'CTEEffectDispatch') onEffect?.(p, entity, p.b.t + delay)
         if (cls.name === 'CTEExplosion' || cls.name === 'CTEDynamicLight') {
           const v = entity.v
           const xyz = v.m_vecOrigin
@@ -56,31 +58,64 @@ const game = {
 
 // A fresh metadata sink per parse avoids shared state between recordings.
 export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPosition[] = [], bursts: VisualBurst[] = [], bloodHits: BloodHit[] = []) {
-  const recordingGame = { ...game, tempEntities(p: Source1Parser, data: BitReader, count: number) { game.tempEntities(p, data, count, bursts) } }
+  const effectNames = new Map<number, string>()
+  const recordedHits: { victim: number | undefined; tick: number; hit: BloodHit }[] = []
+  const fallbackHits: { victim: number; tick: number; hit: BloodHit }[] = []
+  const recordingGame = {
+    ...game,
+    stringTableEntry(_p: Source1Parser, table: string, index: number, key: string) {
+      if (table === 'EffectDispatch') effectNames.set(index, key.toLowerCase())
+    },
+    tempEntities(p: Source1Parser, data: BitReader, count: number) {
+      game.tempEntities(p, data, count, bursts, (parser, entity, t) => {
+        const v = entity.v
+        // Effect index zero is omitted by delta encoding; resolve its name
+        // from the recording rather than assuming a fixed effect index.
+        if (effectNames.get(Number(v['m_EffectData.m_iEffectName'] ?? 0)) !== 'csblood') return
+        const component = (axis: number) => Number(v[`m_EffectData.m_vOrigin[${axis}]`] ?? 0)
+        const pos: [number, number, number] = [component(0), component(1), component(2)]
+        if (!pos.every(Number.isFinite)) return
+        const slot = Number(v['m_EffectData.entindex']) - 1
+        const victim = Number.isInteger(slot) && slot >= 0 ? slotPlayer(parser, slot) : undefined
+        const hit = { t, pos, victim }
+        recordedHits.push({ victim, tick: parser.b.tick, hit })
+        bloodHits.push(hit)
+      })
+    },
+  }
   const lastBloodByVictim = new Map<number, { tick: number; hit: BloodHit }>()
-  return createSource1Engine([{
+  const engine = createSource1Engine([{
     ...recordingGame,
     gameEvent(p, name, data) {
       cssGame.gameEvent?.(p, name, data)
       const hurt = name === 'player_hurt' && Number(data.dmg_health) > 0
-      const headshotDeath = name === 'player_death' && (data.headshot === true || Number(data.headshot) === 1)
-      if (!hurt && !headshotDeath) return
+      const death = name === 'player_death'
+      if (!hurt && !death) return
+      const weapon = String(data.weapon ?? '').toLowerCase().replace(/^weapon_/, '')
+      if (!weapon || /knife|grenade|flashbang|smoke|world|trigger|c4|fall/.test(weapon)) return
       const hitgroup = String(data.hitgroup).trim().toLowerCase()
+      const head = hurt ? hitgroup === '1' || hitgroup === 'head' : data.headshot === true || Number(data.headshot) === 1
       const neck = hurt && (hitgroup === '8' || hitgroup === 'neck')
-      if (hurt && !neck && hitgroup !== '1' && hitgroup !== 'head') return
+      const stomach = hitgroup === '3' || hitgroup === 'stomach'
+      const leg = ['6', '7', 'leftleg', 'rightleg'].includes(hitgroup)
       const victim = userPlayer(p, data.userid)
       const pos = p.b.pos(victim)
       if (victim === undefined || !pos?.every(Number.isFinite) || pos.every(v => v === 0)) return
       const crouched = (p.b.state(victim).flags & PF.Ducking) !== 0
-      pos[2] += (crouched ? 47 : 64) - (neck ? 6 : 0)
+      // Game events supply a hitgroup, not an exact impact coordinate.
+      // Use body-region heights only when the native blood effect is absent.
+      pos[2] += head ? (crouched ? 47 : 64) : neck ? (crouched ? 41 : 58)
+        : leg ? (crouched ? 12 : 20) : stomach ? (crouched ? 25 : 36) : (crouched ? 33 : 48)
       const prior = lastBloodByVictim.get(victim)
       if (prior?.tick === p.b.tick) {
-        if (hurt) prior.hit.pos = pos
+        if (hurt) {
+          prior.hit.pos = pos
+        }
         return
       }
-      const hit = { t: p.b.t, pos }
+      const hit = { t: p.b.t, pos, victim }
       lastBloodByVictim.set(victim, { tick: p.b.tick, hit })
-      bloodHits.push(hit)
+      fallbackHits.push({ victim, tick: p.b.tick, hit })
     },
     watch(cls) {
       if (cls.name === 'CPlantedC4') return { m_vecOrigin: 'bombPosition', m_angRotation: 'bombAngles', 'm_angRotation[0]': 'bombPitch',
@@ -117,6 +152,20 @@ export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPos
       }
     },
   }])
+  return {
+    ...engine,
+    parse(...args: Parameters<typeof engine.parse>) {
+      const replay = engine.parse(...args)
+      // Native impacts retain every pellet and take precedence over the
+      // approximate hurt/death fallback, regardless of packet ordering.
+      for (const fallback of fallbackHits) {
+        const native = recordedHits.filter(recorded => recorded.victim === fallback.victim && recorded.tick === fallback.tick)
+        if (!native.length) bloodHits.push(fallback.hit)
+      }
+      bloodHits.sort((a, b) => a.t - b.t)
+      return replay
+    },
+  }
 }
 
 export const cssReplayEngine = createSource1Engine([game])
