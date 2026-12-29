@@ -10,6 +10,7 @@ namespace CorleonMatch.Agent.GameServer;
 internal static class ServerDependencyBundle
 {
     internal const string ResourceName = "CorleonMatch.ServerDependencies.zip";
+    internal const string BundleVersion = "cssdm-328-cm1-sm-7265-gamedata-7268-mm-1231";
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     private sealed record Manifest(string Version, Entry[] Files);
@@ -60,7 +61,7 @@ internal static class ServerDependencyBundle
             ?? throw new InvalidDataException("Dependency manifest missing.");
         var manifest = await JsonSerializer.DeserializeAsync<Manifest>(manifestStream, Json, token)
             ?? throw new InvalidDataException("Dependency manifest invalid.");
-        if (manifest.Version != "cssdm-328-sm-7265-gamedata-7268-mm-1231" || manifest.Files is null || manifest.Files.Length is < 10 or > 4096 ||
+        if (manifest.Version != BundleVersion || manifest.Files is null || manifest.Files.Length is < 10 or > 4096 ||
             manifest.Files.Any(entry => entry is null || string.IsNullOrEmpty(entry.Path) || string.IsNullOrEmpty(entry.Sha256)) ||
             manifest.Files.Select(entry => entry.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Files.Length)
             throw new InvalidDataException("Dependency manifest has an unsupported version or duplicate files.");
@@ -132,7 +133,7 @@ internal static class ServerDependencyBundle
         }
         ValidateArchitecture(gameRoot, false);
         ValidateArchitecture(gameRoot, true);
-        log(repaired == 0 ? "Bundled server dependencies verified; no repairs needed. CSS:DM remains disabled until Deathmatch."
+        log(repaired == 0 ? "Bundled server dependencies verified; no repairs needed. CSS:DM is activated by the match host."
             : $"Provisioned/repaired {repaired} server dependency files ({manifest.Version}); host configurations preserved, CSS:DM disabled.");
     }
 

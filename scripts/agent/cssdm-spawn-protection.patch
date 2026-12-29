@@ -1,0 +1,34 @@
+diff --git a/dm_spawn_protection.sp b/dm_spawn_protection.sp
+index c7dccfe..324d6f1 100644
+--- a/dm_spawn_protection.sp
++++ b/dm_spawn_protection.sp
+@@ -1,5 +1,6 @@
+ /**
+  * dm_spawn_protection.sp
++ * Modified by CorleonMatch on 2026-12-29 to end protection when CSS:DM stops.
+  * Adds spawn protection to CS:S DM.
+  * This file is part of CS:S DM, Copyright (C) 2005-2007 AlliedModders LLC
+  * by David "BAILOPAN" Anderson, http://www.bailopan.net/cssdm/
+@@ -98,6 +99,22 @@ public void OnClientDisconnect(int client)
+ 	}
+ }
+ 
++public void DM_OnShutdown()
++{
++	for (int client = 1; client <= MaxClients; client++)
++	{
++		if (g_PlayerTimers[client] == INVALID_HANDLE)
++			continue;
++
++		delete g_PlayerTimers[client];
++		if (IsClientInGame(client) && IsPlayerAlive(client))
++		{
++			SetEntData(client, g_HealthOffset, g_PlayerHealth[client]);
++			UTIL_Render(client, g_NormColor);
++		}
++	}
++}
++
+ public Action DM_OnClientDeath(int client)
+ {
+ 	if (g_PlayerTimers[client] != INVALID_HANDLE)

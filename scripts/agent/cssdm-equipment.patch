@@ -1,0 +1,210 @@
+diff --git a/dm_equipment.sp b/dm_equipment.sp
+index a59101f..63aafef 100644
+--- a/dm_equipment.sp
++++ b/dm_equipment.sp
+@@ -1,5 +1,6 @@
+ /**
+  * dm_equipment.sp
++ * Modified by CorleonMatch on 2026-12-29 to supply a per-match weapon pool.
+  * Adds preset spawning to CS:S DM.
+  * This file is part of CS:S DM, Copyright (C) 2005-2007 AlliedModders LLC
+  * by David "BAILOPAN" Anderson, http://www.bailopan.net/cssdm/
+@@ -38,6 +39,9 @@ Handle g_SpawnTimers[MAXPLAYERS+1];				/* Post-spawn timers */
+ Menu g_hPrimaryMenu = null;			/* Priamry menu Handle */
+ Menu g_hSecondaryMenu = null;		/* Secondary menu Handle */
+ Menu g_hEquipMenu = null;			/* Main equipment menu */
++bool g_CorleonPool = false;
++int g_LastDmSpawn[MAXPLAYERS+1];
++ConVar g_CorleonActive;
+ bool g_IsEnabled = false;						/* Whether the plugin should work */
+ int g_PrimaryChoices[MAXPLAYERS+1];					/* Primary weapon selections */
+ int g_SecondaryChoices[MAXPLAYERS+1];				/* Secondary weapon selections */
+@@ -111,6 +115,9 @@ enum WeaponOption
+ 
+ public void OnPluginStart()
+ {
++	RegServerCmd("cm_dm_equipment", Command_CorleonEquipment);
++	HookEvent("player_spawn", CheckManagedSpawn);
++	g_CorleonActive = CreateConVar("cm_cssdm_active", "0", "Managed CSS:DM is running with preset spawns", FCVAR_DONTRECORD);
+ 	char game[64];
+ 	GetGameFolderName(game, sizeof(game));
+ 	if (StrEqual(game, "csgo", false))
+@@ -146,6 +153,7 @@ public void OnEquipmentEnableChange(ConVar convar, const char[] oldValue, const
+ 
+ public void OnConfigsExecuted()
+ {
++	g_CorleonPool = false;
+ 	LoadDefaults();
+ 
+ 	if ((g_IsEnabled = LoadConfigFile("cfg/cssdm/cssdm.equip.txt")) == false)
+@@ -173,6 +181,82 @@ public void OnConfigsExecuted()
+ 	}
+ }
+ 
++// Configure the stock menus and bot pools with the Agent's allowed firearms.
++public Action Command_CorleonEquipment(int args)
++{
++	if (args != 1 || DM_IsRunning())
++	{
++		PrintToServer("CM_ERROR CSS:DM must be stopped before setting the weapon pool.");
++		return Plugin_Handled;
++	}
++
++	char csv[256], names[24][16];
++	GetCmdArg(1, csv, sizeof(csv));
++	int count = StrEqual(csv, "none") ? 0 : ExplodeString(csv, ",", names, sizeof(names), sizeof(names[]));
++	int indices[24];
++	DmWeaponType types[24];
++	for (int i = 0; i < count; i++)
++	{
++		indices[i] = DM_GetWeaponID(names[i]);
++		if (indices[i] == -1)
++		{
++			PrintToServer("CM_ERROR CSS:DM does not recognize weapon %s.", names[i]);
++			return Plugin_Handled;
++		}
++		types[i] = DM_GetWeaponType(indices[i]);
++		if (types[i] != DmWeapon_Primary && types[i] != DmWeapon_Secondary)
++		{
++			PrintToServer("CM_ERROR CSS:DM requires a firearm pool.");
++			return Plugin_Handled;
++		}
++	}
++
++	g_PrimaryCount = 0;
++	g_SecondaryCount = 0;
++	g_BotPrimaryCount = 0;
++	g_BotSecondaryCount = 0;
++	for (int i = 0; i < count; i++)
++	{
++		if (types[i] == DmWeapon_Primary)
++		{
++			g_PrimaryList[g_PrimaryCount++] = indices[i];
++			g_BotPrimaryList[g_BotPrimaryCount++] = indices[i];
++		}
++		else
++		{
++			g_SecondaryList[g_SecondaryCount++] = indices[i];
++			g_BotSecondaryList[g_BotSecondaryCount++] = indices[i];
++		}
++	}
++
++	g_AllowBuy = false;
++	g_AllowGunCommand = true;
++	g_PrimaryMenu = CSSDM_GUNMENU_YES;
++	g_SecondaryMenu = CSSDM_GUNMENU_YES;
++	g_IsEnabled = true;
++	g_CorleonPool = true;
++	BuildWeaponMenus();
++	PrintToServer("CM_DM_EQUIPMENT %d", count);
++	return Plugin_Handled;
++}
++
++public void DM_OnStartup()
++{
++	char method[32];
++	DM_GetSpawnMethod(method, sizeof(method));
++	g_CorleonActive.BoolValue = g_CorleonPool && StrEqual(method, "preset");
++}
++
++public void DM_OnShutdown()
++{
++	g_CorleonActive.BoolValue = false;
++	g_hEquipMenu.Cancel();
++	if (g_hPrimaryMenu != null)
++		g_hPrimaryMenu.Cancel();
++	if (g_hSecondaryMenu != null)
++		g_hSecondaryMenu.Cancel();
++}
++
+ public void OnClientCookiesCached(int client)
+ {
+ 	if (!cssdm_equipment_persistent.BoolValue || IsFakeClient(client))
+@@ -247,8 +331,52 @@ public void OnClientDisconnect(int client)
+ 	}
+ }
+ 
++void RemoveExcludedSpawnWeapon(int client, DmWeaponType slot, const int[] pool, int count)
++{
++	int weapon = DM_GetClientWeapon(client, slot);
++	if (weapon == -1)
++		return;
++
++	char classname[64];
++	GetEntityClassname(weapon, classname, sizeof(classname));
++	int index = DM_GetWeaponID(classname[7]);
++	for (int i = 0; i < count; i++)
++		if (pool[i] == index)
++			return;
++
++	if (RemovePlayerItem(client, weapon))
++		AcceptEntityInput(weapon, "Kill");
++}
++
++// The extension can suppress a duplicate player_spawn during an engine restart.
++// Only repair a missing forward, leaving placement and loadouts to CSS:DM.
++public void CheckManagedSpawn(Event event, const char[] name, bool silent)
++{
++	if (!g_CorleonActive.BoolValue || !ShouldRun())
++		return;
++
++	int client = GetClientOfUserId(event.GetInt("userid"));
++	if (client > 0 && IsPlayerAlive(client) && GetClientTeam(client) >= CS_TEAM_T)
++		RequestFrame(VerifyManagedSpawn, GetClientUserId(client));
++}
++
++public void VerifyManagedSpawn(int userid)
++{
++	int client = GetClientOfUserId(userid);
++	if (client == 0 || !IsClientInGame(client) || !IsPlayerAlive(client) ||
++		!g_CorleonActive.BoolValue || !ShouldRun() || GetClientTeam(client) < CS_TEAM_T)
++		return;
++
++	if (GetGameTickCount() - g_LastDmSpawn[client] > 1)
++	{
++		g_LastDmSpawn[client] = GetGameTickCount();
++		DM_RespawnClient(client, true);
++	}
++}
++
+ public void DM_OnClientSpawned(int client)
+ {
++	g_LastDmSpawn[client] = GetGameTickCount();
+ 	g_GunMenuAvailable[client] = true;
+ 
+ 	if (!ShouldRun())
+@@ -256,6 +384,11 @@ public void DM_OnClientSpawned(int client)
+ 		return;
+ 	}
+ 
++	if (g_CorleonPool)
++	{
++		RemoveExcludedSpawnWeapon(client, DmWeapon_Primary, g_PrimaryList, g_PrimaryCount);
++		RemoveExcludedSpawnWeapon(client, DmWeapon_Secondary, g_SecondaryList, g_SecondaryCount);
++	}
+ 	if (!IsFakeClient(client))
+ 	{
+ 		if (g_ArmorAmount > 0)
+@@ -985,7 +1118,13 @@ bool LoadConfigFile(const char[] path)
+ 	}
+ 
+ 	delete kv;
++	BuildWeaponMenus();
++	return true;
++}
+ 
++void BuildWeaponMenus()
++{
++	char value[255];
+ 	/* Build the primary menu */
+ 	if (g_hPrimaryMenu != null)
+ 	{
+@@ -1015,8 +1154,6 @@ bool LoadConfigFile(const char[] path)
+ 		g_hSecondaryMenu.AddItem("", value);
+ 	}
+ 	g_hSecondaryMenu.AddItem("", "Random");
+-
+-	return true;
+ }
+ 
+ void SetClientArmor(int client, int armor)

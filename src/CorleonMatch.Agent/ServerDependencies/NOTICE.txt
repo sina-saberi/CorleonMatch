@@ -1,8 +1,14 @@
-CorleonMatch server dependencies (unmodified upstream binaries)
+CorleonMatch server dependencies
 
 CSS:DM 2.1.6-git328 (SourceMod 1.12 build)
 Copyright AlliedModders LLC and contributors; GPL version 2 or later.
 https://github.com/alliedmodders/cssdm/releases/tag/v2.1.6-git328
+
+CorleonMatch modified dm_equipment to accept a per-match firearm pool and
+dm_spawn_protection to clear spawn protection at the switch to official play.
+These SourcePawn plugins remain GPL version 2 or later. Their complete modified
+source is in addons/sourcemod/scripting, and their patches are beside this notice.
+The other CSS:DM binaries are upstream builds.
 
 SourceMod 1.12.0.7265, with the CS:S gamedata update from 1.12.0.7268
 Copyright SourceMod Development Team and contributors; GPL version 3
@@ -23,7 +29,7 @@ upstream instructions for obtaining the external engine SDK and build tools.
 
 CorleonMatch relocates CSS:DM plugins into plugins/disabled/cssdm and excludes
 other games' engine-specific DLLs, optional GeoIP/MySQL/cURL extensions,
-the MaxMind database and debug symbols. Runtime binaries and
-upstream configuration contents are not modified. CorleonMatch controls
+the MaxMind database and debug symbols. Upstream configurations are preserved.
+CorleonMatch controls
 activation, bot quotas and match rules. Dependencies run only on the host;
 joining players need no additional client plugins or software.

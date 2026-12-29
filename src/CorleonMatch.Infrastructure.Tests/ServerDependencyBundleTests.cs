@@ -79,7 +79,7 @@ public sealed class ServerDependencyBundleTests
             {
                 var files = Enumerable.Range(0, 10).Select(index => new { Path = index == 0 ? path : $"addons/test{index}.dll", Sha256 = hash, PreserveExisting = false });
                 using (var writer = new StreamWriter(zip.CreateEntry("manifest.json").Open()))
-                    writer.Write(JsonSerializer.Serialize(new { Version = "cssdm-328-sm-7265-gamedata-7268-mm-1231", Files = files }));
+                    writer.Write(JsonSerializer.Serialize(new { Version = ServerDependencyBundle.BundleVersion, Files = files }));
                 using (var writer = new StreamWriter(zip.CreateEntry(path).Open())) writer.Write("invalid payload");
             }
             memory.Position = 0;

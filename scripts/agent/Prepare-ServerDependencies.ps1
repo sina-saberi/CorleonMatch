@@ -20,6 +20,22 @@ $gameData = Join-Path $CachePath 'game.css.txt'
 if (!(Test-Path -LiteralPath $gameData)) { Invoke-WebRequest $gameDataUrl -OutFile $gameData }
 if ((Get-FileHash -LiteralPath $gameData).Hash -ne '15651DED10BE31BFEED87D3AE7B55864B4D6F78F8FE095E35099BE2EEA0A52D7') { throw 'Invalid CS:S gamedata.' }
 
+$cssdmBuild = Join-Path $CachePath ('cssdm-build-' + [guid]::NewGuid().ToString('N'))
+[IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $CachePath 'sourcemod.zip'), $cssdmBuild)
+[IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $CachePath 'cssdm.zip'), $cssdmBuild, $true)
+$scripting = Join-Path $cssdmBuild 'addons/sourcemod/scripting'
+$patchedPlugins = @{
+    'dm_equipment' = 'cssdm-equipment.patch'
+    'dm_spawn_protection' = 'cssdm-spawn-protection.patch'
+}
+foreach ($plugin in $patchedPlugins.Keys) {
+    $patch = Join-Path $PSScriptRoot $patchedPlugins[$plugin]
+    & git -C $scripting -c core.autocrlf=false apply --ignore-space-change $patch
+    if ($LASTEXITCODE -ne 0) { throw "CSS:DM patch failed for $plugin." }
+    & (Join-Path $scripting 'spcomp64.exe') (Join-Path $scripting "$plugin.sp") "-i$scripting/include" "-o$scripting/$plugin.smx"
+    if ($LASTEXITCODE -ne 0) { throw "CSS:DM compilation failed for $plugin." }
+}
+
 # Accompany GPL binaries with their matching upstream source, pinned submodules,
 # build scripts and notices. Metamod uses zlib; its notice is included as well.
 $sources = @(
@@ -72,6 +88,11 @@ try {
                 if ($path.StartsWith('addons/sourcemod/configs/geoip/') -or $path -match '/extensions/(x64/)?(geoip|dbi\.mysql|curl)\.') { continue }
                 if ($package.Name -eq 'cssdm') { $path = $path.Replace('plugins/cssdm/', 'plugins/disabled/cssdm/') }
                 if ($path -eq 'addons/sourcemod/gamedata/sm-cstrike.games/game.css.txt') { continue }
+                $plugin = [IO.Path]::GetFileNameWithoutExtension($path)
+                if ($package.Name -eq 'cssdm' -and $path -match '\.(sp|smx)$' -and $patchedPlugins.ContainsKey($plugin)) {
+                    Add-Bytes $path ([IO.File]::ReadAllBytes((Join-Path $scripting ([IO.Path]::GetFileName($path)))))
+                    continue
+                }
                 $stream = $entry.Open(); $bytes = [IO.MemoryStream]::new()
                 try { $stream.CopyTo($bytes); Add-Bytes $path $bytes.ToArray() ($path.StartsWith('cfg/') -or $path.StartsWith('addons/sourcemod/configs/') -or $path.EndsWith('.ini') -or $path.EndsWith('.vdf')) }
                 finally { $stream.Dispose(); $bytes.Dispose() }
@@ -81,7 +102,10 @@ try {
     Add-Bytes 'addons/sourcemod/gamedata/sm-cstrike.games/game.css.txt' ([IO.File]::ReadAllBytes($gameData))
     Add-Bytes 'addons/corleon-dependencies/sources.zip' ([IO.File]::ReadAllBytes($sourceZipPath))
     Add-Bytes 'addons/corleon-dependencies/NOTICE.txt' ([IO.File]::ReadAllBytes((Join-Path $output 'NOTICE.txt')))
-    $manifest = @{ Version='cssdm-328-sm-7265-gamedata-7268-mm-1231'; Packages=$packages; GameDataSource=$gameDataUrl; Files=@($entries.Values) } | ConvertTo-Json -Depth 6
+    foreach ($patch in $patchedPlugins.Values) {
+        Add-Bytes "addons/corleon-dependencies/$patch" ([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot $patch)))
+    }
+    $manifest = @{ Version='cssdm-328-cm1-sm-7265-gamedata-7268-mm-1231'; Packages=$packages; GameDataSource=$gameDataUrl; Files=@($entries.Values) } | ConvertTo-Json -Depth 6
     $entry = $bundle.CreateEntry('manifest.json'); $stream = $entry.Open()
     try { $bytes=[Text.Encoding]::UTF8.GetBytes($manifest); $stream.Write($bytes) } finally { $stream.Dispose() }
 } finally { $bundle.Dispose() }
