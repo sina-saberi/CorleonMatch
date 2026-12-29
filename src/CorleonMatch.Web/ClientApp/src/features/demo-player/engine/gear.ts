@@ -12,6 +12,14 @@ export function modelKey(value: string, team: number) {
   return id
 }
 
+export function isSniper(item: string) {
+  return /^(?:weapon_)?(awp|scout|g3sg1|sg550)$/i.test(item.trim())
+}
+
+export function isScoped(pose: Pose) {
+  return pose.fov !== undefined && pose.fov < 60 && isSniper(pose.item)
+}
+
 const firearms = new Set(['ak47', 'aug', 'awp', 'deagle', 'elite', 'famas', 'fiveseven',
   'g3sg1', 'galil', 'glock', 'm249', 'm3', 'm4a1', 'mac10', 'mp5', 'p228', 'p90',
   'scout', 'sg550', 'sg552', 'tmp', 'ump45', 'usp', 'xm1014'])

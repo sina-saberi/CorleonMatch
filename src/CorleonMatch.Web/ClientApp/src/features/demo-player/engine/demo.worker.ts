@@ -1,6 +1,6 @@
 import { parseDemo, readDemoInfo } from '@gdrjs/core'
 import { createCssReplayEngine } from './css-engine'
-import { indexMotion, visible, type Match, type ParseMessage, type ViewSample, type BombPosition, type VisualBurst } from './replay'
+import { indexMotion, visible, type Match, type ParseMessage, type ViewSample, type BombPosition, type VisualBurst, type BloodHit } from './replay'
 
 function send(message: ParseMessage, buffers: ArrayBuffer[] = []) {
   self.postMessage(message, { transfer: buffers })
@@ -12,7 +12,8 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
     const views: ViewSample[][] = []
     const bombs: BombPosition[] = []
     const bursts: VisualBurst[] = []
-    const cssReplayEngine = createCssReplayEngine(views, bombs, bursts)
+    const bloodHits: BloodHit[] = []
+    const cssReplayEngine = createCssReplayEngine(views, bombs, bursts, bloodHits)
     const header = readDemoInfo(bytes, [cssReplayEngine])
     if (header.game !== 'css') throw new Error('Expected a Counter-Strike: Source recording (cstrike).')
     let last = 0
@@ -36,6 +37,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
     }
     const match: Match = {
       info, players, frames, tracks, rounds, warnings, strings, teamNames, inventory, grenades, views, bombs, bursts,
+      bloodHits: bloodHits.sort((a, b) => a.t - b.t),
       motion: indexMotion(frames, tracks, events),
       events: events.filter(e => ['kill', 'hurt', 'bomb', 'grenade', 'blind', 'round_start', 'freeze_end', 'round_end'].includes(e.type))
         .sort((a, b) => a.t - b.t || a.tick - b.tick),
