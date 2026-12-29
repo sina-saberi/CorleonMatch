@@ -20,8 +20,8 @@ public static class CreateTournamentHandler
             command.ScheduledDate, command.ScheduledTime, command.Maps,
             new MatchConfiguration(command.Rounds, command.SwitchAfter, command.RoundTime, command.BuyTime,
                 command.FreezeTime, command.BombTime, command.StartMoney, command.FriendlyFire),
-            new WarmupConfiguration(command.WarmupEnabled, command.BeforeEveryMap, command.WarmupFriendlyFire),
-            command.Capacity, command.WarmupMaps, command.WarmupWeapons, command.RestrictedWeapons);
+            new WarmupConfiguration(command.WarmupEnabled, command.WarmupFriendlyFire),
+            command.Capacity, command.WarmupWeapons, command.RestrictedWeapons);
         tournaments.Add(tournament);
         audit.Add(TournamentAudit.Record(user, tournament, AuditAction.Created));
         await unitOfWork.SaveChangesAsync(token);

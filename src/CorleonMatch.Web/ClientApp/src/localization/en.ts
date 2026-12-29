@@ -112,7 +112,7 @@ export const en = {
 
     "warmup": "Start warmup",
 
-    "warmupRequired": "Enable warmup for every tournament map before starting.",
+    "warmupRequired": "Enable tournament warmup before starting.",
 
     "start": "Start match",
 
@@ -955,7 +955,6 @@ export const en = {
 
   "validation": {
 
-    "warmupMaps": "Select at least one warmup map and no more than the tournament map count.",
 
     "warmupWeapons": "Select at least one allowed warmup weapon.",
 
@@ -1528,11 +1527,7 @@ export const en = {
 
     "deathmatch": "Deathmatch warmup: random safe spawns, protection until you act or five seconds pass, unlimited money and a random allowed weapon.",
 
-    "maps": "Warmup maps",
-
-    "sameMaps": "Use tournament maps",
-
-    "mapLimit": "{{selected}} / {{max}} maps selected. Warmup maps repeat in order before each match.",
+    "maps": "Tournament map order",
 
     "applyConfig": "Apply configuration",
 
@@ -1541,8 +1536,6 @@ export const en = {
     "description": "Configure the preparation period before competitive play.",
 
     "enabled": "Enable warmup",
-
-    "beforeEveryMap": "Warmup before every map",
 
     "unlimitedMoney": "Unlimited money",
 

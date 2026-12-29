@@ -64,7 +64,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["Alive"] = ("LocPlayerAlive", "زنده"),
         ["Dead"] = ("LocPlayerDead", "کشته‌شده"),
         ["Not recorded"] = ("LocPhaseUnknown", "ثبت نشده"),
-        ["Warmup must be enabled for every map before starting this tournament."] = ("LocWarmupRequired", "پیش از شروع این تورنمنت، گرم‌کردن باید برای همه نقشه‌ها فعال باشد."),
+        ["Enable tournament warmup before starting."] = ("LocWarmupRequired", "پیش از شروع تورنمنت، گرم‌کردن را فعال کنید."),
         ["Start warmup before starting the official match."] = ("LocWarmupFirst", "پیش از شروع بازی رسمی، گرم‌کردن را آغاز کنید."),
         ["Copy connection command"] = ("LocCopyConnect", "کپی دستور اتصال"),
         ["Copied"] = ("LocConnectCopied", "کپی شد"),

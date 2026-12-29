@@ -24,15 +24,12 @@ export const tournamentCreateSchema = z.object({
   friendlyFire: z.boolean(),
   warmup: z.object({
     enabled: z.boolean(),
-    beforeEveryMap: z.boolean(),
-    maps: z.array(z.string()).refine(values => new Set(values).size === values.length && values.every(id => mapCatalog.some(map => map.id === id)), 'maps'),
     friendlyFire: z.boolean(),
     allowedWeapons: z.array(z.string()).refine(values => new Set(values).size === values.length && values.every(id => weaponCatalog.some(weapon => weapon.id === id)), 'weapons'),
   }),
   restrictedWeapons: z.array(z.string()).refine(values => new Set(values).size === values.length && values.every(id => weaponCatalog.some(weapon => weapon.id === id)), 'weapons'),
 }).superRefine((data, ctx) => {
   if (data.switchAfter >= data.rounds) ctx.addIssue({ code: 'custom', path: ['switchAfter'], message: 'half' })
-  if (data.warmup.enabled && (data.warmup.maps.length === 0 || data.warmup.maps.length > data.maps.length)) ctx.addIssue({ code: 'custom', path: ['warmup', 'maps'], message: 'warmupMaps' })
   if (data.warmup.enabled && data.warmup.allowedWeapons.length === 0) ctx.addIssue({ code: 'custom', path: ['warmup', 'allowedWeapons'], message: 'warmupWeapons' })
   if (data.buyTime > data.roundTime) ctx.addIssue({ code: 'custom', path: ['buyTime'], message: 'buy' })
 })
@@ -48,7 +45,7 @@ export function tournamentDefaults(language: AppLanguage): TournamentCreateValue
     maps: ['de_dust2', 'de_inferno', 'de_mirage'], rounds: 16, switchAfter: 8, capacity: 10,
     roundTime: 180, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800,
     friendlyFire: true,
-    warmup: { enabled: true, beforeEveryMap: true, maps: ['de_dust2', 'de_inferno', 'de_mirage'], friendlyFire: false, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
+    warmup: { enabled: true, friendlyFire: false, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
     restrictedWeapons: ['g3sg1'],
   }
 }

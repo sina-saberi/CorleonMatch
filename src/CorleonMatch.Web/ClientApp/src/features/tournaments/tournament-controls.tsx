@@ -8,8 +8,7 @@ export function TournamentControls({ detail }: { detail: AgentTournamentDetail }
   const { status, mutation } = useTournamentOperations(detail)
   const controls = status.isSuccess && !status.isRefetchError && status.data.available ? status.data.controls ?? null : null
   const warmupRequired = detail.tournament.canManage && ['Upcoming', 'Prepared'].includes(detail.run?.phase ?? detail.tournament.status) &&
-    (!detail.warmup.enabled || !detail.maps.length || detail.maps.some(map => !map.warmupEnabled) ||
-      (detail.maps.length > 1 && !detail.warmup.beforeEveryMap))
+    !detail.warmup.enabled
 
   return <MatchControls controls={controls} pending={mutation.isPending} execute={action => mutation.mutateAsync(action)}
     notice={warmupRequired && <p role="status" className="mt-3 text-xs text-muted-foreground">{t('matchResults.warmupRequired')}</p>} />

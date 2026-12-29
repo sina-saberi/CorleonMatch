@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## Tournament warmup follows match order — 2026-12-29
+
+- Enabled deathmatch warmup runs on each scheduled tournament map, in the same order. The warmup popup shows the order as read-only and no longer offers a separate map picker or a per-map warmup toggle. The existing tournament start readiness requirement still applies.
+- The server derives warmup from the tournament map list for new edits and reads of older configurations. Legacy API fields are accepted for compatibility. Active Agent checkpoints retain recovery for a previously selected practice map. No database migration is required.
+- Solution build, frontend build and lint, OpenAPI and realtime contract checks, and 74 focused tests passed. A disposable PostgreSQL fixture verified create, edit and Agent detail behavior with legacy overrides. The realtime check required regenerating LF line endings in the Windows checkout and produced no tracked diff. Existing build advisories include YamlDotNet NU1903, Vite chunk size and the offline exporter's missing web root. The live HTTP, browser and CS:S server flow remains unverified.
+
 ## Consolidate branches into dev — 2026-12-28
 
 - Owner authorized committing all current work, merging every local/remote branch into dev, pushing dev, and removing branches other than master/dev after verifying inclusion. The fetched origin has only master/dev; local sina/casual-match-management is the only outstanding branch. Master is already an ancestor of dev. Detached worktrees and the pre-existing stash are outside branch consolidation and are preserved.

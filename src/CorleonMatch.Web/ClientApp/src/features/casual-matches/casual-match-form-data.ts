@@ -15,7 +15,7 @@ export function casualMatchFormValues(language: AppLanguage, match?: CasualMatch
     roundTime: Number(settings?.roundTime ?? defaults.roundTime), buyTime: Number(settings?.buyTime ?? defaults.buyTime),
     freezeTime: Number(settings?.freezeTime ?? defaults.freezeTime), bombTime: Number(settings?.bombTime ?? defaults.bombTime),
     startMoney: Number(settings?.startMoney ?? defaults.startMoney),
-    warmup: { ...defaults.warmup, enabled: false, maps: [] },
+    warmup: { ...defaults.warmup, enabled: false },
   }
 }
 

@@ -6,9 +6,9 @@ public sealed record WarmupConfiguration
 {
     private WarmupConfiguration() { }
 
-    public WarmupConfiguration(bool enabled = true, bool beforeEveryMap = true, bool friendlyFire = false)
+    public WarmupConfiguration(bool enabled = true, bool friendlyFire = false)
     {
-        Enabled = enabled; BeforeEveryMap = beforeEveryMap; FriendlyFire = friendlyFire;
+        Enabled = enabled; BeforeEveryMap = enabled; FriendlyFire = friendlyFire;
     }
 
     public bool Enabled { get; private init; }

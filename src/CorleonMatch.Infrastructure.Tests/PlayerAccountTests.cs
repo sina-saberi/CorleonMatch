@@ -21,6 +21,10 @@ using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Entities;
 using CorleonMatch.Domain.Identity.Enums;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Players;
+using CorleonMatch.Infrastructure.Persistence;
+using CorleonMatch.Realtime.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
@@ -38,6 +42,56 @@ public sealed class AccountAdmissionCollection;
 [Collection("Account and admission")]
 public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
+    [Fact]
+    public async Task TournamentWarmupUsesOfficialOrderForLegacyRequestsAndStoredMaps()
+    {
+        await using var db = fixture.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var host = new ApplicationUser();
+        db.Users.Add(host);
+        db.Add(Player.Human(host.Id, "Warmup test host"));
+        await db.SaveChangesAsync();
+
+        var authentication = new TestAuthentication { Actor = new(host.Id, "Warmup test host", [SystemRoles.Administrator]) };
+        var players = new Repository<Player>(db);
+        var tournaments = new Repository<Tournament>(db);
+        var audit = new Repository<AuditLog>(db);
+        var date = new DateOnly(2099, 1, 1);
+        var time = new TimeOnly(15, 0);
+        var id = await CreateTournamentHandler.Handle(new(host.Id, "Warmup order", "", date, time,
+            ["de_dust2", "de_inferno"], 10, 16, 8, 180, 30, 5, 35, 800,
+            true, true, false, false, ["aim_warmup"], ["glock"], []), authentication, players, tournaments, audit, db, default);
+
+        async Task<AgentTournamentDetail> ReadDetail()
+        {
+            var detail = await GetAgentTournamentHandler.Handle(new(id), authentication, tournaments,
+                new Repository<ConnectedAccount>(db), new Repository<TournamentRun>(db), new AgentPlayerNames(db), default);
+            return Assert.IsType<AgentTournamentDetail>(detail);
+        }
+
+        var created = await ReadDetail();
+        Assert.Equal(["de_dust2", "de_inferno"], created.Maps.Select(m => m.Name));
+        Assert.True(created.Warmup.BeforeEveryMap);
+        Assert.All(created.Maps, map => { Assert.True(map.WarmupEnabled); Assert.Null(map.WarmupMapName); });
+
+        var stored = (await tournaments.FindAsync([id]))!;
+        db.Entry(stored.Warmup).Property(w => w.BeforeEveryMap).CurrentValue = false;
+        db.Entry(stored.Maps[0]).Property(m => m.WarmupMapName).CurrentValue = "aim_warmup";
+        db.Entry(stored.Maps[1]).Property(m => m.WarmupEnabled).CurrentValue = false;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var legacy = await ReadDetail();
+        Assert.True(legacy.Warmup.BeforeEveryMap);
+        Assert.All(legacy.Maps, map => { Assert.True(map.WarmupEnabled); Assert.Null(map.WarmupMapName); });
+
+        await UpdateTournamentHandler.Handle(new(id, legacy.Tournament.Version, new(host.Id, "Warmup order", "", date, time,
+            ["de_inferno", "de_dust2"], 10, 16, 8, 180, 30, 5, 35, 800,
+            true, true, false, false, ["aim_warmup"], ["glock"], [], [], [])), authentication, players, tournaments, audit, db, default);
+        var edited = await ReadDetail();
+        Assert.Equal(["de_inferno", "de_dust2"], edited.Maps.Select(m => m.Name));
+        Assert.All(edited.Maps, map => { Assert.True(map.WarmupEnabled); Assert.Null(map.WarmupMapName); });
+    }
+
     [Fact]
     public async Task AvatarSurvivesFreshScopesAndReplacementWithoutAllowingUnauthorizedWrites()
     {

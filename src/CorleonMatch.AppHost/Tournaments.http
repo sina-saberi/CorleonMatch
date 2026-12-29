@@ -14,7 +14,7 @@ GET {{host}}/api/tournaments/players
 # @name tournamentCsrf
 GET {{host}}/api/auth/csrf
 
-### Create tournament with an empty roster (201); no CSRF 400; bot host 400
+### Create tournament with an empty roster and legacy warmup fields (201); no CSRF 400; bot host 400
 # @name createdTournament
 POST {{host}}/api/tournaments
 Content-Type: application/json
@@ -27,8 +27,8 @@ X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
   "maps": ["de_dust2", "de_inferno"], "capacity": 10,
   "rounds": 16, "switchAfter": 8, "roundTime": 180,
   "buyTime": 30, "freezeTime": 5, "bombTime": 35, "startMoney": 800,
-  "friendlyFire": true, "warmupEnabled": true, "beforeEveryMap": true,
-  "warmupFriendlyFire": false, "warmupMaps": ["de_dust2", "de_inferno"],
+  "friendlyFire": true, "warmupEnabled": true, "beforeEveryMap": false,
+  "warmupFriendlyFire": false, "warmupMaps": ["aim_warmup"],
   "warmupWeapons": ["glock", "usp"], "restrictedWeapons": ["g3sg1"]
 }
 
@@ -41,7 +41,9 @@ GET {{host}}/api/agent/tournaments
 GET {{host}}/api/agent/tournaments/{{upcomingTournamentId}}?useGameNames=true
 
 # Read the created ID from the response and confirm GET /api/agent/tournaments/{id} returns an empty roster.
+# Expect de_dust2 then de_inferno, both with warmupEnabled true, no warmupMapName and warmup.beforeEveryMap true.
 # PUT /api/tournaments/{id} accepts { id, expectedVersion, configuration: <create body plus alpha and bravo player ID arrays> }.
+# Repeat with the official maps reversed and confirm the warmup order follows them.
 # Verify old expectedVersion yields 409, duplicate/unknown players 400, non-admin 403.
 # Replace one bot with a catalog human ID to verify mixed roster and normal capacity enforcement.
 # These requests have not been executed against a live database in this implementation pass.

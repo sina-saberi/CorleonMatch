@@ -5,7 +5,7 @@ namespace CorleonMatch.Agent.Tournaments;
 /// <summary>Defines warmup phase selection and progression rules.</summary>
 public static class AgentWarmupFlow
 {
-    public const string ConfigurationError = "Select at least one warmup map before starting this tournament.";
+    public const string ConfigurationError = "Enable tournament warmup before starting.";
 
     public static bool IsStandalone(AgentTournamentDetail detail) => detail.Tournament.Kind is "Casual" or "Deathmatch";
 
