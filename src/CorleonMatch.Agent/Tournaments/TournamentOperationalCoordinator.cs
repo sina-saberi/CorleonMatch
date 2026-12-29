@@ -456,9 +456,10 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
         for (var index = 0; index < roster.Length; index++)
         {
             var old = roster[index];
-            if (old.IsBot || !string.IsNullOrEmpty(old.GameId)) continue;
+            if (old.IsBot) continue;
             var fresh = detail.Roster.SingleOrDefault(p => p.UserId == old.UserId);
-            if (fresh?.GameId is not { Length: 17 } gameId || !gameId.All(char.IsAsciiDigit) || !Regex.IsMatch(old.UserId, "^[A-Za-z0-9_-]{1,128}$")) continue;
+            if (fresh?.GameId is not { Length: 17 } gameId || gameId == old.GameId ||
+                !gameId.All(char.IsAsciiDigit) || !Regex.IsMatch(old.UserId, "^[A-Za-z0-9_-]{1,128}$")) continue;
             var reply = await _server!.CommandAsync($"cm_bind_identity {old.UserId} {gameId}", _lifetime.Token);
             if (!reply.Contains("CM_IDENTITY_BOUND", StringComparison.Ordinal)) throw new TournamentOperationException("Server did not confirm the linked game identity.");
             roster[index] = old with { GameId = gameId };

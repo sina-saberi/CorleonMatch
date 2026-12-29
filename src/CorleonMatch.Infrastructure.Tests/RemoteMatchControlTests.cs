@@ -3,6 +3,7 @@ using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Domain.Audit.Entities;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
@@ -25,7 +26,8 @@ public sealed class RemoteMatchControlTests
         run.Observe(phase, 0, 1, 0, 0, "", "[]");
         var agent = new Agent();
         var receipt = await RemoteAgentOperationHandler.Handle(new ExecuteRemoteAgentOperation(match.Id, match.Version, "reset"),
-            new Operator(), new ReadRepository<Tournament>(match), new ReadRepository<TournamentRun>(run), agent, new Work(), default);
+            new Operator(), new ReadRepository<Tournament>(match), new ReadRepository<TournamentRun>(run),
+            agent, new ReadRepository<AuditLog>(), new Work(), default);
         Assert.True(receipt.Succeeded);
         Assert.Equal("reset", agent.Command?.Action);
         Assert.Equal(match.Id, agent.Command?.TournamentId);
@@ -43,7 +45,8 @@ public sealed class RemoteMatchControlTests
         var agent = new Agent();
         var error = await Assert.ThrowsAsync<TournamentOperationRejectedException>(() => RemoteAgentOperationHandler.Handle(
             new ExecuteRemoteAgentOperation(match.Id, match.Version, "reset"), new Operator(),
-            new ReadRepository<Tournament>(match), new ReadRepository<TournamentRun>(run), agent, new Work(), default));
+            new ReadRepository<Tournament>(match), new ReadRepository<TournamentRun>(run),
+            agent, new ReadRepository<AuditLog>(), new Work(), default));
         Assert.Equal("OperationUnavailableInPhase", error.Code);
         Assert.Null(agent.Command);
     }
@@ -55,7 +58,8 @@ public sealed class RemoteMatchControlTests
         var agent = new Agent();
         await Assert.ThrowsAsync<ArgumentException>(() => RemoteAgentOperationHandler.Handle(
             new ExecuteRemoteAgentOperation(match.Id, match.Version, "warmup"), new Operator(),
-            new ReadRepository<Tournament>(match), new ReadRepository<TournamentRun>(), agent, new Work(), default));
+            new ReadRepository<Tournament>(match), new ReadRepository<TournamentRun>(),
+            agent, new ReadRepository<AuditLog>(), new Work(), default));
         Assert.Null(agent.Command);
     }
 

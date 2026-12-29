@@ -136,7 +136,6 @@ public sealed class GameLinkCodeTests(PostgreSqlFixture fixture) : IClassFixture
         var competing = await Task.WhenAll(CompetingRedemption(), CompetingRedemption());
         Assert.Single(competing, linked => linked);
         Assert.False((await Redeem(current.Code)).Linked);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Issue(player));
         using (var scope = host.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -146,6 +145,21 @@ public sealed class GameLinkCodeTests(PostgreSqlFixture fixture) : IClassFixture
             Assert.Null(snapshots.Single(p => maps.Single(m => m.Id == p.MapMatchId).TournamentMapId == firstMap).SteamId64);
             Assert.Equal(gameId, snapshots.Single(p => maps.Single(m => m.Id == p.MapMatchId).TournamentMapId == lastMap).SteamId64);
             Assert.Single(await db.ConnectedAccounts.Where(a => a.UserId == playerId).ToArrayAsync());
+        }
+        const string replacementGameId = "76561198012345683";
+        var replacement = await Issue(player);
+        Assert.True((await Redeem(replacement.Code, id: replacementGameId)).Linked);
+        Assert.False((await Redeem(replacement.Code, id: gameId)).Linked);
+        using (var scope = host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var account = await db.ConnectedAccounts.SingleAsync(a => a.UserId == playerId);
+            Assert.Equal(replacementGameId, account.ExternalId);
+            Assert.False(await db.ConnectedAccounts.AnyAsync(a => a.ExternalId == gameId));
+            var snapshots = await db.Set<MatchPlayer>().Where(p => p.UserId == playerId).ToArrayAsync();
+            var maps = await db.Set<MapMatch>().ToArrayAsync();
+            Assert.Null(snapshots.Single(p => maps.Single(m => m.Id == p.MapMatchId).TournamentMapId == firstMap).SteamId64);
+            Assert.Equal(replacementGameId, snapshots.Single(p => maps.Single(m => m.Id == p.MapMatchId).TournamentMapId == lastMap).SteamId64);
         }
         foreach (var (kind, actor, lateGameId) in new[]
         {
@@ -175,6 +189,7 @@ public sealed class GameLinkCodeTests(PostgreSqlFixture fixture) : IClassFixture
                 runId = liveRun.Id;
             }
             var lateCode = await Issue(actor);
+            Assert.False((await Redeem(lateCode.Code, mapIndex: 0, id: replacementGameId)).Linked);
             Assert.True((await Redeem(lateCode.Code, mapIndex: 0, id: lateGameId)).Linked);
             using var verification = host.Services.CreateScope();
             var database = verification.ServiceProvider.GetRequiredService<ApplicationDbContext>();

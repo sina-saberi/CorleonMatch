@@ -13,10 +13,10 @@ public sealed class MatchPlayer
     public string? SteamId64 { get => _steamId64; init => _steamId64 = value; }
     public bool IsBot { get; init; }
 
-    public void BindInitialGameIdentity(string gameId)
+    public void SetGameIdentity(string gameId)
     {
-        if (IsBot || gameId.Length != 17 || !gameId.All(char.IsAsciiDigit) || (_steamId64 is not null && _steamId64 != gameId))
-            throw new InvalidOperationException("Frozen game identity cannot be replaced.");
+        if (IsBot || gameId.Length != 17 || !gameId.All(char.IsAsciiDigit))
+            throw new InvalidOperationException("Invalid match player game identity.");
         _steamId64 = gameId;
     }
 }

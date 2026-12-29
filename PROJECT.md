@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## Standalone match abort and profile game relinking — 2026-12-29
+
+- The standalone match action menu can abort an ongoing session even if its Agent is offline. The abort saves the terminal state and frees the active slot while retaining recorded results. The Agent shuts down an owned server after seeing the abort. Standalone reset and Deathmatch shutdown recovery remain available through their existing paths.
+- A player can generate a fresh game link code while an account is linked. Successful redemption updates the profile and current and future map snapshots. Completed maps retain their original identities, and a game identity remains exclusive to one player. The Agent and SourceMod plugin synchronize the new identity to the assigned slot.
+- Integration verification passed 39 backend tests against disposable PostgreSQL 17 and 11 frontend match-detail tests. The solution and frontend builds, lint, API drift check, replay regressions, and SourcePawn compilation passed. The Agent reset scripts passed syntax checks. Browser and live CS:S acceptance and deployment are pending.
+
 ## Demo player crosshair and hit effects — 2026-12-29
 
 - The first-person replay view shows a centered crosshair for equipped non-sniper items. AWP, Scout, G3SG1 and SG550 retain the recorded scope when zoomed.

@@ -30,7 +30,7 @@ export function PlayerActions({ player, administrator, self }: { player: PlayerC
         <div title={self?t('players.noSelfDelete'):!allowed?reason:undefined}><Button disabled={!allowed||self} variant="ghost" className="w-full justify-start text-destructive hover:text-destructive" onClick={()=>{setOpen(false);setAction('delete')}}><Trash2/>{t('players.delete')}</Button></div>
       </PopoverContent>
     </Popover>
-    {action==='link'&&<PlayerGameLinkDialog playerId={player.id} receipt={linkCode.data} pending={linkCode.isPending} failed={linkCode.isError}
+    {action==='link'&&<PlayerGameLinkDialog receipt={linkCode.data} pending={linkCode.isPending} failed={linkCode.isError}
       onGenerate={()=>{linkCode.reset();linkCode.mutate()}} onClose={()=>{linkCode.reset();setAction(null)}}/>}
     {(action==='reset'||action==='delete')&&<PlayerActionDialog player={player} action={action} onClose={()=>setAction(null)}/>}
   </>

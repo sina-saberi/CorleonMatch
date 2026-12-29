@@ -275,7 +275,7 @@ Start Match begins official play and recording on the already loaded map once th
 
 Tournament controls always show Start Warmup/Start Match, Pause, Resume, Launch & Join and Recover Server. Unavailable actions are disabled. Launch & Join is available for a ready ongoing server even without a team assignment; the server plugin keeps unassigned players on the spectator team. Ongoing tournaments are visible to signed-in Agent users for spectating; operator permissions remain required for match controls.
 
-Ready participants can also copy the connection command from the Web tournament page and join without installing the Agent. An unlinked player remains a spectator. In their own Web profile action menu, **Link game account** opens a dialog with a copyable `!link CODE` command and a local expiry time. Each newly generated code replaces the previous one, expires after 20 minutes, and is consumed atomically after successful linking. Enter the command in game chat during warmup; no embedded browser or password entry is needed in CS:S. Invalid/expired/replaced/used codes leave the player spectating. Code generation requires participation permission and an unlinked, enabled account.
+Ready participants can copy the connection command from the Web tournament page and join without installing the Agent. An unlinked player remains a spectator. In their own Web profile action menu, **Link game account** opens a dialog with a copyable `!link CODE` command and a local expiry time, even if they already have a game link. Enter the command from the game client you want to use during tournament warmup. Successful redemption replaces the player's previous game link for the current and future maps. Each code works once, expires after 20 minutes, and is replaced when the player generates another code. Code generation requires an enabled account with participation permission. Each game identity can belong to one player.
 
 Operations plugin 1.3.13 handles the chat command without broadcasting it and
 passes a SHA-256 verifier, rather than the displayed code, through the owning
@@ -318,6 +318,9 @@ server goes straight into play without waiting for the full roster. Casual
 initialization needs a connected player on each side. Roster players can join
 or reconnect during play and link their account with `!link CODE` if needed.
 Players can use the connection command on the match page.
+Use **Abort match** in the match action menu to end a saved session and release
+its slot, including when its Agent is offline. If the server continues running,
+stop it on the host.
 Casual defaults to 16 rounds with a side switch after eight. Deathmatch defaults to five
 minutes. Pick five or ten minutes, or enter a whole number from 1 to 60.
 The timer starts when play goes live and stops during pauses. At expiry the

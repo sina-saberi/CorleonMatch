@@ -50,6 +50,7 @@ X-CSRF-TOKEN: {{operationCsrf.response.body.$.token}}
 # A connected Agent still shuts down its owned server and preserves files on its next synchronization.
 # Late Agent reports must not reactivate an aborted run or overwrite its saved results.
 # Without explicit abort, normal stop/completion still requires the Agent acknowledgement.
+# The standalone abort request below also releases the slot.
 # Requests are provided for Visual Studio acceptance; no live PostgreSQL workflow was run in this pass.
 
 
@@ -88,6 +89,19 @@ X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
   "tournamentId": "{{tournamentId}}",
   "expectedVersion": "{{expectedVersion}}",
   "action": "start"
+}
+
+### Abort an ongoing standalone match (200; 403 other user; 409 stale match)
+# Use a disposable casual or deathmatch session. Set its ID and current version.
+# Run with the Agent offline and verify Aborted, an inactive run, and an empty endpoint.
+POST {{host}}/api/tournaments/{{tournamentId}}/operations
+Content-Type: application/json
+X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
+
+{
+  "tournamentId": "{{tournamentId}}",
+  "expectedVersion": "{{expectedVersion}}",
+  "action": "abort"
 }
 
 ### Scores, analysis states, nullable human/bot metrics and coverage (200 visible; 403; 404)

@@ -78,7 +78,7 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
     }
 
     internal static async Task<GameAdmissionResult> BindAsync(ApplicationDbContext db, UserManager<ApplicationUser> users,
-        ApplicationUser user, TournamentRun run, string gameId, CancellationToken token)
+        ApplicationUser user, TournamentRun run, string gameId, CancellationToken token, bool allowRelink = false)
     {
         if (user.IsDisabled || user.TwoFactorEnabled) return new(false);
         var currentUser = user;
@@ -89,15 +89,23 @@ public sealed class GameAdmissionService(ApplicationDbContext db, UserManager<Ap
             !CanLink(run, run.MapIndex, tournament.Kind)) return new(false);
         var participant = tournament.Participants.SingleOrDefault(p => p.UserId == user.Id && p.Status == ParticipantStatus.Ready);
         if (participant is null || !tournament.TeamMembers.Any(m => m.ParticipantId == participant.Id)) return new(false);
-        if (await db.ConnectedAccounts.AnyAsync(a => a.Provider == ConnectedAccountProvider.LanGame && (a.UserId == user.Id || a.ExternalId == gameId), token)) return new(false);
+        var links = await db.ConnectedAccounts.Where(a => a.Provider == ConnectedAccountProvider.LanGame &&
+            (a.UserId == user.Id || a.ExternalId == gameId)).ToListAsync(token);
+        var existing = links.SingleOrDefault(a => a.UserId == user.Id);
+        if (links.Any(a => a.UserId != user.Id) || (!allowRelink && existing is not null)) return new(false);
         var currentAndFuture = tournament.Maps.OrderBy(m => m.Order).Skip(run.MapIndex).Select(m => m.Id).ToArray();
         var mapIds = await db.Set<MapMatch>().Where(m => m.TournamentId == tournament.Id && currentAndFuture.Contains(m.TournamentMapId)).Select(m => m.Id).ToArrayAsync(token);
         var snapshots = await db.Set<MatchPlayer>().Where(p => p.UserId == user.Id && mapIds.Contains(p.MapMatchId)).ToListAsync(token);
-        if (snapshots.Count != currentAndFuture.Length || snapshots.Any(p => p.IsBot || p.SteamId64 is not null)) return new(false);
-        foreach (var snapshot in snapshots) snapshot.BindInitialGameIdentity(gameId);
+        if (snapshots.Count != currentAndFuture.Length || snapshots.Any(p => p.IsBot || (!allowRelink && p.SteamId64 is not null)) ||
+            await db.Set<MatchPlayer>().AnyAsync(p => p.UserId != user.Id && mapIds.Contains(p.MapMatchId) && p.SteamId64 == gameId, token))
+            return new(false);
+        foreach (var snapshot in snapshots) snapshot.SetGameIdentity(gameId);
         run.ConfirmGameAdmission(run.MapIndex, tournament.Kind);
         var now = DateTime.UtcNow;
-        db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(user.Id, gameId, DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now)));
+        var date = DateOnly.FromDateTime(now);
+        var time = TimeOnly.FromDateTime(now);
+        if (existing is null) db.ConnectedAccounts.Add(ConnectedAccount.LinkLanGame(user.Id, gameId, date, time));
+        else existing.RelinkLanGame(gameId, date, time);
         db.Add(AuditLog.Record(actor.Id, actor.Name, AuditAction.Configured, AuditResource.Player, actor.Id, actor.Name,
             safeAfterJson: "{\"GameIdentityLinked\":true}"));
         return new(true, user.Id, tournament.Id);

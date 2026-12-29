@@ -90,7 +90,7 @@ public sealed class AbortedTournamentRunTests
         var work = new Work();
         var agent = new Agent();
         var result = await RemoteAgentOperationHandler.Handle(new ExecuteRemoteAgentOperation(next.Id, next.Version, "start"),
-            new Operator(), Tournaments(old, next), Runs(stale), agent, work, default);
+            new Operator(), Tournaments(old, next), Runs(stale), agent, new MemoryRepository<AuditLog>(item => item.Id), work, default);
         Assert.True(result.Succeeded);
         Assert.Null(stale.ActiveSlot);
         Assert.Equal(1, work.Saves);
@@ -126,7 +126,8 @@ public sealed class AbortedTournamentRunTests
         var work = new Work();
         var agent = new Agent();
         var error = await Assert.ThrowsAsync<TournamentOperationRejectedException>(() => RemoteAgentOperationHandler.Handle(
-            new ExecuteRemoteAgentOperation(next.Id, next.Version, "start"), new Operator(), Tournaments(old, next), Runs(active), agent, work, default));
+            new ExecuteRemoteAgentOperation(next.Id, next.Version, "start"), new Operator(), Tournaments(old, next), Runs(active),
+            agent, new MemoryRepository<AuditLog>(item => item.Id), work, default));
         Assert.Equal("AnotherTournamentActive", error.Code);
         Assert.Equal(1, active.ActiveSlot);
         Assert.Null(agent.Command);
