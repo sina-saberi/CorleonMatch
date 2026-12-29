@@ -21,8 +21,6 @@ export const tournamentCreateSchema = z.object({
   freezeTime: integer(0, 60),
   bombTime: integer(10, 90),
   startMoney: integer(800, 16000),
-  randomSpawns: z.boolean().optional(),
-  freeForAll: z.boolean().optional(),
   friendlyFire: z.boolean(),
   warmup: z.object({
     enabled: z.boolean(),

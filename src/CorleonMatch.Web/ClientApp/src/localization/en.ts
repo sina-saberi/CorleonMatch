@@ -60,7 +60,7 @@ export const en = {
     "freeForAll": "Free-for-all (everyone against everyone)",
     "deathmatchMinutes": "Deathmatch duration (minutes)",
     "duration": "{{duration}} min",
-    "durationHint": "Play for 1–60 minutes. The clock stops during pauses.",
+    "durationHint": "Free-for-all with random spawns. Play for 1–60 minutes. The clock stops during pauses.",
     "onlyCategory": "Only {{category}}",
     "saveRoster": "Save teams",
     "rosterError": "Could not save teams. Refresh the match and check the roster.",
