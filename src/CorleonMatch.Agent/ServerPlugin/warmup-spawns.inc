@@ -3,11 +3,8 @@
 #define WARMUP_POINTS 256
 float warmupPoints[WARMUP_POINTS][3];
 int warmupPointCount, warmupPointAttempts;
-float spawnProtectionUntil[MAXPLAYERS+1];
 #include "warmup-navigation.inc"
 
-bool PracticeWarmup() { return loaded&&StrEqual(phase,"Warmup")&&cfg.GetNum("warmupCombat",1)!=0; }
-void ClearSpawnProtection() { for(int i=1;i<=MaxClients;i++)spawnProtectionUntil[i]=0.0; }
 public bool WarmupTraceFilter(int entity,int mask,any data) {
     return entity==0||entity>MaxClients;
 }
@@ -67,30 +64,40 @@ void ExpandWarmupPoints(int attempts) {
         if(normal[2]<0.7)continue;point[2]+=2.0;AddWarmupPoint(point);
     }
 }
-void RandomWarmupSpawn(int client) {
+// Supply presets for maps without an upstream or host file. CSS:DM chooses
+// the actual spawn, handles occupied locations, and owns the respawn cycle.
+bool EnsureCssdmSpawnFile()
+{
+    char game[64], map[64], display[64], path[PLATFORM_MAX_PATH], temporary[PLATFORM_MAX_PATH];
+    GetGameFolderName(game, sizeof(game));
+    GetCurrentMap(map, sizeof(map));
+    GetMapDisplayName(map, display, sizeof(display));
+    Format(path, sizeof(path), "cfg/cssdm/spawns/%s/%s.txt", game, display);
+    if (FileExists(path)) return true;
+
     SeedWarmupPoints();
-    bool selected;float best=-1.0,chosen[3];
-    for(int a=0;a<48;a++) {
-        float candidate[3];
-        if(warmupNavReachable!=null){if(!RandomWarmupNavPoint(candidate))continue;}
-        else {if(warmupPointCount==0)break;candidate=warmupPoints[GetRandomInt(0,warmupPointCount-1)];if(!WarmupHullClear(candidate))continue;}
-        float closest=100000.0;
-        for(int i=1;i<=MaxClients;i++)if(i!=client&&IsClientInGame(i)&&IsPlayerAlive(i)&&GetClientTeam(i)>1) {
-            float origin[3];GetClientAbsOrigin(i,origin);float distance=GetVectorDistance(origin,candidate);
-            if(distance<closest)closest=distance;
+    for (int attempt=0; warmupNavReachable!=null && attempt<4096 && warmupPointCount<WARMUP_POINTS; attempt++)
+    {
+        float point[3];
+        if (RandomWarmupNavPoint(point)) AddWarmupPoint(point);
+    }
+    if (warmupPointCount < 2) return false;
+
+    Format(temporary, sizeof(temporary), "%s.corleon.tmp", path);
+    File file = OpenFile(temporary, "wt");
+    if (file == null) return false;
+    bool written = true;
+    for (int i=0; i<warmupPointCount; i++)
+    {
+        if (!file.WriteLine("%.2f %.2f %.2f 0.0 %.2f 0.0",
+            warmupPoints[i][0], warmupPoints[i][1], warmupPoints[i][2], GetRandomFloat(-180.0, 180.0)))
+        {
+            written = false;
+            break;
         }
-        if(closest<48.0)continue;
-        if(closest>best){selected=true;chosen=candidate;best=closest;}
-        if(closest>=128.0)break;
     }
-    if(selected) {
-        float angles[3],velocity[3];angles[1]=GetRandomFloat(-180.0,180.0);
-        TeleportEntity(client,chosen,angles,velocity);
-    }
-}
-bool SpawnProtected(int client) { return PracticeWarmup()&&spawnProtectionUntil[client]>GetGameTime(); }
-void ObserveWarmupInput(int client,int buttons,int weapon,const float velocity[3]) {
-    if(!SpawnProtected(client))return;
-    if((buttons&(IN_ATTACK|IN_ATTACK2|IN_USE|IN_RELOAD|IN_JUMP|IN_DUCK|IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT))!=0||
-       weapon>0||FloatAbs(velocity[0])>0.1||FloatAbs(velocity[1])>0.1||FloatAbs(velocity[2])>0.1)spawnProtectionUntil[client]=0.0;
+    delete file;
+    if (written && !FileExists(path) && RenameFile(path, temporary)) return true;
+    DeleteFile(temporary);
+    return FileExists(path);
 }

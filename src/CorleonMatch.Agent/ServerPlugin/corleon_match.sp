@@ -7,7 +7,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.25" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.26" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
@@ -95,6 +95,32 @@ Handle ServerCall(GameData data,const char[] key,bool argument,SDKType result,bo
 }
 void IntCvar(const char[] name,int value) { ConVar c=FindConVar(name); if(c!=null)c.IntValue=value; }
 void FloatCvar(const char[] name,float value) { ConVar c=FindConVar(name); if(c!=null)c.FloatValue=value; }
+bool CssdmAvailable()
+{
+    return FindConVar("cm_cssdm_active")!=null && FindConVar("cssdm_spawn_method")!=null &&
+        FindConVar("cssdm_enable_equipment")!=null;
+}
+void DisableCssdm()
+{
+    IntCvar("cssdm_enabled",0);
+    IntCvar("cssdm_ffa_enabled",0);
+}
+bool EnableCssdm()
+{
+    if(!CssdmAvailable()||!EnsureCssdmSpawnFile())return false;
+    IntCvar("cssdm_force_mapchanges",0);
+    IntCvar("cssdm_bots_balance",0);
+    IntCvar("cssdm_enable_equipment",1);
+    IntCvar("cssdm_spawn_protection",1);
+    IntCvar("cssdm_allow_c4",0);
+    IntCvar("cssdm_remove_drops",1);
+    IntCvar("cssdm_ffa_enabled",1);
+    FindConVar("cssdm_spawn_method").SetString("preset");
+    IntCvar("cssdm_enabled",1);
+    if(FindConVar("cm_cssdm_active").BoolValue)return true;
+    DisableCssdm();
+    return false;
+}
 // Preserve the remaining live time across pauses. Only the initial restart resets the limit.
 void ChangePhase(const char[] value) {
     if (deathmatch && StrEqual(phase, "Live"))
@@ -109,7 +135,7 @@ void ChangePhase(const char[] value) {
     }
     strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { deathmatchTimer = null; ResetWarmupNavigation();warmupPointCount=0;warmupPointAttempts=0;ClearSpawnProtection();roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; botQuotaSuspended=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
+public void OnMapStart() { deathmatchTimer = null; ResetWarmupNavigation();warmupPointCount=0;warmupPointAttempts=0;roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; botQuotaSuspended=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
 public void OnConfigsExecuted() {
     configuredMapSerial++;
 }
@@ -145,14 +171,12 @@ public Action Load(int args) {
         }
         deathmatchRemaining = float(minutes * 60);
     }
-    ConVar dmEnabled = FindConVar("cssdm_enabled");
-    if (deathmatch && (dmEnabled == null || FindConVar("cssdm_force_mapchanges") == null ||
-        FindConVar("cssdm_enable_equipment") == null || FindConVar("cssdm_spawn_protection") == null))
+    DisableCssdm();
+    if ((deathmatch || (!standalone && cfg.GetNum("warmupCombat",1)!=0)) && !CssdmAvailable())
     {
         PrintToServer("CM_ERROR CSS:DM did not load on this server installation");
         return Plugin_Handled;
     }
-    if (dmEnabled != null) dmEnabled.BoolValue = false;
     for (int i = 0; i < 32; i++)
     {
         sessionPlayed[i] = false;
@@ -269,10 +293,11 @@ public Action Roster(int args) {
 }
 public Action Warmup(int args) {
     if(!loaded||!StrEqual(phase,"Prepared")||cfg.GetNum("warmupEnabled",1)==0) return Plugin_Handled;
+    bool combat=cfg.GetNum("warmupCombat",1)!=0;
+    if(combat&&!EnableCssdm()) { PrintToServer("CM_ERROR CSS:DM could not start with random spawn points"); return Plugin_Handled; }
     for(int i=1;i<=MaxClients;i++)warmupSpawnTeam[i]=0;
-    ClearSpawnProtection();if(cfg.GetNum("warmupCombat",1)!=0)SeedWarmupPoints();
     if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
-    IntCvar("mp_friendlyfire",cfg.GetNum("warmupFriendlyFire")); IntCvar("mp_freezetime",0); IntCvar("mp_startmoney",16000);
+    IntCvar("mp_friendlyfire",combat?1:0); IntCvar("mp_freezetime",0);
     // Permit the initial native Game Commencing transition before suppressing wins.
     IntCvar("mp_ignore_round_win_conditions",gameCommenced?1:0);
     CS_SetTeamScore(2,0);CS_SetTeamScore(3,0);SetTeamScore(2,0);SetTeamScore(3,0);
@@ -291,9 +316,12 @@ public Action Start(int args) {
         if (standalone) continue; // Roster members may join throughout a standalone match.
         bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&WarmupReady(i))present=true;
         if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and have spawned during this warmup"); return Plugin_Handled; } }
-    if((deathmatch&&cfg.GetNum("freeForAll",1)!=0) ? alphaPlayers+bravoPlayers<2 : (alphaPlayers==0||bravoPlayers==0)) { PrintToServer("CM_ERROR Both teams must have a playing roster member");return Plugin_Handled; }
-    ClearSpawnProtection();IntCvar("mp_ignore_round_win_conditions",0);
-    IntCvar("mp_friendlyfire",cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",cfg.GetNum("freezeTime"));
+    if(deathmatch ? alphaPlayers+bravoPlayers<2 : (alphaPlayers==0||bravoPlayers==0)) { PrintToServer("CM_ERROR Match requires more playing roster members");return Plugin_Handled; }
+    if(deathmatch) {
+        if(!EnableCssdm()) { PrintToServer("CM_ERROR CSS:DM could not start with random spawn points"); return Plugin_Handled; }
+    } else DisableCssdm();
+    IntCvar("mp_ignore_round_win_conditions",0);
+    IntCvar("mp_friendlyfire",deathmatch?1:cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",deathmatch?0:cfg.GetNum("freezeTime"));
     FloatCvar("mp_roundtime",float(cfg.GetNum("roundTime"))/60.0); FloatCvar("mp_buytime",float(cfg.GetNum("buyTime"))/60.0);
     IntCvar("mp_c4timer",cfg.GetNum("bombTime")); IntCvar("mp_startmoney",cfg.GetNum("startMoney"));
     IntCvar("mp_maxrounds",0); IntCvar("mp_winlimit",0); IntCvar("mp_timelimit",0); IntCvar("sv_pausable",1);
@@ -301,23 +329,6 @@ public Action Start(int args) {
     char demo[160]; Format(demo,sizeof(demo),"corleon_%s_%d",run,mapIndex);
     ServerCommand("tv_record %s",demo); ServerExecute(); recording=true;
     CaptureBegin();
-    if (standalone)
-    {
-        if (deathmatch)
-        {
-            IntCvar("cssdm_ffa_enabled",cfg.GetNum("freeForAll",1));
-            // Corleon owns collision-checked placement on this actual map variant.
-            ConVar spawnMethod=FindConVar("cssdm_spawn_method");
-            if(spawnMethod!=null)spawnMethod.SetString("none");
-            IntCvar("cssdm_force_mapchanges",0);
-            IntCvar("cssdm_bots_balance",0);
-            IntCvar("mp_freezetime",0);
-        }
-        ChangePhase("Restarting");
-        ServerCommand("mp_restartgame 1");
-        ServerExecute();
-        return Plugin_Handled;
-    }
     ChangePhase("Restarting"); ServerCommand("mp_restartgame 1"); ServerExecute(); return Plugin_Handled;
 }
 public Action Pause(int args) {
@@ -328,8 +339,7 @@ public Action Resume(int args) {
 }
 public Action Stop(int args) {
     delete deathmatchTimer;
-    if (deathmatch) IntCvar("cssdm_enabled",0);
-    ClearSpawnProtection();
+    DisableCssdm();
     // Let the engine remove clients during teardown without rewriting its quota.
     botQuotaSuspended=true;
     IntCvar("mp_ignore_round_win_conditions",0);
@@ -367,11 +377,7 @@ public void RoundStart(Event event,const char[] name,bool dontBroadcast) {
             PrimeStandaloneStart();
             return;
         }
-        if (deathmatch)
-        {
-            IntCvar("cssdm_enabled",1);
-            IntCvar("mp_ignore_round_win_conditions",1);
-        }
+        if (deathmatch) IntCvar("mp_ignore_round_win_conditions",1);
         ChangePhase("Live");
     }
     if (standalone && StrEqual(phase,"Live"))
@@ -455,7 +461,7 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     } else ApplyAttendance();
 }
 void BeginMapFinalization() {
-    if (deathmatch) IntCvar("cssdm_enabled",0);
+    DisableCssdm();
     botQuotaSuspended=true;
     if(SDKCall(isPaused))SDKCall(setPaused,false);
     ChangePhase("Finalizing");
@@ -541,7 +547,7 @@ void ReleaseFinalPlayers() {
     }
 }
 public Action FinalDamage(int victim,int &attacker,int &inflictor,float &damage,int &damageType) {
-    if(!FinalCombatLocked()&&!SpawnProtected(victim)&&
+    if(!FinalCombatLocked()&&
         !(loaded && standalone && (StrEqual(phase,"Prepared") || StrEqual(phase,"Restarting"))))return Plugin_Continue;
     damage=0.0;return Plugin_Handled;
 }
@@ -579,7 +585,6 @@ void EnsureSpectators() {
 void HookPlayer(int client) {
     if(IsClientSourceTV(client))return;
     SDKHook(client,SDKHook_WeaponCanUse,CanUse);
-    SDKHook(client,SDKHook_WeaponDropPost,WeaponDropped);
     SDKHook(client,SDKHook_PostThinkPost,ObserverThink);
     SDKHook(client,SDKHook_OnTakeDamage,FinalDamage);
 }
@@ -617,7 +622,6 @@ public Action CycleObserver(int client,const char[] command,int argc) {
     return Plugin_Handled;
 }
 public Action OnPlayerRunCmd(int client,int &buttons,int &impulse,float velocity[3],float angles[3],int &weapon,int &subtype,int &cmdnum,int &tickcount,int &seed,int mouse[2]) {
-    ObserveWarmupInput(client,buttons,weapon,velocity);
     if(FinalCombatLocked()&&IsPlayerAlive(client)&&GetClientTeam(client)>1) {
         LockFinalPlayer(client);buttons=0;impulse=0;weapon=0;
         velocity[0]=0.0;velocity[1]=0.0;velocity[2]=0.0;
@@ -631,24 +635,6 @@ public Action OnPlayerRunCmd(int client,int &buttons,int &impulse,float velocity
     // enemy/invalid slot and then get snapped back by the restriction fallback.
     buttons&=~(IN_ATTACK|IN_ATTACK2);
     return pressed!=0?Plugin_Changed:Plugin_Continue;
-}
-public void WeaponDropped(int client,int weapon) {
-    // CS:S can report -1 for an already removed item during death stripping.
-    if(loaded&&StrEqual(phase,"Warmup")&&weapon>MaxClients&&IsValidEntity(weapon))
-        RequestFrame(CleanDroppedWeapon,EntIndexToEntRef(weapon));
-}
-public void CleanDroppedWeapon(any reference) {
-    if(!loaded||!StrEqual(phase,"Warmup"))return;
-    int weapon=EntRefToEntIndex(reference);
-    if(weapon==INVALID_ENT_REFERENCE||!IsValidEntity(weapon))return;
-    char classname[64];GetEntityClassname(weapon,classname,sizeof(classname));
-    if(StrEqual(classname,"weapon_c4")||!HasEntProp(weapon,Prop_Send,"m_hOwnerEntity"))return;
-    if(GetEntPropEnt(weapon,Prop_Send,"m_hOwnerEntity")<=0)AcceptEntityInput(weapon,"Kill");
-}
-void CleanWarmupFloor() {
-    // Periodic sweep covers death drops and entities created after drop hooks.
-    int weapon=-1;
-    while((weapon=FindEntityByClassname(weapon,"weapon_*"))!=-1)CleanDroppedWeapon(EntIndexToEntRef(weapon));
 }
 public Action CS_OnTerminateRound(float &delay,CSRoundEndReason &reason) {
     // The engine must finish its native Game Commencing transition even during warmup.
@@ -819,7 +805,6 @@ public void OnClientPutInServer(int client) {
 public void OnClientAuthorized(int client,const char[] auth) { if(IsClientInGame(client))Admit(client); }
 public void OnClientPostAdminCheck(int client) { Admit(client); }
 public void OnClientDisconnect(int client) {
-    spawnProtectionUntil[client]=0.0;
     warmupSpawnTeam[client]=0;
     linkRequested[client]=false;linkOffered[client]=false;
     lockedSerial[client]=0;
@@ -862,20 +847,18 @@ public void Death(Event event,const char[] name,bool dontBroadcast) {
         sessionDeaths[slots[victim]]++;
         int attacker = GetClientOfUserId(event.GetInt("attacker"));
         if (attacker > 0 && attacker != victim && slots[attacker] >= 0 &&
-            ((deathmatch&&cfg.GetNum("freeForAll",1)!=0)||GetClientTeam(attacker) != GetClientTeam(victim))) {
+            (deathmatch||GetClientTeam(attacker) != GetClientTeam(victim))) {
             sessionPlayed[slots[attacker]] = true;
             sessionKills[slots[attacker]]++;
         }
     }
-    if(PracticeWarmup())CreateTimer(gameCommenced?0.2:4.0,Respawn,event.GetInt("userid"));
 }
 public Action Respawn(Handle timer,any userid) {
     int client=GetClientOfUserId(userid);
     if(client<=0||!IsClientInGame(client)||!StrEqual(phase,"Warmup")||slots[client]<0||
        absent[slots[client]]||GetClientTeam(client)!=Side(slots[client])||IsPlayerAlive(client))return Plugin_Stop;
-    // Deathmatch loops belong only to practice. Admission must still supply the
-    // first spawn on the official map, otherwise the readiness gate cannot open.
-    if(PracticeWarmup()||!WarmupReady(client))CS_RespawnPlayer(client);
+    // Admission supplies a first spawn. CSS:DM handles every subsequent respawn.
+    if(!WarmupReady(client))CS_RespawnPlayer(client);
     return Plugin_Stop;
 }
 public Action StandaloneAdmissionSpawn(Handle timer,any userid) {
@@ -899,24 +882,15 @@ public void ReadinessTeamChanged(Event event,const char[] name,bool dontBroadcas
 }
 public void Spawn(Event event,const char[] name,bool dontBroadcast) {
     int spawned=GetClientOfUserId(event.GetInt("userid"));
-    if(spawned>0)spawnProtectionUntil[spawned]=0.0;
     if(loaded&&standalone&&spawned>0&&slots[spawned]>=0&&IsPlayerAlive(spawned)&&
        GetClientTeam(spawned)==Side(slots[spawned]))warmupSpawnTeam[spawned]=GetClientTeam(spawned);
     if (standalone && spawned > 0 && slots[spawned] >= 0 && StrEqual(phase,"Live"))
         sessionPlayed[slots[spawned]] = true;
-    if(loaded&&deathmatch&&spawned>0&&slots[spawned]>=0&&cfg.GetNum("randomSpawns",1)!=0)
-        RequestFrame(DeathmatchRandomSpawn,GetClientUserId(spawned));
     if(FinalCombatLocked()&&spawned>0) { LockFinalPlayer(spawned);return; }
     if(captureRoundActive&&spawned>0&&slots[spawned]>=0&&GetClientTeam(spawned)==Side(slots[spawned]))
         roundParticipated[slots[spawned]]=true;
     int client=GetClientOfUserId(event.GetInt("userid"));if(client<=0||!IsPlayerAlive(client)||!StrEqual(phase,"Warmup"))return;
     if(slots[client]>=0&&!absent[slots[client]]&&GetClientTeam(client)==Side(slots[client]))warmupSpawnTeam[client]=GetClientTeam(client);
-    if(!PracticeWarmup())return;
-    RandomWarmupSpawn(client);spawnProtectionUntil[client]=GetGameTime()+5.0;
-    SetEntProp(client,Prop_Send,"m_iAccount",16000);
-    for(int slot=0;slot<5;slot++) { int weapon;while((weapon=GetPlayerWeaponSlot(client,slot))!=-1) { RemovePlayerItem(client,weapon);AcceptEntityInput(weapon,"Kill"); } }
-    GivePlayerItem(client,"weapon_knife");char weapons[32][32];int n=ExplodeString(allowed,",",weapons,32,32);
-    if(n>0) { char weapon[40];Format(weapon,sizeof(weapon),"weapon_%s",weapons[GetRandomInt(0,n-1)]);GivePlayerItem(client,weapon); }
 }
 bool Listed(const char[] csv,const char[] weapon) { char list[550],entry[64];Format(list,sizeof(list),",%s,",csv);Format(entry,sizeof(entry),",%s,",weapon);return StrContains(list,entry)!=-1; }
 public Action CS_OnBuyCommand(int client,const char[] weapon) {
@@ -943,8 +917,6 @@ public Action Tick(Handle timer) {
             CaptureRow("position",location);
         }
     }
-    if(PracticeWarmup())CleanWarmupFloor();
-    if(PracticeWarmup()||(loaded&&deathmatch&&cfg.GetNum("randomSpawns",1)!=0))ExpandWarmupPoints(128);
     EnsureSpectators();
     if(standalone)for(int i=1;i<=MaxClients;i++)
         if(IsClientInGame(i)&&slots[i]>=0)StandaloneAdmissionSpawn(null,GetClientUserId(i));
@@ -961,7 +933,6 @@ public Action Tick(Handle timer) {
     SyncBotQuota();
     for(int s=0;s<count;s++)if(bots[s]&&!absent[s]) { bool present=false;for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]==s)present=true;
         if(!present) { pending=s;pendingTicks=0;ServerCommand("%s %s",Side(s)==3?"bot_add_ct":"bot_add_t",botDifficultyNames[botDifficulties[s]]);ServerExecute();break; } }
-    if(StrEqual(phase,"Warmup"))for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&GetClientTeam(i)>1)SetEntProp(i,Prop_Send,"m_iAccount",16000);
     return Plugin_Continue;
 }
 
@@ -1083,14 +1054,4 @@ public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
     else if(StrEqual(name,"player_team"))Format(extra,sizeof(extra)," newTeam=%d oldTeam=%d",event.GetInt("team"),event.GetInt("oldteam"));
     StrCat(text,sizeof(text),extra);
     CaptureRow(name,text);
-}
-
-// Run after CSS:DM and other spawn hooks, using this map's geometry rather than
-// presets for a possibly different BSP. Native spawn is retained if no point fits.
-public void DeathmatchRandomSpawn(any userid) {
-    int client=GetClientOfUserId(userid);
-    if(!loaded||!deathmatch||cfg.GetNum("randomSpawns",1)==0||client<=0||
-       !IsClientInGame(client)||!IsPlayerAlive(client)||slots[client]<0||
-       !(StrEqual(phase,"Live")||StrEqual(phase,"Restarting")||StrEqual(phase,"Prepared")))return;
-    RandomWarmupSpawn(client);
 }
