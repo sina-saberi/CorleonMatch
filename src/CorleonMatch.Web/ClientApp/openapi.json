@@ -6086,6 +6086,12 @@
               "application/octet-stream": {}
             }
           },
+          "304": {
+            "description": "Not Modified",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {

@@ -1,6 +1,7 @@
 using CorleonMatch.Application.Matches.Replays;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using Wolverine;
 
 namespace CorleonMatch.Web.Controllers;
@@ -11,7 +12,7 @@ public sealed class TournamentReplaysController(IMessageBus bus) : ControllerBas
 {
     [HttpGet("assets/{name}.glb", Name = "DownloadTournamentReplayAsset")]
     [Produces("application/octet-stream")]
-    [ProducesResponseType(200)]
+    [ProducesResponseType(200), ProducesResponseType(304)]
     [ProducesResponseType(401), ProducesResponseType(403), ProducesResponseType(404)]
     public async Task<IActionResult> Asset(Guid tournamentId, string name, CancellationToken token)
     {
@@ -19,9 +20,10 @@ public sealed class TournamentReplaysController(IMessageBus bus) : ControllerBas
         try { result = await bus.InvokeAsync<TournamentReplayAssetResult>(new GetTournamentReplayAssetQuery(tournamentId, name), token); }
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException) { return NotFound(); }
-        if (result.Content is null) return NotFound();
-        Response.Headers.CacheControl = "no-store";
-        return File(result.Content, "application/octet-stream");
+        if (result.Asset is not { } asset) return NotFound();
+        Response.Headers.CacheControl = "private, no-cache, must-revalidate";
+        return File(asset.Content, "application/octet-stream", lastModified: null,
+            entityTag: new EntityTagHeaderValue($"\"{asset.Version}\"", isWeak: true));
     }
 
     [HttpGet(Name = "GetTournamentReplays")]

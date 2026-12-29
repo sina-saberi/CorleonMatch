@@ -12,4 +12,9 @@ GET {{host}}/api/tournaments/{{tournamentId}}/replays
 GET {{host}}/api/tournaments/{{tournamentId}}/replays/{{captureId}}/demo
 
 ### Prepared map and actor assets (200 with tournament read access; 401 anonymous; 403 denied; 404 unavailable/unrelated name)
+# @name replayMap
 GET {{host}}/api/tournaments/{{tournamentId}}/replays/assets/de_dust2.glb
+
+### Revalidate after replayMap (304 empty if unchanged, 200 if replaced, 401/403 if access lost, 404 if removed)
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/assets/de_dust2.glb
+If-None-Match: {{replayMap.response.headers.ETag}}
