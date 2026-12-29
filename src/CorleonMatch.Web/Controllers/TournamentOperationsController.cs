@@ -1,7 +1,9 @@
 using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Realtime.Contracts.Commands;
+using CorleonMatch.Web.Realtime.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Wolverine;
 
 namespace CorleonMatch.Web.Controllers;
@@ -9,7 +11,7 @@ namespace CorleonMatch.Web.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/tournaments/{id:guid}/operations")]
-public sealed class TournamentOperationsController(IMessageBus bus) : ControllerBase
+public sealed class TournamentOperationsController(IMessageBus bus, TournamentNotifications notifications) : ControllerBase
 {
     [HttpGet(Name = "GetTournamentAgentStatus")]
     [ProducesResponseType<RemoteAgentStatus>(200)]
@@ -31,10 +33,16 @@ public sealed class TournamentOperationsController(IMessageBus bus) : Controller
     public async Task<ActionResult<AgentOperationReceipt>> Execute(Guid id, ExecuteRemoteAgentOperation request, CancellationToken token)
     {
         if (request.TournamentId != id) return BadRequest();
-        try { return Ok(await bus.InvokeAsync<AgentOperationReceipt>(request, token)); }
+        try
+        {
+            var receipt = await bus.InvokeAsync<AgentOperationReceipt>(request, token);
+            if (request.Action == "abort" && receipt.Succeeded) await notifications.ChangedAsync(id, operational: true);
+            return Ok(receipt);
+        }
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid operation."); }
+        catch (DbUpdateConcurrencyException) { return Problem(statusCode: 409, title: "Match changed. Refresh and retry."); }
         catch (TournamentOperationRejectedException error)
         {
             return Problem(statusCode: 409, title: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });

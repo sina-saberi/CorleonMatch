@@ -59,7 +59,9 @@ export const en = {
     "aborted": "Stopped",
     "cancelled": "Cancelled",
     "unknown": "Unavailable",
-    "confirmStop": "Stop this match without a final report?"
+    "confirmStop": "Stop this match without a final report?",
+    "abort": "Abort match",
+    "confirmAbort": "Abort this match and free its slot? If the game server is still running, it may need to be stopped on the host."
   },
   tacticalMap: tacticalMapEnglish,
   bodyHeatmap: bodyHeatmapEnglish,
@@ -75,7 +77,7 @@ export const en = {
     uploading: 'Uploading release…', published: 'Release published.', versionConflict: 'Choose a version newer than the current release.',
     uploadFailed: 'Release upload failed. Verify the executable, version and connection.',
   },
-  gameLinkCode: { manualCopy: 'The command is selected. Use your browser’s Copy action.', title: 'Link game account', description: 'Paste this command in game chat during warmup. The code works once, expires after 20 minutes, and replaces any previous code. Keep it private.', command: 'Game chat command', expires: 'Expires at {{time}}', expired: 'This code has expired. Generate a new one.', copy: 'Copy command', copied: 'Copied', regenerate: 'Generate new code', linked: 'Your game account is linked. Return to the game.', failed: 'Could not generate a code. Check your connection, participation permissions and whether your game account is already linked.' },
+  gameLinkCode: { manualCopy: 'The command is selected. Use your browser’s Copy action.', title: 'Link game account', description: 'Paste this command in game chat during warmup, or during a casual match. It replaces your current game link, works once, and expires after 20 minutes. Keep it private.', command: 'Game chat command', expires: 'Expires at {{time}}', expired: 'This code has expired. Generate a new one.', copy: 'Copy command', copied: 'Copied', regenerate: 'Generate new code', failed: 'Could not generate a code. Check your connection and participation permissions.' },
   chartScroll: { region: 'Scrollable chart', hint: 'Swipe sideways to see the full chart.' },
   participantPicker: { title: 'Select players — {{team}}', hint: 'Check to add a player, uncheck to remove. Players assigned to the other team are unavailable.', noPlayers: 'No players found.' },
 

@@ -29,6 +29,9 @@ public sealed class TournamentRun
         UpdatedTime = TimeOnly.FromDateTime(now);
         Version = Guid.NewGuid();
     }
+
+    public void Stop() => Observe("Stopped", MapIndex, Sequence + 1, Alpha, Bravo, "", ResultsJson);
+
     public void Observe(string phase, int mapIndex, int sequence, int alpha, int bravo, string endpoint, string resultsJson)
     {
         if (sequence <= Sequence) throw new InvalidOperationException("Observation is stale.");

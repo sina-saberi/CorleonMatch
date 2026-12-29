@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## 2026-12-29 — Standalone match abort and profile game relinking
+
+- The owner reported that a casual match could not be aborted and the active slot required manual SQL to clear. The standalone match page now offers **Abort match** when the Agent is unavailable or Stop fails. The authorized fallback atomically marks the match Aborted, stops the saved run and releases its slot while retaining recorded scores and results. The Agent can shut down a still-running server when it sees the committed abort.
+- The profile link dialog now issues a fresh code even when a game account is linked. Successful redemption replaces the player's own LAN game identity in the profile and current/future match snapshots. Prior maps retain their original identities. Agent synchronization and SourceMod plugin 1.3.22 change the assigned slot to the new client. A game identity remains exclusive to one player.
+- Verification against isolated PostgreSQL 17 passed all 11 focused tests covering casual/deathmatch abort, slot reuse, code issuance and redemption, profile replacement, prior-map retention, and identity conflicts. The solution, frontend, lint, offline API contract check and SourcePawn compilation passed. Existing YamlDotNet, Vite bundle-size and offline WebRootPath warnings remain. Browser and live CS:S acceptance and deployment are pending.
+
 ## 2026-12-26 — Reporting and match-template integration
 
 - Owner authorized merging reporting and the current casual-match/template branch into master while retaining both implementations. Integrated `sina/casual-matches` (`76170f4`) and `sina/reporting-completion` (`cc8888c`) on `sina/merge-reporting-and-match-templates`. Resolved the six overlapping files by retaining both translation/asset sets and the reporting branch's newer tactical heatmap composition, together with the shared empty state and central game catalog from the template branch.

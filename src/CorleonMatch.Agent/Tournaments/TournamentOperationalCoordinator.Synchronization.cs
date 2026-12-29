@@ -56,11 +56,6 @@ public sealed partial class TournamentOperationalCoordinator
                 if(pendingRun?.Id==_saved.RunId&&pendingRun.Active)await ReportAsync();
                 Finish();return;
             }
-            if (_saved.PendingReset is not null)
-            {
-                await ReconcileResetAsync();
-                return;
-            }
             AgentTournamentDetail? fresh = null;
             if (_realtime.CanInvoke && (_checkBackendState || DateTime.UtcNow >= _nextBackendCheckUtc))
             {
@@ -68,6 +63,11 @@ public sealed partial class TournamentOperationalCoordinator
                 _checkBackendState = false;
                 _nextBackendCheckUtc = DateTime.UtcNow.AddSeconds(5);
                 if (fresh.Tournament.Status == "Aborted") { await StopCoreAsync("Stopped"); return; }
+            }
+            if (_saved.PendingReset is not null)
+            {
+                await ReconcileResetAsync();
+                return;
             }
             if (_server is null || _server.HasExited)
             {

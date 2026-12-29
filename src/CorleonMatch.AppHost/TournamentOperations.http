@@ -46,8 +46,8 @@ X-CSRF-TOKEN: {{operationCsrf.response.body.$.token}}
 }
 
 # Owner acceptance: Paused/Interrupted retain exclusivity; Agent restart retains it.
-# Only after owned-server exit may the Agent report Stopped, or Completed after final MapComplete.
-# Check that a new tournament can start only after that acknowledgement.
+# The Agent reports Stopped after owned-server exit, or Completed after final MapComplete.
+# The standalone abort request below also releases the slot.
 # Requests are provided for Visual Studio acceptance; no live PostgreSQL workflow was run in this pass.
 
 
@@ -86,6 +86,19 @@ X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
   "tournamentId": "{{tournamentId}}",
   "expectedVersion": "{{expectedVersion}}",
   "action": "start"
+}
+
+### Abort an ongoing standalone match (200; 403 other user; 409 stale match)
+# Use a disposable casual or deathmatch session. Set its ID and current version.
+# Run with the Agent offline and verify Aborted, an inactive run, and an empty endpoint.
+POST {{host}}/api/tournaments/{{tournamentId}}/operations
+Content-Type: application/json
+X-CSRF-TOKEN: {{remoteOperationCsrf.response.body.$.token}}
+
+{
+  "tournamentId": "{{tournamentId}}",
+  "expectedVersion": "{{expectedVersion}}",
+  "action": "abort"
 }
 
 ### Scores, analysis states, nullable human/bot metrics and coverage (200 visible; 403; 404)

@@ -30,12 +30,20 @@ export function CasualMatchPage() {
     query: { enabled: !!match?.canManage && playable, refetchInterval: 3000 },
   })
   const [failure, setFailure] = useState('')
+  const [failedStopFor, setFailedStopFor] = useState<string>()
   const operation = useExecuteTournamentOperation({ mutation: {
-    onSuccess: async receipt => {
-      if (!receipt.succeeded) setFailure(receipt.message ?? t('casualMatches.operationError'))
+    onSuccess: async (receipt, request) => {
+      if (!receipt.succeeded) {
+        setFailure(receipt.message ?? t('casualMatches.operationError'))
+        if (request.data.action === 'stop') setFailedStopFor(request.id)
+      }
       await Promise.all([detail.refetch(), agent.refetch()])
     },
-    onError: () => setFailure(t('casualMatches.operationError')),
+    onError: async (_error, request) => {
+      setFailure(t('casualMatches.operationError'))
+      if (request.data.action === 'stop') setFailedStopFor(request.id)
+      await Promise.all([detail.refetch(), agent.refetch()])
+    },
   } })
   const controls = agent.data?.controls
 
@@ -47,6 +55,7 @@ export function CasualMatchPage() {
   function execute(action: string) {
     if (!match || operation.isPending) return
     if (action === 'stop' && !window.confirm(t('casualMatches.confirmStop'))) return
+    if (action === 'abort' && !window.confirm(t('casualMatches.confirmAbort'))) return
     setFailure('')
     operation.mutate({ id, data: { tournamentId: id, expectedVersion: match.version, action } })
   }
@@ -89,8 +98,10 @@ export function CasualMatchPage() {
             {controls?.canResume && <Button variant="outline" disabled={operation.isPending} onClick={() => execute('resume')}>{t('casualMatches.resume')}</Button>}
             {controls?.canRecover && <Button variant="outline" disabled={operation.isPending} onClick={() => execute('recover')}>{t('casualMatches.recover')}</Button>}
             {controls?.canFinish && <Button disabled={operation.isPending} onClick={() => execute('finish')}>{t('casualMatches.finish')}</Button>}
-            {agent.data?.available && match.status === 'Ongoing' && !['MapComplete','Completed','Stopped'].includes(match.phase ?? '') &&
+            {agent.data?.available && match.status === 'Ongoing' &&
               <Button variant="outline" disabled={operation.isPending} onClick={() => execute('stop')}>{t('casualMatches.stop')}</Button>}
+            {match.status === 'Ongoing' && (agent.isError || agent.data?.available === false || failedStopFor === id) &&
+              <Button variant="destructive" disabled={operation.isPending} onClick={() => execute('abort')}>{t('casualMatches.abort')}</Button>}
           </div>
           {failure && <p role="alert" className="text-destructive">{failure}</p>}
         </div>

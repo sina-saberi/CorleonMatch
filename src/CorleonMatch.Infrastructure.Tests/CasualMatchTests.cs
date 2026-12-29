@@ -56,6 +56,42 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
     }
 
     [Theory]
+    [InlineData(SessionKind.Casual)]
+    [InlineData(SessionKind.Deathmatch)]
+    public async Task OfflineAbortReleasesTheSlotAndPreservesTheRun(SessionKind kind)
+    {
+        await using var db = fixture.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var host = Guid.NewGuid().ToString("N");
+        db.Users.Add(new ApplicationUser { Id = host, UserName = host, NormalizedUserName = host.ToUpperInvariant(), DisplayName = "Test operator" });
+        db.Set<Player>().AddRange(Player.Human("one", "One"), Player.Human("two", "Two"));
+        var match = Tournament.CreateCasual(host, "Offline match", "de_dust2", kind, "", new(), 10, []);
+        foreach (var id in new[] { "one", "two" }) { match.Join(id); match.SetReady(id, true); }
+        match.AssignTeams(host, false, ["one"], ["two"]);
+        match.Start(host, false);
+        var run = TournamentRun.Claim(Guid.NewGuid(), match.Id, host);
+        var alpha = kind == SessionKind.Casual ? 2 : 0;
+        run.Observe("Live", 0, 1, alpha, 0, "127.0.0.1:27015", "[]");
+        db.AddRange(match, run);
+        await db.SaveChangesAsync();
+
+        var receipt = await RemoteAgentOperationHandler.Handle(new ExecuteRemoteAgentOperation(match.Id, match.Version, "abort"),
+            new Operator(host, SystemRoles.Player), new Repository<Tournament>(db), new Repository<TournamentRun>(db), new OfflineAgent(),
+            new Repository<AuditLog>(db), db, default);
+        Assert.True(receipt.Succeeded);
+        await db.Entry(match).ReloadAsync();
+        await db.Entry(run).ReloadAsync();
+        Assert.Equal(TournamentStatus.Aborted, match.Status);
+        Assert.Equal("Stopped", run.Phase);
+        Assert.Empty(run.Endpoint);
+        Assert.Null(run.ActiveSlot);
+        Assert.Equal(alpha, run.Alpha);
+
+        db.Add(TournamentRun.Claim(Guid.NewGuid(), match.Id, host));
+        await db.SaveChangesAsync();
+    }
+
+    [Theory]
     [InlineData(SessionKind.Casual, 16)]
     [InlineData(SessionKind.Deathmatch, 0)]
     public async Task StandaloneScoreStaysInMatchHistoryOnly(SessionKind kind, int rounds)
@@ -157,11 +193,20 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         Assert.False(GameAdmissionService.CanLink(run, 0, kind));
     }
 
-    private sealed class Operator(string id) : IAuthenticationService
+    private sealed class Operator(string id, string role = SystemRoles.Administrator) : IAuthenticationService
     {
-        public Task<AuthenticatedUser?> CurrentUserAsync() => Task.FromResult<AuthenticatedUser?>(new(id, "Operator", [SystemRoles.Administrator]));
+        public Task<AuthenticatedUser?> CurrentUserAsync() => Task.FromResult<AuthenticatedUser?>(new(id, "Operator", [role]));
         public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
         public Task LogoutAsync() => throw new NotSupportedException();
         public Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword) => throw new NotSupportedException();
+    }
+
+    private sealed class OfflineAgent : IRemoteAgentOperations
+    {
+        public int Connections(string userId) => 0;
+        public Task<AgentOperationReceipt> ExecuteAsync(string userId, AgentOperation operation, CancellationToken token) =>
+            throw new InvalidOperationException("The abort must work without the Agent.");
+        public Task<AgentOperationControls?> ReadControlsAsync(string userId, Guid tournamentId, CancellationToken token) =>
+            Task.FromResult<AgentOperationControls?>(null);
     }
 }

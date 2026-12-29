@@ -6,7 +6,6 @@ using CorleonMatch.Application.Agent.Operations;
 using CorleonMatch.Application.Authentication.Models;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Identity.Entities;
-using CorleonMatch.Domain.Identity.Enums;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Audit.Entities;
 using CorleonMatch.Domain.Audit.Enums;
@@ -28,8 +27,6 @@ public sealed class GameLinkCodeService(ApplicationDbContext db, UserManager<App
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
         var user = await users.FindByIdAsync(actor.Id) ?? throw new UnauthorizedAccessException();
         if (user.IsDisabled || user.TwoFactorEnabled) throw new UnauthorizedAccessException();
-        if (await db.ConnectedAccounts.AnyAsync(a => a.UserId == actor.Id && a.Provider == ConnectedAccountProvider.LanGame, token))
-            throw new InvalidOperationException("Game account is already linked.");
         var prior = await db.Set<IdentityUserToken<string>>().Where(t => t.UserId == actor.Id && t.LoginProvider == Provider).ToArrayAsync(token);
         db.RemoveRange(prior);
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
@@ -74,7 +71,7 @@ public sealed class GameLinkCodeService(ApplicationDbContext db, UserManager<App
             var user = await users.FindByIdAsync(stored.UserId);
             if (metadata is not null && metadata.ExpiresDate.ToDateTime(metadata.ExpiresTime, DateTimeKind.Utc) > now &&
                 user is not null && user.SecurityStamp == metadata.SecurityStamp)
-                result = await GameAdmissionService.BindAsync(db, users, user, run, command.GameId, token);
+                result = await GameAdmissionService.BindAsync(db, users, user, run, command.GameId, token, allowRelink: true);
             if (result.Linked) db.Remove(stored);
         }
         await db.SaveChangesAsync(token);

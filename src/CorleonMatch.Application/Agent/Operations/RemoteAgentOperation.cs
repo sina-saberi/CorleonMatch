@@ -1,5 +1,8 @@
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Application.Tournaments;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Audit.Enums;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
@@ -41,16 +44,17 @@ public static class RemoteAgentOperationHandler
 
     public static async Task<AgentOperationReceipt> Handle(ExecuteRemoteAgentOperation command,
         IAuthenticationService authentication, IRepository<Tournament> tournaments, IRepository<TournamentRun> runs,
-        IRemoteAgentOperations agents, CancellationToken token)
+        IRemoteAgentOperations agents, IRepository<AuditLog> audit, IUnitOfWork work, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
         if (!user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
-        if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "recover" or "join" or "reset" or "finish"))
+        if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "abort" or "recover" or "join" or "reset" or "finish"))
             throw new ArgumentException("Unknown operation.");
         if (tournament.Kind != SessionKind.Tournament && command.Action is "warmup" or "reset" ||
-            command.Action == "finish" && tournament.Kind != SessionKind.Deathmatch)
+            command.Action == "finish" && tournament.Kind != SessionKind.Deathmatch ||
+            command.Action == "abort" && tournament.Kind == SessionKind.Tournament)
             throw new ArgumentException("Operation is unavailable for this match type.");
         if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||
             tournament.Status is not (TournamentStatus.Upcoming or TournamentStatus.Ongoing))
@@ -59,6 +63,19 @@ public static class RemoteAgentOperationHandler
             throw new TournamentOperationRejectedException("RosterNotReady", "Save the match teams before starting.");
         var active = (await runs.ListAsync(x => x.ActiveSlot == 1, x => x,
             q => q.OrderBy(x => x.Id), 0, 1, token)).SingleOrDefault();
+        if (command.Action == "abort")
+        {
+            if (tournament.Status != TournamentStatus.Ongoing)
+                throw new TournamentOperationRejectedException("TournamentChanged", "The match is no longer ongoing.");
+            var before = TournamentAudit.Snapshot(tournament);
+            tournament.Abort(user.Id, user.CanManageAllAgentTournaments());
+            if (active?.TournamentId == tournament.Id &&
+                await runs.FindAsync([active.Id], token) is { ActiveSlot: 1 } matchRun)
+                matchRun.Stop();
+            audit.Add(TournamentAudit.Record(user, tournament, AuditAction.Aborted, before));
+            await work.SaveChangesAsync(token);
+            return new(true, "OperationFinished");
+        }
         if (active is not null && active.TournamentId != tournament.Id)
             throw new TournamentOperationRejectedException("AnotherTournamentActive", "Another tournament is active. Complete or stop it first.");
         if (active is not null && active.OwnerUserId != user.Id)

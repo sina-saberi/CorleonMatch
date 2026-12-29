@@ -212,7 +212,7 @@ public sealed partial class TournamentOperationalCoordinator
         await StopDownloadsAsync();
         _saved=_saved with{Stopped=true,EndPhase=end};Save();
         Evidence=(Evidence??new(_saved.RunId,end,0,0,0,0,"",false)) with{Phase=end,Recording=false};
-        try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId)await ReportAsync();Finish(); }
+        try { var run=await _api.GetRunAsync(_saved.Detail.Tournament.Id,_lifetime.Token); if(run?.Id==_saved.RunId&&run.Active)await ReportAsync();Finish(); }
         catch(Exception e) when(e is System.Net.Http.HttpRequestException or OperationCanceledException) { _log.Warning("Server stopped; backend acknowledgement pending. The global tournament lock remains held until synchronization."); }
     }
     private void Finish() { _checkpoints.Archive(_saved!.RunId);_saved=null;_server?.Dispose();_server=null;Changed?.Invoke(); }

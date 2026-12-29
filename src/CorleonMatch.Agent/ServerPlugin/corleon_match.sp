@@ -7,7 +7,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.21" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.22" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
@@ -204,7 +204,7 @@ public Action Status(int args) {
         PrintToServer("CM_PLAYER_STATE {\"runId\":\"%s\",\"mapIndex\":%d,\"snapshotTick\":%d,\"roundSerial\":%d,\"playerId\":\"%s\",\"userId\":%d,\"serial\":%d,\"team\":%d,\"alive\":%s,\"ready\":%s}",run,mapIndex,tick,roundSerial,rosterId[slots[i]],GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),IsPlayerAlive(i)?"true":"false",WarmupReady(i)?"true":"false");
     for(int s=0;s<count;s++)if(absent[s]||requestedAbsent[s])
         PrintToServer("CM_ABSENCE {\"playerId\":\"%s\",\"absent\":%s,\"requestedAbsent\":%s}",rosterId[s],absent[s]?"true":"false",requestedAbsent[s]?"true":"false");
-    for(int i=1;i<=MaxClients;i++)if(linkRequested[i]&&CanOfferLink(i)) {
+    for(int i=1;i<=MaxClients;i++)if(linkRequested[i]&&CanSubmitLink(i)) {
         if(GetEngineTime()-linkQueuedAt[i]>30.0) {
             linkRequested[i]=false;linkProof[i][0]='\0';
             PrintToChat(i,"[CorleonMatch] Linking timed out. Please try !link CODE again.");
@@ -663,8 +663,11 @@ bool LinkingPhase() {
     return StrEqual(phase,"Prepared")||StrEqual(phase,"Warmup")||
         (standalone&&(StrEqual(phase,"Restarting")||StrEqual(phase,"Live")||StrEqual(phase,"Paused")));
 }
+bool CanSubmitLink(int client) {
+    return loaded&&LinkingPhase()&&client>0&&IsClientInGame(client)&&!IsFakeClient(client)&&GetSteamAccountID(client,true)!=0;
+}
 bool CanOfferLink(int client) {
-    if(!loaded||!LinkingPhase()||client<=0||!IsClientInGame(client)||IsFakeClient(client)||slots[client]>=0)return false;
+    if(!CanSubmitLink(client)||slots[client]>=0)return false;
     int account=GetSteamAccountID(client,true);
     if(account==0)return false;
     bool missing=false;
@@ -693,7 +696,7 @@ public Action OnClientSayCommand(int client,const char[] command,const char[] te
     return Plugin_Continue;
 }
 void SubmitLinkCode(int client,const char[] code) {
-    if(!CanOfferLink(client)) { if(client>0)PrintToChat(client,"[CorleonMatch] Account linking is unavailable for this slot or phase.");return; }
+    if(!CanSubmitLink(client)) { if(client>0)PrintToChat(client,"[CorleonMatch] Account linking is unavailable for this slot or phase.");return; }
     if(strlen(code)!=24) { PrintToChat(client,"[CorleonMatch] Use !link CODE with the code from your Web profile menu.");return; }
     if(GetEngineTime()<nextLinkAttempt[client]||linkRequested[client]) { PrintToChat(client,"[CorleonMatch] Please wait before trying again.");return; }
     char normalized[25];
@@ -735,8 +738,9 @@ public Action BindIdentity(int args) {
         if(StrEqual(rosterId[s],id))slot=s;
         else if(steamAccounts[s]==steamId[0]) { PrintToServer("CM_ERROR Game identity already assigned");return Plugin_Handled; }
     }
-    if(slot<0||(steamAccounts[slot]!=0&&steamAccounts[slot]!=steamId[0])) { PrintToServer("CM_ERROR Frozen game identity cannot change");return Plugin_Handled; }
+    if(slot<0) { PrintToServer("CM_ERROR Unknown roster slot");return Plugin_Handled; }
     steamAccounts[slot]=steamId[0];
+    for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsFakeClient(i)&&slots[i]==slot&&GetSteamAccountID(i,true)!=steamId[0])Admit(i);
     for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsFakeClient(i)&&GetSteamAccountID(i,true)==steamId[0]) {
         linkRequested[i]=false;linkOffered[i]=true;Admit(i);
     }
