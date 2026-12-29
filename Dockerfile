@@ -5,6 +5,7 @@ RUN git init demogobbler && git -C demogobbler remote add origin https://github.
 FROM mirror-docker.runflare.com/library/node:24-bookworm-slim AS frontend
 WORKDIR /client
 COPY src/CorleonMatch.Web/ClientApp/package.json src/CorleonMatch.Web/ClientApp/package-lock.json ./
+COPY src/CorleonMatch.Web/ClientApp/scripts/patch-gdr.mjs ./scripts/
 RUN npm ci
 COPY src/CorleonMatch.Web/ClientApp/ ./
 RUN npm run build

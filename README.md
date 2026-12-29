@@ -132,6 +132,22 @@ changes. The SSH account needs node access and permission to run `sudo k3s ctr`.
 The upload uses the existing private `~/corleonmatch-migration` directory.
 PostgreSQL, MinIO, and their volumes stay in service during the Web restart.
 
+To provision replay assets during the rollout, run the updater from the Windows
+checkout with the folder containing the eight tournament map GLBs and all three
+model packs:
+
+```powershell
+./deploy/kubernetes/Update-Web.ps1 -ReplayAssetsDirectory './src/CorleonMatch.Web/ClientApp/.local/replay-assets'
+```
+
+The SSH account needs sudo permission to install files under
+`/var/lib/corleonmatch/replay-assets`. The updater verifies SHA-256 checksums on
+the node, mounts the selected set read-only in Web, and checks container access
+after rollout. The node retains previous sets for rollback. Future image-only
+updates keep the mount and need no asset upload. Replay GLBs are transferred
+separately from the image. Keep the node asset directory when backing up or
+replacing the deployment.
+
 `deploy/kubernetes/counter-lan.yaml` provides a Web-only NodePort on 30080.
 On this installation, trusted LAN browsers use `http://192.168.0.219:30080`.
 The service stays in place through Web updates. Apply the bootstrap data and
