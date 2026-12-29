@@ -958,7 +958,7 @@ export const en = {
   "validation": {
 
 
-    "warmupWeapons": "Select at least one allowed warmup weapon.",
+    "warmupWeapons": "Select at least one warmup weapon that is allowed in the tournament.",
 
     "number": "Enter a whole number.",
 
@@ -1527,7 +1527,7 @@ export const en = {
 
   "warmup": {
 
-    "deathmatch": "Deathmatch warmup: random safe spawns, protection until you act or five seconds pass, unlimited money and a random allowed weapon.",
+    "deathmatch": "Free-for-all warmup with random spawns. Choose a loadout from the allowed weapons in the in-game menu.",
 
     "maps": "Tournament map order",
 
@@ -1547,7 +1547,7 @@ export const en = {
 
     "allowedWeapons": "Allowed weapons",
 
-    "weaponPickerHint": "Choose which weapons may be used during warmup. Competitive restrictions are separate.",
+    "weaponPickerHint": "Tournament bans also apply during warmup.",
 
     "pistolsOnly": "Pistols only",
 

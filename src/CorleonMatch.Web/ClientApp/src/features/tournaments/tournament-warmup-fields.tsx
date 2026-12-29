@@ -18,9 +18,10 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
   const { control, trigger, formState: { errors } } = useFormContext<TournamentCreateValues>()
   const { field } = useController({ control, name: 'warmup' })
   const maps = useWatch({ control, name: 'maps' })
+  const restrictedWeapons = useWatch({ control, name: 'restrictedWeapons' })
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Warmup>(field.value)
-  const invalidWeapons = draft.allowedWeapons.length === 0
+  const invalidWeapons = !draft.allowedWeapons.some(weapon => !restrictedWeapons.includes(weapon))
 
   function changeOpen(next: boolean) {
     if (next) setDraft(field.value)
@@ -49,16 +50,15 @@ export function TournamentWarmupFields({ readOnly = false }: { readOnly?: boolea
             <Button type="button" variant={!draft.enabled ? 'default' : 'outline'} aria-pressed={!draft.enabled} onClick={() => setDraft(old => ({ ...old, enabled: false }))}>{t('warmup.off')}</Button>
           </div>
           {draft.enabled && <>
-            <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
-              <input type="checkbox" className="size-4 accent-primary" checked={draft.friendlyFire}
-                onChange={event => setDraft(old => ({ ...old, friendlyFire: event.target.checked }))} />
-              {t('warmup.friendlyFire')}
-            </label>
             {maps.length > 0 && <section className="flex flex-col gap-2 border-t pt-3">
               <h3 className="font-semibold">{t('warmup.maps')}</h3>
               <ConfigurationMapList ids={maps} />
             </section>}
-            <div className="border-t pt-3"><TournamentWarmupWeaponPicker value={draft.allowedWeapons} onChange={allowedWeapons => setDraft(old => ({ ...old, allowedWeapons }))} />{invalidWeapons && <FieldError>{t('validation.warmupWeapons')}</FieldError>}</div>
+            <div className="border-t pt-3">
+              <TournamentWarmupWeaponPicker value={draft.allowedWeapons} restrictedWeapons={restrictedWeapons}
+                onChange={allowedWeapons => setDraft(old => ({ ...old, allowedWeapons }))} />
+              {invalidWeapons && <FieldError>{t('validation.warmupWeapons')}</FieldError>}
+            </div>
           </>}
           <div className="flex gap-2 rounded-lg border p-3 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />{t('warmup.manualStart')}</div>
           </fieldset>

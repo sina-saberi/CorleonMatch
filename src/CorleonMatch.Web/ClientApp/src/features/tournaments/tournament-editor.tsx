@@ -36,7 +36,7 @@ export function TournamentEditor({ detail, readOnly = false }: { detail?: AgentT
       const request: CreateTournamentCommand = { ...v, hostUserId: host || user!.id,
         scheduledDate: instant.format('YYYY-MM-DD'), scheduledTime: instant.format('HH:mm:ss'),
         warmupEnabled: v.warmup.enabled, beforeEveryMap: v.warmup.enabled,
-        warmupFriendlyFire: v.warmup.friendlyFire, warmupMaps: v.warmup.enabled ? v.maps : [], warmupWeapons: v.warmup.allowedWeapons }
+        warmupFriendlyFire: v.warmup.enabled, warmupMaps: v.warmup.enabled ? v.maps : [], warmupWeapons: v.warmup.allowedWeapons }
       const id = detail
         ? await updateTournament(detail.tournament.id, {
             id: detail.tournament.id,

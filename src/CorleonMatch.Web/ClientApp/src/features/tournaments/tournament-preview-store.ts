@@ -13,7 +13,7 @@ export function previewConfiguration(tournament: TournamentPreview): TournamentC
     name: tournament.name, description: '', date: date.format('YYYY-MM-DD'), time: date.format('HH:mm'),
     maps, rounds: 16, switchAfter: 8, capacity: tournament.capacity,
     roundTime: 180, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800, friendlyFire: true,
-    warmup: { enabled: true, friendlyFire: false, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
+    warmup: { enabled: true, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
     restrictedWeapons: ['g3sg1'],
   }
 }

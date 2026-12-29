@@ -6,19 +6,27 @@ import { resolveLanguage } from '@/localization/i18n'
 import { cn } from '@/lib/utils'
 import { weaponCatalog, weaponCategories } from '@/constants/game-catalog'
 
-export function TournamentWarmupWeaponPicker({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
+export function TournamentWarmupWeaponPicker({ value, restrictedWeapons, onChange }: {
+  value: string[]
+  restrictedWeapons: string[]
+  onChange: (value: string[]) => void
+}) {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const pistols = weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id)
+  const available = weaponCatalog.filter(weapon => !restrictedWeapons.includes(weapon.id))
+  const pistols = available.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id)
+  const selectedIds = value.filter(id => !restrictedWeapons.includes(id))
   return <section className="flex flex-col gap-3">
     <h3 className="font-semibold">{t('warmup.allowedWeapons')}</h3>
+    <p className="text-xs text-muted-foreground">{t('warmup.weaponPickerHint')}</p>
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="button" size="sm" variant="outline" onClick={() => onChange(pistols)}>{t('warmup.pistolsOnly')}</Button>
-      <Button type="button" size="sm" variant="outline" onClick={() => onChange(weaponCatalog.map(weapon => weapon.id))}>{t('createTournament.allowAll')}</Button>
-      <span className="ms-auto text-xs text-muted-foreground">{t('warmup.allowedCount', { countText: formatNumber(value.length, language) })}</span>
+      <Button type="button" size="sm" variant="outline" disabled={!pistols.length} onClick={() => onChange(pistols)}>{t('warmup.pistolsOnly')}</Button>
+      <Button type="button" size="sm" variant="outline" onClick={() => onChange(available.map(weapon => weapon.id))}>{t('createTournament.allowAll')}</Button>
+      <span className="ms-auto text-xs text-muted-foreground">{t('warmup.allowedCount', { countText: formatNumber(selectedIds.length, language) })}</span>
     </div>
     {weaponCategories.map(category => {
-      const weapons = weaponCatalog.filter(weapon => weapon.category === category)
+      const weapons = available.filter(weapon => weapon.category === category)
+      if (!weapons.length) return null
       const allSelected = weapons.every(weapon => value.includes(weapon.id))
       return <section key={category} className="space-y-2">
         <div className="flex items-center justify-between gap-2">

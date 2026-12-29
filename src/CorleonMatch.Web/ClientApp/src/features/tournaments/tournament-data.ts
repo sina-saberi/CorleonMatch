@@ -27,7 +27,7 @@ export function detailConfiguration(detail: AgentTournamentDetail): TournamentCr
   const local=moment.utc(`${detail.tournament.scheduledDate}T${detail.tournament.scheduledTime}`).local(),s=detail.configuration
   return {name:detail.tournament.name,description:detail.description,date:local.format('YYYY-MM-DD'),time:local.format('HH:mm'),
     capacity:Number(detail.capacity),maps:detail.maps.map(m=>m.name),rounds:Number(s.rounds),switchAfter:Number(s.switchAfter),roundTime:Number(s.roundTime),buyTime:Number(s.buyTime),freezeTime:Number(s.freezeTime),bombTime:Number(s.bombTime),startMoney:Number(s.startMoney),friendlyFire:s.friendlyFire,
-    warmup:{enabled:detail.warmup.enabled,friendlyFire:detail.warmup.friendlyFire,allowedWeapons:detail.warmupWeapons},restrictedWeapons:detail.restrictedWeapons}
+    warmup:{enabled:detail.warmup.enabled,allowedWeapons:detail.warmupWeapons},restrictedWeapons:detail.restrictedWeapons}
 }
 export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alpha: string[], bravo: string[]): UpdateTournamentConfiguration {
   const c=detail.configuration,w=detail.warmup
@@ -35,7 +35,7 @@ export function tournamentUpdateConfiguration(detail: AgentTournamentDetail, alp
   return {hostUserId:detail.hostUserId,name:detail.tournament.name,description:detail.description,
     scheduledDate:detail.tournament.scheduledDate,scheduledTime:detail.tournament.scheduledTime,
     maps,capacity:detail.capacity,...c,warmupEnabled:w.enabled,beforeEveryMap:w.enabled,
-    warmupFriendlyFire:w.friendlyFire,warmupMaps:w.enabled ? maps : [],warmupWeapons:detail.warmupWeapons,restrictedWeapons:detail.restrictedWeapons,alpha,bravo}
+    warmupFriendlyFire:w.enabled,warmupMaps:w.enabled ? maps : [],warmupWeapons:detail.warmupWeapons,restrictedWeapons:detail.restrictedWeapons,alpha,bravo}
 }
 
 export function operationPhaseKey(phase:string) {
