@@ -865,6 +865,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<bool>("FreeForAll")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("HostUserId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -879,6 +882,9 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("RandomSpawns")
+                        .HasColumnType("boolean");
 
                     b.Property<DateOnly>("ScheduledDate")
                         .HasColumnType("date");

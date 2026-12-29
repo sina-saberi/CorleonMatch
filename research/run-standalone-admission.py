@@ -14,6 +14,7 @@ import uuid
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--plugin', required=True)
+parser.add_argument('--map', choices=['de_dust2', 'de_mirage'], default='de_dust2')
 parser.add_argument('--cssdm', help='Optional installation cstrike directory containing CSS:DM')
 parser.add_argument('--addons', help='Optional SourceMod/MetaMod addons directory for the disposable server')
 parser.add_argument('--kind', choices=['Casual', 'Deathmatch'], default='Casual')
@@ -47,7 +48,7 @@ if args.cssdm:
 (mod / 'cfg').mkdir(exist_ok=True)
 (mod / 'logs').mkdir()
 (mod / 'maps').mkdir()
-nav = Path(game) / 'cstrike/maps/de_dust2.nav'
+nav = Path(game) / ('cstrike/maps/' + args.map + '.nav')
 if nav.exists():
     shutil.copy2(nav, mod / 'maps' / nav.name)
 secret = root / 'rcon-private.txt'
@@ -59,6 +60,8 @@ sv_hibernate_when_empty 0
 hostname "Corleon disposable standalone test"
 con_logfile logs/standalone-console.log
 log on
+mp_logdetail 3
+sv_logflush 1
 tv_enable 1
 bot_quota 0
 bot_stop 1
@@ -85,7 +88,7 @@ startup = subprocess.STARTUPINFO()
 startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 startup.wShowWindow = 0
 process = subprocess.Popen([str(Path(game) / 'srcds_win64.exe'), '-console', '-ip', '127.0.0.1', '-game', str(mod), '-port', str(port),
-    '+servercfgfile', 'standalone.cfg', '+maxplayers', '10', '+tv_enable', '1', '+tv_port', str(port + 1), '+map', 'de_dust2'],
+    '+servercfgfile', 'standalone.cfg', '+maxplayers', '10', '+tv_enable', '1', '+tv_port', str(port + 1), '+map', args.map],
     cwd=game, startupinfo=startup, creationflags=subprocess.CREATE_NEW_CONSOLE)
 output = []
 checks = []
@@ -128,7 +131,7 @@ def reset_attempt():
     command('cm_reset')
 
 try:
-    wait_for(lambda: 'de_dust2' in command('status'))
+    wait_for(lambda: args.map in command('status'))
     wait_for(lambda: 'CM_MAP_SERIAL' in command('cm_map_serial'))
     command('sm plugins list')
     time.sleep(2)
@@ -160,7 +163,7 @@ try:
         check('deaths=0 played=0' in command('sa_probe'), 'Reset clears player statistics and participation')
         command('cm_start')
         wait_for(lambda: state()['phase'] == 'Live')
-        check(not state()['recording'], 'Standalone restart stays outside SourceTV tournament capture')
+        check(state()['recording'], 'Standalone restart records detailed match evidence')
         for attempt in range(2):
             reset_attempt()
             command('cm_start')
@@ -170,7 +173,8 @@ try:
             wait_for(lambda: 'aliveCt=2 aliveT=2' in command('wp_probe'))
             command('wp_killteam 2')
             wait_for(lambda: state()['alpha'] + state()['bravo'] >= _ + 1)
-        check(state()['phase'] == 'MapComplete', 'Fresh Casual attempt completes after repeated resets')
+        wait_for(lambda: state()['phase'] == 'MapComplete')
+        check(not state()['recording'], 'Casual capture is finalized before publication')
         score_reply = command('cm_scores')
         check('CM_SCORES_END 4' in score_reply, 'Final scores contain only the played roster')
         score_rows = [json.loads(row[9:]) for row in score_reply.splitlines() if row.startswith('CM_SCORE ')]
@@ -194,6 +198,10 @@ try:
         check(state()['alpha'] == state()['bravo'] == 0, 'Deathmatch reset returns zero scores')
         command('cm_start')
         wait_for(lambda: state()['phase'] == 'Live')
+        time.sleep(3)
+        check('SA_FFA counted=1' in command('sa_ffa'), 'Same-team kill counts in free-for-all')
+        check('SA_SPAWN moved=1' in command('sa_spawn'), 'Random placement moves away from native team spawn')
+        command('cm_pause')
         command('cm_finish')
         wait_for(lambda: state()['phase'] == 'MapComplete')
         check(True, 'Deathmatch completes after a reset')

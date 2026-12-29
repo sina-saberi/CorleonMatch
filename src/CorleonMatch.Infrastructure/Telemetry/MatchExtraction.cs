@@ -81,6 +81,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             var server = new SourceServerEvidenceDecoder();
             var combatLog = new SourceServerCombatDecoder();
             var logBytes = 0L;
+            var deathmatchLogs = new System.Text.StringBuilder();
             foreach (var artifact in logs.OrderBy(x => x.Ordinal))
             {
                 if (artifact.Bytes is <= 0 or > DemoUploadHandler.MaxLogBytes ||
@@ -92,6 +93,7 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
                 if (artifact.Role == MatchArtifactRole.NativeLog)
                 {
                     var logText = await File.ReadAllTextAsync(logPath, token);
+                    deathmatchLogs.AppendLine(logText);
                     server.Read(logText, runId, mapIndex, players);
                     combatLog.Read(logText, runId, mapIndex);
                 }
@@ -146,6 +148,22 @@ public sealed class MatchExtraction(IConfiguration config, NativeExtractorRunner
             roundDecoder.Complete();
 
             using var settings = JsonDocument.Parse(settingsJson);
+            if (settings.RootElement.TryGetProperty("kind", out var sessionKind) && sessionKind.GetString() == "Deathmatch")
+            {
+                var freeForAll = settings.RootElement.GetProperty("freeForAll").GetBoolean();
+                var individual = SourceDeathmatchAnalysis.Build(runId, mapIndex, players, deathmatchLogs.ToString(),
+                    gameEvents, freeForAll, integrity == "Complete" && decoder.ErrorCount == 0);
+                DeathmatchAnalysisPolicy.Validate(individual, players);
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(individual, Json);
+                if (bytes.LongLength > MaxAnalysisResultBytes) throw new InvalidDataException("Deathmatch report exceeds size limit.");
+                var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+                var objectKey = $"analysis/{revision.Id:N}/{hash}.json";
+                await using var stream = new MemoryStream(bytes, false);
+                await storage.StoreAsync(objectKey, stream, bytes.Length, hash, token);
+                if (!await storage.VerifyAsync(objectKey, bytes.Length, hash, token))
+                    throw new IOException("Deathmatch analysis object could not be verified.");
+                return individual with { ObjectKey = objectKey };
+            }
             var configRounds = settings.RootElement.GetProperty("rounds").GetInt32();
             var switchAfter = settings.RootElement.GetProperty("switchAfter").GetInt32();
             if (configRounds is < 1 or > 64 || switchAfter < 1 || switchAfter >= configRounds)

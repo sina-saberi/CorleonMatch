@@ -525,7 +525,7 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
     /// <summary>Preserves evidence for the current operation and signals uploads only after successful official preservation.</summary>
     private async Task PreserveArtifactsAsync(string outcome)
     {
-        if (_saved is null || AgentWarmupFlow.IsStandalone(_saved.Detail)) return;
+        if (_saved is null) return;
         await _artifactPreserver.PreserveAsync(_saved, Evidence, outcome,
             () => _server is not null && !_server.HasExited
                 ? _server.CommandAsync("cm_roster", _lifetime.Token)

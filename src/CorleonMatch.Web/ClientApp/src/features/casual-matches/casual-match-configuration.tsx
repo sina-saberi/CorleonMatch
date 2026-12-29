@@ -20,9 +20,10 @@ export function CasualMatchConfiguration({ match }: { match: CasualMatchDetail }
       { label: t('createTournament.switchAfter'), value: number(settings.switchAfter) },
     ] : match.deathmatchMinutes != null ? [{ label: t('casualMatches.deathmatchMinutes'), value: number(match.deathmatchMinutes) }] : []),
     { label: t('createTournament.capacity'), value: number(match.capacity) },
-    { label: t('tournamentDetails.teamBalance'), value: t('warmup.on') },
+    ...(!deathmatch ? [{ label: t('tournamentDetails.teamBalance'), value: t('warmup.on') }] : []),
   ]} server={[
     ...(!deathmatch ? (['roundTime', 'buyTime', 'freezeTime', 'bombTime', 'startMoney'] as const).map(key => ({ label: t(`createTournament.${key}`), value: number(settings[key]) })) : []),
-    { label: t('createTournament.friendlyFire'), value: t(settings.friendlyFire ? 'warmup.on' : 'warmup.off') },
+    ...(deathmatch ? (['randomSpawns', 'freeForAll'] as const).map(key => ({ label: t(`casualMatches.${key}`), value: t(settings[key] ? 'warmup.on' : 'warmup.off') })) : []),
+    ...(!deathmatch || !settings.freeForAll ? [{ label: t('createTournament.friendlyFire'), value: t(settings.friendlyFire ? 'warmup.on' : 'warmup.off') }] : []),
   ]} maps={[match.map]} restrictedWeapons={match.restrictedWeapons} />
 }

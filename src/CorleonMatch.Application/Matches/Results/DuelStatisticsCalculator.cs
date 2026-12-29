@@ -7,7 +7,7 @@ public sealed record DuelReport(string Status, IReadOnlyList<DuelPair> Pairs);
 public static class DuelStatisticsCalculator
 {
     /// <summary>Returns complete tournament totals or an explicit unavailable status.</summary>
-    public static DuelReport Build(IReadOnlyList<TournamentMapResult> maps)
+    public static DuelReport Build(IReadOnlyList<TournamentMapResult> maps, bool individual = false)
     {
         if (maps.Count == 0 || maps.Any(m => !m.Completed ||
             m.AnalysisStatus is "Pending" or "Processing" or "AwaitingUpload" or "NotCaptured"))
@@ -23,7 +23,7 @@ public static class DuelStatisticsCalculator
             {
                 if (!roster.TryGetValue(duel.AttackerMatchPlayerId, out var attacker) ||
                     !roster.TryGetValue(duel.VictimMatchPlayerId, out var victim) ||
-                    attacker.UserId == victim.UserId || attacker.Team == victim.Team)
+                    attacker.UserId == victim.UserId || !individual && attacker.Team == victim.Team)
                     return new("IncompleteEvidence", []);
                 pairs.Add(new(attacker.UserId, victim.UserId, duel.Kills, duel.OpeningKills));
             }

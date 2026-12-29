@@ -21,6 +21,8 @@ X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
   "capacity": 10,
   "friendlyFire": false,
   "deathmatchMinutes": 10,
+  "randomSpawns": true,
+  "freeForAll": true,
   "restrictedWeapons": ["awp"]
 }
 
@@ -120,3 +122,13 @@ X-CSRF-TOKEN: {{matchCsrf.response.body.$.token}}
 
 ### Confirm Aborted status and retained roster/scores (200), then inspect the owning Agent's shutdown.
 GET {{host}}/api/matches/{{activeMatchId}}
+
+### Detailed standalone statistics (200 with Reports.View; 401 anonymous, 403 unauthorized)
+# Existing result routes also accept Casual and Deathmatch IDs; global /api/reports remains tournament-only.
+GET {{host}}/api/tournaments/{{createdMatch.response.body.$}}/results
+
+### Standalone body hit report (200; same report authorization)
+GET {{host}}/api/tournaments/{{createdMatch.response.body.$}}/results/body-heatmap
+
+### Standalone kill/death locations (200; mode=Deaths selects death locations)
+GET {{host}}/api/tournaments/{{createdMatch.response.body.$}}/results/map-heatmap?mode=Kills

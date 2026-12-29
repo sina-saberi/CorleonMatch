@@ -218,9 +218,9 @@ needed by the existing portable updater. Web deployment remains separate.
 Use **Actions > Abort match** to terminate Deathmatch administratively. It
 retains `Aborted`/`Stopped` status and stores the stopped player totals without
 awarding natural completion. Timer expiry follows normal completion. An offline
-host stops on reconnection; abort is not a synchronous offline shutdown. Existing
-standalone policy does not record tournament SourceTV demos. Tournament demo
-preservation, pending uploads and processing remain on their existing paths.
+host stops on reconnection; abort is not a synchronous offline shutdown. Completed standalone sessions now record SourceTV and structured/native evidence
+through the shared capture/upload path. Interrupted captures remain local evidence;
+they do not become completed reports.
 
 From the repository root:
 
@@ -291,7 +291,8 @@ Open **Matches**, choose **Create match**, select Casual match or Deathmatch,
 pick one installed map, set capacity and configure weapon restrictions. Select a
 category to allow only that group, or use Ban all and enable individual choices.
 Create the match with an empty roster. On the match page assign registered players
-or bots to Alpha and Bravo before starting.
+or bots before starting. Casual uses Alpha/Bravo teams; free-for-all Deathmatch
+shows an individual roster and assigns engine sides internally.
 The host needs tournament creation and own-match management permissions, and a
 signed-in Windows Agent connected to the same Web instance. Start once. The
 server goes straight into play without waiting for the full roster. Casual
@@ -318,15 +319,39 @@ Existing detail links remain readable. Abort an ongoing match before archiving i
 The Agent's **Reset map** discards the current attempt and restarts the same
 map without warmup. Round scores, player kills/deaths and the Deathmatch timer
 start fresh; only the replacement attempt appears in the completed match report.
-Standalone sessions do not record tournament SourceTV demos.
+Standalone sessions record SourceTV and detailed combat evidence. Completion
+waits for the SourceTV frame queue to drain before preserving and uploading the
+finished capture. Reset retains discarded evidence separately.
 
-Reopen a completed session under **Matches** for the roster and player kills
-and deaths. Casual also shows the team score. These summaries stay out of
-tournament history, global Reports, career ratings and Dashboard results.
+Reopen a completed session under **Matches**. Casual uses the same full Statistics
+panels as tournaments. Deathmatch retains individual kills/deaths, K/D, headshots,
+accuracy, kill streaks, awards, everyone-versus-everyone duels, weapon performance,
+body hits and kill/death location heatmaps. Team comparisons, round/opening/clutch
+reports, objectives, economy, ADR and tournament ratings are omitted for Deathmatch.
+Both modes remain outside global Reports, career ratings and Dashboard results.
+Older sessions without detailed captures retain their saved kill/death summary;
+missing detailed evidence cannot be reconstructed.
 Deploy the Web migration, updated Windows Agent and recompiled Corleon plugin
 together. Existing records default to tournament mode.
 
 ### Deathmatch host setup
+
+**Random spawns across the map** and **Free-for-all** are saved Deathmatch settings,
+both enabled by default. Free-for-all enables CSS:DM opponent damage/scoring across
+engine sides and counts those kills in CorleonMatch. Random placement runs after
+CSS:DM's spawn hooks and uses the installed map's reachable navigation and collision
+checks rather than depending on official-map spawn presets. This supports custom
+variants such as the installed Mirage BSP. Missing/unsupported navigation uses the
+bounded native-spawn expansion fallback; its coverage can remain near spawn zones.
+If no checked position fits, the native spawn is retained. Turning random spawns
+off restores normal map spawn points. The existing CSS:DM protection applies.
+
+Apply the additive `DeathmatchOptions` migration and reload the updated Web/Agent
+before using these settings. The migration defaults both switches on for existing
+rows; the switches affect Deathmatch only. Do not change an active server's
+configuration to install this update. Detailed analysis requires the already
+configured extractor and object storage; raw deaths reconcile with SourceTV and
+damage with native engine logs. Ambiguous accuracy remains unavailable.
 
 With bans enabled, the Agent supplies a temporary CSS:DM equipment menu for
 the map during level initialization. An existing host map equipment file takes

@@ -87,7 +87,11 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
         Field("run",checkpoint.RunId.ToString());Field("mapIndex",index);Field("sequence",sequence);
         Field("rounds",c.Rounds);Field("switchAfter",c.SwitchAfter);Field("roundTime",c.RoundTime);Field("buyTime",c.BuyTime);Field("freezeTime",c.FreezeTime);Field("bombTime",c.BombTime);Field("startMoney",c.StartMoney);
         Field("kind", detail.Tournament.Kind);
-        if (detail.Tournament.Kind == "Deathmatch") Field("deathmatchMinutes", c.DeathmatchMinutes ?? 5);
+        if (detail.Tournament.Kind == "Deathmatch") {
+            Field("deathmatchMinutes", c.DeathmatchMinutes ?? 5);
+            Field("randomSpawns", c.RandomSpawns ? 1 : 0);
+            Field("freeForAll", c.FreeForAll ? 1 : 0);
+        }
         Field("warmupEnabled", AgentWarmupFlow.IsStandalone(detail) ? 0 : 1);
         Field("warmupCombat",detail.Maps.OrderBy(m=>m.Order).ElementAt(index).WarmupEnabled&&checkpoint.OfficialMapIndex!=index&&checkpoint.PendingOfficialMapIndex!=index?1:0);
         Field("friendlyFire",c.FriendlyFire?1:0);Field("warmupFriendlyFire",w.FriendlyFire?1:0);

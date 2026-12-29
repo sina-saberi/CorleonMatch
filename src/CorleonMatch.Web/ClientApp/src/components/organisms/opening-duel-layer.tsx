@@ -7,7 +7,7 @@ import type { OpeningDuelEvent, OpeningDuelParticipant } from '@/api/generated/m
 import type { TacticalMapContext } from '@/components/organisms/tactical-map'
 import { PlayerAvatarImage } from '@/components/molecules/player-avatar-image'
 import { cn } from '@/lib/utils'
-import { openingDuelKey, openingDuelPoint } from './opening-duel-data'
+import { openingDuelKey, openingDuelPoint } from '@/lib/opening-duel-data'
 
 function OpeningDuelMarker({ participant, position, role, active, onSelect }: {
   participant: OpeningDuelParticipant; position: [number, number]; role: 'Killer' | 'Victim'; active: boolean; onSelect: () => void

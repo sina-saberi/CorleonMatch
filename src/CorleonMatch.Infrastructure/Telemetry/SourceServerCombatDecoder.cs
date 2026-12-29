@@ -106,6 +106,8 @@ public sealed class SourceServerCombatDecoder
             (x is not DamageEvent damage || damage.Value.EffectiveDamage is not null) &&
             (x is not WorldDamageEvent world || world.EffectiveDamage is not null)));
     public int InvalidRoundMarkers { get; private set; }
+    // Continuous Deathmatch has no round-end marker; expose its uncommitted live window.
+    public IReadOnlyList<CombatLogEvent> CurrentSessionEvents => _current?.Events.ToArray() ?? [];
     public int AssistThreshold { get; init; } = 40;
 
     public void Read(string text, Guid runId, int mapIndex)

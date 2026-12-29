@@ -12,8 +12,9 @@ import type { MatchMode } from './tournament-form'
 
 export function TournamentSettingsFields({ matchMode }: { matchMode?: MatchMode }) {
   const { t, i18n } = useTranslation()
-  const { control, setValue } = useFormContext<TournamentCreateValues>()
+  const { control, setValue, watch } = useFormContext<TournamentCreateValues>()
   const deathmatch = matchMode === 'deathmatch'
+  const freeForAll = watch('freeForAll') ?? true
   return <>
     <Card className="border ring-0">
       <CardHeader><CardTitle className="flex items-center gap-2"><Swords className="size-5 text-primary" />{t('createTournament.matchSettings')}</CardTitle></CardHeader>
@@ -38,7 +39,10 @@ export function TournamentSettingsFields({ matchMode }: { matchMode?: MatchMode 
       <CardHeader><CardTitle className="flex items-center gap-2"><Settings className="size-5 text-primary" />{t('createTournament.serverSettings')}</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-3">
         {!deathmatch && <div className="grid grid-cols-2 gap-3 lg:grid-cols-3"><TournamentNumberField name="roundTime" /><TournamentNumberField name="buyTime" /><TournamentNumberField name="freezeTime" /><TournamentNumberField name="bombTime" /><TournamentNumberField name="startMoney" /></div>}
-        <Controller name="friendlyFire" control={control} render={({ field }) => <label className="flex items-center gap-3 rounded-lg border bg-background/30 p-3 text-sm"><input type="checkbox" checked={field.value} onChange={event => field.onChange(event.target.checked)} onBlur={field.onBlur} className="size-4 accent-primary" />{t('createTournament.friendlyFire')}</label>} />
+        {deathmatch && <>
+          {(['randomSpawns', 'freeForAll'] as const).map(name => <Controller key={name} name={name} control={control} render={({ field }) => <label className="flex items-center gap-3 rounded-lg border bg-background/30 p-3 text-sm"><input type="checkbox" checked={field.value ?? true} onChange={event => field.onChange(event.target.checked)} onBlur={field.onBlur} className="size-4 accent-primary" />{t(`casualMatches.${name}`)}</label>} />)}
+        </>}
+        {(!deathmatch || !freeForAll) && <Controller name="friendlyFire" control={control} render={({ field }) => <label className="flex items-center gap-3 rounded-lg border bg-background/30 p-3 text-sm"><input type="checkbox" checked={field.value} onChange={event => field.onChange(event.target.checked)} onBlur={field.onBlur} className="size-4 accent-primary" />{t('createTournament.friendlyFire')}</label>} />}
       </CardContent>
     </Card>
   </>

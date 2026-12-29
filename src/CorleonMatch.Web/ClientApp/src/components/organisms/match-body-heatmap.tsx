@@ -20,8 +20,8 @@ const emptyFilters = { map: 'all', team: 'all', player: 'all', weapon: 'all' }
 const nonBodyRegions = ['Generic', 'Unknown', 'Unsupported'] as const
 type Region = SilhouetteRegion | typeof nonBodyRegions[number]
 
-/** Tournament-only weapon body reporting, using the existing sticky filter shell and generated queries. */
-export function TournamentBodyHeatmap({ results }: { results: TournamentResults }) {
+/** Match weapon body reporting, using the existing sticky filter shell and generated queries. */
+export function MatchBodyHeatmap({ results, deathmatch = false }: { results: TournamentResults; deathmatch?: boolean }) {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
   const scopeRef = useRef<HTMLDivElement>(null)
@@ -69,7 +69,7 @@ export function TournamentBodyHeatmap({ results }: { results: TournamentResults 
     <StickyReportFilters id="body-heatmap-filters" label={t('reports.filters')} scopeRef={scopeRef} embedded>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         {select('map', t('reports.map'), t('reports.allMaps'), results.maps.map(m => ({ value: m.tournamentMapId, label: mapCatalog.find(c => c.id === m.name)?.name ?? m.name })))}
-        {select('team', t('tournamentDetails.team'), t('bodyHeatmap.allTeams'), ['Alpha', 'Bravo'].map(team => ({ value: team, label: t(team === 'Alpha' ? 'operations.alpha' : 'operations.bravo') })))}
+        {!deathmatch && select('team', t('tournamentDetails.team'), t('bodyHeatmap.allTeams'), ['Alpha', 'Bravo'].map(team => ({ value: team, label: t(team === 'Alpha' ? 'operations.alpha' : 'operations.bravo') })))}
         {select('player', t('tournamentStats.player'), t('bodyHeatmap.allPlayers'), players.map(p => ({ value: p.userId, label: p.name })))}
         {select('weapon', t('reports.weapon'), t('bodyHeatmap.allWeapons'), weapons.map(w => ({ value: w, label: weaponCatalog.find(c => c.id === w)?.name ?? w })))}
         <Button type="button" variant="outline" className="col-span-2 self-end xl:col-span-1" onClick={() => setFilters(emptyFilters)}><RotateCcw/>{t('reports.reset')}</Button>

@@ -2278,3 +2278,94 @@ Added localized PlaybackControls with timeline, unknown time placeholders, previ
 
 ### DMP-UI-05 implementation
 Built right-side SpectatorSidebar as requested, with match/map header, team rosters, selectable players, available tournament stat summaries and event-log tab showing round/tick (not fabricated wall-clock timestamps). Selection is local UI state only; no camera focus binding. HP/armor/weapon and bomb plant unavailable in current tournament summary/OpeningDuelEvent contracts, explicitly marked pending. Sidebar receives optional data props for later wiring. Fullscreen HUD intentionally deferred; current sidebar stays alongside viewport. Build/typecheck and lint passed; existing Vite chunk warning remains. Visual acceptance pending.
+
+
+## 2026-12-29 — Standalone reports and free-for-all Deathmatch
+
+Owner-approved scope: save random-spawn and free-for-all switches for Deathmatch;
+reuse the full Tournament Statistics experience for Casual; retain only individual
+combat reports for Deathmatch. Preserve the existing report visuals, adjusting
+placement only where mode differences require it. Casual and Deathmatch remain
+excluded from global Reports, career ratings, tournament history and Dashboard
+results. Owner identified the failing random-spawn session as the installed custom
+Mirage variant, which has no bundled CSS:DM preset file.
+
+Implementation on `sina/deathmatch-settings-and-reports` (created from current
+origin/master and fast-forwarded to the existing dev baseline; master remains
+unchanged):
+
+- Persisted RandomSpawns/FreeForAll through create/edit, detail, audit, frozen
+  settings and Agent/plugin configuration. Added additive DeathmatchOptions
+  migration; existing rows default both options on, with effects limited to
+  Deathmatch. The migration has NOT been applied to a running database.
+- Plugin 1.3.25 uses CSS:DM free-for-all damage/scoring and counts same-side kills
+  in the saved player totals. Self/world deaths do not award kills. Random spawning
+  runs after spawn hooks, reusing actual-map NAV sampling/collision checks and the
+  bounded expansion fallback; it no longer requires official-map preset positions.
+  Free-for-all roster presentation hides internal engine-side assignments.
+- Standalone play now records SourceTV and structured/native logs. Both modes
+  drain delayed SourceTV frames before final preservation/upload. Reset/stop retain
+  the existing attempt separation. Shared result authorization accepts standalone
+  IDs; historical aggregation remains explicitly tournament-only, and standalone
+  analyses do not create competitive tournament snapshots.
+- Casual uses the existing tournament analysis and all shared Statistics panels.
+  Shared report organisms/helpers were promoted out of the tournament feature;
+  markup and visual styling were preserved. Old standalone matches retain their
+  saved kill/death summary when detailed captures are absent.
+- Deathmatch analysis has its own validation/version and no synthetic official
+  rounds. It reconciles deaths with SourceTV, damage with native engine logs, and
+  uses session/serial-aware capture identities. Ambiguous shot correlation leaves
+  accuracy unavailable. Reports keep kills/deaths, K/D, headshots, accuracy,
+  streaks/individual awards, all-player duels, weapon/body reports and kill/death
+  maps; team/side comparisons, progression by rounds/maps, opening duels, clutches,
+  objectives, economy, ADR and tournament rating are omitted.
+
+Verification:
+
+- Release `dotnet build CorleonMatch.sln`: passed, zero warnings/errors. Normal
+  Debug build was blocked by the already running Web/Agent and Visual Studio DLL
+  locks; no active/debug process was stopped.
+- SourcePawn production and disposable acceptance plugins compile with SourceMod
+  1.12.0.7265. Disposable native Casual acceptance: 12 checks passed, including
+  late admission, resets, final score isolation and completed capture finalization.
+- Disposable Deathmatch acceptance on Dust II and the installed custom Mirage:
+  eight checks passed per run, including respawn, timer/reset, same-team kill
+  counting, movement beyond native own-team spawn positions and finish while paused.
+  Final Mirage fixture: `artifacts/standalone-admission/15272de4`.
+- The real Mirage recording was decoded with the configured pinned native extractor:
+  complete integrity, zero event-decoder errors, one reconciled free-for-all kill,
+  one death and one body-hit observation. Accuracy was explicitly incomplete for
+  the SDK-injected damage probe, which did not fire a gun. Reproduce using
+  `research/run-deathmatch-report-acceptance.ps1 -Fixture <fixture-directory>`.
+- Focused backend tests: 130 passed. These include Deathmatch evidence/metrics,
+  shared-side duels/body/maps, settings, report authorization, Casual regressions,
+  and exclusion of standalone sessions from historical Reports.
+- Frontend build/typecheck/lint passed; Vite retains its large-chunk advisory.
+  Existing statistics (4), body heatmap (3), tactical map (9), match details (11)
+  and global report data (19) checks passed. Added standalone report rendering
+  check passes for English/Persian: full Casual panels, individual-only Deathmatch.
+- API generation and explicit api:check passed. EF reports no pending model changes.
+  EF CLI 10.0.8 warns that the runtime is 10.0.16; no tool upgrade was performed.
+- The broader statistics render suite still has two failures: an unset
+  STATISTICS_RENDER_REPORT fixture, and a directory/profile-link assertion.
+  Other three available checks pass; five fixture-dependent checks skip.
+
+Remaining acceptance: apply the migration through normal deployment, reload Web
+and Agent, and verify authenticated HTTP/upload/analysis integration and visual
+English/Persian browser behavior in that updated environment. PostgreSQL/SQLite
+migration execution was not performed; provider portability is not claimed.
+Existing running services still use their loaded binaries. No persistent user
+match data, game installation configuration or running game server was changed.
+Human gameplay acceptance and real gunfire accuracy on Mirage remain unverified;
+headless/native checks are distinct from those acceptance steps.
+
+
+### Remote backup authorization
+
+The owner authorized committing and pushing the completed standalone reporting and
+Deathmatch work, with no development work left solely on this PC. The older
+playable-tournament stash and detached LocalAI archive are retained separately on
+backup branches; the other clean worktree commits are already reachable through
+origin/dev. This authorization does not merge into master or deploy the migration.
+Local copies, ignored build/game artifacts, credentials and persistent data remain
+in place; only version-controlled development work is included in the remote backup.

@@ -21,6 +21,7 @@ type Props = {
   pending: boolean
   failed: boolean
   removing: boolean
+  individual?: boolean
   live?: boolean
   observed?: ReadonlyMap<string, boolean>
   balance: { ratings: ReadonlyMap<string, number>; estimated: boolean; available: boolean; loading: boolean; failed: boolean }
@@ -29,7 +30,7 @@ type Props = {
   onRemove?: (playerId: string) => void
 }
 
-export function MatchTeams({ players, teams, capacity, canEdit, pending, failed, removing, live = false, observed = new Map(), balance, actions, onTeamsChange, onRemove }: Props) {
+export function MatchTeams({ players, teams, capacity, canEdit, pending, failed, removing, individual = false, live = false, observed = new Map(), balance, actions, onTeamsChange, onRemove }: Props) {
   const { t, i18n } = useTranslation()
   const [selected, setSelected] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
@@ -68,6 +69,16 @@ export function MatchTeams({ players, teams, capacity, canEdit, pending, failed,
     setTarget(null)
   }
 
+  if (individual) return <Card className="border ring-0">
+    <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t('casualMatches.roster')}</CardTitle>{canEdit && <div className="flex flex-wrap gap-2">{actions}</div>}</div></CardHeader>
+    <CardContent className="flex flex-col gap-3">
+      {failed && <ContentState mode="error" message={t('common.connectionError')} />}
+      <div className="grid gap-3 sm:grid-cols-2">{players.map(player => <div key={player.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background/30 p-3">
+        <PlayerIdentity playerId={player.id} name={player.name} />
+        {canEdit && onRemove && <Button size="icon-sm" variant="ghost" disabled={!editable || !player.removable} aria-label={t('operations.removeParticipant', { name: player.name })} onClick={() => onRemove(player.id)}><X /></Button>}
+      </div>)}</div>
+    </CardContent>
+  </Card>
   return <div className="flex flex-col gap-3">
     <Card className="border ring-0">
       <CardHeader>

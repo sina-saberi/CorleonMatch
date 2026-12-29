@@ -25,7 +25,7 @@ export function TournamentForm({ matchMode, initialValues, mode, back, onSave, g
     resolver: (values, context, options) => {
       const visible = matchMode === 'deathmatch'
         ? { ...initialValues, name: values.name, description: values.description, maps: values.maps,
-            deathmatchMinutes: values.deathmatchMinutes, capacity: values.capacity, friendlyFire: values.friendlyFire, restrictedWeapons: values.restrictedWeapons }
+            deathmatchMinutes: values.deathmatchMinutes, randomSpawns: values.randomSpawns, freeForAll: values.freeForAll, capacity: values.capacity, friendlyFire: values.friendlyFire, restrictedWeapons: values.restrictedWeapons }
         : matchMode === 'casual' ? { ...values, deathmatchMinutes: undefined } : values
       return validate(visible, context, options)
     },

@@ -313,3 +313,34 @@ test('Tom’s profile renders verified flash throws and spending with covered-ma
     assert.ok(html.includes('>$100.00 (1 of 3 maps)<'))
     cache.clear()
   })
+
+
+test('standalone reports preserve Casual panels and show only individual Deathmatch reports in both languages', async () => {
+  const { MatchStatistics } = await import('../src/components/organisms/match-statistics.tsx')
+  const known = value => ({ value, status: 'Complete', explanation: 'Complete' })
+  const players = ['solo-one', 'solo-two'].map((id, index) => ({ userId: id, name: id, team: index ? 'Bravo' : 'Alpha', isBot: true,
+    metrics: Object.fromEntries(['kills', 'deaths', 'kd', 'headshots', 'hs', 'accuracy', 'rating', 'adr'].map(key => [key, known(key === 'accuracy' || key === 'hs' ? .5 : 2)])) }))
+  const results = { tournamentId: 'standalone', analysisEnabled: true, publication: 'Draft',
+    maps: [{ tournamentMapId: 'map', name: 'de_mirage', completed: true, analysisStatus: 'Succeeded', players: [], rounds: [] }],
+    statistics: { formulaVersion: 'deathmatch-v1', players, teams: [], maps: [], weapons: [], weaponCoverage: known(0),
+      awards: [{ key: 'mostKills', winners: [{userId:'solo-one', name:'solo-one'}], metric: known(2) }],
+      duels: { status: 'Complete', pairs: [{attackerUserId:'solo-one', victimUserId:'solo-two', kills:2, openingKills:0}] } } }
+  for (const [language, resource] of [['en', en], ['fa', fa]]) {
+    const instance = i18next.createInstance()
+    await instance.init({lng:language, resources:{[language]:{translation:resource}}, interpolation:{escapeValue:false}})
+    const cache = new QueryClient({defaultOptions:{queries:{retry:false}}})
+    const render = deathmatch => renderToStaticMarkup(React.createElement(QueryClientProvider, {client:cache},
+      React.createElement(I18nextProvider, {i18n:instance}, React.createElement(MemoryRouter, null,
+        React.createElement(MatchStatistics, {results, deathmatch, resultsPending:false, resultsError:false})))) )
+    const solo = render(true)
+    for (const label of [resource.tournamentStats.leaderboard, resource.statisticsPage.duelMatrix,
+      resource.statisticsPage.weaponPerformance, resource.bodyHeatmap.title, resource.tacticalMap.title]) assert.ok(solo.includes(label))
+    for (const label of [resource.tournamentStats.comparison, resource.tournamentStats.progression,
+      resource.tacticalMap.openingDuels, resource.tournamentStats.adr, resource.tournamentStats.rating]) assert.ok(!solo.includes('>' + label + '<'))
+    const casual = render(false)
+    assert.ok(casual.includes(resource.tournamentStats.comparison))
+    assert.ok(casual.includes(resource.tournamentStats.progression))
+    assert.ok(casual.includes(resource.tacticalMap.openingDuels))
+    cache.clear()
+  }
+})

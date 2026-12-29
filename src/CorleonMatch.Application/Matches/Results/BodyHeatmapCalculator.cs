@@ -25,8 +25,9 @@ public static class BodyHeatmapCalculator
             return (m.Statistics?.BodyHits?.Hits ?? []).Where(h =>
                 roster.TryGetValue(h.AttackerMatchPlayerId, out var attacker) &&
                 roster.TryGetValue(h.VictimMatchPlayerId, out var victim) &&
-                attacker.UserId != victim.UserId && attacker.Team != victim.Team &&
-                m.Rounds.Any(r => r.Sequence == h.RoundSequence && r.Eligible) &&
+                attacker.UserId != victim.UserId &&
+                (m.Statistics?.FormulaVersion == DeathmatchAnalysisPolicy.Version || attacker.Team != victim.Team) &&
+                (m.Statistics?.FormulaVersion == DeathmatchAnalysisPolicy.Version || m.Rounds.Any(r => r.Sequence == h.RoundSequence && r.Eligible)) &&
                 (team is null || attacker.Team == team) && (player is null || attacker.UserId == player) &&
                 (weapon is null || h.Weapon == weapon));
         }).ToArray();

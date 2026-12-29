@@ -14,21 +14,21 @@ import { tacticalMaps } from '@/constants/tactical-maps'
 import { worldToMapLatLng, type TacticalMapDataState } from '@/lib/tactical-map'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
-import { openingDuelKey, openingDuelPoint } from './opening-duel-data'
+import { openingDuelKey, openingDuelPoint } from '@/lib/opening-duel-data'
 import { mapHeatmapPoint } from '@/lib/map-heatmap'
-import { mapCatalog, weaponCatalog } from './tournament-catalog'
+import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 
-const OpeningDuelLayer = lazy(() => import('./opening-duel-layer').then(module => ({ default: module.OpeningDuelLayer })))
+const OpeningDuelLayer = lazy(() => import('@/components/organisms/opening-duel-layer').then(module => ({ default: module.OpeningDuelLayer })))
 const MapHeatmapLayer = lazy(() => import('@/components/organisms/map-heatmap-layer').then(module => ({ default: module.MapHeatmapLayer })))
 
-export function TournamentOpeningDuels({ results }: { results: TournamentResults }) {
+export function MatchTacticalReports({ results, deathmatch = false }: { results: TournamentResults; deathmatch?: boolean }) {
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
   const n = (value: number | string) => formatNumber(Number(value), language, { maximumFractionDigits: 1 })
   const scopeRef = useRef<HTMLDivElement>(null)
   const [filters, setFilters] = useState({ map: '', team: 'all', player: 'all', side: 'all', role: 'Killer' })
   const [selection, setSelection] = useState('')
-  const [view, setView] = useState('duels')
+  const [view, setView] = useState(deathmatch ? 'heatmap' : 'duels')
   const [heatMode, setHeatMode] = useState('Kills')
   const heatmap = view === 'heatmap'
   const map = results.maps.find(m => m.tournamentMapId === filters.map) ?? results.maps[0]
@@ -76,10 +76,10 @@ export function TournamentOpeningDuels({ results }: { results: TournamentResults
             : <OpeningDuelLayer context={context} events={plotted} selected={selected ? openingDuelKey(selected) : ''} onSelect={setSelection}/>}</TacticalMap>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <TabsList aria-label={t('tacticalMap.view')} className="w-full">
+        {!deathmatch && <TabsList aria-label={t('tacticalMap.view')} className="w-full">
           <TabsTrigger value="duels" className="data-active:border-primary data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-primary dark:data-active:bg-primary dark:data-active:text-primary-foreground data-active:hover:text-primary-foreground dark:data-active:hover:text-primary-foreground">{t('tacticalMap.openingDuels')}</TabsTrigger>
           <TabsTrigger value="heatmap" className="data-active:border-primary data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-primary dark:data-active:bg-primary dark:data-active:text-primary-foreground data-active:hover:text-primary-foreground dark:data-active:hover:text-primary-foreground">{t('tacticalMap.heatmap')}</TabsTrigger>
-        </TabsList>
+        </TabsList>}
         <TabsContent value={view} className="flex min-w-0 flex-col gap-4">
           <StickyReportFilters id="opening-duel-filters" label={t('reports.filters')} scopeRef={scopeRef} embedded sticky={false}>
             <div className="grid grid-cols-2 gap-3">
@@ -91,9 +91,9 @@ export function TournamentOpeningDuels({ results }: { results: TournamentResults
                   <SelectContent><SelectGroup>{['Kills', 'Deaths'].map(value => <SelectItem key={value} value={value}>{t(value === 'Kills' ? 'tacticalMap.kills' : 'tacticalMap.deaths')}</SelectItem>)}</SelectGroup></SelectContent>
                 </Select>
               </div> : field('role', t('tacticalMap.role'), filters.role, ['Killer', 'Victim'].map(value => ({ value, label: t(value === 'Killer' ? 'tacticalMap.Killer' : 'tacticalMap.Victim') })))}
-              {field('team', t('tournamentDetails.team'), filters.team, [{ value: 'all', label: t('tacticalMap.allTeams') }, ...['Alpha', 'Bravo'].map(value => ({ value, label: team(value) }))])}
+              {!deathmatch && field('team', t('tournamentDetails.team'), filters.team, [{ value: 'all', label: t('tacticalMap.allTeams') }, ...['Alpha', 'Bravo'].map(value => ({ value, label: team(value) }))])}
               {field('player', t('tournamentStats.player'), filters.player, [{ value: 'all', label: t('tacticalMap.allPlayers') }, ...players.map(p => ({ value: p.userId, label: p.name }))])}
-              {field('side', t('tacticalMap.side'), filters.side, [{ value: 'all', label: t('tacticalMap.allSides') }, ...['CT', 'T'].map(value => ({ value, label: side(value) }))])}
+              {!deathmatch && field('side', t('tacticalMap.side'), filters.side, [{ value: 'all', label: t('tacticalMap.allSides') }, ...['CT', 'T'].map(value => ({ value, label: side(value) }))])}
             </div>
           </StickyReportFilters>
           {heatmap && heatQuery.data?.status === 'Complete' && <p role="status" className="text-sm tabular-nums text-muted-foreground">{t('tacticalMap.heatSummary', { count: n(heatQuery.data.matchingEvents ?? 0) })}</p>}

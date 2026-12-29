@@ -13,7 +13,7 @@ internal static class TournamentAudit
     {
         tournament.Name, Status = tournament.Status.ToString(), tournament.IsArchived, tournament.HostUserId,
         tournament.ScheduledDate, tournament.ScheduledTime, tournament.Capacity,
-        tournament.Kind, tournament.DeathmatchMinutes, tournament.Configuration, tournament.RestrictedWeapons,
+        tournament.Kind, tournament.DeathmatchMinutes, tournament.RandomSpawns, tournament.FreeForAll, tournament.Configuration, tournament.RestrictedWeapons,
         MapCount = tournament.Maps.Count,
         Maps = tournament.Maps.OrderBy(m => m.Order).Take(64).Select(m => m.MapName),
         Participants = tournament.Participants.Where(p => p.Status != ParticipantStatus.Withdrawn).Select(p => new { p.UserId, Status = p.Status.ToString() }),

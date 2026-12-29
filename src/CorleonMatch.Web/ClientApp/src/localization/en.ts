@@ -56,6 +56,8 @@ export const en = {
     "allowAll": "All allowed",
     "summary": "Match summary",
     "stage": "Awaiting teams",
+    "randomSpawns": "Random spawns across the map",
+    "freeForAll": "Free-for-all (everyone against everyone)",
     "deathmatchMinutes": "Deathmatch duration (minutes)",
     "duration": "{{duration}} min",
     "durationHint": "Play for 1–60 minutes. The clock stops during pauses.",
