@@ -29,7 +29,7 @@ X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
   "buyTime": 30, "freezeTime": 5, "bombTime": 35, "startMoney": 800,
   "friendlyFire": true, "warmupEnabled": true, "beforeEveryMap": false,
   "warmupFriendlyFire": false, "warmupMaps": ["aim_warmup"],
-  "warmupWeapons": ["glock", "usp"], "restrictedWeapons": ["g3sg1"]
+  "warmupWeapons": ["glock", "usp"], "restrictedWeapons": ["g3sg1", "sg550"]
 }
 
 ### Agent eligibility/visibility (200)

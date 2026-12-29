@@ -18,7 +18,7 @@ if (!(Test-Path -LiteralPath $dependencies) -or !(Test-Path -LiteralPath $depend
 }
 $pluginSource = Join-Path $PSScriptRoot '../../src/CorleonMatch.Agent/ServerPlugin/corleon_match.sp'
 $pluginBinary = [IO.Path]::ChangeExtension($pluginSource, '.smx')
-$pluginIncludes = @('game_link_hash.inc', 'warmup-spawns.inc', 'warmup-navigation.inc') | ForEach-Object { Join-Path (Split-Path $pluginSource) $_ }
+$pluginIncludes = @('game_link_hash.inc', 'warmup-spawns.inc', 'warmup-navigation.inc', 'bot-free-for-all.inc') | ForEach-Object { Join-Path (Split-Path $pluginSource) $_ }
 if ($SourceModCompiler) {
     $compiler = (Resolve-Path -LiteralPath $SourceModCompiler).Path
     $includes = Join-Path (Split-Path $compiler) 'include'

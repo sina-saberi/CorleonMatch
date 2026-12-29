@@ -3,6 +3,9 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Map, Trophy, UsersRound, Swords, Timer, CheckCircle2 } from 'lucide-react'
 import { useGetCasualMatch } from '@/api/generated/casual-matches/casual-matches'
+import { useGetTournamentResults } from '@/api/generated/tournament-results/tournament-results'
+import { useSession } from '@/features/auth/auth-queries'
+import { MatchReprocessButton } from '@/components/organisms/match-reprocess-button'
 import { useExecuteTournamentOperation, useGetTournamentAgentStatus } from '@/api/generated/tournament-operations/tournament-operations'
 import { ContentState } from '@/components/organisms/content-state'
 import { MatchControls } from '@/components/organisms/match-controls'
@@ -26,8 +29,11 @@ export function CasualMatchPage() {
   const { id = '' } = useParams()
   const { t, i18n } = useTranslation()
   const language = resolveLanguage(i18n.resolvedLanguage)
-  const detail = useGetCasualMatch(id, { query: { enabled: !!id, refetchInterval: 3000 } })
+  const { user } = useSession()
+  const administrator = !!user?.grantedPermissions?.includes('tournaments.manage.all')
+  const detail = useGetCasualMatch(id, { query: { enabled: !!id } })
   const match = detail.data
+  const results = useGetTournamentResults(id, { query: { enabled: !!match && !!user?.grantedPermissions?.includes('reports.view') } })
   const playable = !match?.archived && (match?.status === 'Upcoming' || match?.status === 'Ongoing')
   const agent = useGetTournamentAgentStatus(id, { query: { enabled: !!match?.canManage && playable, refetchInterval: 3000 } })
   const operation = useExecuteTournamentOperation({ mutation: {
@@ -60,7 +66,12 @@ export function CasualMatchPage() {
 
   return <MatchDetailsTemplate
     header={<MatchDetailsHeader image={map?.image} title={match.name} status={t(match.archived ? 'tournaments.archived' : matchStatusLabel(match.status))}
-      actions={<CasualMatchActions match={match} pending={operation.isPending || rosterBusy} stale={detail.isRefetchError} onBusyChange={setLifecycleBusy} />}>
+      actions={<>
+        {administrator && <MatchReprocessButton id={match.id} standalone
+          disabled={results.isError || !results.data?.analysisEnabled || !results.data.maps.some(map => !!map.analysis)}
+          processing={!!results.data?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')} />}
+        <CasualMatchActions match={match} pending={operation.isPending || rosterBusy} stale={detail.isRefetchError} onBusyChange={setLifecycleBusy} />
+      </>}>
       <span>{t(matchKindLabel(match.kind))}</span>
       <span className="flex items-center gap-2"><Map className="size-4 text-primary" />{map?.name ?? match.map}</span>
       <span className="flex items-center gap-2">{deathmatch ? <Timer className="size-4 text-primary" /> : <Swords className="size-4 text-primary" />}{deathmatch ? t('casualMatches.duration', { duration: number(match.deathmatchMinutes) }) : number(match.configuration.rounds) + ' ' + t('tournamentDetails.roundCount')}</span>
@@ -88,7 +99,7 @@ export function CasualMatchPage() {
         <CasualMatchRoster match={match} disabled={operation.isPending || lifecycleBusy} onBusyChange={setRosterBusy} />
       </MatchOverview>
     </div>
-    {tab === 'statistics' && <CasualMatchStatistics match={match} />}
+    {tab === 'statistics' && <CasualMatchStatistics match={match} results={results.data} resultsPending={results.isPending} resultsError={results.isError} />}
     {tab === 'configuration' && <CasualMatchConfiguration match={match} />}
   </MatchDetailsTemplate>
 }

@@ -28,8 +28,11 @@ public static class SourceOfficialRoundReconciliation
         if (candidates.Length != expectedRounds) return false;
         var started = false;
         var previousEnd = -1;
-        foreach (var round in rounds)
+        var startupRestartSeen = false;
+        var startupSupersededSeen = false;
+        for (var index = 0; index < rounds.Count; index++)
         {
+            var round = rounds[index];
             // The engine may open one noncompetitive round before recording stops.
             if (round == rounds[^1] && round.Status == "Incomplete" && round.EndTick is null &&
                 round.Winner is null && round.Reason is null && started && round.StartTick >= previousEnd)
@@ -37,7 +40,24 @@ public static class SourceOfficialRoundReconciliation
             if (round.StartTick < previousEnd || round.EndTick is not int end || end <= round.StartTick)
                 return false;
             previousEnd = end;
-            if (round.Status == "Restart" && !started) continue;
+            if (round.Status == "Restart" && !started)
+            {
+                startupRestartSeen = true;
+                continue;
+            }
+            // mp_restartgame may start an empty engine round and immediately replace
+            // it when official play begins. Retain the interval in diagnostics, but
+            // permit exactly one directly after a recorded restart, before the first
+            // scored round. Reset suicides are not competitive combat evidence.
+            if (!started && startupRestartSeen && !startupSupersededSeen && index > 0 && index + 1 < rounds.Count &&
+                rounds[index - 1].Status == "Restart" && round.Status == "Superseded" &&
+                round.Winner is null && round.Reason is null &&
+                rounds[index + 1].Status == "Completed" && rounds[index + 1].Segment == round.Segment &&
+                round.EndTick == rounds[index + 1].StartTick && round.CombatEvents.All(IsStartupResetEvent))
+            {
+                startupSupersededSeen = true;
+                continue;
+            }
             if (round.Status != "Completed" || round.Winner is not (2 or 3) ||
                 round.Reason is null or 9 or 15) return false;
             started = true;
@@ -87,4 +107,11 @@ public static class SourceOfficialRoundReconciliation
         }
         return live && complete;
     }
+
+    private static bool IsStartupResetEvent(SourceGameEvent e) =>
+        e.Name is "player_spawn" or "player_team" or "player_disconnect" ||
+        e.Name == "player_death" && e.Fields.TryGetValue("weapon", out var weapon) && weapon is "world" &&
+        e.Fields.TryGetValue("userid", out var victim) && victim is int id && id > 0 &&
+        e.Fields.TryGetValue("attacker", out var attacker) && attacker is int source && source == id &&
+        e.Fields.TryGetValue("headshot", out var headshot) && headshot is false;
 }

@@ -22,7 +22,7 @@ import { detailPresentation, detailConfiguration, operationPhaseKey } from './to
 import { completeSum, metricNumber, tournamentWinner } from './tournament-result-data'
 import { TournamentControls } from './tournament-controls'
 import { TournamentActions } from './tournament-actions'
-import { TournamentReprocessButton } from './tournament-reprocess-button'
+import { MatchReprocessButton } from '@/components/organisms/match-reprocess-button'
 import { TournamentParticipationButton } from './tournament-participation-button'
 
 
@@ -88,7 +88,7 @@ export function TournamentDetailsPage() {
       status={<>{t(`tournaments.${tournament.status}`)}{tournament.archived && ' · ' + t('tournaments.archived')}</>}
       actions={<>
         {user && <TournamentParticipationButton detail={detail} />}
-        {administrator && <TournamentReprocessButton id={tournament.id} disabled={resultQuery.isError || !resultQuery.data?.analysisEnabled || !resultQuery.data.maps.some(map => !!map.analysis)} processing={!!resultQuery.data?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')} />}
+        {administrator && <MatchReprocessButton id={tournament.id} disabled={resultQuery.isError || !resultQuery.data?.analysisEnabled || !resultQuery.data.maps.some(map => !!map.analysis)} processing={!!resultQuery.data?.maps.some(map => map.analysisStatus === 'Pending' || map.analysisStatus === 'Processing')} />}
         <TournamentActions tournament={tournament} administrator={administrator} version={detail.tournament.version} />
       </>}>
 

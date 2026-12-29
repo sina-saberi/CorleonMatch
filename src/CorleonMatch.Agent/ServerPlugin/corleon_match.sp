@@ -7,7 +7,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.27" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.30" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
@@ -52,6 +52,7 @@ float nextLinkAttempt[MAXPLAYERS+1];
 float linkQueuedAt[MAXPLAYERS+1];
 int observerButtons[MAXPLAYERS+1];
 int warmupSpawnTeam[MAXPLAYERS+1];
+#include "bot-free-for-all.inc"
 public void OnPluginStart() {
     char hashCheck[65];GameLinkHash("abc",hashCheck);
     if(!StrEqual(hashCheck,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))SetFailState("Game linking hash self-test failed");
@@ -102,22 +103,29 @@ bool CssdmAvailable()
 }
 void DisableCssdm()
 {
+    ReleaseBotFreeForAllHooks();
     IntCvar("cssdm_enabled",0);
     IntCvar("cssdm_ffa_enabled",0);
 }
 bool EnableCssdm()
 {
-    if(!CssdmAvailable()||!EnsureCssdmSpawnFile())return false;
+    if(!CssdmAvailable()||!EnsureCssdmSpawnFile()||!PrepareFreeForAllBots())return false;
     IntCvar("cssdm_force_mapchanges",0);
     IntCvar("cssdm_bots_balance",0);
     IntCvar("cssdm_enable_equipment",1);
     IntCvar("cssdm_spawn_protection",1);
     IntCvar("cssdm_allow_c4",0);
     IntCvar("cssdm_remove_drops",1);
+    // CSS:DM FFA handles same-team damage itself. Ordinary friendly fire
+    // must stay off to avoid the engine's teammate damage reduction.
+    IntCvar("mp_friendlyfire",0);
     IntCvar("cssdm_ffa_enabled",1);
     FindConVar("cssdm_spawn_method").SetString("preset");
     IntCvar("cssdm_enabled",1);
-    if(FindConVar("cm_cssdm_active").BoolValue)return true;
+    if(FindConVar("cm_cssdm_active").BoolValue) {
+        botFfaEnabled=true;
+        return true;
+    }
     DisableCssdm();
     return false;
 }
@@ -135,7 +143,7 @@ void ChangePhase(const char[] value) {
     }
     strcopy(phase,sizeof(phase),value); seq++; LogToGame("CORLEON run=%s map=%d seq=%d phase=%s alpha=%d bravo=%d",run,mapIndex,seq,phase,alpha,bravo); }
 int Side(int slot) { return alpha+bravo>=switchAfter ? (teams[slot]==3?2:3) : teams[slot]; }
-public void OnMapStart() { deathmatchTimer = null; ResetWarmupNavigation();warmupPointCount=0;warmupPointAttempts=0;roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; botQuotaSuspended=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
+public void OnMapStart() { botFfaEnabled=false;botFfaDepth=0;deathmatchTimer = null; ResetWarmupNavigation();warmupPointCount=0;warmupPointAttempts=0;roundSerial=0;halftimeComplete=false; gameCommenced=false;loaded=false; recording=false; pending=-1; waitForHuman=false; botQuotaSuspended=false; strcopy(phase,sizeof(phase),"Idle"); for(int i=1;i<=MaxClients;i++) { slots[i]=-1;warmupSpawnTeam[i]=0;spectatorEntry[i]=false;observerButtons[i]=0;lockedSerial[i]=0;linkRequested[i]=false;linkOffered[i]=false; } }
 public void OnConfigsExecuted() {
     configuredMapSerial++;
 }
@@ -297,7 +305,7 @@ public Action Warmup(int args) {
     if(combat&&!EnableCssdm()) { PrintToServer("CM_ERROR CSS:DM could not start with random spawn points"); return Plugin_Handled; }
     for(int i=1;i<=MaxClients;i++)warmupSpawnTeam[i]=0;
     if(recording) { ServerCommand("tv_stoprecord"); ServerExecute(); recording=false; }
-    IntCvar("mp_friendlyfire",combat?1:0); IntCvar("mp_freezetime",0);
+    IntCvar("mp_friendlyfire",0); IntCvar("mp_freezetime",0);
     // Permit the initial native Game Commencing transition before suppressing wins.
     IntCvar("mp_ignore_round_win_conditions",gameCommenced?1:0);
     CS_SetTeamScore(2,0);CS_SetTeamScore(3,0);SetTeamScore(2,0);SetTeamScore(3,0);
@@ -305,6 +313,7 @@ public Action Warmup(int args) {
 }
 public Action Start(int args) {
     if(!loaded||!(standalone ? StrEqual(phase,"Prepared") : StrEqual(phase,"Warmup"))) { PrintToServer("CM_ERROR Start warmup before starting the official match"); return Plugin_Handled; }
+    LogMessage("Match start requested: phase=%s standalone=%d deathmatch=%d",phase,standalone,deathmatch);
     {
         bool sourceTv = false;
         for (int i = 1; i <= MaxClients; i++)
@@ -321,7 +330,7 @@ public Action Start(int args) {
         if(!EnableCssdm()) { PrintToServer("CM_ERROR CSS:DM could not start with random spawn points"); return Plugin_Handled; }
     } else DisableCssdm();
     IntCvar("mp_ignore_round_win_conditions",0);
-    IntCvar("mp_friendlyfire",deathmatch?1:cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",deathmatch?0:cfg.GetNum("freezeTime"));
+    IntCvar("mp_friendlyfire",deathmatch?0:cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",deathmatch?0:cfg.GetNum("freezeTime"));
     FloatCvar("mp_roundtime",float(cfg.GetNum("roundTime"))/60.0); FloatCvar("mp_buytime",float(cfg.GetNum("buyTime"))/60.0);
     IntCvar("mp_c4timer",cfg.GetNum("bombTime")); IntCvar("mp_startmoney",cfg.GetNum("startMoney"));
     IntCvar("mp_maxrounds",0); IntCvar("mp_winlimit",0); IntCvar("mp_timelimit",0); IntCvar("sv_pausable",1);
@@ -584,6 +593,7 @@ void EnsureSpectators() {
 }
 void HookPlayer(int client) {
     if(IsClientSourceTV(client))return;
+    if(!HookBotFreeForAllThinking(client))LogError("Could not install free-for-all thinking hooks for bot %d",client);
     SDKHook(client,SDKHook_WeaponCanUse,CanUse);
     SDKHook(client,SDKHook_PostThinkPost,ObserverThink);
     SDKHook(client,SDKHook_OnTakeDamage,FinalDamage);
@@ -771,7 +781,7 @@ void Admit(int client) {
     else ApplyRosterName(client);
     if(StrEqual(phase,"Warmup")&&!IsPlayerAlive(client))CreateTimer(0.2,Respawn,GetClientUserId(client));
     if(standalone)CreateTimer(0.2,StandaloneAdmissionSpawn,GetClientUserId(client));
-    LogToGame("CORLEON_ID run=%s app=%s userid=%d bot=%d team=%d",run,rosterId[slots[client]],GetClientUserId(client),IsFakeClient(client),GetClientTeam(client));
+    LogToGame("CORLEON_ID run=%s app=%s userid=%d bot=%d team=%d",run,rosterId[slots[client]],GetClientUserId(client),IsFakeClient(client),BotFfaRealTeam(client));
     CaptureIdentity(client);
 }
 void ApplyRosterName(int client) {
@@ -917,7 +927,7 @@ public Action Tick(Handle timer) {
         for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&slots[i]>=0&&IsPlayerAlive(i)&&GetClientTeam(i)>1) {
             float origin[3]; GetClientAbsOrigin(i,origin);
             char location[160];
-            Format(location,sizeof(location),"uid=%d serial=%d team=%d x=%.5f y=%.5f z=%.5f",GetClientUserId(i),GetClientSerial(i),GetClientTeam(i),origin[0],origin[1],origin[2]);
+            Format(location,sizeof(location),"uid=%d serial=%d team=%d x=%.5f y=%.5f z=%.5f",GetClientUserId(i),GetClientSerial(i),BotFfaRealTeam(i),origin[0],origin[1],origin[2]);
             CaptureRow("position",location);
         }
     }
@@ -963,7 +973,7 @@ void CaptureBegin() {
 void CaptureIdentity(int client) {
     if(!captureOpen||slots[client]<0)return;
     char text[256];
-    Format(text,sizeof(text),"uid=%d slot=%d serial=%d player=%s team=%d bot=%d",GetClientUserId(client),client,GetClientSerial(client),rosterId[slots[client]],GetClientTeam(client),IsFakeClient(client));
+    Format(text,sizeof(text),"uid=%d slot=%d serial=%d player=%s team=%d bot=%d",GetClientUserId(client),client,GetClientSerial(client),rosterId[slots[client]],BotFfaRealTeam(client),IsFakeClient(client));
     CaptureRow("identity",text);
 }
 void CaptureClose(const char[] outcome) {
@@ -973,7 +983,7 @@ void CaptureClose(const char[] outcome) {
     Format(text,sizeof(text),"outcome=%s events=%d flashThrows=%d purchaseDebits=%d purchaseItems=%d spatial=1 participation=1",outcome,captureSequence+1,flashHookReady,purchaseCaptureComplete,purchaseCaptureComplete);
     CaptureRow("end",text);captureOpen=false;
 }
-public void OnPluginEnd() { CaptureClose("plugin_unload"); }
+public void OnPluginEnd() { ReleaseBotFreeForAllHooks();CaptureClose("plugin_unload"); }
 public void OnMapEnd() { botQuotaSuspended=true;CaptureClose("map_change");ReleaseFinalPlayers(); }
 
 void InstallPurchaseObserver() {
@@ -1021,7 +1031,7 @@ public MRESReturn PurchaseAfter(int client,DHookReturn result,DHookParam params)
     if(purchaseItemAmbiguous[client])purchaseItem[client][0]=0;
     char details[240];
     Format(details,sizeof(details),"uid=%d serial=%d team=%d before=%d after=%d debit=%d result=%d item=%s",
-        GetClientUserId(client),purchaseSerial[client],GetClientTeam(client),before,after,before-after,result.Value,purchaseItem[client]);
+        GetClientUserId(client),purchaseSerial[client],BotFfaRealTeam(client),before,after,before-after,result.Value,purchaseItem[client]);
     CaptureRow("purchase_debit",details);
     return MRES_Ignored;
 }
@@ -1030,6 +1040,12 @@ public void OnLibraryRemoved(const char[] name) {
     if(!StrEqual(name,"dhooks"))return;
     purchaseCaptureComplete=false;
     purchaseHook=null;
+    botFfaEnabled=false;
+    while(botFfaDepth>0)RestoreBotFfaThinking();
+    botFfaUpdateHook=null;
+    botFfaUpkeepHook=null;
+    for(int client=1;client<=MaxClients;client++)
+        for(int hook=0;hook<4;hook++)botFfaThinkHooks[client][hook]=INVALID_HOOK_ID;
 }
 public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
     if(!captureOpen)return;
@@ -1042,12 +1058,12 @@ public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
     int candidate=0;
     if(StrEqual(name,"weapon_fire")&&client>0){lastFire[client]=captureSequence+1;lastFireTick[client]=GetGameTickCount();}
     if(owner>0 && lastFireTick[owner]==GetGameTickCount())candidate=lastFire[owner];
-    Format(text,sizeof(text),"uid=%d serial=%d team=%d",uid,client>0?GetClientSerial(client):0,client>0?GetClientTeam(client):0);
+    Format(text,sizeof(text),"uid=%d serial=%d team=%d",uid,client>0?GetClientSerial(client):0,client>0?BotFfaRealTeam(client):0);
     char extra[384];extra[0]=0;
     if(StrEqual(name,"weapon_fire")||StrEqual(name,"weapon_reload"))Format(extra,sizeof(extra)," weapon=%s",weapon);
-    else if(StrEqual(name,"player_hurt"))Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s damage=%d armorDamage=%d health=%d armor=%d hitgroup=%d candidate=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetInt("dmg_health"),event.GetInt("dmg_armor"),event.GetInt("health"),event.GetInt("armor"),event.GetInt("hitgroup"),candidate);
+    else if(StrEqual(name,"player_hurt"))Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s damage=%d armorDamage=%d health=%d armor=%d hitgroup=%d candidate=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?BotFfaRealTeam(owner):0,weapon,event.GetInt("dmg_health"),event.GetInt("dmg_armor"),event.GetInt("health"),event.GetInt("armor"),event.GetInt("hitgroup"),candidate);
     else if(StrEqual(name,"player_death")) {
-        Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s headshot=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?GetClientTeam(owner):0,weapon,event.GetBool("headshot"));
+        Format(extra,sizeof(extra)," attacker=%d attackerSerial=%d attackerTeam=%d weapon=%s headshot=%d",attacker,owner>0?GetClientSerial(owner):0,owner>0?BotFfaRealTeam(owner):0,weapon,event.GetBool("headshot"));
         if(client>0&&owner>0&&IsClientInGame(client)&&IsClientInGame(owner)) {
             float death[3],kill[3];GetClientAbsOrigin(client,death);GetClientAbsOrigin(owner,kill);
             char coords[160];Format(coords,sizeof(coords)," dx=%.5f dy=%.5f dz=%.5f kx=%.5f ky=%.5f kz=%.5f",death[0],death[1],death[2],kill[0],kill[1],kill[2]);

@@ -107,6 +107,7 @@ export const en = {
   reportEvidence: { personalWinRate: 'Your map win rate' },
 
   reprocessTournament: {"title":"Reprocess tournament","confirm":"Reprocess all recorded maps? Original captures and analysis history will be preserved.","queued":"Tournament reprocessing queued.","error":"Request failed. Check analysis status and try again."},
+  reprocessMatch: { title: 'Reprocess match', confirm: 'Reprocess this recorded match? Original captures and analysis history will be preserved.' },
 
   "matchResults": {
 

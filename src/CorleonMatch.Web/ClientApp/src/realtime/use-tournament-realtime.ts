@@ -5,11 +5,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getGetCurrentUserQueryKey } from '@/api/generated/authentication/authentication'
 import { getGetAgentTournamentQueryKey, getGetAgentTournamentsQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
 import { getGetTournamentCatalogQueryKey, getGetTournamentPlayerCatalogQueryKey } from '@/api/generated/tournament-administration/tournament-administration'
+import { getGetCasualMatchQueryKey } from '@/api/generated/casual-matches/casual-matches'
+import { getGetTournamentResultsQueryKey } from '@/api/generated/tournament-results/tournament-results'
 import { realtime, type TournamentChange } from './realtime-contract.generated'
 
 export function useTournamentRealtime(userKey: string | undefined, pathname: string) {
   const queryClient = useQueryClient()
-  const selected = pathname.match(/^\/tournaments\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i)?.[1] ?? null
+  const selected = pathname.match(/^\/(?:tournaments|matches)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i)?.[1] ?? null
   const requested = useRef<string | null>(null)
   const resubscribe = useRef<() => void>(() => undefined)
 
@@ -31,8 +33,11 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
       queryClient.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() }, { cancelRefetch }),
       queryClient.invalidateQueries({ queryKey: getGetTournamentPlayerCatalogQueryKey() }, { cancelRefetch }),
     ])
-    const detail = ({ tournamentId }: TournamentChange, cancelRefetch = true) =>
-      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(tournamentId) }, { cancelRefetch })
+    const detail = ({ tournamentId }: TournamentChange, cancelRefetch = true) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(tournamentId) }, { cancelRefetch }),
+      queryClient.invalidateQueries({ queryKey: getGetCasualMatchQueryKey(tournamentId) }, { cancelRefetch }),
+      queryClient.invalidateQueries({ queryKey: getGetTournamentResultsQueryKey(tournamentId) }, { cancelRefetch }),
+    ])
     const subscribe = () => {
       subscription = subscription.catch(() => undefined).then(async () => {
         if (disposed || connection.state !== HubConnectionState.Connected) return

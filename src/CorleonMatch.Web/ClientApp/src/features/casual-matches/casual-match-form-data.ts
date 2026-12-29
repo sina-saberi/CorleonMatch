@@ -9,7 +9,7 @@ export function casualMatchFormValues(language: AppLanguage, match?: CasualMatch
   return {
     ...defaults, name: match?.name ?? defaults.name, description: match?.description ?? '',
     maps: [match?.map ?? 'de_dust2'], capacity: Number(match?.capacity ?? defaults.capacity),
-    friendlyFire: settings?.friendlyFire ?? false, restrictedWeapons: [...match?.restrictedWeapons ?? []],
+    friendlyFire: settings?.friendlyFire ?? false, restrictedWeapons: [...(match?.restrictedWeapons ?? defaults.restrictedWeapons)],
     deathmatchMinutes: Number(match?.deathmatchMinutes ?? 5),
     rounds: Number(settings?.rounds ?? defaults.rounds), switchAfter: Number(settings?.switchAfter ?? defaults.switchAfter),
     roundTime: Number(settings?.roundTime ?? defaults.roundTime), buyTime: Number(settings?.buyTime ?? defaults.buyTime),

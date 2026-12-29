@@ -4,6 +4,16 @@
  {
   "Offsets"
   {
+   "Corleon_BotUpdate"
+   {
+    "windows" "480"
+    "windows64" "480"
+   }
+   "Corleon_BotUpkeep"
+   {
+    "windows" "479"
+    "windows64" "479"
+   }
    "Corleon_SetPaused"
    {
     "windows" "31"

@@ -12,7 +12,7 @@ public sealed class WeaponRestrictions
     public static IReadOnlyList<string> DefaultWarmupWeapons { get; } =
         Array.AsReadOnly(new[] { "glock", "usp", "p228", "deagle", "elite", "fiveseven" });
     public static IReadOnlyList<string> DefaultRestrictedWeapons { get; } =
-        Array.AsReadOnly(new[] { "g3sg1" });
+        Array.AsReadOnly(new[] { "g3sg1", "sg550" });
 
     public static string[] Validate(IEnumerable<string> weapons)
     {

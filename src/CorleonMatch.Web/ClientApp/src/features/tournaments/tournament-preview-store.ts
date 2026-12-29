@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import moment from 'moment'
 import { tournamentPreviews, type TournamentPreview } from './tournament-preview-data'
-import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
+import { defaultRestrictedWeapons, mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 import type { TournamentCreateValues } from './tournament-create-schema'
 import { initialTeams, balanceTeams, swapPlayers, type TeamAssignments } from './tournament-team-balance'
 import { previewPlayers } from '@/features/players/player-preview-data'
@@ -14,7 +14,7 @@ export function previewConfiguration(tournament: TournamentPreview): TournamentC
     maps, rounds: 16, switchAfter: 8, capacity: tournament.capacity,
     roundTime: 180, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800, friendlyFire: true,
     warmup: { enabled: true, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
-    restrictedWeapons: ['g3sg1'],
+    restrictedWeapons: [...defaultRestrictedWeapons],
   }
 }
 

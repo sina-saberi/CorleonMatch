@@ -39,7 +39,21 @@ public sealed class DedicatedServerSession : IDisposable
         if (!_portConfirmed || !OwnedServerPorts.List(_process.Id).Contains(_port))
             if (!await ResolvePortAsync(null, token)) throw new IOException("Owned server RCON endpoint is not ready.");
         // Never retry a mutating command after an uncertain response.
-        return await SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
+        // Record only known operation names; command arguments can contain secrets.
+        var operation = command.Split(' ', 2)[0];
+        var trace = operation is "cm_load" or "cm_start" or "cm_warmup" or "changelevel" or "quit";
+        if (trace) _log?.Info($"Server operation {operation} started (PID {_process.Id}).");
+        try
+        {
+            var response = await SourceRcon.ExecuteAsync("127.0.0.1",_port,_password,command,token);
+            if (trace) _log?.Info($"Server operation {operation} replied (PID {_process.Id}).");
+            return response;
+        }
+        catch (Exception error) when (error is IOException or System.Net.Sockets.SocketException)
+        {
+            if (trace) _log?.Warning($"Server operation {operation} lost its RCON connection (PID {_process.Id}, exited: {_process.HasExited}).");
+            throw;
+        }
     }
 
     private DedicatedServerSession(Process process, FileStream lease, string password, string configuration, int port, AgentLog? log=null, int? requestedPort=null, Guid? logAttemptId=null)

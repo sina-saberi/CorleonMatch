@@ -59,7 +59,7 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
         }
         var source=Path.Combine(AppContext.BaseDirectory,"ServerPlugin","corleon_match.smx");
         var script=Path.Combine(AppContext.BaseDirectory,"ServerPlugin","corleon_match.sp");
-        var sourceFiles = new[] { script, Path.Combine(AppContext.BaseDirectory,"ServerPlugin","game_link_hash.inc"), Path.Combine(AppContext.BaseDirectory,"ServerPlugin","warmup-spawns.inc"), Path.Combine(AppContext.BaseDirectory,"ServerPlugin","warmup-navigation.inc") };
+        var sourceFiles = new[] { script, Path.Combine(AppContext.BaseDirectory,"ServerPlugin","game_link_hash.inc"), Path.Combine(AppContext.BaseDirectory,"ServerPlugin","warmup-spawns.inc"), Path.Combine(AppContext.BaseDirectory,"ServerPlugin","warmup-navigation.inc"), Path.Combine(AppContext.BaseDirectory,"ServerPlugin","bot-free-for-all.inc") };
         if(!File.Exists(source)||sourceFiles.Any(file=>File.GetLastWriteTimeUtc(file)>File.GetLastWriteTimeUtc(source))) {
             var compilerRoot=Path.Combine(installation,"cstrike","addons","sourcemod","scripting");
             var compiler=new[]{"spcomp64.exe","spcomp.exe"}.Select(n=>Path.Combine(compilerRoot,n)).FirstOrDefault(File.Exists) ?? throw new TournamentOperationException("Publish with the compiled Corleon plugin, or provide the SourceMod scripting compiler in the selected installation.");

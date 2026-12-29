@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import moment from 'moment'
-import { mapCatalog, weaponCatalog } from '@/constants/game-catalog'
+import { defaultRestrictedWeapons, mapCatalog, weaponCatalog } from '@/constants/game-catalog'
 import type { AppLanguage } from '@/localization/i18n'
 import { generateTournamentName } from './tournament-name-generator'
 
@@ -45,6 +45,6 @@ export function tournamentDefaults(language: AppLanguage): TournamentCreateValue
     roundTime: 180, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800,
     friendlyFire: true,
     warmup: { enabled: true, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
-    restrictedWeapons: ['g3sg1'],
+    restrictedWeapons: [...defaultRestrictedWeapons],
   }
 }

@@ -97,6 +97,8 @@ GET {{host}}/api/tournaments/{{tournamentId}}/results/body-heatmap?team=Alpha&we
 GET {{host}}/api/tournaments/{{tournamentId}}/results/body-heatmap?team=CT
 
 ### Reprocess tournament (200 administrator; fresh CSRF; 409 active analysis)
+# The same existing URL also accepts Casual/Deathmatch session IDs. Original captures/revisions are preserved.
+# No capture yields 409; no Manage All grant yields 403. Repeating the requestId remains idempotent.
 # Use a fresh nonempty requestId for a deliberate new revision set.
 # Repeating the same requestId must return the same queued count without duplicates.
 POST {{host}}/api/tournaments/{{tournamentId}}/results/reprocess

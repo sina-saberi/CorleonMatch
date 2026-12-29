@@ -5,13 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
+using CorleonMatch.Web.Realtime.Services;
 
 namespace CorleonMatch.Web.Controllers;
 
 [ApiController]
 [Authorize]
 [Route("api/tournaments/{id:guid}/results")]
-public sealed class TournamentResultsController(IMessageBus bus) : ControllerBase
+public sealed class TournamentResultsController(IMessageBus bus, TournamentNotifications notifications) : ControllerBase
 {
     /// <summary>Enemy kill or death density in official rounds. Omit player to include everyone.</summary>
     [HttpGet("map-heatmap", Name = "GetTournamentMapHeatmap")]
@@ -82,7 +83,12 @@ public sealed class TournamentResultsController(IMessageBus bus) : ControllerBas
     public async Task<ActionResult<int>> Reprocess(Guid id, ReprocessTournament request, CancellationToken token)
     {
         if (id != request.TournamentId) return BadRequest();
-        try { return Ok(await bus.InvokeAsync<int>(request, token)); }
+        try
+        {
+            var count = await bus.InvokeAsync<int>(request, token);
+            await notifications.ChangedAsync(id, operational: true);
+            return Ok(count);
+        }
         catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return BadRequest(); }

@@ -12,6 +12,7 @@
     <Content Include="ServerPlugin/game_link_hash.inc" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/warmup-spawns.inc" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/warmup-navigation.inc" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ServerPlugin/bot-free-for-all.inc" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ServerPlugin/corleon_match.games.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

@@ -13,6 +13,7 @@ export const mapCatalog: { id: string; name: string; image?: string; custom: boo
 ]
 
 export const weaponCategories = ['pistols', 'rifles', 'snipers', 'smgs', 'shotguns', 'machineGuns'] as const
+export const defaultRestrictedWeapons = ['g3sg1', 'sg550'] as const
 export const weaponCatalog: { id: string; name: string; category: typeof weaponCategories[number]; image: string }[] = [
   { id: 'glock', name: 'Glock', category: 'pistols', image: weaponAssets.glock },
   { id: 'usp', name: 'USP', category: 'pistols', image: weaponAssets.usp },

@@ -79,5 +79,7 @@ public static class ProcessMatchAnalysisHandler
         await work.SaveChangesAsync(token);
         if (revision.Status == AnalysisStatus.Succeeded && publisher is not null)
             await publisher.PublishAsync(revision.MapMatchId, token);
+        else if (publisher is not null)
+            await publisher.NotifyAsync(revision.MapMatchId, token);
     }
 }
