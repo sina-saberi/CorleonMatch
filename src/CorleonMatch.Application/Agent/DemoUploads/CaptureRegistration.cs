@@ -48,7 +48,7 @@ public sealed class CaptureRegistration(
             manifest.State is null || manifest.State.RunId != run.Id || manifest.State.MapIndex != mapIndex ||
             manifest.State.Phase != "MapComplete" || manifest.State.Recording || manifest.State.Map != map.MapName ||
             score is null || manifest.State.Alpha != score.Alpha || manifest.State.Bravo != score.Bravo ||
-            score.Alpha + score.Bravo != tournament.Configuration.Rounds)
+            score.Alpha + score.Bravo != (tournament.Kind == CorleonMatch.Domain.Tournaments.Enums.SessionKind.Deathmatch ? 0 : tournament.Configuration.Rounds))
             throw new ArgumentException("Manifest does not match the confirmed map result.");
 
         var demoName = $"corleon_{run.Id}_{mapIndex}.dem";
@@ -89,7 +89,7 @@ public sealed class CaptureRegistration(
                 TournamentId = tournament.Id,
                 TournamentMapId = map.Id,
                 MapName = map.MapName,
-                SettingsJson = JsonSerializer.Serialize(tournament.Configuration, Json)
+                SettingsJson = CorleonMatch.Application.Agent.Operations.MatchRosterSnapshot.SerializeSettings(tournament)
             };
             maps.Add(match);
         }

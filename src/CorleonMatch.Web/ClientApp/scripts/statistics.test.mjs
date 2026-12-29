@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 
 registerHooks({resolve(specifier,context,next){return next(specifier.startsWith('@/')?new URL('../src/'+specifier.slice(2)+'.ts',import.meta.url).href:specifier,context)}})
-const {statisticText,sortedStatisticsPlayers,metricStatuses}=await import('../src/features/tournaments/statistics-presentation.ts')
+const {statisticText,sortedStatisticsPlayers,metricStatuses}=await import('../src/lib/statistics-presentation.ts')
 const {statisticsEnglish:en,statisticsPersian:fa}=await import('../src/localization/statistics.ts')
 const metric=(value,status='Complete')=>({value,status,explanation:status})
 

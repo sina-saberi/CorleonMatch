@@ -59,6 +59,8 @@ export const fa = {
     "allowAll": "همه مجازند",
     "summary": "خلاصه مسابقه",
     "stage": "در انتظار تعیین تیم‌ها",
+    "randomSpawns": "ورود تصادفی در سراسر نقشه",
+    "freeForAll": "همه در برابر همه",
     "deathmatchMinutes": "مدت دث‌مچ (دقیقه)",
     "duration": "{{duration}} دقیقه",
     "durationHint": "بین ۱ تا ۶۰ دقیقه بازی کنید. هنگام توقف بازی، زمان محاسبه نمی‌شود.",

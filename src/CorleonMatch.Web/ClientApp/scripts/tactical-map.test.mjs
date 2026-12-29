@@ -32,7 +32,7 @@ const { worldToMap, worldToMapLatLng, tacticalMapState } = await import('../src/
 const { observeTacticalMapViewport } = await import('../src/lib/tactical-map-viewport.ts')
 const { TacticalMap } = await import('../src/components/organisms/tactical-map.tsx')
 const { tacticalMapEnglish: en, tacticalMapPersian: fa } = await import('../src/localization/tactical-map.ts')
-const { TournamentOpeningDuels } = await import('../src/features/tournaments/tournament-opening-duels.tsx')
+const { MatchTacticalReports } = await import('../src/components/organisms/match-tactical-reports.tsx')
 const { TooltipProvider } = await import('../src/components/ui/tooltip.tsx')
 const { en: english } = await import('../src/localization/en.ts')
 const { fa: persian } = await import('../src/localization/fa.ts')
@@ -199,7 +199,7 @@ test('tournament composition renders real duel details and preserves missing evi
         events: available ? [event] : [], matchingEvents: available ? 1 : null, missingPositions: available ? 0 : null,
       })
       const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: cache },
-        React.createElement(I18nextProvider, { i18n: instance }, React.createElement(TooltipProvider, null, React.createElement(TournamentOpeningDuels, { results })))))
+        React.createElement(I18nextProvider, { i18n: instance }, React.createElement(TooltipProvider, null, React.createElement(MatchTacticalReports, { results })))))
       assert.ok(html.includes(resource.tacticalMap.title))
       assert.ok(html.includes('role="tablist"'))
       assert.ok(html.includes(resource.tacticalMap.openingDuels))

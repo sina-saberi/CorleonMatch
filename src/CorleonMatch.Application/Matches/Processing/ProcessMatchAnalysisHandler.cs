@@ -48,7 +48,11 @@ public static class ProcessMatchAnalysisHandler
             var mapMatch = await mapMatches.FindAsync([revision.MapMatchId], limit.Token)
                 ?? throw new InvalidOperationException("Map match snapshot is missing.");
             var result = await extraction.ExtractAsync(revision, demos[0], manifests[0], logs, roster, mapMatch.SettingsJson, limit.Token);
-            ExtractedAnalysisPolicy.Validate(result, roster);
+            using var settings = JsonDocument.Parse(mapMatch.SettingsJson);
+            if (settings.RootElement.TryGetProperty("kind", out var kind) && kind.GetString() == "Deathmatch")
+                DeathmatchAnalysisPolicy.Validate(result, roster);
+            else
+                ExtractedAnalysisPolicy.Validate(result, roster);
             foreach (var item in result.Rounds)
                 rounds.Add(new MatchRound { AnalysisRevisionId = revision.Id, Sequence = item.Sequence,
                     Segment = item.Segment, StartTick = item.StartTick, EndTick = item.EndTick,

@@ -29,7 +29,7 @@ public static class UpdateCasualMatchHandler
                 command.FreezeTime, command.BombTime, command.StartMoney, command.FriendlyFire);
         var before = TournamentAudit.Snapshot(match);
         match.EditCasual(user.Id, user.CanManageAllAgentTournaments(), command.Name, command.Description,
-            command.Map, configuration, command.Capacity, command.RestrictedWeapons, command.DeathmatchMinutes);
+            command.Map, configuration, command.Capacity, command.RestrictedWeapons, command.DeathmatchMinutes, command.RandomSpawns, command.FreeForAll);
         audit.Add(TournamentAudit.Record(user, match, AuditAction.Updated, before));
         await work.SaveChangesAsync(token);
         return match.Id;

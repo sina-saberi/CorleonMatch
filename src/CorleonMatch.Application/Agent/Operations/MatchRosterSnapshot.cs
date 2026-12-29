@@ -29,7 +29,7 @@ public sealed class MatchRosterSnapshot(
             if (await maps.CountAsync(x => x.TournamentId == tournament.Id && x.TournamentMapId == map.Id, token) != 0)
                 throw new InvalidOperationException("A match snapshot already exists for this map.");
             var match = new MapMatch { TournamentId = tournament.Id, TournamentMapId = map.Id,
-                MapName = map.MapName, SettingsJson = JsonSerializer.Serialize(tournament.Configuration, new JsonSerializerOptions(JsonSerializerDefaults.Web)) };
+                MapName = map.MapName, SettingsJson = SerializeSettings(tournament) };
             maps.Add(match);
             foreach (var member in roster)
             {
@@ -43,4 +43,13 @@ public sealed class MatchRosterSnapshot(
             }
         }
     }
+    internal static string SerializeSettings(Tournament tournament) => JsonSerializer.Serialize(new
+    {
+        tournament.Configuration.Rounds, tournament.Configuration.SwitchAfter,
+        tournament.Configuration.RoundTime, tournament.Configuration.BuyTime,
+        tournament.Configuration.FreezeTime, tournament.Configuration.BombTime,
+        tournament.Configuration.StartMoney, tournament.Configuration.FriendlyFire,
+        kind = tournament.Kind.ToString(), tournament.FreeForAll
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
 }

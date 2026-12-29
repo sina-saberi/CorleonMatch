@@ -29,7 +29,7 @@ registerHooks({
 })
 const { BodyHeatmap } = await import('../src/components/organisms/body-heatmap.tsx')
 const { silhouetteRegions } = await import('../src/constants/body-regions.ts')
-const { TournamentBodyHeatmap } = await import('../src/features/tournaments/tournament-body-heatmap.tsx')
+const { MatchBodyHeatmap } = await import('../src/components/organisms/match-body-heatmap.tsx')
 const { TooltipProvider } = await import('../src/components/ui/tooltip.tsx')
 const { bodyHeatmapEnglish: en, bodyHeatmapPersian: fa } = await import('../src/localization/body-heatmap.ts')
 const { en: english } = await import('../src/localization/en.ts')
@@ -75,7 +75,7 @@ test('tournament report renders verified counts, old revision unavailability and
           effectiveEnemyDamage: available ? region === 'Head' ? 200 : 0 : null, damagePercentage: available ? region === 'Head' ? 1 : 0 : null })),
       })
       const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: cache },
-        React.createElement(I18nextProvider, { i18n: instance }, React.createElement(TooltipProvider, null, React.createElement(TournamentBodyHeatmap, { results })))))
+        React.createElement(I18nextProvider, { i18n: instance }, React.createElement(TooltipProvider, null, React.createElement(MatchBodyHeatmap, { results })))))
       assert.ok(html.includes(resource.bodyHeatmap.title))
       assert.ok(html.includes('aria-live="polite"'))
       assert.ok(html.includes('aria-controls="body-heatmap-filters"'))

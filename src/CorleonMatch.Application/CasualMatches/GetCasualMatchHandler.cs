@@ -51,7 +51,7 @@ public static class GetCasualMatchHandler
             new(match.Configuration.Rounds, match.Configuration.SwitchAfter, match.Configuration.RoundTime,
                 match.Configuration.BuyTime, match.Configuration.FreezeTime, match.Configuration.BombTime,
                 match.Configuration.StartMoney, match.Configuration.FriendlyFire, match.Configuration.RecordSourceTv,
-                match.DeathmatchMinutes), match.IsArchived,
+                match.DeathmatchMinutes, match.RandomSpawns, match.FreeForAll), match.IsArchived,
             canManage && !match.IsArchived && match.Status == TournamentStatus.Upcoming && run is null);
     }
 }

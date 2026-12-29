@@ -7292,6 +7292,14 @@
               "string"
             ],
             "format": "int32"
+          },
+          "randomSpawns": {
+            "type": "boolean",
+            "default": true
+          },
+          "freeForAll": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -8589,6 +8597,14 @@
             ],
             "format": "int32",
             "default": 5
+          },
+          "randomSpawns": {
+            "type": "boolean",
+            "default": true
+          },
+          "freeForAll": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -11468,6 +11484,14 @@
             ],
             "format": "int32",
             "default": 5
+          },
+          "randomSpawns": {
+            "type": "boolean",
+            "default": true
+          },
+          "freeForAll": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

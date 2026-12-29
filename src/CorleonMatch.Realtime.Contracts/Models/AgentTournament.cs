@@ -5,7 +5,7 @@ public sealed record AgentTournamentSummary(Guid Id, Guid Version, string Name, 
 public sealed record AgentMap(Guid Id, string Name, int Order, bool WarmupEnabled, string? WarmupMapName = null);
 public sealed record AgentRosterMember(string UserId, string Team, string? GameId, string DisplayName, bool IsBot = false);
 public sealed record AgentMatchSettings(int Rounds, int SwitchAfter, int RoundTime, int BuyTime,
-    int FreezeTime, int BombTime, int StartMoney, bool FriendlyFire, bool RecordSourceTv, int? DeathmatchMinutes = null);
+    int FreezeTime, int BombTime, int StartMoney, bool FriendlyFire, bool RecordSourceTv, int? DeathmatchMinutes = null, bool RandomSpawns = true, bool FreeForAll = true);
 public sealed record AgentWarmupSettings(bool Enabled, bool BeforeEveryMap, bool FriendlyFire,
     string Mode, bool InstantRespawn, bool UnlimitedMoney, bool RandomWeapons);
 public sealed record TournamentParticipantView(string UserId, string DisplayName, bool IsBot, string Status);

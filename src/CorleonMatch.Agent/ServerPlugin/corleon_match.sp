@@ -7,7 +7,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #include "game_link_hash.inc"
-public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.24" };
+public Plugin myinfo = { name="CorleonMatch Operations", author="CorleonMatch", description="CS:S tournament control and evidence", version="1.3.25" };
 #define SOURCE_PLAYER_NAME_SIZE 32
 Handle setPaused,isPaused,tickInterval,maxClients,isDedicated;
 KeyValues cfg;
@@ -280,7 +280,6 @@ public Action Warmup(int args) {
 }
 public Action Start(int args) {
     if(!loaded||!(standalone ? StrEqual(phase,"Prepared") : StrEqual(phase,"Warmup"))) { PrintToServer("CM_ERROR Start warmup before starting the official match"); return Plugin_Handled; }
-    if (!standalone)
     {
         bool sourceTv = false;
         for (int i = 1; i <= MaxClients; i++)
@@ -292,18 +291,24 @@ public Action Start(int args) {
         if (standalone) continue; // Roster members may join throughout a standalone match.
         bool present=false; for(int i=1;i<=MaxClients;i++)if(IsClientInGame(i)&&!IsClientSourceTV(i)&&slots[i]==s&&WarmupReady(i))present=true;
         if(!present) { PrintToServer("CM_ERROR Every roster player must be connected, on the assigned team and have spawned during this warmup"); return Plugin_Handled; } }
-    if(alphaPlayers==0||bravoPlayers==0) { PrintToServer("CM_ERROR Both teams must have a playing roster member");return Plugin_Handled; }
+    if((deathmatch&&cfg.GetNum("freeForAll",1)!=0) ? alphaPlayers+bravoPlayers<2 : (alphaPlayers==0||bravoPlayers==0)) { PrintToServer("CM_ERROR Both teams must have a playing roster member");return Plugin_Handled; }
     ClearSpawnProtection();IntCvar("mp_ignore_round_win_conditions",0);
     IntCvar("mp_friendlyfire",cfg.GetNum("friendlyFire")); IntCvar("mp_freezetime",cfg.GetNum("freezeTime"));
     FloatCvar("mp_roundtime",float(cfg.GetNum("roundTime"))/60.0); FloatCvar("mp_buytime",float(cfg.GetNum("buyTime"))/60.0);
     IntCvar("mp_c4timer",cfg.GetNum("bombTime")); IntCvar("mp_startmoney",cfg.GetNum("startMoney"));
     IntCvar("mp_maxrounds",0); IntCvar("mp_winlimit",0); IntCvar("mp_timelimit",0); IntCvar("sv_pausable",1);
     alpha=0;bravo=0; CS_SetTeamScore(2,0); CS_SetTeamScore(3,0);
+    char demo[160]; Format(demo,sizeof(demo),"corleon_%s_%d",run,mapIndex);
+    ServerCommand("tv_record %s",demo); ServerExecute(); recording=true;
+    CaptureBegin();
     if (standalone)
     {
         if (deathmatch)
         {
-            IntCvar("cssdm_ffa_enabled",0);
+            IntCvar("cssdm_ffa_enabled",cfg.GetNum("freeForAll",1));
+            // Corleon owns collision-checked placement on this actual map variant.
+            ConVar spawnMethod=FindConVar("cssdm_spawn_method");
+            if(spawnMethod!=null)spawnMethod.SetString("none");
             IntCvar("cssdm_force_mapchanges",0);
             IntCvar("cssdm_bots_balance",0);
             IntCvar("mp_freezetime",0);
@@ -313,9 +318,6 @@ public Action Start(int args) {
         ServerExecute();
         return Plugin_Handled;
     }
-    char demo[160]; Format(demo,sizeof(demo),"corleon_%s_%d",run,mapIndex);
-    ServerCommand("tv_record %s",demo); ServerExecute(); recording=true;
-    CaptureBegin();
     ChangePhase("Restarting"); ServerCommand("mp_restartgame 1"); ServerExecute(); return Plugin_Handled;
 }
 public Action Pause(int args) {
@@ -449,26 +451,29 @@ public void RoundEnd(Event event,const char[] name,bool dontBroadcast) {
     seq++; LogToGame("CORLEON_ROUND run=%s map=%d seq=%d alpha=%d bravo=%d",run,mapIndex,seq,alpha,bravo);
     if(alpha+bravo==switchAfter) switchPending=true;
     if(alpha+bravo>=rounds) {
-        if (standalone) { CompleteStandaloneMap(); return; }
-        ChangePhase("Finalizing");
-        // Keep simulation/network frames running: pausing here can strand the
-        // final death and round_end in SourceTV's delayed frame queue.
-        LockFinalPlayers();
-        ConVar delay=FindConVar("tv_delay");
-        float drain=2.0;
-        if(delay!=null && delay.FloatValue>0.0) drain+=delay.FloatValue;
-        finalizationTick=GetGameTickCount();
-        finalizationDrainTicks=RoundToCeil(drain/GetTickInterval());
-        finalizationChecks=0;
-        LogToGame("CORLEON_DRAIN run=%s map=%d stage=begin tick=%d requiredTicks=%d",run,mapIndex,finalizationTick,finalizationDrainTicks);
-        CreateTimer(drain,FinalizeRecording,++finalizationGeneration,TIMER_FLAG_NO_MAPCHANGE);
+        BeginMapFinalization();
     } else ApplyAttendance();
 }
-void CompleteStandaloneMap() {
+void BeginMapFinalization() {
     if (deathmatch) IntCvar("cssdm_enabled",0);
-    botQuotaSuspended = true;
-    ChangePhase("MapComplete");
+    botQuotaSuspended=true;
+    if(SDKCall(isPaused))SDKCall(setPaused,false);
+    ChangePhase("Finalizing");
+    // Keep simulation/network frames running: pausing here can strand the
+    // final death and round_end in SourceTV's delayed frame queue.
     LockFinalPlayers();
+    ConVar delay=FindConVar("tv_delay");
+    float drain=2.0;
+    if(delay!=null && delay.FloatValue>0.0) drain+=delay.FloatValue;
+    finalizationTick=GetGameTickCount();
+    finalizationDrainTicks=RoundToCeil(drain/GetTickInterval());
+    finalizationChecks=0;
+    LogToGame("CORLEON_DRAIN run=%s map=%d stage=begin tick=%d requiredTicks=%d",run,mapIndex,finalizationTick,finalizationDrainTicks);
+    CreateTimer(drain,FinalizeRecording,++finalizationGeneration,TIMER_FLAG_NO_MAPCHANGE);
+}
+void CompleteStandaloneMap() {
+    if(deathmatch)CaptureRow("session_end", "");
+    BeginMapFinalization();
 }
 public Action DeathmatchExpired(Handle timer)
 {
@@ -856,7 +861,8 @@ public void Death(Event event,const char[] name,bool dontBroadcast) {
         sessionPlayed[slots[victim]] = true;
         sessionDeaths[slots[victim]]++;
         int attacker = GetClientOfUserId(event.GetInt("attacker"));
-        if (attacker > 0 && slots[attacker] >= 0 && GetClientTeam(attacker) != GetClientTeam(victim)) {
+        if (attacker > 0 && attacker != victim && slots[attacker] >= 0 &&
+            ((deathmatch&&cfg.GetNum("freeForAll",1)!=0)||GetClientTeam(attacker) != GetClientTeam(victim))) {
             sessionPlayed[slots[attacker]] = true;
             sessionKills[slots[attacker]]++;
         }
@@ -898,6 +904,8 @@ public void Spawn(Event event,const char[] name,bool dontBroadcast) {
        GetClientTeam(spawned)==Side(slots[spawned]))warmupSpawnTeam[spawned]=GetClientTeam(spawned);
     if (standalone && spawned > 0 && slots[spawned] >= 0 && StrEqual(phase,"Live"))
         sessionPlayed[slots[spawned]] = true;
+    if(loaded&&deathmatch&&spawned>0&&slots[spawned]>=0&&cfg.GetNum("randomSpawns",1)!=0)
+        RequestFrame(DeathmatchRandomSpawn,GetClientUserId(spawned));
     if(FinalCombatLocked()&&spawned>0) { LockFinalPlayer(spawned);return; }
     if(captureRoundActive&&spawned>0&&slots[spawned]>=0&&GetClientTeam(spawned)==Side(slots[spawned]))
         roundParticipated[slots[spawned]]=true;
@@ -935,7 +943,8 @@ public Action Tick(Handle timer) {
             CaptureRow("position",location);
         }
     }
-    if(PracticeWarmup()){CleanWarmupFloor();ExpandWarmupPoints(128);}
+    if(PracticeWarmup())CleanWarmupFloor();
+    if(PracticeWarmup()||(loaded&&deathmatch&&cfg.GetNum("randomSpawns",1)!=0))ExpandWarmupPoints(128);
     EnsureSpectators();
     if(standalone)for(int i=1;i<=MaxClients;i++)
         if(IsClientInGame(i)&&slots[i]>=0)StandaloneAdmissionSpawn(null,GetClientUserId(i));
@@ -1074,4 +1083,14 @@ public void CaptureEvent(Event event,const char[] name,bool dontBroadcast) {
     else if(StrEqual(name,"player_team"))Format(extra,sizeof(extra)," newTeam=%d oldTeam=%d",event.GetInt("team"),event.GetInt("oldteam"));
     StrCat(text,sizeof(text),extra);
     CaptureRow(name,text);
+}
+
+// Run after CSS:DM and other spawn hooks, using this map's geometry rather than
+// presets for a possibly different BSP. Native spawn is retained if no point fits.
+public void DeathmatchRandomSpawn(any userid) {
+    int client=GetClientOfUserId(userid);
+    if(!loaded||!deathmatch||cfg.GetNum("randomSpawns",1)==0||client<=0||
+       !IsClientInGame(client)||!IsPlayerAlive(client)||slots[client]<0||
+       !(StrEqual(phase,"Live")||StrEqual(phase,"Restarting")||StrEqual(phase,"Prepared")))return;
+    RandomWarmupSpawn(client);
 }

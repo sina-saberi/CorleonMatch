@@ -31,8 +31,10 @@ public static class GetTournamentResultsHandler
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.HasPermission(Permissions.Reports.View)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
-        if (!user.CanViewTournament(tournament.HostUserId)) throw new UnauthorizedAccessException();
+        if (!user.CanViewTournament(tournament.HostUserId) &&
+            !(tournament.Kind != SessionKind.Tournament && user.CanViewOwnTournaments() &&
+              tournament.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)))
+            throw new UnauthorizedAccessException();
         return await ReadAsync(tournament, runs, matches, revisions, players, results, rounds, extraction, token);
     }
 
@@ -58,7 +60,7 @@ public static class GetTournamentResultsHandler
             var mapIndex = index++;
             var match = mapRows.SingleOrDefault(x => x.TournamentMapId == map.Id);
             var score = scores.SingleOrDefault(x => x.MapIndex == mapIndex && x.Alpha >= 0 && x.Bravo >= 0 &&
-                x.Alpha + x.Bravo == tournament.Configuration.Rounds);
+                x.Alpha + x.Bravo == (tournament.Kind == SessionKind.Deathmatch ? 0 : tournament.Configuration.Rounds));
             var current = run?.MapIndex == mapIndex && run.Phase is "Live" or "Paused" or "MapComplete" or "Completed";
             MatchAnalysisRevision? revision = null;
             string? processingStatus = null;
@@ -102,7 +104,7 @@ public static class GetTournamentResultsHandler
                 processingStatus ?? revision?.Status.ToString() ?? (score is not null ? "AwaitingUpload" : "NotCaptured"), summary, stats, roundRows, ReadStatistics(revision?.StatisticsJson)));
         }
         // Server scores are operational results. Extraction is always draft, never ranking publication.
-        return new(tournament.Id, extraction.Enabled, "Draft", output, TournamentStatisticsCalculator.Build(output));
+        return new(tournament.Id, extraction.Enabled, "Draft", output, TournamentStatisticsCalculator.Build(output, tournament.Kind == SessionKind.Deathmatch));
     }
 
     private static ExtractedStatistics? ReadStatistics(string? json)

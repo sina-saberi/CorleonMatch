@@ -34,7 +34,7 @@ public static class TournamentStatisticsCalculator
     private static StatisticMetric Metric(int? value, string missing) => value is int n ? Known(n) : Missing(missing);
     private static StatisticMetric Ratio(int? a, int? b, string zero, string missing) => a is null || b is null ? Missing(missing) : b == 0 ? Missing(zero) : Known((decimal)a.Value / b.Value);
 
-    public static TournamentStatisticsReport Build(IReadOnlyList<TournamentMapResult> source)
+    public static TournamentStatisticsReport Build(IReadOnlyList<TournamentMapResult> source, bool deathmatch = false)
     {
         var maps = source.Where(m => m.Completed).ToArray();
         var identities = maps.SelectMany(m => m.Players).Where(p => p.Rounds != 0).GroupBy(p => p.UserId).Select(g => g.Last()).ToArray();
@@ -95,9 +95,18 @@ public static class TournamentStatisticsCalculator
         var weapons = weaponsKnown ? weaponRows.GroupBy(w => w.Weapon).Select(g => (Weapon: g.Key, Kills: g.Sum(w => w.Kills), HS: g.Sum(w => w.Headshots)))
             .OrderByDescending(w => w.Kills).ThenBy(w => w.Weapon, StringComparer.Ordinal).Take(5)
             .Select(w => new StatisticsWeapon(w.Weapon, Known(w.Kills), Known(w.HS), Ratio(w.HS, w.Kills, "NoKills", missing), Ratio(w.Kills, totalKills, "NoKills", missing))).ToArray() : [];
-        return new(CorleonRating.Version, maps.Where(m => m.Analysis != null).Select(m => m.Analysis!.Id).ToArray(), players, teams, awards, weapons,
+        var report = new TournamentStatisticsReport(deathmatch ? DeathmatchAnalysisPolicy.Version : CorleonRating.Version, maps.Where(m => m.Analysis != null).Select(m => m.Analysis!.Id).ToArray(), players, teams, awards, weapons,
             weaponsKnown ? totalKills == 0 ? Missing("NoKills") : Known(totalKills) : Missing(missing),
-            maps.Select(m => new StatisticsMap(m.TournamentMapId, m.Name, m.Players.Where(p => p.Rounds != 0).Select(p => Player(p, [m])).ToArray())).ToArray(), DuelStatisticsCalculator.Build(source));
+            maps.Select(m => new StatisticsMap(m.TournamentMapId, m.Name, m.Players.Where(p => p.Rounds != 0).Select(p => Player(p, [m])).ToArray())).ToArray(), DuelStatisticsCalculator.Build(source, deathmatch));
+        if (!deathmatch) return report;
+        var fields = new HashSet<string> { "kills", "deaths", "kd", "headshots", "hs", "accuracy", "longestStreak" };
+        return report with
+        {
+            Teams = [],
+            Awards = report.Awards.Where(a => a.Key is "mostKills" or "accuracy" or "streak").ToArray(),
+            Players = report.Players.Select(p => p with { Team = "", Metrics = p.Metrics.Where(m => fields.Contains(m.Key)).ToDictionary() }).ToArray(),
+            Maps = []
+        };
     }
 
     private static StatisticsPlayer Player(TournamentPlayerResult identity, IReadOnlyList<TournamentMapResult> maps)
@@ -121,7 +130,7 @@ public static class TournamentStatisticsCalculator
         var accuracyMissing = pending ? "PendingAnalysis" : maps.All(m => m.Statistics?.AccuracyStatus is null or "NotRecorded") ? "NotRecorded" : "IncompleteEvidence";
         var row = new StatisticsPlayer(identity.UserId, identity.Name, identity.Team, identity.IsBot, new()
         {
-            ["kills"] = Metric(kills, missing), ["deaths"] = Metric(deaths, missing), ["assists"] = Metric(assists, missing),
+            ["headshots"] = Metric(hs, missing), ["kills"] = Metric(kills, missing), ["deaths"] = Metric(deaths, missing), ["assists"] = Metric(assists, missing),
             ["kd"] = Ratio(kills, deaths, "NoDeaths", missing), ["hs"] = Ratio(hs, kills, "NoKills", missing),
             ["adr"] = Ratio(damage, rounds, "PendingAnalysis", missing), ["roundsSurvived"] = Metric(survival, missing),
             ["rating"] = rating is decimal r ? Known(r) : Missing(missing),

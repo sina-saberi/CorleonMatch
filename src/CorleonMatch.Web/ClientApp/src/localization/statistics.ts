@@ -3,6 +3,12 @@ export const statisticsEnglish = {
   weaponPerformance:'Weapon Performance',headshotCount:'HS',utilityTitle:'Best utility · HE damage',utilityDamageTitle:'Enemy HE damage', noEligiblePlayer:'No eligible player', clutchSize:'1v{{countText}}', helpLabel:'About {{statistic}}',
   states:{Complete:'Complete evidence',PendingAnalysis:'Pending analysis',NotRecorded:'Not recorded',IncompleteEvidence:'Incomplete evidence',NoDeaths:'No deaths',NoKills:'No kills',NoShots:'No shots',NoWinner:'No winner'},
   help:{
+    headshots:'Number of kills delivered by headshot.',
+    deathmatchKills:'Opponents eliminated in this Deathmatch. In free-for-all, every other player is an opponent.',
+    deathmatchMostKills:'Most opponents eliminated in this Deathmatch. Exact ties share the award.',
+    deathmatchLeaderboard:'Individual totals for this Deathmatch, ordered by kills by default.',
+    deathmatchStreak:'Most consecutive opponent kills in this session. Resets on death, respawn or disconnection.',
+
     kills:'Enemies eliminated during official rounds.',deaths:'Times the player died, regardless of cause.',kd:'Enemy kills divided by total deaths.',
     hs:'Percentage of enemy kills achieved with headshots.',adr:'Average enemy HP damage dealt per round. Friendly damage and overkill are excluded.',
     assists:'Credit for at least 40 HP damage to an enemy eliminated by a teammate, according to the assist rules.',
@@ -28,6 +34,12 @@ export const statisticsPersian = {
   weaponPerformance:'عملکرد سلاح‌ها',headshotCount:'هدشات',utilityTitle:'برترین کاربرد ابزار',utilityDamageTitle:'آسیب نارنجک انفجاری به دشمن',noEligiblePlayer:'بازیکن واجد شرایطی نیست',clutchSize:'۱ در برابر {{countText}}',helpLabel:'دربارهٔ {{statistic}}',
   states:{Complete:'شواهد کامل',PendingAnalysis:'در انتظار تحلیل',NotRecorded:'ثبت نشده',IncompleteEvidence:'شواهد ناقص',NoDeaths:'بدون مرگ',NoKills:'بدون کشتن',NoShots:'بدون شلیک',NoWinner:'بدون برنده'},
   help:{
+    headshots:'تعداد کشتن‌ها با هدشات.',
+    deathmatchKills:'تعداد حریفان کشته‌شده در این دث‌مچ. در حالت همه در برابر همه، هر بازیکن دیگر یک حریف است.',
+    deathmatchMostKills:'بیشترین کشتن حریف در این دث‌مچ. امتیازهای برابر، برندهٔ مشترک دارند.',
+    deathmatchLeaderboard:'مجموع آمار فردی این دث‌مچ؛ ترتیب پیش‌فرض بر اساس تعداد کشتن است.',
+    deathmatchStreak:'بیشترین کشتن پی‌درپی حریف در این بازی؛ با مرگ، ورود دوباره یا قطع اتصال از نو آغاز می‌شود.',
+
     kills:'تعداد دشمنان کشته‌شده در راندهای رسمی.',deaths:'تعداد مرگ‌های بازیکن، با هر علتی.',kd:'تعداد کشتن دشمن تقسیم بر تعداد مرگ‌ها.',
     hs:'درصد کشتن دشمن با هدشات.',adr:'میانگین آسیب واقعی به جان دشمن در هر راند؛ آسیب به هم‌تیمی و آسیب اضافی محاسبه نمی‌شود.',
     assists:'اعتبار واردکردن دست‌کم ۴۰ آسیب به دشمنی که هم‌تیمی او را می‌کشد، طبق قواعد کمک‌کشتن.',

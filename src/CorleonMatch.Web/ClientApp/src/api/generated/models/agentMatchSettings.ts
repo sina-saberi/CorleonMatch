@@ -27,4 +27,6 @@ export interface AgentMatchSettings {
      * @pattern ^-?(?:0|[1-9]\d*)$
      */
   deathmatchMinutes?: number | string | null;
+  randomSpawns?: boolean;
+  freeForAll?: boolean;
 }

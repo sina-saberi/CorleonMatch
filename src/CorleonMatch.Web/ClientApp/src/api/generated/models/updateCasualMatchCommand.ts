@@ -31,4 +31,6 @@ export interface UpdateCasualMatchCommand {
   startMoney?: number | string;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   deathmatchMinutes?: number | string;
+  randomSpawns?: boolean;
+  freeForAll?: boolean;
 }

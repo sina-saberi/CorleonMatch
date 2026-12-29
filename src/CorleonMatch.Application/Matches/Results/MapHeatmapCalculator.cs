@@ -17,7 +17,8 @@ public static class MapHeatmapCalculator
             return new("NotRecorded", 128, covered, entries.Length, null, []);
         var kind = query.Mode == "Deaths" ? "deathLocations" : "killLocations";
         var cells = entries.SelectMany(e => e.Locations!
-            .Where(l => l.Kind == kind && e.Map.Rounds.Any(r => r.Eligible && r.Sequence == l.RoundSequence) &&
+            .Where(l => l.Kind == kind && (e.Map.Statistics?.FormulaVersion == CorleonMatch.Application.Matches.Processing.DeathmatchAnalysisPolicy.Version ||
+                e.Map.Rounds.Any(r => r.Eligible && r.Sequence == l.RoundSequence)) &&
                 (query.Side is null || string.Equals(l.Side, query.Side, StringComparison.OrdinalIgnoreCase))))
             .GroupBy(l => (l.X, l.Y)).Select(g => new MapHeatmapCell(g.Key.X, g.Key.Y, g.Sum(l => l.Count)))
             .OrderBy(c => c.X).ThenBy(c => c.Y).ToArray();

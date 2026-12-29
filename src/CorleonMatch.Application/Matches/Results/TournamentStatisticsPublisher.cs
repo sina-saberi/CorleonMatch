@@ -17,6 +17,7 @@ public sealed class TournamentStatisticsPublisher(IRepository<MapMatch> maps, IR
     {
         var map = await maps.FindAsync([mapId], token) ?? throw new InvalidOperationException("Map snapshot missing.");
         var tournament = await tournaments.FindAsync([map.TournamentId], token) ?? throw new InvalidOperationException("Tournament missing.");
+        if (tournament.Kind != CorleonMatch.Domain.Tournaments.Enums.SessionKind.Tournament) return;
         var report = await GetTournamentResultsHandler.ReadAsync(tournament, runs, maps, revisions, players, results, rounds, extraction, token);
         var statistics = report.Statistics!;
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tournament.Id + ":" + statistics.FormulaVersion + ":" +

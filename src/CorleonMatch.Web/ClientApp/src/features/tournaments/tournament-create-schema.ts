@@ -21,6 +21,8 @@ export const tournamentCreateSchema = z.object({
   freezeTime: integer(0, 60),
   bombTime: integer(10, 90),
   startMoney: integer(800, 16000),
+  randomSpawns: z.boolean().optional(),
+  freeForAll: z.boolean().optional(),
   friendlyFire: z.boolean(),
   warmup: z.object({
     enabled: z.boolean(),
@@ -44,7 +46,7 @@ export function tournamentDefaults(language: AppLanguage): TournamentCreateValue
     name: generateTournamentName(language, []), description: '', date: date.format('YYYY-MM-DD'), time: '18:00',
     maps: ['de_dust2', 'de_inferno', 'de_mirage'], rounds: 16, switchAfter: 8, capacity: 10,
     roundTime: 180, buyTime: 30, freezeTime: 5, bombTime: 35, startMoney: 800,
-    friendlyFire: true,
+    friendlyFire: true, randomSpawns: true, freeForAll: true,
     warmup: { enabled: true, friendlyFire: false, allowedWeapons: weaponCatalog.filter(weapon => weapon.category === 'pistols').map(weapon => weapon.id) },
     restrictedWeapons: ['g3sg1'],
   }

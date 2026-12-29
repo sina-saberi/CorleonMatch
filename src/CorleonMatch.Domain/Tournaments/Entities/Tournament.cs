@@ -24,6 +24,8 @@ public sealed class Tournament
     public TimeOnly ScheduledTime { get; private set; }
     public SessionKind Kind { get; private set; }
     public int? DeathmatchMinutes { get; private set; }
+    public bool RandomSpawns { get; private set; } = true;
+    public bool FreeForAll { get; private set; } = true;
     public int Capacity { get; private set; }
     public TournamentStatus Status { get; private set; }
     public bool IsArchived { get; private set; }
@@ -64,7 +66,7 @@ public sealed class Tournament
 
     public static Tournament CreateCasual(string hostUserId, string name, string map, SessionKind kind,
         string description, MatchConfiguration configuration, int capacity, IReadOnlyList<string> restrictedWeapons,
-        int deathmatchMinutes = 5)
+        int deathmatchMinutes = 5, bool randomSpawns = true, bool freeForAll = true)
     {
         if (kind is not (SessionKind.Casual or SessionKind.Deathmatch))
             throw new ArgumentOutOfRangeException(nameof(kind));
@@ -76,6 +78,8 @@ public sealed class Tournament
         {
             if (deathmatchMinutes is < 1 or > 60) throw new ArgumentOutOfRangeException(nameof(deathmatchMinutes));
             match.DeathmatchMinutes = deathmatchMinutes;
+            match.RandomSpawns = randomSpawns;
+            match.FreeForAll = freeForAll;
         }
         match.Kind = kind;
         return match;
@@ -96,7 +100,7 @@ public sealed class Tournament
 
     public void EditCasual(string actorId, bool isAdministrator, string name, string description,
         string map, MatchConfiguration configuration, int capacity, IReadOnlyList<string> restrictedWeapons,
-        int deathmatchMinutes = 5)
+        int deathmatchMinutes = 5, bool randomSpawns = true, bool freeForAll = true)
     {
         DemandManagement(actorId, isAdministrator);
         DemandUpcoming();
@@ -110,7 +114,12 @@ public sealed class Tournament
         var now = DateTime.UtcNow;
         Configure(name, description, ScheduledDate, ScheduledTime, [map], configuration,
             new WarmupConfiguration(false), capacity, [], restrictedWeapons, now);
-        if (Kind == SessionKind.Deathmatch) DeathmatchMinutes = deathmatchMinutes;
+        if (Kind == SessionKind.Deathmatch)
+        {
+            DeathmatchMinutes = deathmatchMinutes;
+            RandomSpawns = randomSpawns;
+            FreeForAll = freeForAll;
+        }
         Touch(now);
     }
 

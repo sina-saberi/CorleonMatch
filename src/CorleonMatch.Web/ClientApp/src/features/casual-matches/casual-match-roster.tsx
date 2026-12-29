@@ -1,3 +1,4 @@
+import { deathmatchKind } from './casual-match-labels'
 import { reconcileCasualRoster } from './casual-roster-data'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +20,7 @@ export function CasualMatchRoster({ match, disabled, onBusyChange }: Props) {
   const { t } = useTranslation()
   const cache = useQueryClient()
   const history = useHistoricalReports()
+  const individual = match.kind === deathmatchKind && match.configuration.freeForAll
   const canEdit = match.status === 'Upcoming' && match.canManage && !match.archived
   const catalog = useGetTournamentPlayerCatalog({ query: { enabled: canEdit } })
   const [selected, setSelected] = useState<string | null>(null)
@@ -60,11 +62,11 @@ export function CasualMatchRoster({ match, disabled, onBusyChange }: Props) {
   }
 
   const selectedPlayer = match.players.find(player => player.userId === selected)
-  const canRemove = !!selectedPlayer && teams.some(team => team.includes(selectedPlayer.userId) && team.length > 1)
+  const canRemove = !!selectedPlayer && (individual ? match.players.length > 2 : teams.some(team => team.includes(selectedPlayer.userId) && team.length > 1))
 
   return <>
-    <MatchTeams teams={teams} capacity={Number(match.capacity)} canEdit={canEdit} pending={busy} failed={mutation.isError} removing={mutation.isPending}
-      players={match.players.map(player => ({ id: player.userId, name: player.name, isBot: player.isBot, removable: teams.some(team => team.includes(player.userId) && team.length > 1) }))}
+    <MatchTeams individual={individual} teams={teams} capacity={Number(match.capacity)} canEdit={canEdit} pending={busy} failed={mutation.isError} removing={mutation.isPending}
+      players={match.players.map(player => ({ id: player.userId, name: player.name, isBot: player.isBot, removable: individual ? match.players.length > 2 : teams.some(team => team.includes(player.userId) && team.length > 1) }))}
       balance={{ ...balance, available: history.isSuccess, loading: history.isPending && history.isFetching, failed: history.isError }}
       onTeamsChange={next => mutation.mutate(request(next))}
       onRemove={canEdit ? id => { mutation.reset(); setSelected(id) } : undefined}
@@ -79,6 +81,6 @@ export function CasualMatchRoster({ match, disabled, onBusyChange }: Props) {
     <ParticipantRemovalDialog description={t('casualMatches.removeConfirm')} name={selectedPlayer?.name} open={selected !== null} pending={mutation.isPending}
       allowed={canEdit && !disabled && canRemove} failed={mutation.isError}
       onOpenChange={open => { if (!open) setSelected(null) }}
-      onConfirm={() => { if (canEdit && canRemove && selected) { const next: TeamAssignments = [teams[0].filter(id => id !== selected), teams[1].filter(id => id !== selected)]; mutation.mutate(request(next)) } }} />
+      onConfirm={() => { if (canEdit && canRemove && selected) { const remaining = teams.flat().filter(id => id !== selected); const next: TeamAssignments = individual ? [remaining.filter((_, i) => i % 2 === 0), remaining.filter((_, i) => i % 2 === 1)] : [teams[0].filter(id => id !== selected), teams[1].filter(id => id !== selected)]; mutation.mutate(request(next)) } }} />
   </>
 }
