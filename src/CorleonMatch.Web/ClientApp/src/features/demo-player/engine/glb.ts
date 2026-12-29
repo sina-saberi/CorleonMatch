@@ -63,7 +63,8 @@ export async function prepare(world: World, info: Match['info'], onProgress?: (f
     }
     if (world.gearGlb) {
       try {
-        const { scene } = await loader.parseAsync(world.gearGlb, '')
+        const { scene, animations } = await loader.parseAsync(world.gearGlb, '')
+        scene.animations = animations
         // Blender already exported the children in glTF joint space.
         if (scene.children.some(child => child.userData.asset)) result.gear = scene
         else disposeTree(scene)

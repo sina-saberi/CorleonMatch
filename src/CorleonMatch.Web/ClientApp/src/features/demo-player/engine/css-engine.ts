@@ -1,4 +1,4 @@
-import type { BloodHit, BombPosition, ViewSample, VisualBurst } from './replay'
+import type { BloodHit, BombPosition, RecordedShot, ShotView, ViewSample, VisualBurst } from './replay'
 import { PF, type BitReader } from '@gdrjs/core'
 import { cssGame } from '@gdrjs/css'
 import { createSource1Engine, slotPlayer, userPlayer, type Entity, type Source1Parser } from '@gdrjs/source1'
@@ -8,7 +8,7 @@ import { createSource1Engine, slotPlayer, userPlayer, type Entity, type Source1P
 const game = {
   ...cssGame,
   watch(cls: Entity['cls']) {
-    if (['CTEFireBullets', 'CTEExplosion', 'CTEDynamicLight', 'CTEEffectDispatch'].includes(cls.name)) return Object.fromEntries(cls.props.map(p => [p.name, p.name]))
+    if (['CTEFireBullets', 'CTEExplosion', 'CTEDynamicLight', 'CTEEffectDispatch', 'CTEPlayerAnimEvent'].includes(cls.name)) return Object.fromEntries(cls.props.map(p => [p.name, p.name]))
     return cssGame.watch(cls)
   },
   tempEntities(p: Source1Parser, data: BitReader, count: number, bursts: VisualBurst[] = [],
@@ -25,6 +25,24 @@ const game = {
         }
         p.applyUpdate(entity, data)
         previous = entity
+        if (cls.name === 'CTEPlayerAnimEvent') {
+          const index = Number(entity.v.m_hPlayer ?? 4095) & 2047
+          const owner = p.entities[index]
+          const active = p.entities[Number(owner?.v.weapon ?? 4095) & 2047]
+          const event = Number(entity.v.m_iEvent ?? 0)
+          const player = owner?.cls.name === 'CCSPlayer' ? slotPlayer(p, index - 1) : undefined
+          // Source animation events 0/1 are primary/secondary attacks. Read
+          // them only for the equipped knife; jumps/reloads are not attacks.
+          const equippedKnife = player !== undefined && (p.b.state(player).weapon === 'knife' || active?.cls.name === 'CKnife')
+          if (player !== undefined && equippedKnife && (event === 0 || event === 1)) {
+            const t = p.b.t + delay
+            const shot: RecordedShot = { type: 'shot', player, weapon: 'knife', t, tick: p.b.tick,
+              pos: p.b.pos(player), knife: event === 0 ? 'slash' : 'stab' }
+            const prior = p.b.events.find((e): e is RecordedShot => e.type === 'shot' && e.player === player && e.weapon === 'knife' && Math.abs(e.t - t) < 0.001)
+            if (prior) prior.knife = shot.knife
+            else p.b.event(shot)
+          }
+        }
         if (cls.name === 'CTEEffectDispatch') onEffect?.(p, entity, p.b.t + delay)
         if (cls.name === 'CTEExplosion' || cls.name === 'CTEDynamicLight') {
           const v = entity.v
@@ -45,9 +63,17 @@ const game = {
         const weapon = p.b.state(player).weapon
         if (!weapon) continue
         const t = p.b.t + delay
+        const origin = entity.v.m_vecOrigin
+        const pitch = Number(entity.v['m_vecAngles[0]'] ?? 0), yaw = Number(entity.v['m_vecAngles[1]'] ?? 0)
+        const angle = (value: number) => ((value + 180) % 360 + 360) % 360 - 180
+        const view: ShotView | undefined = Array.isArray(origin) && origin.length >= 3
+          && origin.every(Number.isFinite) && Number.isFinite(pitch) && Number.isFinite(yaw)
+          ? { origin: [Number(origin[0]), Number(origin[1]), Number(origin[2])], pitch: angle(pitch), yaw: angle(yaw) } : undefined
         // A demo can carry both event forms; retain just one visual trigger.
-        if (p.b.events.some(e => e.type === 'shot' && e.player === player && Math.abs(e.t - t) < 0.001)) continue
-        p.b.event({ type: 'shot', player, weapon, t, tick: p.b.tick, pos: p.b.pos(player) })
+        const prior = p.b.events.find((e): e is RecordedShot => e.type === 'shot' && e.player === player && Math.abs(e.t - t) < 0.001)
+        if (prior) { if (view) prior.view = view; continue }
+        const shot: RecordedShot = { type: 'shot', player, weapon, t, tick: p.b.tick, pos: p.b.pos(player), view }
+        p.b.event(shot)
       }
     } catch (error) {
       // The payload is a bounded subreader, so other messages remain readable.

@@ -126,11 +126,13 @@ export class Spectator {
     camera.updateProjectionMatrix()
     if (mode !== 'Free') {
       if (pose) {
-        this.anchor.set(pose.x, pose.y, pose.z + (pose.crouched ? 47 : 64))
+        const eye = mode === 'Eyes' ? pose.eye : undefined
+        if (eye) this.anchor.set(...eye.origin)
+        else this.anchor.set(pose.x, pose.y, pose.z + (pose.crouched ? 47 : 64))
         this.hasAnchor = true
         if (mode === 'Eyes' || !this.orbiting) {
-          this.yaw = pose.yaw
-          this.pitch = pose.pitch
+          this.yaw = eye?.yaw ?? pose.yaw
+          this.pitch = eye?.pitch ?? pose.pitch
         }
       }
       if (!this.hasAnchor) return

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 globalThis.ProgressEvent ??= class extends Event { constructor(type, data) { super(type);Object.assign(this,data) } }
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..')
 const client=resolve(root,'src/CorleonMatch.Web/ClientApp'), temp=resolve(client,'.local/fidelity-check')
+const assets=process.env.REPLAY_ASSETS ?? resolve(client,'.local/replay-assets')
 await mkdir(temp,{recursive:true})
 for(const name of ['gear','animation','first-person','planted-bomb','arm-ik']) {
  const code=await readFile(resolve(client,'src/features/demo-player/engine',name+'.ts'),'utf8')
@@ -16,7 +17,7 @@ const {GLTFLoader}=await import(pathToFileURL(resolve(client,'node_modules/three
 const {actorClips,createActor}=await import(pathToFileURL(resolve(temp,'animation.mjs')))
 // Load geometry and animation without image decoding or any rendering/browser.
 async function load(name) {
- const b=await readFile(resolve(client,'.local/fidelity-assets',name+'.glb'))
+ const b=await readFile(resolve(assets,name+'.glb'))
  const length=b.readUInt32LE(12), j=JSON.parse(b.toString('utf8',20,20+length))
  const binary=b.subarray(20+length+8)
  for(const m of j.meshes??[])for(const p of m.primitives)delete p.material

@@ -1,11 +1,11 @@
 import {
-  AnimationClip, AnimationMixer, AnimationUtils, MathUtils, SkinnedMesh,
-  type AnimationAction, type Group,
+  AnimationClip, AnimationMixer, AnimationUtils, MathUtils, Quaternion, SkinnedMesh, Vector3,
+  type AnimationAction, type Group, type Object3D,
 } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Pose } from './replay'
 import { createArmIK } from './arm-ik'
-import { wardrobe } from './gear'
+import { knifeAttack, wardrobe } from './gear'
 
 const armTrack = /(?:Spine|Neck|Head|_[LR]_(?:Clavicle|UpperArm|Forearm|Hand|Wrist|Ulna|Finger)|weapon_bone)/i
 
@@ -47,6 +47,8 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
   const held = wardrobe(root, team, gear)
   const alignHands = createArmIK(root)
   const mixer = new AnimationMixer(root)
+  const knifeJoints = ['UpperArm', 'Forearm'].map(part => root.getObjectByName('ValveBipedBip01_R_' + part))
+  const knifeRest = new Map<Object3D, Quaternion>()
   const actions = new Map<string, AnimationAction>()
   let active: AnimationAction[] = []
 
@@ -77,6 +79,8 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
   }
 
   function animate(pose: Pose, time: number) {
+    for (const [joint, rotation] of knifeRest) joint.quaternion.copy(rotation)
+    knifeRest.clear()
     alignHands.restore()
     for (const previous of active) previous.enabled = false
     active = []
@@ -116,6 +120,36 @@ export function createActor(template: Group, team: number, clips: Clips, gear?: 
       play(layer, age, 1 - MathUtils.smoothstep(age, 0.23, 0.34))
     }
     mixer.update(0)
+    const attack = knifeAttack(pose)
+    if (attack) {
+      const duration = 0.6
+      const amount = Math.sin(Math.PI * Math.min(1, attack.age / duration))
+      if (attack.kind === 'slash' && clips.has('fire_knife')) {
+        // The shared CS:S knife swing is an upper-body additive layer.
+        play('fire_knife', attack.age, 1 - MathUtils.smoothstep(attack.age, 0.35, duration))
+        mixer.update(0)
+      } else if (amount > 0) {
+        // Keep the original knife grip while reaching forward for a stab.
+        // Rotate joints, never stretch bones; restore before every sample.
+        root.updateWorldMatrix(true, true)
+        const pitch = MathUtils.degToRad(pose.pitch)
+        const forward = new Vector3(Math.cos(pitch), 0, -Math.sin(pitch)).transformDirection(root.matrixWorld)
+        for (const joint of knifeJoints) {
+          if (!joint) continue
+          const next = joint.children.find(node => node.name.includes(joint.name.includes('UpperArm') ? 'Forearm' : '_Hand'))
+          if (!next) continue
+          knifeRest.set(joint, joint.quaternion.clone())
+          root.updateWorldMatrix(true, true)
+          const direction = next.getWorldPosition(new Vector3()).sub(joint.getWorldPosition(new Vector3())).normalize()
+          const rotation = attack.kind === 'stab' ? new Quaternion().setFromUnitVectors(direction, forward)
+            : new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (attack.ordinal % 2 ? -1 : 1) * 1.1)
+          rotation.slerp(new Quaternion(), 1 - amount * 0.8)
+          const world = joint.getWorldQuaternion(new Quaternion()).premultiply(rotation)
+          const parent = joint.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion()
+          joint.quaternion.copy(parent.invert().multiply(world))
+        }
+      }
+    }
     root.scale.z = pose.crouched && !clips.has('crouch') ? 0.73 : 1
     if (pose.death === undefined && pose.throwAge === undefined && profile && !['gren', 'knife'].includes(profile)) alignHands.solve()
   }

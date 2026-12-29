@@ -30,14 +30,27 @@ export function visible(track: PlayerTrack, i: number) {
 
 type Recorded = Replay['events'][number]
 type Shot = Extract<Recorded, { type: 'shot' }>
+export interface ShotView { origin: [number, number, number]; pitch: number; yaw: number }
+export type KnifeAttackKind = 'slash' | 'stab'
+export type RecordedShot = Shot & { view?: ShotView; knife?: KnifeAttackKind }
 type Kill = Extract<Recorded, { type: 'kill' }>
+
+interface EyeTrack {
+  time: Float64Array
+  x: Float32Array
+  y: Float32Array
+  z: Float32Array
+  pitch: Float32Array
+  yaw: Float32Array
+}
 
 interface Motion {
   phase: Float32Array
   airStart: Float32Array
   landedAt: Float32Array
-  shots: (Shot & { ordinal: number })[]
+  shots: (RecordedShot & { ordinal: number })[]
   deaths: Kill[]
+  eye?: EyeTrack
 }
 
 function continuous(p: PlayerTrack, i: number, j: number, dt: number) {
@@ -48,7 +61,7 @@ function continuous(p: PlayerTrack, i: number, j: number, dt: number) {
 // Precompute stride phase once in the parser worker. Only horizontal, continuous
 // ground travel advances the cycle. No elapsed wall time or inferred root motion.
 export function indexMotion(frames: Replay['frames'], tracks: PlayerTrack[], events: Recorded[]): Motion[] {
-  const motion = tracks.map(p => {
+  const motion: Motion[] = tracks.map(p => {
     const phase = new Float32Array(frames.count)
     const airStart = new Float32Array(frames.count).fill(-1)
     const landedAt = new Float32Array(frames.count).fill(-1)
@@ -70,22 +83,73 @@ export function indexMotion(frames: Replay['frames'], tracks: PlayerTrack[], eve
       const stride = p.flags[i] & PF.Ducking ? 61 : length / dt > 145 ? 154 : 110
       if (length / dt > 8) phase[i] += length / stride
     }
-    return { phase, airStart, landedAt, shots: [] as (Shot & { ordinal: number })[], deaths: [] as Kill[] }
+    return { phase, airStart, landedAt, shots: [] as (RecordedShot & { ordinal: number })[], deaths: [] as Kill[] }
   })
   for (const e of events) {
     if (e.type === 'shot' && e.player !== undefined) motion[e.player]?.shots.push({ ...e, ordinal: 0 })
     if (e.type === 'kill') motion[e.victim]?.deaths.push(e)
   }
-  for (const m of motion) {
+  for (const [id, m] of motion.entries()) {
     m.shots.sort((a, b) => a.t - b.t || a.tick - b.tick)
     // Some demos contain both game-event and temporary-entity firing records.
     // Collapse only visual triggers; preserve the original event stream.
     m.shots = m.shots.filter((shot, i, shots) => i === 0 || shot.weapon !== shots[i - 1].weapon || Math.abs(shot.t - shots[i - 1].t) >= 0.001)
     m.deaths.sort((a, b) => a.t - b.t || a.tick - b.tick)
-    let elites = 0
-    for (const shot of m.shots) if (shot.weapon.replace(/^weapon_/, '') === 'elite') shot.ordinal = elites++
+    let elites = 0, knives = 0
+    for (const shot of m.shots) {
+      if (shot.weapon.replace(/^weapon_/, '') === 'elite') shot.ordinal = elites++
+      if (shot.knife === 'slash') shot.ordinal = knives++
+    }
+    m.eye = indexEyes(frames, tracks[id], m.shots)
   }
   return motion
+}
+
+// Merge exact firing views into the sampled eye timeline once in the worker.
+// Replace nearly coincident float32 frame timestamps rather than creating a
+// sub-millisecond aim snap. No target positions or kill outcomes are used.
+function indexEyes(frames: Replay['frames'], track: PlayerTrack, shots: RecordedShot[]): EyeTrack | undefined {
+  const views = shots.flatMap(shot => shot.view ? [{ t: shot.t, ...shot.view }] : [])
+  if (!views.length) return undefined
+  const count = frames.count + views.length
+  const eye: EyeTrack = { time: new Float64Array(count), x: new Float32Array(count), y: new Float32Array(count),
+    z: new Float32Array(count), pitch: new Float32Array(count), yaw: new Float32Array(count) }
+  let frame = 0, shot = 0, used = 0
+  while (frame < frames.count || shot < views.length) {
+    const view = views[shot]
+    const coincident = frame < frames.count && view && Math.abs(frames.time[frame] - view.t) < 0.001
+    if (view && (frame >= frames.count || coincident || view.t < frames.time[frame])) {
+      eye.time[used] = view.t
+      eye.x[used] = view.origin[0]; eye.y[used] = view.origin[1]; eye.z[used] = view.origin[2]
+      eye.pitch[used] = view.pitch; eye.yaw[used] = view.yaw
+      shot++
+      if (coincident) frame++
+    } else {
+      eye.time[used] = frames.time[frame]
+      eye.x[used] = track.x[frame]; eye.y[used] = track.y[frame]
+      eye.z[used] = track.z[frame] + (track.flags[frame] & PF.Ducking ? 47 : 64)
+      eye.pitch[used] = track.pitch[frame]; eye.yaw[used] = track.yaw[frame]
+      frame++
+    }
+    used++
+  }
+  return { time: eye.time.subarray(0, used), x: eye.x.subarray(0, used), y: eye.y.subarray(0, used),
+    z: eye.z.subarray(0, used), pitch: eye.pitch.subarray(0, used), yaw: eye.yaw.subarray(0, used) }
+}
+
+function eyeAt(eye: EyeTrack, time: number): ShotView {
+  let low = 0, high = eye.time.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (eye.time[mid] <= time) low = mid + 1
+    else high = mid
+  }
+  const i = Math.max(0, low - 1), j = Math.min(i + 1, eye.time.length - 1)
+  const span = eye.time[j] - eye.time[i]
+  const fraction = span > 0 ? Math.max(0, Math.min(1, (time - eye.time[i]) / span)) : 0
+  const mix = (values: Float32Array) => values[i] + (values[j] - values[i]) * fraction
+  return { origin: [mix(eye.x), mix(eye.y), mix(eye.z)], pitch: lerpAngle(eye.pitch[i], eye.pitch[j], fraction),
+    yaw: lerpAngle(eye.yaw[i], eye.yaw[j], fraction) }
 }
 
 function latest<E extends { t: number }>(list: E[], time: number): E | undefined {
@@ -150,7 +214,7 @@ export function sample(match: Match, time: number) {
     const shot = latest(history.shots, time)
     const age = shot ? time - shot.t : Infinity
     const item = strings[p.weapon[i]] ?? ''
-    const fire = shot && age < 0.34 && !dying && (!death || shot.t > death.t)
+    const fire = shot && age < (shot.knife ? 1.5 : 0.34) && !dying && (!death || shot.t > death.t)
       && !match.rounds.some(r => r.start > shot.t && r.start <= time)
     const throwing = !dying ? match.grenades.find(g => g.thrower === id && time >= g.t0 - 0.18 && time < g.t0 + 0.35) : undefined
     poses.set(id, {
@@ -164,8 +228,9 @@ export function sample(match: Match, time: number) {
       landing: landed >= 0 ? time - landed : undefined,
       death: death && dying ? time - death.t : undefined,
       item: dying ? '' : item,
-      shot: fire ? { age, item: shot.weapon, ordinal: shot.ordinal } : undefined,
+      shot: fire ? { age, item: shot.weapon, ordinal: shot.ordinal, knife: shot.knife } : undefined,
       fov: !dying ? latest(match.views[id] ?? [], time)?.fov : undefined,
+      eye: !dying && blend && history.eye ? eyeAt(history.eye, time) : undefined,
       throwing, throwAge: throwing ? time - throwing.t0 : undefined,
     })
   }
@@ -191,8 +256,9 @@ export interface Pose {
   landing?: number
   death?: number
   item: string
-  shot?: { age: number, item: string, ordinal: number }
+  shot?: { age: number, item: string, ordinal: number, knife?: KnifeAttackKind }
   fov?: number
+  eye?: ShotView
   throwAge?: number
   throwing?: Match['grenades'][number]
 }

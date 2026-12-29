@@ -43,7 +43,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
         .sort((a, b) => a.t - b.t || a.tick - b.tick),
     }
     const buffers = new Set<ArrayBuffer>()
-    for (const group of [frames, ...tracks, ...match.motion, ...grenades]) {
+    for (const group of [frames, ...tracks, ...match.motion, ...match.motion.flatMap(m => m.eye ? [m.eye] : []), ...grenades]) {
       for (const value of Object.values(group)) {
         if (ArrayBuffer.isView(value) && value.buffer instanceof ArrayBuffer) buffers.add(value.buffer)
       }

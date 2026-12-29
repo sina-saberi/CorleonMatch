@@ -57,6 +57,7 @@ def actions(rig, clips):
         "jump": "@jump", "death": "@death1",
         "fire": "stand_shoot_rifle_layer", "fire_small": "stand_shoot_pistol_layer",
         "fire_low": "crouch_shoot_rifle_layer",
+        "fire_knife": "stand_shoot_knifeidle_layer",
         "throw": "stand_shoot_gren_layer2", "throw_low": "crouch_shoot_gren_layer2",
     }
     for move, original in [("walk", "a_walk"), ("run", "a_run"), ("duck", "a_crouch_walk")]:
@@ -260,7 +261,9 @@ def props(fs):
     dest = options.output.resolve() / "gear.glb"
     result = bpy.ops.export_scene.gltf(
         filepath=str(dest), export_format="GLB", export_yup=True, export_extras=True,
-        export_animations=False, export_skins=False, export_image_format="AUTO")
+        export_animations=True, export_animation_mode="ACTIONS", export_anim_single_armature=True,
+        export_force_sampling=True, export_optimize_animation_size=True, export_frame_range=False,
+        export_skins=True, export_image_format="AUTO")
     if "FINISHED" not in result:
         raise RuntimeError(f"Could not export {dest}")
     print("Exported GLB props:", len(names), sorted(names))
@@ -306,7 +309,7 @@ def views(fs):
             continue
         stem = Path(entry.name).stem[2:]
         family, _, skin = stem.partition("_")
-        if family not in families and stem not in ("knife_t", "c4"):
+        if family not in families and stem != "c4":
             continue
         key = aliases.get(skin, skin) if family in families else stem
         path = "models/weapons/" + entry.name
@@ -387,6 +390,41 @@ def views(fs):
             bpy.data.actions.remove(action)
         names.append(key)
     print("Exported first-person models:", len(names), sorted(names))
+    knife_view(fs)
+
+
+def knife_view(fs):
+    """Keep the original knife hands rig and its slash/stab animations."""
+    old = set(bpy.data.objects)
+    import_mdl(fs, "models/weapons/v_knife_t.mdl", material_simple_materials=True, mdl_import_animations=True)
+    added = set(bpy.data.objects) - old
+    rig = next((obj for obj in added if obj.type == "ARMATURE"), None)
+    if not rig:
+        raise RuntimeError("The knife view model has no armature")
+    names = {"@idle": "knife_idle", "@midslash1": "knife_slash_1", "@midslash2": "knife_slash_2",
+             "@stab": "knife_stab", "@stab_miss": "knife_stab_miss"}
+    retained = {}
+    for action in list(bpy.data.actions):
+        key = action.name.rsplit("/", 1)[-1]
+        if key in names:
+            action.name = names[key]
+            action.use_fake_user = True
+            retained[action.name] = action
+        else:
+            bpy.data.actions.remove(action)
+    if len(retained) != len(names):
+        raise RuntimeError(f"Missing authored knife actions: {set(names.values()) - set(retained)}")
+    rig.animation_data_create().action = retained["knife_idle"]
+    bpy.context.scene.frame_set(int(retained["knife_idle"].frame_range[0]))
+    anchor = bpy.data.objects.new("css_view_knife_t", None)
+    bpy.context.scene.collection.objects.link(anchor)
+    anchor["asset"] = "knife_t"
+    anchor["firstPerson"] = True
+    anchor["animatedKnife"] = True
+    for obj in added:
+        if obj.parent not in added:
+            obj.parent = anchor
+    print("Exported authored knife view animations:", sorted(retained))
 
 
 game = mount(options.game.resolve())

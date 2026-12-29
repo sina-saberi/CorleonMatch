@@ -37,6 +37,13 @@ export function recoil(pose: Pose | undefined) {
   return Math.sin(Math.min(1, age / 0.035) * Math.PI / 2) * Math.pow(1 - age / 0.22, 2)
 }
 
+export function knifeAttack(pose: Pose) {
+  const key = modelKey(pose.item || pose.shot?.item || '', pose.team)
+  const shot = pose.shot
+  if (pose.death !== undefined || !key.startsWith('knife_') || !shot?.knife || shot.age < 0 || shot.age >= 1.5) return undefined
+  return { kind: shot.knife, age: shot.age, ordinal: shot.ordinal }
+}
+
 export function wardrobe(root: Object3D, team: number, pack?: Group) {
   const bones = new Map<string, Bone>()
   root.traverse(node => {

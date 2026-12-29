@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 globalThis.ProgressEvent ??= class extends Event { constructor(type, data) { super(type);Object.assign(this,data) } }
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..')
 const client=resolve(root,'src/CorleonMatch.Web/ClientApp'), temp=resolve(client,'.local/fidelity-check')
+const assets=process.env.REPLAY_ASSETS ?? resolve(client,'.local/replay-assets')
 await mkdir(temp,{recursive:true})
 for(const name of ['gear','animation','first-person','planted-bomb','arm-ik']) {
  const code=await readFile(resolve(client,'src/features/demo-player/engine',name+'.ts'),'utf8')
@@ -17,13 +18,15 @@ const {actorClips,createActor}=await import(pathToFileURL(resolve(temp,'animatio
 const {FirstPerson}=await import(pathToFileURL(resolve(temp,'first-person.mjs')))
 // Load geometry and animation without image decoding or any rendering/browser.
 async function load(name) {
- const b=await readFile(resolve(client,'.local/fidelity-assets',name+'.glb'))
+ const b=await readFile(resolve(assets,name+'.glb'))
  const length=b.readUInt32LE(12), j=JSON.parse(b.toString('utf8',20,20+length))
  const binary=b.subarray(20+length+8)
  for(const m of j.meshes??[])for(const p of m.primitives)delete p.material
  for(const key of ['images','textures','materials','samplers'])delete j[key]
  j.buffers[0].uri='data:application/octet-stream;base64,'+binary.toString('base64')
- return new GLTFLoader().parseAsync(JSON.stringify(j),'')
+ const gltf=await new GLTFLoader().parseAsync(JSON.stringify(j),'')
+ gltf.scene.animations=gltf.animations
+ return gltf
 }
 const {PlantedBomb}=await import(pathToFileURL(resolve(temp,'planted-bomb.mjs')))
 const gear=await load('gear'), team=await load('t')
@@ -83,5 +86,39 @@ const leftMesh=scene.getObjectByName('css_view_elite').children.find(n=>n.userDa
 const leftMoved=leftMesh.position.clone()
 first.draw(renderer,16/9,{...pose,shot:undefined})
 assert(leftMoved.distanceTo(leftMesh.position)>0,'only active hand recoils')
+assert(gear.scene.getObjectByName('css_view_knife_t')?.userData.animatedKnife, 'knife view retains its original armature')
+for(const name of ['knife_idle','knife_slash_1','knife_slash_2','knife_stab'])assert(gear.animations.some(clip=>clip.name===name),'authored '+name+' animation exists')
+const knifePose={...pose,item:'knife',shot:undefined}
+function knifeFrame(kind,age=0.18,ordinal=0){
+ first.draw(renderer,16/9,{...knifePose,shot:kind?{item:'knife',age,ordinal,knife:kind}:undefined})
+ const result=[]
+ scene.getObjectByName('css_view_knife_t').traverse(node=>{if(node.isBone)result.push(...node.position.toArray(),...node.quaternion.toArray())})
+ assert(!scene.children.find(n=>n.geometry?.type==='OctahedronGeometry').visible,'knife attacks never produce a muzzle flash')
+ return result
+}
+const knifeIdle=knifeFrame(),slash=knifeFrame('slash'),otherSlash=knifeFrame('slash',0.18,1),stab=knifeFrame('stab')
+assert(knifeIdle.length>0,'original view-model bones are retained')
+assert.notDeepEqual(slash,knifeIdle,'slash moves the knife and original hands')
+assert.notDeepEqual(otherSlash,slash,'consecutive slashes use distinct authored swings')
+assert.notDeepEqual(stab,slash,'stab has a distinct authored thrust')
+knifeFrame('stab',0.5)
+assert.deepEqual(knifeFrame('slash'),slash,'backwards seeking restores exact knife pose')
+assert.deepEqual(knifeFrame(),knifeIdle,'attack completion restores the idle pose')
+function worldKnife(kind){
+ actor.animate({...knifePose,shot:kind?{item:'knife',age:0.18,ordinal:0,knife:kind}:undefined},20)
+ actor.root.updateMatrixWorld(true)
+ return actor.root.getObjectByName('ValveBipedBip01_R_Hand').getWorldPosition(new T.Vector3()).toArray()
+}
+const worldIdle=worldKnife(),worldSlash=worldKnife('slash'),worldStab=worldKnife('stab')
+assert.notDeepEqual(worldSlash,worldIdle,'third-person slash moves the knife hand')
+assert.notDeepEqual(worldStab,worldIdle,'third-person stab moves the knife hand')
+assert.notDeepEqual(worldStab,worldSlash,'third-person slash and thrust differ')
+assert.deepEqual(worldKnife('slash'),worldSlash,'third-person slash is seek-stable')
+assert.deepEqual(worldKnife(),worldIdle,'third-person knife motion leaves no accumulated offset')
+actor.animate(pose,20);actor.root.updateMatrixWorld(true)
+assert(actor.root.getObjectByName('ValveBipedBip01_R_Hand').getWorldPosition(new T.Vector3()).distanceTo(
+ actor.root.getObjectByName('ValveBipedweapon_bone_RHand').getWorldPosition(new T.Vector3()))<0.01,'switching back to a firearm restores hand IK')
+first.draw(renderer,16/9,pose)
+assert(scene.children.find(n=>n.geometry?.type==='OctahedronGeometry').visible,'switching back to a firearm restores muzzle effects')
 first.dispose();actor.remove()
-console.log(JSON.stringify({passed:true,clips:clips.size,origins,checks:['nonempty dual pistol/hand meshes','authored throw and grip clips','correct left/right sockets','one muzzle per shot','seek-stable hand choice','first-person muzzle direction','independent visual recoil']}))
+console.log(JSON.stringify({passed:true,clips:clips.size,origins,checks:['nonempty dual pistol/hand meshes','authored throw and grip clips','correct left/right sockets','one muzzle per shot','seek-stable hand choice','first-person muzzle direction','independent visual recoil','authored knife slash/stab','third-person knife motion','knife seeking and idle recovery','knife-to-firearm switching']}))

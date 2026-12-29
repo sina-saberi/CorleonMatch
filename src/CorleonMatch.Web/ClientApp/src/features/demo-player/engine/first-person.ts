@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { firingAge, isScoped, modelKey, recoil } from './gear'
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { firingAge, isScoped, knifeAttack, modelKey, recoil } from './gear'
 import type { Pose } from './replay'
 
 // Original first-person meshes include their hands and authored camera offsets.
@@ -14,6 +15,8 @@ export class FirstPerson {
   private muzzle?: T.Object3D
   private key = ''
   private pack?: T.Group
+  private knifeMixer?: T.AnimationMixer
+  private knifeActions = new Map<string, T.AnimationAction>()
   private flash = new T.Mesh(new T.OctahedronGeometry(1), new T.MeshBasicMaterial({
     color: 0xffdf95, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   }))
@@ -30,6 +33,11 @@ export class FirstPerson {
   }
 
   setPack(pack?: T.Group) {
+    this.knifeMixer?.stopAllAction()
+    if (this.knifeMixer) this.knifeMixer.uncacheRoot(this.knifeMixer.getRoot())
+    for (const item of this.items.values()) item.traverse(node => { if (node instanceof T.SkinnedMesh) node.skeleton.dispose() })
+    this.knifeMixer = undefined
+    this.knifeActions.clear()
     this.mount.clear()
     this.items.clear()
     this.rests.clear()
@@ -50,7 +58,16 @@ export class FirstPerson {
       if (!this.equipped) {
         const source = this.pack?.getObjectByName('css_view_' + key)
         if (source?.userData.firstPerson) {
-          this.equipped = source.clone(true)
+          this.equipped = source.userData.animatedKnife ? clone(source) : source.clone(true)
+          if (source.userData.animatedKnife) {
+            this.knifeMixer = new T.AnimationMixer(this.equipped)
+            for (const clip of this.pack?.animations ?? []) if (clip.name.startsWith('knife_')) {
+              const action = this.knifeMixer.clipAction(clip)
+              action.setLoop(T.LoopOnce, 1)
+              action.clampWhenFinished = true
+              this.knifeActions.set(clip.name, action)
+            }
+          }
           for (const child of this.equipped.children) if (child.userData.viewHand || key === 'elite' && child.userData.cosmeticFlash) this.rests.set(child, child.position.clone())
           this.mount.add(this.equipped)
           this.items.set(key, this.equipped)
@@ -70,6 +87,23 @@ export class FirstPerson {
     const kick = key === 'elite' ? 0 : response
     this.mount.position.set(0, 0.5 * kick, 1.8 * kick)
     this.mount.rotation.set(0.035 * kick, Math.PI / 2, 0)
+    const attack = knifeAttack(pose)
+    if (key === 'knife_t' && this.knifeMixer) {
+      this.knifeMixer.stopAllAction()
+      const name = !attack ? 'knife_idle' : attack.kind === 'stab' ? 'knife_stab' : 'knife_slash_' + (attack.ordinal % 2 + 1)
+      const action = this.knifeActions.get(name)
+      if (action) {
+        action.reset().play()
+        action.time = Math.min(attack?.age ?? 0, action.getClip().duration)
+        this.knifeMixer.update(0)
+      }
+    } else if (attack) {
+      // Older baked packs retain a distinct seekable motion until rebuilt.
+      const amount = Math.sin(Math.PI * Math.min(1, attack.age / 0.6))
+      const side = attack.ordinal % 2 ? -1 : 1
+      if (attack.kind === 'stab') this.mount.position.z -= 12 * amount
+      else { this.mount.position.x += side * 9 * amount; this.mount.rotation.z += side * 0.7 * amount }
+    }
     if (pose.throwing) {
       const age = (pose.throwAge ?? 0) + 0.18
       // Baked idle view meshes have no rig: a brief visual release gesture.
