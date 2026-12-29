@@ -16,6 +16,6 @@ public sealed record WarmupConfiguration
     public bool FriendlyFire { get; private init; }
     public WarmupMode Mode => WarmupMode.Deathmatch;
     public bool InstantRespawn => true;
-    public bool UnlimitedMoney => true;
-    public bool RandomWeapons => true;
+    public bool UnlimitedMoney => false;
+    public bool RandomWeapons => false;
 }

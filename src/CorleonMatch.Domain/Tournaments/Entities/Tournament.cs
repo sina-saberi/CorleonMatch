@@ -140,7 +140,7 @@ public sealed class Tournament
             throw new ArgumentException("Warmup-only maps cannot be used for official matches.");
         var allowed = WeaponRestrictions.Validate(warmupWeapons ?? WeaponRestrictions.DefaultWarmupWeapons);
         var banned = WeaponRestrictions.Validate(restrictedWeapons ?? WeaponRestrictions.DefaultRestrictedWeapons);
-        if (warmup.Enabled && allowed.Length == 0) throw new ArgumentException("Warmup requires allowed weapons.");
+        if (warmup.Enabled && !allowed.Except(banned).Any()) throw new ArgumentException("Warmup requires at least one unrestricted firearm.");
         Name = name.Trim(); Description = description; ScheduledDate = date; ScheduledTime = time;
         Capacity = capacity; Configuration = configuration; Warmup = warmup;
         _maps.RemoveAll(m => m.Order > mapNames.Length);

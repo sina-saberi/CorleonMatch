@@ -63,7 +63,7 @@ public static class GetAgentTournamentHandler
         // Project the current warmup policy even for tournaments stored with a separate map sequence.
         return new(summary, t.Capacity,
             new(c.Rounds, c.SwitchAfter, c.RoundTime, c.BuyTime, c.FreezeTime, c.BombTime, c.StartMoney, c.FriendlyFire, c.RecordSourceTv, t.DeathmatchMinutes, t.RandomSpawns, t.FreeForAll),
-            new(w.Enabled, w.Enabled, w.FriendlyFire, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
+            new(w.Enabled, w.Enabled, w.Enabled, w.Mode.ToString(), w.InstantRespawn, w.UnlimitedMoney, w.RandomWeapons),
             t.Maps.OrderBy(m => m.Order).Select(m => new AgentMap(m.Id, m.MapName, m.Order, w.Enabled)).ToArray(),
             t.WarmupWeapons, t.RestrictedWeapons, roster, canSeeEndpoint ? run?.Endpoint : null, t.Description, t.HostUserId, t.IsArchived, active.Length, t.Participants.Count(p => p.Status == ParticipantStatus.Ready), myStatus, participants, runState);
     }
