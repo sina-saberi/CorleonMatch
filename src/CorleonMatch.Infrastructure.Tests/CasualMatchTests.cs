@@ -26,25 +26,15 @@ namespace CorleonMatch.Infrastructure.Tests;
 public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>
 {
     [Fact]
-    public async Task DeathmatchMenuFiltersBothSlotsAndBotsAndPreservesCustomOverrides()
+    public void CssdmWeaponPoolHonorsTheModeAllowlistAndMatchBans()
     {
-        var root = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = await DeathmatchEquipment.WriteMenuAsync(root.FullName, "de_dust2", ["awp", "usp"], default);
-            Assert.NotNull(path);
-            var contents = await File.ReadAllTextAsync(path);
-            Assert.DoesNotContain("awp", contents);
-            Assert.DoesNotContain("usp", contents);
-            Assert.Equal(2, contents.Split("deagle").Length - 1);
-            Assert.Equal(2, contents.Split("m4a1").Length - 1);
-            Assert.Null(await DeathmatchEquipment.WriteMenuAsync(root.FullName, "de_dust2", ["deagle"], default));
-            Assert.Equal(contents, await File.ReadAllTextAsync(path));
-        }
-        finally
-        {
-            root.Delete(true);
-        }
+        var standalone = DeathmatchEquipment.AllowedFirearms(null, ["awp", "usp"]);
+        Assert.DoesNotContain("awp", standalone);
+        Assert.DoesNotContain("usp", standalone);
+        Assert.Contains("deagle", standalone);
+        Assert.Contains("m4a1", standalone);
+        Assert.Equal(["m4a1", "glock"], DeathmatchEquipment.AllowedFirearms(["glock", "m4a1", "awp"], ["awp"]));
+        Assert.Empty(DeathmatchEquipment.AllowedFirearms(["awp"], ["awp"]));
     }
 
     [Fact]

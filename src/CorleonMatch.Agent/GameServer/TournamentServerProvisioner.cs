@@ -19,10 +19,20 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
 {
     internal static readonly string[] DeathmatchPlugins = ["dm_basics", "dm_equipment", "dm_spawn_protection", "dm_preset_spawns"];
 
+    internal static bool HasDeathmatchWarmup(OperationCheckpoint checkpoint, int index) =>
+        !AgentWarmupFlow.IsStandalone(checkpoint.Detail) &&
+        checkpoint.Detail.Maps.OrderBy(map => map.Order).ElementAt(index).WarmupEnabled &&
+        checkpoint.OfficialMapIndex != index && checkpoint.PendingOfficialMapIndex != index;
+
     /// <summary>Validates installation, storage, plugin prerequisites and all configured maps.</summary>
     internal void ValidateInstallation(AgentTournamentDetail detail, string? installation = null)
     {
-        if(!AgentWarmupFlow.IsStandalone(detail) && !AgentWarmupFlow.IsConfigured(detail))throw new TournamentOperationException(AgentWarmupFlow.ConfigurationError);
+        if (!AgentWarmupFlow.IsStandalone(detail))
+        {
+            if (!AgentWarmupFlow.IsConfigured(detail)) throw new TournamentOperationException(AgentWarmupFlow.ConfigurationError);
+            if (DeathmatchEquipment.AllowedFirearms(detail.WarmupWeapons, detail.RestrictedWeapons).Length == 0)
+                throw new TournamentOperationException("Warmup requires at least one unrestricted firearm.");
+        }
         installation ??= game();
         if(!GameInstallation.IsValid(installation)||!LocalStorage.Check(storage(),installation).IsValid)throw new TournamentOperationException("Validate installation and storage first.");
         foreach (var name in detail.Maps.SelectMany(map => new[] { map.Name, AgentWarmupFlow.PracticeMap(map) }).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -89,12 +99,10 @@ internal sealed class TournamentServerProvisioner(Func<string> game, Func<string
         Field("kind", detail.Tournament.Kind);
         if (detail.Tournament.Kind == "Deathmatch") {
             Field("deathmatchMinutes", c.DeathmatchMinutes ?? 5);
-            Field("randomSpawns", c.RandomSpawns ? 1 : 0);
-            Field("freeForAll", c.FreeForAll ? 1 : 0);
         }
         Field("warmupEnabled", AgentWarmupFlow.IsStandalone(detail) ? 0 : 1);
-        Field("warmupCombat",detail.Maps.OrderBy(m=>m.Order).ElementAt(index).WarmupEnabled&&checkpoint.OfficialMapIndex!=index&&checkpoint.PendingOfficialMapIndex!=index?1:0);
-        Field("friendlyFire",c.FriendlyFire?1:0);Field("warmupFriendlyFire",w.FriendlyFire?1:0);
+        Field("warmupCombat",HasDeathmatchWarmup(checkpoint,index)?1:0);
+        Field("friendlyFire",c.FriendlyFire?1:0);
         var weapons=detail.WarmupWeapons.Except(detail.RestrictedWeapons).ToArray();if(w.Enabled&&weapons.Length==0)throw new TournamentOperationException("Warmup has no unrestricted weapons.");
         Field("allowed",string.Join(',',weapons));Field("banned",string.Join(',',detail.RestrictedWeapons));
         text.AppendLine("\"roster\"\n{");

@@ -376,8 +376,11 @@ public sealed partial class TournamentOperationalCoordinator : IDisposable
     {
         await ConfigureDownloadsAsync();
         var key = await TournamentServerProvisioner.WriteMapConfigurationAsync(_saved!, index, sequence, _lifetime.Token);
-        if (_saved!.Detail.Tournament.Kind == "Deathmatch")
-            await PrepareDeathmatchAsync(_saved.Detail.Maps.Single().Name);
+        var saved = _saved!;
+        var map = saved.Detail.Maps.OrderBy(item => item.Order).ElementAt(index);
+        var standaloneDeathmatch = saved.Detail.Tournament.Kind == "Deathmatch";
+        if (standaloneDeathmatch || TournamentServerProvisioner.HasDeathmatchWarmup(saved, index))
+            await ConfigureCssdmAsync(ServerMap(map), standaloneDeathmatch);
         var reply=await _server!.CommandAsync("cm_load "+key,_lifetime.Token);
         if(reply.Contains("CM_ERROR",StringComparison.Ordinal)||reply.Contains("Unknown command",StringComparison.OrdinalIgnoreCase))throw TournamentOperationException.FromServerReply(reply, "The game server could not load the tournament configuration.");
         var state=await ReadStateAsync();if(state.Phase!="Prepared"||state.MapIndex!=index)throw new TournamentOperationException("Corleon server plugin did not confirm configuration; inspect SourceMod errors.");

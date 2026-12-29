@@ -8,31 +8,33 @@ namespace CorleonMatch.Agent.Tournaments;
 
 public sealed partial class TournamentOperationalCoordinator
 {
-    private async Task PrepareDeathmatchAsync(string map)
+    private async Task ConfigureCssdmAsync(string map, bool standalone)
     {
-        // CSS:DM hooks the game rules on map initialization. Late-loading the
-        // plugins alone leaves the extension idle until the next level load.
-        var original = await ReadMapSerialAsync(_lifetime.Token);
-        foreach (var plugin in TournamentServerProvisioner.DeathmatchPlugins)
-        {
-            var response = await _server!.CommandAsync($"sm plugins load disabled/cssdm/{plugin}.smx", _lifetime.Token);
-            if (response.Contains("failed", StringComparison.OrdinalIgnoreCase))
-                throw new TournamentOperationException($"CSS:DM could not load {plugin}.");
-        }
+        var detail = _saved!.Detail;
+        var weapons = DeathmatchEquipment.AllowedFirearms(standalone ? null : detail.WarmupWeapons, detail.RestrictedWeapons);
+        if (!standalone && weapons.Length == 0) throw new TournamentOperationException("Warmup requires at least one unrestricted firearm.");
         var version = await _server!.CommandAsync("cssdm_version", _lifetime.Token);
         if (!version.Contains("2.1.6", StringComparison.Ordinal))
-            throw new TournamentOperationException("The bundled CSS:DM extension did not load. Inspect the Agent and SourceMod extension logs; dependencies will be repaired on the next stopped-server startup.");
-        _log.Info("CSS:DM 2.1.6 plugins and native extension loaded for Deathmatch.");
-        var menu = await DeathmatchEquipment.WriteMenuAsync(_saved!.Installation, map, _saved.Detail.RestrictedWeapons, _lifetime.Token);
-        try
         {
+            // Bootstrap the extension before the first map endpoint is published.
+            var original = await ReadMapSerialAsync(_lifetime.Token);
+            foreach (var plugin in TournamentServerProvisioner.DeathmatchPlugins)
+            {
+                var response = await _server.CommandAsync($"sm plugins load disabled/cssdm/{plugin}.smx", _lifetime.Token);
+                if (response.Contains("failed", StringComparison.OrdinalIgnoreCase))
+                    throw new TournamentOperationException($"CSS:DM could not load {plugin}.");
+            }
+            version = await _server.CommandAsync("cssdm_version", _lifetime.Token);
+            if (!version.Contains("2.1.6", StringComparison.Ordinal))
+                throw new TournamentOperationException("The bundled CSS:DM extension did not load on the server.");
             await ReloadDeathmatchMapAsync(map, original);
-            _log.Info("CSS:DM Deathmatch map initialization confirmed.");
+            _log.Info("CSS:DM initialized on the owned server.");
         }
-        finally
-        {
-            if (menu is not null) File.Delete(menu);
-        }
+        await _server.CommandAsync("cssdm_enabled 0", _lifetime.Token);
+        var pool = weapons.Length == 0 ? "none" : string.Join(',', weapons);
+        var equipment = await _server.CommandAsync("cm_dm_equipment " + pool, _lifetime.Token);
+        if (!equipment.Split('\n', StringSplitOptions.TrimEntries).Contains($"CM_DM_EQUIPMENT {weapons.Length}"))
+            throw TournamentOperationException.FromServerReply(equipment, "CSS:DM did not accept the match weapon pool.");
     }
 
     private async Task ReloadDeathmatchMapAsync(string map, int original)
