@@ -1,7 +1,7 @@
-import type { BombPosition, ViewSample, VisualBurst } from './replay'
-import type { BitReader } from '@gdrjs/core'
+import type { BloodHit, BombPosition, ViewSample, VisualBurst } from './replay'
+import { PF, type BitReader } from '@gdrjs/core'
 import { cssGame } from '@gdrjs/css'
-import { createSource1Engine, slotPlayer, type Entity, type Source1Parser } from '@gdrjs/source1'
+import { createSource1Engine, slotPlayer, userPlayer, type Entity, type Source1Parser } from '@gdrjs/source1'
 
 // CS:S sends firing effects as CTEFireBullets, not weapon_fire game events.
 // GDR still owns demo framing, class tables, property decoding and player IDs.
@@ -55,10 +55,33 @@ const game = {
 }
 
 // A fresh metadata sink per parse avoids shared state between recordings.
-export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPosition[] = [], bursts: VisualBurst[] = []) {
+export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPosition[] = [], bursts: VisualBurst[] = [], bloodHits: BloodHit[] = []) {
   const recordingGame = { ...game, tempEntities(p: Source1Parser, data: BitReader, count: number) { game.tempEntities(p, data, count, bursts) } }
+  const lastBloodByVictim = new Map<number, { tick: number; hit: BloodHit }>()
   return createSource1Engine([{
     ...recordingGame,
+    gameEvent(p, name, data) {
+      cssGame.gameEvent?.(p, name, data)
+      const hurt = name === 'player_hurt' && Number(data.dmg_health) > 0
+      const headshotDeath = name === 'player_death' && (data.headshot === true || Number(data.headshot) === 1)
+      if (!hurt && !headshotDeath) return
+      const hitgroup = String(data.hitgroup).trim().toLowerCase()
+      const neck = hurt && (hitgroup === '8' || hitgroup === 'neck')
+      if (hurt && !neck && hitgroup !== '1' && hitgroup !== 'head') return
+      const victim = userPlayer(p, data.userid)
+      const pos = p.b.pos(victim)
+      if (victim === undefined || !pos?.every(Number.isFinite) || pos.every(v => v === 0)) return
+      const crouched = (p.b.state(victim).flags & PF.Ducking) !== 0
+      pos[2] += (crouched ? 47 : 64) - (neck ? 6 : 0)
+      const prior = lastBloodByVictim.get(victim)
+      if (prior?.tick === p.b.tick) {
+        if (hurt) prior.hit.pos = pos
+        return
+      }
+      const hit = { t: p.b.t, pos }
+      lastBloodByVictim.set(victim, { tick: p.b.tick, hit })
+      bloodHits.push(hit)
+    },
     watch(cls) {
       if (cls.name === 'CPlantedC4') return { m_vecOrigin: 'bombPosition', m_angRotation: 'bombAngles', 'm_angRotation[0]': 'bombPitch',
         'm_angRotation[1]': 'bombYaw', 'm_angRotation[2]': 'bombRoll', m_bBombTicking: 'bombTicking', m_bBombDefused: 'bombDefused' }

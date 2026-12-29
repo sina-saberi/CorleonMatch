@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { firingAge, modelKey, recoil } from './gear'
+import { firingAge, isScoped, modelKey, recoil } from './gear'
 import type { Pose } from './replay'
 
 // Original first-person meshes include their hands and authored camera offsets.
@@ -39,7 +39,7 @@ export class FirstPerson {
   }
 
   draw(renderer: T.WebGLRenderer, aspect: number, pose?: Pose) {
-    if (!pose || pose.death !== undefined || pose.fov !== undefined && pose.fov < 60 && /^(awp|scout|g3sg1|sg550)$/.test(modelKey(pose.item, pose.team))) return
+    if (!pose || pose.death !== undefined || isScoped(pose)) return
     const throwItem = pose.throwing && ({ he: 'hegrenade', flash: 'flashbang', smoke: 'smokegrenade', molotov: '', decoy: '' }[pose.throwing.kind])
     let key = modelKey(throwItem || pose.item || pose.shot?.item || '', pose.team)
     if (key === 'knife_ct') key = 'knife_t'

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { grenadeAt } from '@gdrjs/core'
+import { isScoped, isSniper } from './gear'
 import type { Match, Pose } from './replay'
 
 export function blindness(match: Match, player: number, time: number) {
@@ -32,20 +33,36 @@ export class ReplayEffects {
   private overlayCamera = new T.Camera()
   private overlay = new T.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { flash: { value: 0 }, scope: { value: 0 }, aspect: { value: 1 } },
+    uniforms: {
+      flash: { value: 0 }, scope: { value: 0 }, reticle: { value: 0 },
+      aspect: { value: 1 }, height: { value: 1 },
+    },
     vertexShader: 'varying vec2 uv0; void main(){ uv0=uv; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: `varying vec2 uv0; uniform float flash; uniform float scope; uniform float aspect;
-      void main(){ vec2 p=(uv0-.5)*vec2(aspect,1.); float r=length(p);
-        float mask=scope*step(.48,r);
-        float cross=scope*(1.-step(.0008,min(abs(p.x),abs(p.y))))*step(.018,r);
-        float black=max(mask,cross); float a=flash+black*(1.-flash);
-        gl_FragColor=vec4(vec3(a>0.?flash/a:0.),a); }`,
+    fragmentShader: `
+      varying vec2 uv0;
+      uniform float flash, scope, reticle, aspect, height;
+      void main() {
+        vec2 p = (uv0 - .5) * vec2(aspect, 1.);
+        float radius = length(p);
+        float axis = min(abs(p.x), abs(p.y));
+        float scopeMask = scope * step(.48, radius);
+        float scopeLines = scope * (1. - step(.0008, axis)) * step(.018, radius);
+        float along = max(abs(p.x), abs(p.y)) * height;
+        float across = axis * height;
+        float outline = reticle * step(3., along) * (1. - step(10., along)) * (1. - step(2., across));
+        float line = reticle * step(4., along) * (1. - step(9., along)) * (1. - step(1., across));
+        float alpha = flash + max(max(scopeMask, scopeLines), outline) * (1. - flash);
+        float white = flash + line * (1. - flash);
+        gl_FragColor = vec4(vec3(alpha > 0. ? white / alpha : 0.), alpha);
+      }`,
   })
   private quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.overlay)
   private sphere = new T.SphereGeometry(1, 10, 7)
   private projectileGeometry = new T.SphereGeometry(2.4, 8, 6)
   private projectileMaterial = new T.MeshLambertMaterial({ color: 0x526044 })
   private projectiles: T.Object3D[] = []
+  private bloodGeometry = new T.OctahedronGeometry(1)
+  private droplets: T.Mesh<T.OctahedronGeometry, T.MeshBasicMaterial>[] = []
 
   constructor() {
     this.world.layers.set(3)
@@ -138,13 +155,49 @@ export class ReplayEffects {
     }
     for (let i = used; i < this.pools.length; i++) for (const mesh of this.pools[i]) mesh.visible = false
     for (let i = flying; i < this.projectiles.length; i++) this.projectiles[i].visible = false
+    this.updateBlood(match.bloodHits, time, roundStart)
+  }
+
+  private updateBlood(hits: Match['bloodHits'], time: number, roundStart: number) {
+    const lifetime = 0.28
+    let used = 0
+    for (let index = hits.length - 1; index >= 0 && used < 84; index--) {
+      const { t, pos } = hits[index]
+      const age = time - t
+      if (age < 0) continue
+      if (age >= lifetime || t < roundStart) break
+      for (let i = 0; i < 7; i++) {
+        let drop = this.droplets[used++]
+        if (!drop) {
+          drop = new T.Mesh(this.bloodGeometry, new T.MeshBasicMaterial({
+            color: 0x9d1821, transparent: true, depthWrite: false,
+          }))
+          drop.layers.set(3)
+          this.world.add(drop)
+          this.droplets.push(drop)
+        }
+        const angle = 2.4 * i + t * 7
+        const spread = age * (32 + (i % 3) * 21)
+        drop.position.set(pos[0] + Math.cos(angle) * spread, pos[1] + Math.sin(angle) * spread,
+          pos[2] + age * (14 + (i % 4) * 9) - 145 * age * age)
+        drop.scale.setScalar(1.05 + (i % 3) * 0.38)
+        drop.material.opacity = 0.9 * (1 - age / lifetime)
+        drop.visible = true
+      }
+    }
+    for (let i = used; i < this.droplets.length; i++) this.droplets[i].visible = false
   }
 
   drawOverlay(renderer: T.WebGLRenderer, aspect: number, match: Match, time: number, selected: number, pose?: Pose) {
-    this.overlay.uniforms.flash.value = pose && pose.death === undefined ? blindness(match, selected, time) : 0
-    this.overlay.uniforms.scope.value = pose?.death === undefined && pose?.fov !== undefined && pose.fov < 60 && /^(awp|scout|g3sg1|sg550)$/.test(pose.item.replace(/^weapon_/, '')) ? 1 : 0
-    this.overlay.uniforms.aspect.value = aspect
-    if (!this.overlay.uniforms.flash.value && !this.overlay.uniforms.scope.value) return
+    const live = pose && pose.death === undefined ? pose : undefined
+    const item = live?.item || live?.shot?.item
+    const { flash, scope, reticle, aspect: ratio, height } = this.overlay.uniforms
+    flash.value = live ? blindness(match, selected, time) : 0
+    scope.value = live && isScoped(live) ? 1 : 0
+    reticle.value = item?.trim() && !isSniper(item) ? 1 : 0
+    if (!flash.value && !scope.value && !reticle.value) return
+    ratio.value = aspect
+    height.value = renderer.domElement.clientHeight
     const clear = renderer.autoClear
     try { renderer.autoClear = false; renderer.render(this.overlayScene, this.overlayCamera) }
     finally { renderer.autoClear = clear }
@@ -155,6 +208,8 @@ export class ReplayEffects {
     this.sphere.dispose()
     this.projectileGeometry.dispose()
     this.projectileMaterial.dispose()
+    this.bloodGeometry.dispose()
+    for (const drop of this.droplets) drop.material.dispose()
     this.quad.geometry.dispose()
     this.overlay.dispose()
     this.world.clear()

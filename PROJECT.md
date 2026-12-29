@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## Demo player crosshair and hit effects — 2026-12-29
+
+- The first-person replay view shows a centered crosshair for equipped non-sniper items. AWP, Scout, G3SG1 and SG550 retain the recorded scope when zoomed.
+- Head and neck damage produces a brief low-poly blood burst at the victim's recorded position. SourceTV recordings that omit damage events show the burst on confirmed headshot deaths. Particle positions use replay time so seeking reproduces the effect.
+- Frontend build and lint, the Dust II and Mirage replay checks, and a headless WebGL check passed. A synthetic neck damage event verified hitgroup filtering and same-tick headshot deduplication. The build reported the existing Vite chunk-size advisory. Signed-in playback and neck damage from a real capture remain unverified.
+
 ## Shared CSS:DM for tournament warmup and standalone Deathmatch — 2026-12-29
 
 - Both phases run the Agent's CSS:DM bundle in free-for-all with randomized preset spawns. CSS:DM owns equipment selection, respawn, placement, protection and cleanup. The Agent supplies the match pool in memory and generates missing preset files on custom maps. Upstream menu choices are preserved. The patched SourcePawn sources and notices ship with the Agent.

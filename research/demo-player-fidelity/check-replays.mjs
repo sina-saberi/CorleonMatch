@@ -8,7 +8,7 @@ const client = resolve(root, 'src/CorleonMatch.Web/ClientApp')
 const { parseDemo } = await import(pathToFileURL(resolve(client, 'node_modules/@gdrjs/core/dist/index.js')))
 const temp = resolve(client, '.local/fidelity-check')
 await mkdir(temp, { recursive: true })
-for (const name of ['replay','auto-spectator','effects','css-engine','playback','camera','planted-bomb']) {
+for (const name of ['replay','auto-spectator','effects','gear','css-engine','playback','camera','planted-bomb']) {
   const source = await readFile(resolve(client, 'src/features/demo-player/engine',name+'.ts'),'utf8')
   await writeFile(resolve(temp,name+'.mjs'),stripTypeScriptTypes(source).replaceAll(/from '\.\/(\w[\w-]*)'/g,"from './$1.mjs'"))
 }
@@ -48,11 +48,35 @@ assert(fading>0 && fading<1)
 assert.equal(blindness(synthetic,0,15),0)
 assert.equal(blindness(synthetic,0,10),1,'seek restores flash')
 synthetic.rounds=[{start:12}];assert(blindness(synthetic,0,12.5)<.51,'new round excludes previous blindness')
+const overlay = new ReplayEffects()
+function overlayAt(pose, match = { events: [], rounds: [] }) {
+  let uniforms
+  const renderer = { autoClear: true, domElement: { clientHeight: 480 }, render(scene) {
+    uniforms = Object.fromEntries(Object.entries(scene.children[0].material.uniforms).map(([key, uniform]) => [key, uniform.value]))
+  }}
+  overlay.drawOverlay(renderer, 16 / 9, match, 10, 0, pose)
+  assert.equal(renderer.autoClear, true)
+  return uniforms
+}
+for (const item of ['weapon_ak47', 'deagle', 'knife', 'flashbang', 'c4']) {
+  assert.equal(overlayAt({ item }).reticle, 1)
+}
+for (const item of ['awp', 'weapon_scout', 'g3sg1', 'sg550']) {
+  assert.equal(overlayAt({ item, fov: 90 }), undefined)
+  const scoped = overlayAt({ item, fov: 40 })
+  assert.equal(scoped.scope, 1)
+  assert.equal(scoped.reticle, 0)
+}
+assert.equal(overlayAt({ item: 'ak47', death: 0 }), undefined)
+assert.equal(overlayAt({ item: '' }), undefined)
+assert.equal(overlayAt(undefined), undefined)
+assert.equal(overlayAt({ item: 'ak47' }, { events: [{ type: 'blind', t: 10, player: 0, duration: 1 }], rounds: [] }).flash, 1)
+overlay.dispose()
 let deaths=0, grenades=0, flashes=0, scopes=0, bombs=0
 for (const map of ['de_dust2','de_mirage']) {
-  const views=[], bombPositions=[], bursts=[]
-  const m=parseDemo(await readFile(resolve(root,'artifacts/demo-player-verification',map+'.dem')),[createCssReplayEngine(views,bombPositions,bursts)],{sampleRate:16})
-  const match={...m, views, bombs:bombPositions, bursts, motion:indexMotion(m.frames,m.tracks,m.events)}
+  const views=[], bombPositions=[], bursts=[], bloodHits=[]
+  const m=parseDemo(await readFile(resolve(root,'artifacts/demo-player-verification',map+'.dem')),[createCssReplayEngine(views,bombPositions,bursts,bloodHits)],{sampleRate:16})
+  const match={...m, views, bombs:bombPositions, bursts, bloodHits, motion:indexMotion(m.frames,m.tracks,m.events)}
   assert.equal(m.events.filter(e=>e.type==='shot').length,map==='de_dust2'?1310:1506,'visual extraction preserves firing events')
   grenades+=m.grenades.length; flashes+=m.events.filter(e=>e.type==='blind').length; scopes+=views.flat().filter(v=>v.fov<60).length; bombs+=bombPositions.length
   const player=new Playback(match);player.playing=true;player.setSpeed(2);const revision=player.revision;player.advance(.5);assert.equal(player.time,1);assert.equal(player.revision,revision);player.seek(5);assert.equal(player.revision,revision+1)
@@ -76,6 +100,21 @@ for (const map of ['de_dust2','de_mirage']) {
     assert.equal(plantedBombAt(match,0),undefined,'no bomb before planting')
   }
   const effects=new ReplayEffects()
+  assert.equal(m.events.filter(e => e.type === 'hurt').length, 0, 'these SourceTV fixtures omit damage events')
+  assert.equal(bloodHits.length, m.events.filter(e => e.type === 'kill' && e.headshot && e.pos).length,
+    'confirmed headshot deaths produce blood when damage events are absent')
+  const hit = bloodHits[0]
+  const bloodOnly = { ...match, events: [], grenades: [], rounds: [], bursts: [], bloodHits: [hit] }
+  const shown = () => effects.world.children.filter(node => node.visible).map(node => node.position.toArray())
+  effects.update(bloodOnly, hit.t + 0.1)
+  const drops = shown()
+  assert.equal(drops.length, 7)
+  effects.update(bloodOnly, hit.t + 0.3)
+  assert.equal(shown().length, 0)
+  effects.update(bloodOnly, hit.t - 0.1)
+  assert.equal(shown().length, 0)
+  effects.update(bloodOnly, hit.t + 0.1)
+  assert.deepEqual(shown(), drops, 'seeking restores blood particles at the recorded position')
   for(const g of m.grenades) {
     if(g.kind==='smoke') { const window=smokeWindow(g);assert(window.end>window.start);const t=window.start+2;effects.update(match,t);const first=effects.world.children.filter(n=>n.visible).map(n=>n.position.toArray());effects.update(match,0);effects.update(match,t);assert.deepEqual(effects.world.children.filter(n=>n.visible).map(n=>n.position.toArray()),first,'smoke reconstructs after backwards seek') }
     if(g.thrower!==undefined && g.t0>=0.18) {
@@ -87,13 +126,13 @@ for (const map of ['de_dust2','de_mirage']) {
     const peak=blindness(match,e.player,e.t+.001);assert(peak>0);assert.equal(blindness(match,e.player,e.t+e.duration+1),0)
   }
   for(const burst of bursts.filter(b=>b.kind==='explosion')) {
-    effects.update({...match, events:[], grenades:[], rounds:[], bursts:[burst]},burst.t+.01)
+    effects.update({...match, events:[], grenades:[], rounds:[], bursts:[burst], bloodHits:[]},burst.t+.01)
     assert(effects.world.children.some(n=>n.visible),'recorded explosion renders')
-    effects.update({...match, events:[], grenades:[], rounds:[], bursts:[burst]},burst.t+2)
+    effects.update({...match, events:[], grenades:[], rounds:[], bursts:[burst], bloodHits:[]},burst.t+2)
     assert(!effects.world.children.some(n=>n.visible),'expired particles disappear')
   }
   effects.dispose()
-  console.log(JSON.stringify({map,grenades:m.grenades.length,blind:m.events.filter(e=>e.type==='blind').length,scopedChanges:views.flat().filter(v=>v.fov<60).length,bombPositions:bombPositions.length,bursts:bursts.length}))
+  console.log(JSON.stringify({map,grenades:m.grenades.length,blind:m.events.filter(e=>e.type==='blind').length,scopedChanges:views.flat().filter(v=>v.fov<60).length,bombPositions:bombPositions.length,bursts:bursts.length,bloodHits:bloodHits.length}))
 }
 assert.equal(grenades,64); assert.equal(flashes,26);assert(scopes>0);assert(bombs>0)
 console.log(JSON.stringify({passed:true,deaths,grenades,flashes,scopes,bombs,checks:['grace period','same-team priority','seek/manual reset','respawn','disabled/free/no-target','pause/speed revisions','overlapping blindness','smoke seek reconstruction','recorded throw gesture','FOV extraction','C4 positions']}))

@@ -5,7 +5,10 @@ export type Match = Pick<Replay, 'info' | 'players' | 'frames' | 'tracks' | 'rou
   views: ViewSample[][]
   bombs: BombPosition[]
   bursts: VisualBurst[]
+  bloodHits: BloodHit[]
 }
+
+export interface BloodHit { t: number; pos: [number, number, number] }
 export interface VisualBurst { t: number; pos: [number, number, number]; kind: 'explosion' | 'light'; radius: number }
 export interface BombPosition { t: number; pos: [number, number, number]; angles?: [number, number, number]; active?: boolean }
 export interface ViewSample { t: number; fov: number }
