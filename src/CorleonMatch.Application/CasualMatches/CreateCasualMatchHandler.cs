@@ -24,7 +24,7 @@ public static class CreateCasualMatchHandler
             : new MatchConfiguration(command.Rounds, command.SwitchAfter, command.RoundTime, command.BuyTime,
                 command.FreezeTime, command.BombTime, command.StartMoney, command.FriendlyFire);
         var match = Tournament.CreateCasual(user.Id, command.Name, command.Map, command.Kind,
-            command.Description, configuration, command.Capacity, command.RestrictedWeapons, command.DeathmatchMinutes, command.RandomSpawns, command.FreeForAll);
+            command.Description, configuration, command.Capacity, command.RestrictedWeapons, command.DeathmatchMinutes);
         tournaments.Add(match);
         audit.Add(TournamentAudit.Record(user, match, AuditAction.Created));
         await work.SaveChangesAsync(token);

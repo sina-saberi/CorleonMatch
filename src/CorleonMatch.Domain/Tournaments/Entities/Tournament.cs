@@ -66,7 +66,7 @@ public sealed class Tournament
 
     public static Tournament CreateCasual(string hostUserId, string name, string map, SessionKind kind,
         string description, MatchConfiguration configuration, int capacity, IReadOnlyList<string> restrictedWeapons,
-        int deathmatchMinutes = 5, bool randomSpawns = true, bool freeForAll = true)
+        int deathmatchMinutes = 5)
     {
         if (kind is not (SessionKind.Casual or SessionKind.Deathmatch))
             throw new ArgumentOutOfRangeException(nameof(kind));
@@ -78,8 +78,6 @@ public sealed class Tournament
         {
             if (deathmatchMinutes is < 1 or > 60) throw new ArgumentOutOfRangeException(nameof(deathmatchMinutes));
             match.DeathmatchMinutes = deathmatchMinutes;
-            match.RandomSpawns = randomSpawns;
-            match.FreeForAll = freeForAll;
         }
         match.Kind = kind;
         return match;
@@ -100,7 +98,7 @@ public sealed class Tournament
 
     public void EditCasual(string actorId, bool isAdministrator, string name, string description,
         string map, MatchConfiguration configuration, int capacity, IReadOnlyList<string> restrictedWeapons,
-        int deathmatchMinutes = 5, bool randomSpawns = true, bool freeForAll = true)
+        int deathmatchMinutes = 5)
     {
         DemandManagement(actorId, isAdministrator);
         DemandUpcoming();
@@ -117,8 +115,8 @@ public sealed class Tournament
         if (Kind == SessionKind.Deathmatch)
         {
             DeathmatchMinutes = deathmatchMinutes;
-            RandomSpawns = randomSpawns;
-            FreeForAll = freeForAll;
+            RandomSpawns = true;
+            FreeForAll = true;
         }
         Touch(now);
     }
@@ -270,6 +268,11 @@ public sealed class Tournament
         DemandManagement(actorId, isAdministrator);
         DemandUpcoming();
         TournamentStartPolicy.DemandReady(this);
+        if (Kind == SessionKind.Deathmatch)
+        {
+            RandomSpawns = true;
+            FreeForAll = true;
+        }
         Status = TournamentStatus.Ongoing;
         Touch(DateTime.UtcNow);
     }

@@ -42,6 +42,7 @@ public static class GetCasualMatchHandler
             return new CasualMatchPlayer(p.UserId, snapshot?.DisplayName ?? name?.DisplayName ?? p.UserId,
                 snapshot?.IsBot ?? name?.IsBot ?? false, p.Team, stats?.Kills, stats?.Deaths);
         }).ToArray();
+        var upcomingDeathmatch = match.Kind == SessionKind.Deathmatch && match.Status == TournamentStatus.Upcoming;
         return new(match.Id, match.Version, match.Name, match.Kind, match.Maps.Single().MapName,
             match.Status.ToString(), run?.Phase, canManage, canManage || participant ? run?.Endpoint : null,
             match.Kind == SessionKind.Casual ? score?.Alpha ?? run?.Alpha : null,
@@ -51,7 +52,7 @@ public static class GetCasualMatchHandler
             new(match.Configuration.Rounds, match.Configuration.SwitchAfter, match.Configuration.RoundTime,
                 match.Configuration.BuyTime, match.Configuration.FreezeTime, match.Configuration.BombTime,
                 match.Configuration.StartMoney, match.Configuration.FriendlyFire, match.Configuration.RecordSourceTv,
-                match.DeathmatchMinutes, match.RandomSpawns, match.FreeForAll), match.IsArchived,
+                match.DeathmatchMinutes, upcomingDeathmatch || match.RandomSpawns, upcomingDeathmatch || match.FreeForAll), match.IsArchived,
             canManage && !match.IsArchived && match.Status == TournamentStatus.Upcoming && run is null);
     }
 }

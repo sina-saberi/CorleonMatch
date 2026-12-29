@@ -78,14 +78,14 @@ public sealed class DeathmatchReportTests
     }
 
     [Fact]
-    public void NewDeathmatchesDefaultToRandomFreeForAllAndSettingsCanBeEditedBeforeStart()
+    public void CurrentDeathmatchesRemainRandomFreeForAllWhenTheirDurationIsEdited()
     {
         var match = Tournament.CreateCasual("host", "DM", "de_mirage", SessionKind.Deathmatch, "", new(), 10, []);
         Assert.True(match.RandomSpawns);
         Assert.True(match.FreeForAll);
-        match.EditCasual("host", false, "DM", "", "de_mirage", new(), 10, [], 10, false, false);
-        Assert.False(match.RandomSpawns);
-        Assert.False(match.FreeForAll);
+        match.EditCasual("host", false, "DM", "", "de_mirage", new(), 10, [], 10);
+        Assert.True(match.RandomSpawns);
+        Assert.True(match.FreeForAll);
         Assert.Equal(10, match.DeathmatchMinutes);
     }
 
