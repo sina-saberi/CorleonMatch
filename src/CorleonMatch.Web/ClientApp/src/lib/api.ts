@@ -34,6 +34,7 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
 
 type ApiRequestOptions = RequestInit & {
   onDownloadProgress?: (fraction: number) => void
+  responseType?: 'response'
 }
 
 function readBlob(response: Response, onDownloadProgress?: ApiRequestOptions['onDownloadProgress']): Promise<Blob> {
@@ -53,7 +54,7 @@ function readBlob(response: Response, onDownloadProgress?: ApiRequestOptions['on
   return new Response(stream, { headers: response.headers }).blob()
 }
 
-export async function apiFetch<T>(url: string, { onDownloadProgress, ...options }: ApiRequestOptions = {}): Promise<T> {
+export async function apiFetch<T>(url: string, { onDownloadProgress, responseType, ...options }: ApiRequestOptions = {}): Promise<T> {
   const headers = new Headers(options.headers)
   const method = (options.method ?? 'GET').toUpperCase()
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
@@ -64,6 +65,7 @@ export async function apiFetch<T>(url: string, { onDownloadProgress, ...options 
     headers.set('X-CSRF-TOKEN', value.token)
   }
   const response = await request(url, { ...options, headers })
+  if (responseType === 'response') return response as T
   if (response.status === 204 || response.status === 205) return undefined as T
   if (response.headers.get('Content-Type')?.startsWith('image/') || response.headers.get('Content-Type')?.startsWith('application/octet-stream')) return await readBlob(response, onDownloadProgress) as T
   return await response.json() as T

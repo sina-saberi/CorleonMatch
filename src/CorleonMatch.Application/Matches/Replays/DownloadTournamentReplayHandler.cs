@@ -23,6 +23,10 @@ public static class DownloadTournamentReplayHandler
         if (map?.TournamentId != tournament.Id) throw new KeyNotFoundException();
         var demo = (await artifacts.ListAsync(x => x.MatchCaptureId == capture.Id && x.Role == MatchArtifactRole.Demo,
             x => x, q => q.OrderBy(x => x.Ordinal), 0, 2, token)).SingleOrDefault() ?? throw new KeyNotFoundException();
-        return new(await storage.OpenAsync(demo.ObjectKey, token), demo.Bytes);
+        var requested = query.ExpectedSha256 is null || query.ExpectedSha256 == demo.Sha256 ? query.Range : null;
+        var range = requested?.Resolve(demo.Bytes);
+        if (requested is not null && range is null)
+            return new(null, demo.Bytes, demo.Sha256, RangeUnsatisfiable: true);
+        return new(await storage.OpenAsync(demo.ObjectKey, token, range), demo.Bytes, demo.Sha256, range);
     }
 }

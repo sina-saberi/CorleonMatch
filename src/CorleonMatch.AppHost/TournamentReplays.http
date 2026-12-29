@@ -11,9 +11,27 @@ GET {{host}}/api/tournaments/{{tournamentId}}/replays
 # @name tournamentReplayDemo
 GET {{host}}/api/tournaments/{{tournamentId}}/replays/{{captureId}}/demo
 
+### Probe a recording for OPFS cache authorization/version (206, one byte, ETag and Content-Range with total length)
+# @name replayProbe
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/{{captureId}}/demo
+Range: bytes=0-0
+
+### Resume a recording from the second 4 MiB chunk (206; final range clamped to EOF; 416 if outside file)
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/{{captureId}}/demo
+Range: bytes=4194304-8388607
+If-Range: {{replayProbe.response.headers.ETag}}
+
+### Unsatisfiable range (416 with Content-Range: bytes */<length>)
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/{{captureId}}/demo
+Range: bytes=9223372036854775807-
+
 ### Prepared map and actor assets (200 with tournament read access; 401 anonymous; 403 denied; 404 unavailable/unrelated name)
 # @name replayMap
 GET {{host}}/api/tournaments/{{tournamentId}}/replays/assets/de_dust2.glb
+
+### Probe/range prepared assets using the same authorized URL (206 with ETag and total length)
+GET {{host}}/api/tournaments/{{tournamentId}}/replays/assets/de_dust2.glb
+Range: bytes=0-0
 
 ### Revalidate after replayMap (304 empty if unchanged, 200 if replaced, 401/403 if access lost, 404 if removed)
 GET {{host}}/api/tournaments/{{tournamentId}}/replays/assets/de_dust2.glb

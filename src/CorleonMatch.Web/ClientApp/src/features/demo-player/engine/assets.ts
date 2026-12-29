@@ -19,5 +19,6 @@ export const assetDownloadPercent = 80
 export type AssetMessage = { progress: number } | { error: string } | { world: World }
 export interface RequestAssets {
   tournamentId: string
+  userId: string
   info: import('./replay').Match['info']
 }

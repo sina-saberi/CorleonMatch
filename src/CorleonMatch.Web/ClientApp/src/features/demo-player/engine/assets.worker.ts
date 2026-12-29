@@ -1,15 +1,16 @@
 import { mapName } from './replay'
 import { assetDownloadPercent, type AssetMessage, type RequestAssets, type World } from './assets'
-import { downloadTournamentReplayAsset } from '@/api/generated/tournament-replays/tournament-replays'
+import { getDownloadTournamentReplayAssetUrl } from '@/api/generated/tournament-replays/tournament-replays'
+import { cachedBinaryFile } from '@/lib/binary-file-cache'
 import { ApiError } from '@/lib/api'
 
 const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 // Request only the named, authorized GLBs needed by this tournament recording.
-async function localGlb(tournamentId: string, stem: string, onDownloadProgress: (fraction: number) => void) {
+async function localGlb(tournamentId: string, userId: string, stem: string, onDownloadProgress: (fraction: number) => void) {
   if (!/^[\w-]+$/.test(stem)) return
   try {
-    const asset = await downloadTournamentReplayAsset(tournamentId, stem, { cache: 'no-cache', onDownloadProgress })
+    const asset = await cachedBinaryFile(getDownloadTournamentReplayAssetUrl(tournamentId, stem), { userId, onDownloadProgress })
     return await asset.arrayBuffer()
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return
@@ -17,7 +18,7 @@ async function localGlb(tournamentId: string, stem: string, onDownloadProgress: 
   }
 }
 
-async function load({ info, tournamentId }: RequestAssets): Promise<World> {
+async function load({ info, tournamentId, userId }: RequestAssets): Promise<World> {
   const teamAssets = [[2, 't'], [3, 'ct']] as const
   const slots = 2 + teamAssets.length // Map, team packs and gear.
   let completed = 0
@@ -29,7 +30,7 @@ async function load({ info, tournamentId }: RequestAssets): Promise<World> {
     self.postMessage({ progress } satisfies AssetMessage)
   }
   async function download(stem: string) {
-    const bytes = await localGlb(tournamentId, stem, report)
+    const bytes = await localGlb(tournamentId, userId, stem, report)
     report(1)
     completed++
     return bytes

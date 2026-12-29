@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
-import { useDownloadTournamentReplay } from '@/api/generated/tournament-replays/tournament-replays'
+import { getDownloadTournamentReplayUrl, getDownloadTournamentReplayQueryKey, useDownloadTournamentReplay } from '@/api/generated/tournament-replays/tournament-replays'
+import { useSession } from '@/features/auth/auth-queries'
+import { cachedBinaryFile, forgetBinaryFile } from '@/lib/binary-file-cache'
 import type { TournamentReplay } from '@/api/generated/models'
 import type { AssetMessage, World } from './engine/assets'
 import type { Match, ParseMessage } from './engine/replay'
 
 export function useTournamentReplay(tournamentId: string, replay: TournamentReplay) {
+  const { user } = useSession()
+  const userId = user?.id ?? ''
+  const url = getDownloadTournamentReplayUrl(tournamentId, replay.captureId)
   const download = useDownloadTournamentReplay<Blob, Error>(tournamentId, replay.captureId, {
-    query: { retry: false, gcTime: 0, staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false },
+    query: { enabled: !!userId, queryKey: [...getDownloadTournamentReplayQueryKey(tournamentId, replay.captureId), userId, replay.sha256],
+      queryFn: ({ signal }) => cachedBinaryFile(url, { userId, signal }),
+      retry: false, gcTime: 0, staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false },
   })
   const [match, setMatch] = useState<Match>()
   const [world, setWorld] = useState<World>()
@@ -21,12 +28,12 @@ export function useTournamentReplay(tournamentId: string, replay: TournamentRepl
     // Validate the bytes from the authenticated endpoint before passing them to the parser.
     async function parse(blob: Blob) {
       try {
-        if (blob.size !== Number(replay.bytes)) { if (active) setFailure('integrityFailed'); return }
+        if (blob.size !== Number(replay.bytes)) { await forgetBinaryFile(url, userId); if (active) setFailure('integrityFailed'); return }
         const bytes = await blob.arrayBuffer()
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
         const hash = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('')
         if (!active) return
-        if (hash !== replay.sha256.toLowerCase()) { setFailure('integrityFailed'); return }
+        if (hash !== replay.sha256.toLowerCase()) { await forgetBinaryFile(url, userId); if (active) setFailure('integrityFailed'); return }
         worker = new Worker(new URL('./engine/demo.worker.ts', import.meta.url), { type: 'module' })
         worker.onmessage = ({ data }: MessageEvent<ParseMessage>) => {
           if (!active) return
@@ -49,7 +56,7 @@ export function useTournamentReplay(tournamentId: string, replay: TournamentRepl
     }
     void parse(download.data)
     return () => { active = false; worker?.terminate() }
-  }, [download.data, replay.bytes, replay.captureId, replay.sha256])
+  }, [download.data, replay.bytes, replay.captureId, replay.sha256, url, userId])
 
   useEffect(() => {
     if (!match) return
@@ -69,14 +76,14 @@ export function useTournamentReplay(tournamentId: string, replay: TournamentRepl
         worker?.terminate()
         setFailure('assetsFailed')
       }
-      worker.postMessage({ tournamentId, info: match.info })
+      worker.postMessage({ tournamentId, userId, info: match.info })
     } catch {
       // Worker construction can fail before the external worker can report an error.
       // oxlint-disable-next-line react/set-state-in-effect
       setFailure('assetsFailed')
     }
     return () => { active = false; worker?.terminate() }
-  }, [match, tournamentId])
+  }, [match, tournamentId, userId])
 
   return { match, world, progress, assetProgress, failure, download }
 }

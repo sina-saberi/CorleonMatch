@@ -6086,6 +6086,12 @@
               "application/octet-stream": {}
             }
           },
+          "206": {
+            "description": "Partial Content",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
           "304": {
             "description": "Not Modified",
             "content": {
@@ -6114,6 +6120,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range Not Satisfiable",
             "content": {
               "application/octet-stream": {
                 "schema": {
@@ -6269,6 +6285,12 @@
               "application/octet-stream": {}
             }
           },
+          "206": {
+            "description": "Partial Content",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6291,6 +6313,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range Not Satisfiable",
             "content": {
               "application/octet-stream": {
                 "schema": {

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { getGetCurrentUserQueryKey, useGetCurrentUser, useLogin, useLogout } from '@/api/generated/authentication/authentication'
 import { ApiError } from '@/lib/api'
+import { clearBinaryFileCache } from '@/lib/binary-file-cache'
 
 export function useSession() {
   const query = useGetCurrentUser<Awaited<ReturnType<typeof import('@/api/generated/authentication/authentication').getCurrentUser>>, ApiError>({
@@ -22,6 +23,7 @@ export function useSignIn() {
       gcTime: 0,
       onSuccess: async () => {
         await client.cancelQueries()
+        await clearBinaryFileCache()
         client.removeQueries({ predicate: query => query.queryKey[0] !== getGetCurrentUserQueryKey()[0] })
         await client.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() })
       },
@@ -33,6 +35,7 @@ export function useSignOut() {
   const client = useQueryClient()
   async function clearSession() {
     await client.cancelQueries()
+    await clearBinaryFileCache()
     client.removeQueries({ predicate: query => query.queryKey[0] !== getGetCurrentUserQueryKey()[0] })
     await client.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() })
   }

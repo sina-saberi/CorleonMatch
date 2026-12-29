@@ -11,14 +11,16 @@ public sealed class MinioDemoStorage(IConfiguration config) : IDemoStorage, ITou
 {
     private const string Bucket = "corleonmatch-demos";
 
-    public async Task<TournamentReplayDownload?> OpenAsync(string key, CancellationToken token)
+    public async Task<TournamentReplayDownload?> OpenAsync(string key, CancellationToken token, ReplayByteRange? range = null)
     {
         var endpoint = config["Minio:Endpoint"] ?? throw new InvalidOperationException("Object storage is not configured.");
         var client = new AmazonS3Client(config["Minio:AccessKey"], config["Minio:SecretKey"],
             new AmazonS3Config { ServiceURL = endpoint, ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
         try
         {
-            var response = await client.GetObjectAsync(Bucket, key, token);
+            var request = new GetObjectRequest { BucketName = Bucket, Key = key };
+            if (range is not null) request.ByteRange = new ByteRange(range.Start, range.End);
+            var response = await client.GetObjectAsync(request, token);
             return new(response.ResponseStream, new ReplayDownloadOwner(client, response));
         }
         catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound) { client.Dispose(); return null; }
