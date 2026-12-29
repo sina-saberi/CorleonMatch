@@ -11,6 +11,7 @@ export function useTournamentReplay(tournamentId: string, replay: TournamentRepl
   const [match, setMatch] = useState<Match>()
   const [world, setWorld] = useState<World>()
   const [progress, setProgress] = useState<number | undefined>(0)
+  const [assetProgress, setAssetProgress] = useState(0)
   const [failure, setFailure] = useState<'parseFailed' | 'assetsFailed' | 'integrityFailed'>()
 
   useEffect(() => {
@@ -57,7 +58,8 @@ export function useTournamentReplay(tournamentId: string, replay: TournamentRepl
     try {
       worker = new Worker(new URL('./engine/assets.worker.ts', import.meta.url), { type: 'module' })
       worker.onmessage = ({ data }: MessageEvent<AssetMessage>) => {
-        if (!active || 'status' in data) return
+        if (!active) return
+        if ('progress' in data) return setAssetProgress(data.progress)
         worker?.terminate()
         if ('error' in data) setFailure('assetsFailed')
         else setWorld(data.world)
@@ -76,5 +78,5 @@ export function useTournamentReplay(tournamentId: string, replay: TournamentRepl
     return () => { active = false; worker?.terminate() }
   }, [match, tournamentId])
 
-  return { match, world, progress, loadingAssets: !!match && !world && !failure, failure, download }
+  return { match, world, progress, assetProgress, failure, download }
 }

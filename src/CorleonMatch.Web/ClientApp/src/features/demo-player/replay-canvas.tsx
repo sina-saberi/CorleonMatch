@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { World } from './engine/assets'
+import { assetDownloadPercent, type World } from './engine/assets'
 import { Spectator, type Mode, type MouseCapture } from './engine/camera'
 import { disposePreparedWorld, prepare } from './engine/glb'
 import type { Playback } from './engine/playback'
 import { sample, type Match } from './engine/replay'
 import { AutoSpectator } from './engine/auto-spectator'
 import { Stage } from './engine/scene'
+import { ReplayAssetProgress } from './replay-asset-progress'
 
 type Props = {
   match: Match
@@ -26,6 +27,7 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
   const view = useRef({ selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer })
   const [mouseCapture, setMouseCapture] = useState<MouseCapture>('idle')
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [assetProgress, setAssetProgress] = useState(assetDownloadPercent)
   useEffect(() => { view.current = { selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer } }, [selected, cameraMode, autoSwitch, onTime, onReady, onSelectPlayer])
 
   useEffect(() => {
@@ -43,7 +45,9 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
       stage?.dispose()
       stage = undefined
     }
-    prepare(world, match.info).then(prepared => {
+    prepare(world, match.info, fraction => {
+      if (!cancelled) setAssetProgress(Math.floor(assetDownloadPercent + fraction * (100 - assetDownloadPercent)))
+    }).then(prepared => {
       if (cancelled) { disposePreparedWorld(prepared); return }
       let ownedByStage = false
       try {
@@ -121,9 +125,10 @@ export default function ReplayCanvas({ match, world, playback, selected, cameraM
         }
         view.current.onTime(playback.time)
       }} />
-    {state !== 'ready' && <p role={state === 'error' ? 'alert' : 'status'}
+    {state === 'loading' && <ReplayAssetProgress value={assetProgress} />}
+    {state === 'error' && <p role="alert"
       className="absolute inset-0 flex items-center justify-center bg-background p-6 text-center text-sm text-muted-foreground">
-      {t(state === 'error' ? 'demoPlayer.renderFailed' : 'demoPlayer.loadingAssets')}
+      {t('demoPlayer.renderFailed')}
     </p>}
     {state === 'ready' && cameraMode === 'Chase' && <p role="status"
       className={'pointer-events-none absolute bottom-3 start-3 rounded-md bg-background/80 px-2 py-1 text-xs ' + (mouseCapture === 'dragging' ? 'text-primary' : 'text-muted-foreground')}>

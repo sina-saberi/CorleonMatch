@@ -27,7 +27,28 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
   return response
 }
 
-export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+type ApiRequestOptions = RequestInit & {
+  onDownloadProgress?: (fraction: number) => void
+}
+
+function readBlob(response: Response, onDownloadProgress?: ApiRequestOptions['onDownloadProgress']): Promise<Blob> {
+  const length = Number(response.headers.get('Content-Length'))
+  const encoding = response.headers.get('Content-Encoding')
+  if (!onDownloadProgress || !response.body || !Number.isSafeInteger(length) || length <= 0 ||
+      (encoding && encoding !== 'identity')) return response.blob()
+
+  let received = 0
+  const stream = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      received += chunk.byteLength
+      onDownloadProgress(Math.min(received / length, 1))
+      controller.enqueue(chunk)
+    },
+  }))
+  return new Response(stream, { headers: response.headers }).blob()
+}
+
+export async function apiFetch<T>(url: string, { onDownloadProgress, ...options }: ApiRequestOptions = {}): Promise<T> {
   const headers = new Headers(options.headers)
   const method = (options.method ?? 'GET').toUpperCase()
   if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
@@ -39,6 +60,6 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   }
   const response = await request(url, { ...options, headers })
   if (response.status === 204 || response.status === 205) return undefined as T
-  if (response.headers.get('Content-Type')?.startsWith('image/') || response.headers.get('Content-Type')?.startsWith('application/octet-stream')) return await response.blob() as T
+  if (response.headers.get('Content-Type')?.startsWith('image/') || response.headers.get('Content-Type')?.startsWith('application/octet-stream')) return await readBlob(response, onDownloadProgress) as T
   return await response.json() as T
 }

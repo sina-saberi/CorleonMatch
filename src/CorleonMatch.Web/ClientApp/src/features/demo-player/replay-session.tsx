@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next'
 import type { ReplayRosterPlayer, TournamentReplay } from '@/api/generated/models'
 import { Playback } from './engine/playback'
 import type { Match } from './engine/replay'
-import type { World } from './engine/assets'
+import { assetDownloadPercent, type World } from './engine/assets'
 import type { Mode } from './engine/camera'
 import { SpectatorViewport } from './spectator-viewport'
 import { SpectatorSidebar } from './spectator-sidebar'
 import { SpectatorEventFeed, type SpectatorFeedEvent } from './spectator-event-feed'
 import { PlaybackControls } from './playback-controls'
+import { ReplayAssetProgress } from './replay-asset-progress'
 import { indexStatistics, indexRoundScores, initialView, replayTeam, roundWinnerTeam, type ReplayEventRow } from './replay-model'
 import { useTournamentReplay } from './use-tournament-replay'
 import { formatNumber } from '@/lib/number-format'
@@ -24,7 +25,7 @@ export function ReplaySession({ tournamentId, replay, tournamentName, roster, on
   const { t, i18n } = useTranslation()
   const data = useTournamentReplay(tournamentId, replay)
   const message = data.download.isError ? t('common.connectionError') : data.failure ? t(`demoPlayer.${data.failure}`)
-    : data.download.isPending ? t('demoPlayer.loadingReplay') : data.loadingAssets ? t('demoPlayer.loadingAssets') : data.progress !== undefined
+    : data.download.isPending ? t('demoPlayer.loadingReplay') : data.progress !== undefined
       ? t('demoPlayer.parsingReplay', { progress: formatNumber(data.progress, resolveLanguage(i18n.resolvedLanguage)) }) : t('demoPlayer.loadingReplay')
   if (!data.match) return <>
     <div className="flex min-h-0 min-w-0 flex-col gap-4">
@@ -34,12 +35,12 @@ export function ReplaySession({ tournamentId, replay, tournamentName, roster, on
     <SpectatorSidebar tournamentName={tournamentName} mapName={replay.mapName} onChoose={onChoose} />
   </>
   return <DecodedReplay match={data.match} world={data.world} roster={roster} tournamentName={tournamentName}
-    mapName={replay.mapName} message={message} failed={!!data.failure} onChoose={onChoose} playlist={playlist} />
+    mapName={replay.mapName} message={message} assetProgress={data.assetProgress} failed={!!data.failure} onChoose={onChoose} playlist={playlist} />
 }
 
-function DecodedReplay({ match, world, roster, tournamentName, mapName, message, failed, onChoose, playlist }: {
+function DecodedReplay({ match, world, roster, tournamentName, mapName, message, assetProgress, failed, onChoose, playlist }: {
   match: Match, world?: World, roster: ReplayRosterPlayer[], tournamentName: string, mapName: string,
-  message: string, failed: boolean, onChoose: () => void, playlist?: ReactNode,
+  message: string, assetProgress: number, failed: boolean, onChoose: () => void, playlist?: ReactNode,
 }) {
   const { t, i18n } = useTranslation()
   const [start] = useState(() => initialView(match))
@@ -121,7 +122,8 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
   return <>
     <div ref={frame} className="flex min-h-0 min-w-0 flex-col gap-4 bg-background fullscreen:p-4">
       <SpectatorViewport onChoose={onChoose} message={message} error={failed} overlay={<SpectatorEventFeed events={feed} />}>
-        {world && <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t('demoPlayer.loadingAssets')}</p>}>
+        {!world && !failed && <ReplayAssetProgress value={assetProgress} />}
+        {world && <Suspense fallback={<ReplayAssetProgress value={assetDownloadPercent} />}>
           <ReplayCanvas match={match} world={world} playback={playback} selected={selected} cameraMode={cameraMode} autoSwitch={autoSwitch}
             onTime={updateTime} onReady={setReady} onSelectPlayer={setSelected} />
         </Suspense>}

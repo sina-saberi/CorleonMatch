@@ -14,7 +14,9 @@ export interface World {
   gearGlb?: ArrayBuffer
   teamGlbs?: Map<number, ArrayBuffer>
 }
-export type AssetMessage = { status: string } | { error: string } | { world: World }
+export const assetDownloadPercent = 80
+
+export type AssetMessage = { progress: number } | { error: string } | { world: World }
 export interface RequestAssets {
   tournamentId: string
   info: import('./replay').Match['info']

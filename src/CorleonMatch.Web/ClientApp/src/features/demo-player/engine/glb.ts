@@ -11,7 +11,12 @@ export interface PreparedWorld extends World {
   teams: Map<number, GLTF>
 }
 
-export async function prepare(world: World, info: Match['info']): Promise<PreparedWorld> {
+export async function prepare(world: World, info: Match['info'], onProgress?: (fraction: number) => void): Promise<PreparedWorld> {
+  // Leave one step for renderer setup after the GLBs have been prepared.
+  const steps = Number(!!world.mapGlb) + (world.teamGlbs?.size ?? 0) + Number(!!world.gearGlb) + 1
+  let completed = 0
+  function report() { onProgress?.(++completed / steps) }
+
   const result: PreparedWorld = { ...world, teams: new Map(), notes: [] }
   const manager = new T.LoadingManager()
   manager.setURLModifier(url => {
@@ -35,6 +40,7 @@ export async function prepare(world: World, info: Match['info']): Promise<Prepar
       if (Array.isArray(notes)) result.notes.push(...notes.filter(n => typeof n === 'string'))
       scene.rotation.x = Math.PI / 2
       result.mapScene = scene
+      report()
     }
     for (const [team, bytes] of world.teamGlbs ?? []) {
       const gltf = await loader.parseAsync(bytes, '')
@@ -53,6 +59,7 @@ export async function prepare(world: World, info: Match['info']): Promise<Prepar
       }
       wrapper.add(gltf.scene)
       result.teams.set(team, { ...gltf, scene: wrapper })
+      report()
     }
     if (world.gearGlb) {
       try {
@@ -63,6 +70,7 @@ export async function prepare(world: World, info: Match['info']): Promise<Prepar
       } catch (error) {
         result.notes.push('Optional model pack could not be decoded. ' + String(error))
       }
+      report()
     }
     if (!result.gear && result.teams.size) {
       result.notes.push('Add gear.glb for held game models.')
