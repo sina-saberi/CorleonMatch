@@ -8,13 +8,16 @@ type Props = {
   onChoose?: () => void
   message?: string
   error?: boolean
+  fullscreen?: boolean
 }
 
 /** Owns the spectator frame, independently of the eventual replay renderer and HUD. */
-export function SpectatorViewport({ children, overlay, onChoose, message, error }: Props) {
+export function SpectatorViewport({ children, overlay, onChoose, message, error, fullscreen }: Props) {
   const { t } = useTranslation()
 
-  return <section aria-label={t('demoPlayer.viewport')} className="relative isolate aspect-video min-h-48 w-full xl:aspect-auto xl:min-h-[240px] xl:flex-1 overflow-hidden rounded-xl border bg-background">
+  return <section aria-label={t('demoPlayer.viewport')} className={fullscreen
+    ? 'relative isolate w-full overflow-hidden bg-background portrait:aspect-video landscape:h-full'
+    : 'relative isolate aspect-video min-h-48 w-full xl:aspect-auto xl:min-h-[240px] xl:flex-1 overflow-hidden rounded-xl border bg-background'}>
     <div className="absolute inset-0 flex items-center justify-center">
       {children ?? <button type="button" onClick={onChoose} aria-label={t('demoPlayer.chooseReplay')}
         className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">

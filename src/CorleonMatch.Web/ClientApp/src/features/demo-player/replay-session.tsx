@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
 import type { ReplayRosterPlayer, TournamentReplay } from '@/api/generated/models'
 import { Playback } from './engine/playback'
@@ -13,6 +14,7 @@ import { PlaybackControls } from './playback-controls'
 import { ReplayAssetProgress } from './replay-asset-progress'
 import { indexStatistics, indexRoundScores, initialView, replayTeam, roundWinnerTeam, type ReplayEventRow } from './replay-model'
 import { useTournamentReplay } from './use-tournament-replay'
+import { useReplayFullscreen } from './use-replay-fullscreen'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 
@@ -52,8 +54,7 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
   const [autoSwitch, setAutoSwitch] = useState(true)
   const [speed, setSpeed] = useState(1)
   const [ready, setReady] = useState(false)
-  const [fullscreenFailed, setFullscreenFailed] = useState(false)
-  const frame = useRef<HTMLDivElement>(null)
+  const { frame, fullscreen, controlsHidden, toggleFullscreen } = useReplayFullscreen()
   const updateTime = useCallback((time: number) => { setTime(time); setPlaying(playback.playing) }, [playback])
   const statistics = useMemo(() => indexStatistics(match, roster), [match, roster])
   const players = statistics(time)
@@ -120,27 +121,30 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
   const next = followingRound !== undefined && followingRound <= playback.duration ? followingRound : undefined
 
   return <>
-    <div ref={frame} className="flex min-h-0 min-w-0 flex-col gap-4 bg-background fullscreen:p-4">
-      <SpectatorViewport onChoose={onChoose} message={message} error={failed} overlay={<SpectatorEventFeed events={feed} />}>
+    <div ref={frame} className={cn('flex min-h-0 min-w-0 flex-col bg-background',
+      fullscreen ? 'fixed inset-0 z-50 h-dvh w-full justify-center overflow-hidden overscroll-none' : 'gap-4',
+      controlsHidden && 'cursor-none')}>
+      <SpectatorViewport fullscreen={fullscreen} onChoose={onChoose} message={message} error={failed} overlay={<SpectatorEventFeed events={feed} />}>
         {!world && !failed && <ReplayAssetProgress value={assetProgress} />}
         {world && <Suspense fallback={<ReplayAssetProgress value={assetDownloadPercent} />}>
           <ReplayCanvas match={match} world={world} playback={playback} selected={selected} cameraMode={cameraMode} autoSwitch={autoSwitch}
             onTime={updateTime} onReady={setReady} onSelectPlayer={setSelected} />
         </Suspense>}
       </SpectatorViewport>
-      <PlaybackControls playlist={playlist} duration={playback.duration} time={time} playing={playing} speed={speed} disabled={!ready}
-        autoSwitch={autoSwitch} onAutoSwitch={() => setAutoSwitch(value => !value)}
-        cameraMode={cameraMode} onCameraMode={selected >= 0 ? setCameraMode : undefined}
-        previousDisabled={previous === undefined} nextDisabled={next === undefined} onSeek={seek}
-        onToggle={() => { playback.toggle(); updateTime(playback.time) }}
-        onPrevious={() => { if (previous !== undefined) seek(previous) }} onNext={() => { if (next !== undefined) seek(next) }}
-        onSpeed={() => { const speeds = [0.25, 0.5, 1, 1.5, 2, 4]; playback.setSpeed(speeds[(speeds.indexOf(speed) + 1) % speeds.length]); setSpeed(playback.speed) }}
-        onFullscreen={() => {
-          setFullscreenFailed(false)
-          const action = document.fullscreenElement ? document.exitFullscreen() : frame.current?.requestFullscreen()
-          void action?.catch(() => setFullscreenFailed(true))
-        }} />
-      {fullscreenFailed && <p role="alert" className="text-xs text-destructive">{t('demoPlayer.fullscreenFailed')}</p>}
+      <div className={cn('shrink-0', fullscreen && [
+        'absolute inset-x-0 bottom-0 z-10 max-h-full overflow-y-auto overscroll-contain p-2 sm:p-4 motion-safe:transition-opacity',
+        'pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]',
+        controlsHidden && 'pointer-events-none opacity-0',
+      ])}>
+        <PlaybackControls playlist={playlist} duration={playback.duration} time={time} playing={playing} speed={speed} disabled={!ready}
+          autoSwitch={autoSwitch} onAutoSwitch={() => setAutoSwitch(value => !value)}
+          cameraMode={cameraMode} onCameraMode={selected >= 0 ? setCameraMode : undefined}
+          previousDisabled={previous === undefined} nextDisabled={next === undefined} onSeek={seek}
+          onToggle={() => { playback.toggle(); updateTime(playback.time) }}
+          onPrevious={() => { if (previous !== undefined) seek(previous) }} onNext={() => { if (next !== undefined) seek(next) }}
+          onSpeed={() => { const speeds = [0.25, 0.5, 1, 1.5, 2, 4]; playback.setSpeed(speeds[(speeds.indexOf(speed) + 1) % speeds.length]); setSpeed(playback.speed) }}
+          onFullscreen={toggleFullscreen} />
+      </div>
     </div>
     <SpectatorSidebar tournamentName={tournamentName} mapName={mapName} score={score} alphaSide={alphaSide}
       players={players} events={events} selectedPlayerId={selected} onSelectPlayer={id => { playback.selectPlayer(); setSelected(id); if (cameraMode === 'Free') setCameraMode('Eyes') }} onSeek={seek} onChoose={onChoose} teamSizes={teamSizes} />
