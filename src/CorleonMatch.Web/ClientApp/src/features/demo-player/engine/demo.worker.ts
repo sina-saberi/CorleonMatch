@@ -1,6 +1,6 @@
 import { parseDemo, readDemoInfo } from '@gdrjs/core'
 import { createCssReplayEngine } from './css-engine'
-import { indexMotion, visible, type Match, type ParseMessage, type ViewSample, type BombPosition, type VisualBurst, type BloodHit } from './replay'
+import { indexMotion, visible, type Match, type ParseMessage, type ViewSample, type BombPosition, type BombTimerSample, type VisualBurst, type BloodHit, type DefuseAction } from './replay'
 
 function send(message: ParseMessage, buffers: ArrayBuffer[] = []) {
   self.postMessage(message, { transfer: buffers })
@@ -11,9 +11,11 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const views: ViewSample[][] = []
     const bombs: BombPosition[] = []
+    const defuses: DefuseAction[] = []
+    const bombTimers: BombTimerSample[] = []
     const bursts: VisualBurst[] = []
     const bloodHits: BloodHit[] = []
-    const cssReplayEngine = createCssReplayEngine(views, bombs, bursts, bloodHits)
+    const cssReplayEngine = createCssReplayEngine(views, bombs, bursts, bloodHits, defuses, bombTimers)
     const header = readDemoInfo(bytes, [cssReplayEngine])
     if (header.game !== 'css') throw new Error('Expected a Counter-Strike: Source recording (cstrike).')
     let last = 0
@@ -36,7 +38,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       warnings.push('No active item tracks decoded. Only explicit event items can be shown.')
     }
     const match: Match = {
-      info, players, frames, tracks, rounds, warnings, strings, teamNames, inventory, grenades, views, bombs, bursts,
+      info, players, frames, tracks, rounds, warnings, strings, teamNames, inventory, grenades, views, bombs, bursts, defuses, bombTimers,
       bloodHits: bloodHits.sort((a, b) => a.t - b.t),
       motion: indexMotion(frames, tracks, events),
       events: events.filter(e => ['kill', 'hurt', 'bomb', 'grenade', 'blind', 'round_start', 'freeze_end', 'round_end'].includes(e.type))

@@ -1,4 +1,4 @@
-import type { BloodHit, BombPosition, RecordedShot, ShotView, ViewSample, VisualBurst } from './replay'
+import type { BloodHit, BombPosition, BombTimerSample, DefuseAction, RecordedShot, ShotView, ViewSample, VisualBurst } from './replay'
 import { PF, type BitReader } from '@gdrjs/core'
 import { cssGame } from '@gdrjs/css'
 import { createSource1Engine, slotPlayer, userPlayer, type Entity, type Source1Parser } from '@gdrjs/source1'
@@ -83,8 +83,18 @@ const game = {
 }
 
 // A fresh metadata sink per parse avoids shared state between recordings.
-export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPosition[] = [], bursts: VisualBurst[] = [], bloodHits: BloodHit[] = []) {
+export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPosition[] = [], bursts: VisualBurst[] = [], bloodHits: BloodHit[] = [], defuses: DefuseAction[] = [], bombTimers: BombTimerSample[] = []) {
   const effectNames = new Map<number, string>()
+  let plantedAt: number | undefined
+  let serverTimeOffset: number | undefined
+  let bombResolved = false
+  const nativeDefusing = new Set<number>()
+  const activeDefuses = new Map<number, DefuseAction>()
+  const recordDefuse = (action: DefuseAction) => { activeDefuses.set(action.player, action); defuses.push(action) }
+  const endDefuse = (player: number, time: number) => {
+    const previous = activeDefuses.get(player)
+    if (previous?.active) recordDefuse({ ...previous, t: time, active: false })
+  }
   const recordedHits: { victim: number | undefined; tick: number; hit: BloodHit }[] = []
   const fallbackHits: { victim: number; tick: number; hit: BloodHit }[] = []
   const recordingGame = {
@@ -114,6 +124,19 @@ export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPos
     ...recordingGame,
     gameEvent(p, name, data) {
       cssGame.gameEvent?.(p, name, data)
+      if (name === 'bomb_planted') { plantedAt = p.b.t; bombResolved = false }
+      else if (name === 'round_start') { plantedAt = undefined; serverTimeOffset = undefined; bombResolved = false; nativeDefusing.clear() }
+      else if (['bomb_defused', 'bomb_exploded', 'round_end'].includes(name)) bombResolved = true
+      const actor = userPlayer(p, data.userid)
+      if (name === 'bomb_begindefuse' && actor !== undefined) {
+        for (const player of activeDefuses.keys()) endDefuse(player, p.b.t)
+        const duration = data.haskit === true || data.haskit === 1 ? 5 : data.haskit === false || data.haskit === 0 ? 10 : undefined
+        recordDefuse({ t: p.b.t, player: actor, startedAt: p.b.t, active: true, duration })
+      } else if ((name === 'bomb_abortdefuse' || name === 'player_death' || name === 'player_disconnect') && actor !== undefined) {
+        endDefuse(actor, p.b.t)
+      } else if (['bomb_defused', 'bomb_exploded', 'round_start', 'round_end'].includes(name)) {
+        for (const player of activeDefuses.keys()) endDefuse(player, p.b.t)
+      }
       const hurt = name === 'player_hurt' && Number(data.dmg_health) > 0
       const death = name === 'player_death'
       if (!hurt && !death) return
@@ -145,32 +168,74 @@ export function createCssReplayEngine(views: ViewSample[][] = [], bombs: BombPos
     },
     watch(cls) {
       if (cls.name === 'CPlantedC4') return { m_vecOrigin: 'bombPosition', m_angRotation: 'bombAngles', 'm_angRotation[0]': 'bombPitch',
-        'm_angRotation[1]': 'bombYaw', 'm_angRotation[2]': 'bombRoll', m_bBombTicking: 'bombTicking', m_bBombDefused: 'bombDefused' }
+        'm_angRotation[1]': 'bombYaw', 'm_angRotation[2]': 'bombRoll', m_bBombTicking: 'bombTicking', m_bBombDefused: 'bombDefused',
+        m_flTimerLength: 'bombTimerLength', m_flC4Blow: 'bombBlow', m_flDefuseLength: 'defuseLength', m_flDefuseCountDown: 'defuseCountdown' }
       const watched = game.watch(cls)
-      return cls.name === 'CCSPlayer' ? { ...watched, m_iFOV: 'fov', m_iDefaultFOV: 'defaultFov' } : watched
+      return cls.name === 'CCSPlayer' ? { ...watched, m_iFOV: 'fov', m_iDefaultFOV: 'defaultFov',
+        m_bIsDefusing: 'isDefusing', m_iProgressBarDuration: 'progressDuration', m_flProgressBarStartTime: 'progressStart' } : watched
     },
     beforeSample(p) {
       cssGame.beforeSample?.(p)
+      let nativeDefuseDuration: number | undefined
+      let nativeDefuseEnd: number | undefined
       for (const entity of p.entities) {
         if (!entity || entity.dormant || entity.cls.name !== 'CPlantedC4') continue
+        const active = entity.v.bombDefused ? false : entity.v.bombTicking === undefined ? undefined : !!entity.v.bombTicking
+        const length = Number(entity.v.bombTimerLength)
+        const timerLength = Number.isFinite(length) && length > 0 ? length : undefined
+        const timer = bombTimers.at(-1)
+        if (!timer || timer.active !== active || timer.timerLength !== timerLength || p.b.t - timer.t > 1)
+          bombTimers.push({ t: p.b.t, active, timerLength })
+        const blow = Number(entity.v.bombBlow), countdown = Number(entity.v.defuseCountdown), duration = Number(entity.v.defuseLength)
+        if (plantedAt !== undefined && timerLength !== undefined && Number.isFinite(blow))
+          serverTimeOffset = blow - timerLength - plantedAt
+        // Difference the two native server deadlines before rebasing to replay time.
+        // The server's absolute clock need not share the demo's zero point.
+        if (plantedAt !== undefined && timerLength !== undefined && Number.isFinite(blow) && Number.isFinite(countdown)
+          && Number.isFinite(duration) && duration > 0 && countdown > 0) {
+          const endsAt = plantedAt + timerLength + countdown - blow
+          nativeDefuseDuration = duration
+          nativeDefuseEnd = endsAt
+          for (const attempt of activeDefuses.values()) {
+            if (attempt.active && endsAt > attempt.startedAt &&
+              (attempt.duration !== duration || attempt.endsAt !== endsAt))
+              recordDefuse({ ...attempt, t: p.b.t, duration, endsAt })
+          }
+        }
         const pos = entity.v.bombPosition
         if (!Array.isArray(pos) || pos.length < 3 || !pos.every(Number.isFinite)) continue
         const rotation = entity.v.bombAngles
         const angles: [number, number, number] = Array.isArray(rotation)
           ? [Number(rotation[0]), Number(rotation[1]), Number(rotation[2])]
           : [Number(entity.v.bombPitch ?? 0), Number(entity.v.bombYaw ?? 0), Number(entity.v.bombRoll ?? 0)]
-        const active = entity.v.bombDefused ? false : entity.v.bombTicking === undefined ? undefined : !!entity.v.bombTicking
         const previous = bombs.at(-1)
         if (!previous || previous.pos.some((v, i) => v !== pos[i]) || previous.active !== active
-          || angles.some((v, i) => v !== previous.angles?.[i]) || p.b.t - previous.t > 1) {
-          bombs.push({ t: p.b.t, pos: [pos[0], pos[1], pos[2]], angles, active })
+          || previous.timerLength !== timerLength || angles.some((v, i) => v !== previous.angles?.[i]) || p.b.t - previous.t > 1) {
+          bombs.push({ t: p.b.t, pos: [pos[0], pos[1], pos[2]], angles, active, timerLength })
         }
       }
       for (let slot = 0; slot < p.maxClients; slot++) {
         const e = p.entities[slot + 1]
         if (!e || e.dormant || e.cls.name !== 'CCSPlayer') continue
         const id = slotPlayer(p, slot)
-        if (id === undefined || e.v.fov === undefined) continue
+        if (id === undefined) continue
+        const defuse = activeDefuses.get(id)
+        if (!bombResolved && e.v.isDefusing && (p.b.state(id).flags & PF.Alive) !== 0) {
+          nativeDefusing.add(id)
+          const progressDuration = Number(e.v.progressDuration), rawStart = Number(e.v.progressStart)
+          const duration = Number.isFinite(progressDuration) && progressDuration > 0 ? progressDuration : nativeDefuseDuration ?? defuse?.duration
+          const mappedStart = serverTimeOffset !== undefined && Number.isFinite(rawStart) && rawStart > 0 ? rawStart - serverTimeOffset : undefined
+          const startedAt = mappedStart ?? (nativeDefuseEnd !== undefined && duration !== undefined ? nativeDefuseEnd - duration : defuse?.startedAt)
+          const endsAt = nativeDefuseEnd ?? (startedAt !== undefined && duration !== undefined ? startedAt + duration : undefined)
+          const knownDuration = startedAt === undefined ? undefined : duration
+          if (!defuse?.active || defuse.duration !== knownDuration || defuse.endsAt !== endsAt ||
+            startedAt !== undefined && defuse.startedAt !== startedAt)
+            recordDefuse({ t: p.b.t, player: id, startedAt: startedAt ?? p.b.t, active: true, duration: knownDuration, endsAt })
+        } else if (e.v.isDefusing !== undefined && !e.v.isDefusing && nativeDefusing.delete(id)) {
+          // A baseline false value cannot cancel an event before any positive native sample.
+          endDefuse(id, p.b.t)
+        }
+        if (e.v.fov === undefined) continue
         const fov = Number(e.v.fov) || Number(e.v.defaultFov) || 90
         if (!Number.isFinite(fov) || fov < 1 || fov > 179) continue
         const history = views[id] ??= []

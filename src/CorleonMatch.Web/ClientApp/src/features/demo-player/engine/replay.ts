@@ -4,13 +4,17 @@ export type Match = Pick<Replay, 'info' | 'players' | 'frames' | 'tracks' | 'rou
   motion: Motion[]
   views: ViewSample[][]
   bombs: BombPosition[]
+  defuses: DefuseAction[]
+  bombTimers: BombTimerSample[]
   bursts: VisualBurst[]
   bloodHits: BloodHit[]
 }
 
 export interface BloodHit { t: number; pos: [number, number, number]; victim?: number }
 export interface VisualBurst { t: number; pos: [number, number, number]; kind: 'explosion' | 'light'; radius: number }
-export interface BombPosition { t: number; pos: [number, number, number]; angles?: [number, number, number]; active?: boolean }
+export interface BombPosition { t: number; pos: [number, number, number]; angles?: [number, number, number]; active?: boolean; timerLength?: number }
+export interface DefuseAction { t: number; player: number; startedAt: number; active: boolean; duration?: number; endsAt?: number }
+export interface BombTimerSample { t: number; active?: boolean; timerLength?: number }
 export interface ViewSample { t: number; fov: number }
 
 export type ParseMessage =

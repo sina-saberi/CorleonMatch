@@ -17,6 +17,8 @@ import { useTournamentReplay } from './use-tournament-replay'
 import { useReplayFullscreen } from './use-replay-fullscreen'
 import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
+import { replayObjectiveAt } from './engine/bomb-state'
+import { ReplayDefuseProgress } from './replay-objective-hud'
 
 const ReplayCanvas = lazy(() => import('./replay-canvas'))
 
@@ -128,12 +130,16 @@ function DecodedReplay({ match, world, roster, tournamentName, mapName, message,
   const previous = currentRound && time > currentRound.start + 1 ? currentRound.start : match.rounds[roundIndex - 1]?.start
   const followingRound = match.rounds[roundIndex + 1]?.start
   const next = followingRound !== undefined && followingRound <= playback.duration ? followingRound : undefined
+  const objective = ready && cameraMode === 'Eyes' && selected >= 0 ? replayObjectiveAt(match, time, selected) : undefined
 
   return <>
     <div ref={frame} className={cn('flex min-h-0 min-w-0 flex-col bg-background',
       fullscreen ? 'fixed inset-0 z-50 h-dvh w-full justify-center overflow-hidden overscroll-none' : 'gap-4',
       controlsHidden && 'cursor-none')}>
-      <SpectatorViewport fullscreen={fullscreen} onChoose={onChoose} message={message} error={failed} overlay={<SpectatorEventFeed events={feed} />}>
+      <SpectatorViewport fullscreen={fullscreen} onChoose={onChoose} message={message} error={failed} overlay={<>
+        <SpectatorEventFeed events={feed} objective={objective} />
+        {objective?.defuse && <ReplayDefuseProgress defuse={objective.defuse} />}
+      </>}>
         {!world && !failed && <ReplayAssetProgress value={assetProgress} />}
         {world && <Suspense fallback={<ReplayAssetProgress value={assetDownloadPercent} />}>
           <ReplayCanvas match={match} world={world} playback={playback} selected={selected} cameraMode={cameraMode} autoSwitch={autoSwitch}
