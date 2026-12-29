@@ -213,11 +213,11 @@ in `%LOCALAPPDATA%/CorleonMatch/Logs/agent.log` and retried before startup.
 
 CSS:DM plugins reside under `cstrike/addons/sourcemod/plugins/disabled/cssdm`.
 Legacy active CSS:DM copies are preserved under that disabled directory.
-Only Deathmatch loads the four gameplay plugins and initializes their native
-extension on a map reload. CorleonMatch owns bot quotas, so `dm_bot_quotas` stays
-disabled. Casual/tournament startup uses a new server process with CSS:DM
-plugins disabled; stop disables Deathmatch and clears its timer. Players join
-with normal CS:S clients and do not install these server dependencies.
+The Agent loads CSS:DM for standalone Deathmatch and tournament warmup. Regular
+Casual uses standard rounds. CorleonMatch owns bot quotas, so dm_bot_quotas
+stays disabled. The native extension initializes once per server process with
+a level reload before the join address is published. No level reload is
+needed to move from warmup to official play. Clients use standard CS:S.
 
 Upstream sources and licenses accompany the binaries in
 `cstrike/addons/corleon-dependencies/sources.zip` and `NOTICE.txt`: CSS:DM is
@@ -266,7 +266,10 @@ The plugin synchronizes the engine bot quota to admitted roster bots plus a sing
 
 Deathmatch warmup runs on each scheduled tournament map, in tournament order. Change the order in tournament map selection. The host needs the scheduled BSP files and should prepare NAV files for maps used with bots before hosting. Existing client downloads and FastDL cover the scheduled maps.
 
-Deathmatch respawns sample navigation areas reachable from either team's spawn points, across the map rather than only near the starting zones. Loose and game-archive NAV files are supported for Source v16 subversions 0/1. Each chosen point is checked against the actual floor, standing clearance, living players, water and hurt volumes; crouch/jump/avoid/transient/obstacle-top/cliff areas are excluded. Missing or unsupported navigation uses the collision-checked expansion fallback, whose coverage can remain near team spawns. If no usable candidate exists, the native spawn remains. Spawn protection blocks damage for at most five seconds and ends immediately on movement, firing, use, reload, jumping or weapon selection. It is cleared before official play.
+Warmup uses CSS:DM free-for-all with the warmup weapon list minus tournament
+bans. Players choose their own equipment in the CSS:DM menu. Warmup scores
+reset at official start. The Agent restores the scheduled rules and disables
+CSS:DM, including active spawn protection, before recording official rounds.
 
 Start Match begins official play and recording on the already loaded map once the roster is ready. The level changes between scheduled maps. An active Agent checkpoint from an older version can still reconcile a previously configured separate warmup map.
 
@@ -352,39 +355,29 @@ together. Existing records default to tournament mode.
 
 ### Deathmatch host setup
 
-**Random spawns across the map** and **Free-for-all** are saved Deathmatch settings,
-both enabled by default. Free-for-all enables CSS:DM opponent damage/scoring across
-engine sides and counts those kills in CorleonMatch. Random placement runs after
-CSS:DM's spawn hooks and uses the installed map's reachable navigation and collision
-checks rather than depending on official-map spawn presets. This supports custom
-variants such as the installed Mirage BSP. Missing/unsupported navigation uses the
-bounded native-spawn expansion fallback; its coverage can remain near spawn zones.
-If no checked position fits, the native spawn is retained. Turning random spawns
-off restores normal map spawn points. The existing CSS:DM protection applies.
+Standalone Deathmatch and tournament warmup use the same bundled CSS:DM
+plugins. Both use free-for-all and random respawns. A kill against another
+player counts even when both players share an engine side. Only standalone
+Deathmatch saves these kills to a match report. Older reports retain the
+rules recorded when they were played.
 
-Apply the additive `DeathmatchOptions` migration and reload the updated Web/Agent
-before using these settings. The migration defaults both switches on for existing
-rows; the switches affect Deathmatch only. Do not change an active server's
-configuration to install this update. Detailed analysis requires the already
-configured extractor and object storage; raw deaths reconcile with SourceTV and
-damage with native engine logs. Ambiguous accuracy remains unavailable.
+CSS:DM's equipment plugin builds its usual player menus and bot pools from
+the allowed firearms for the current map. Standalone Deathmatch excludes the
+host's bans. Warmup also applies the tournament warmup allowlist. The pool
+is set in memory after host configuration loads. No host equipment file is
+overwritten. Players retain CSS:DM's New, Same and Random choices wherever
+multiple options are available.
 
-With bans enabled, the Agent supplies a temporary CSS:DM equipment menu for
-the map during level initialization. An existing host map equipment file takes
-precedence over that menu. The match plugin enforces the saved restrictions
-independently when players buy or pick up weapons.
+CSS:DM's preset plugin chooses random spawns. For a map with no supplied
+preset, the server creates a preset file from reachable navigation areas or
+collision-checked expansion around native spawn points. A map with too few
+valid points fails setup. Prepare custom maps and their NAV files in advance.
 
-The tested provider is [AlliedModders CSS:DM](https://github.com/alliedmodders/cssdm/releases),
-Windows build 2.1.6-git328 for SourceMod 1.12. Install its CS:S extension,
-gamedata, translations and cfg/cssdm files in the dedicated server's cstrike
-tree. Place the CSS:DM plugins in
-`cstrike/addons/sourcemod/plugins/disabled/cssdm/`. Keep them out of the
-automatic plugin load path. The Agent loads dm_basics, dm_equipment,
-dm_spawn_protection and dm_preset_spawns only for Deathmatch. CorleonMatch
-owns the roster and bot quota. The Agent reloads the selected map once to
-initialize the extension before players join. Each session has its own server
-process. CSS:DM is disabled at finish and on stop. No third-party binaries
-are bundled.
+The Agent bundles [CSS:DM 2.1.6-git328](https://github.com/alliedmodders/cssdm/releases/tag/v2.1.6-git328)
+with changes to equipment and protection. The modified plugin sources, patches,
+upstream source archives and license notices accompany the binaries. Rebuild
+the Agent and compile the matching Corleon plugin together. Detailed reports
+require the configured extractor and object storage.
 
 ## Bot difficulty presets
 

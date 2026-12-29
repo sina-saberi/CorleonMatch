@@ -1,5 +1,12 @@
 # CorleonMatch project record
 
+## Shared CSS:DM for tournament warmup and standalone Deathmatch — 2026-12-29
+
+- Both phases run the Agent's CSS:DM bundle in free-for-all with randomized preset spawns. CSS:DM owns equipment selection, respawn, placement, protection and cleanup. The Agent supplies the match pool in memory and generates missing preset files on custom maps. Upstream menu choices are preserved. The patched SourcePawn sources and notices ship with the Agent.
+- Standalone reports count same-side kills. Warmup scores remain practice-only. CSS:DM and free-for-all stop before official play on the loaded map. The initial extension bootstrap still reloads the level once before publication.
+- Two disposable Windows x64 CS:S server runs with four bots verified the restricted pool, same-side frag credit, CSS:DM respawn, varied placements, and the same-map transition to official play on Dust II. Standalone Mirage also returned the same-side kill in its final scores. A forced round restart exposed an omitted CSS:DM spawn callback. A deferred check now asks CSS:DM to handle that spawn, and both restart cases passed on rerun.
+- Solution build, frontend build and lint, SourcePawn compilation and 85 focused tests passed. The bundle hash and 1,136 payload checks passed. The build reported the existing YamlDotNet NU1903 and Vite chunk warnings. Human menu interaction, extended multi-map play and release deployment remain unverified.
+
 ## Replay asset restoration — 2026-12-29
 
 - The local development checkout lacked its private replay assets. The tournament catalog offers Dust II, Inferno, Mirage, Nuke, Train, Aztec, Cache and Overpass for matches. Aim Warmup is practice-only. Added `scripts/replay/Prepare-ReplayAssets.ps1` to export the tournament maps and the current three fidelity packs from local game files. Repeated runs preserve installed GLBs.
