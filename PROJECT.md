@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## Replay asset restoration — 2026-12-29
+
+- The local development checkout lacked its private replay assets. The tournament catalog offers Dust II, Inferno, Mirage, Nuke, Train, Aztec, Cache and Overpass for matches. Aim Warmup is practice-only. Added `scripts/replay/Prepare-ReplayAssets.ps1` to export the tournament maps and the current three fidelity packs from local game files. Repeated runs preserve installed GLBs.
+- Installed eight private map GLBs and the three fidelity packs under `ClientApp/.local/replay-assets`. Used the local CS:S server installation and its documented Mirage port. Used the original mod releases for [Cache](https://gamebanana.com/mods/101335) and [Overpass](https://gamebanana.com/mods/103426), exporting the latter under the catalog name `de_overpass`. No game installation changes. The converter reported two Inferno, one Aztec and three Overpass mesh batches without diffuse textures.
+- Confirmed the linked capture is Inferno. The authenticated endpoint returned both tournament map GLBs and all three fidelity packs, and both demo downloads matched their registered SHA-256 values. Decoding the captures found flash, scope and explosion events. Neither recording exposes a comparable BSP CRC. The historical replay regression suite, first-person asset check and 250 third-person grip cases passed. Browser visual verification is pending because the verification tab had no signed-in session.
+
 ## Consolidate branches into dev — 2026-12-28
 
 - Owner authorized committing all current work, merging every local/remote branch into dev, pushing dev, and removing branches other than master/dev after verifying inclusion. The fetched origin has only master/dev; local sina/casual-match-management is the only outstanding branch. Master is already an ancestor of dev. Detached worktrees and the pre-existing stash are outside branch consolidation and are preserved.
