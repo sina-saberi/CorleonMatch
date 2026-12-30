@@ -1,0 +1,48 @@
+@host = http://localhost:5072
+@monitoring = {{host}}/api/settings/monitoring
+@backupId = replace-with-completed-backup-id
+
+### Anonymous Monitoring (401)
+GET {{monitoring}}/system
+
+### System usage after administrator sign-in (200, 403 for a player)
+GET {{monitoring}}/system
+
+### Data storage usage (200)
+GET {{monitoring}}/storage
+
+### List demo objects and their deletion versions (200)
+GET {{monitoring}}/storage/files?category=demos
+
+### List downloadable backups (200)
+GET {{monitoring}}/backups
+
+### ZIP download (200, or 404 for a missing ID)
+GET {{monitoring}}/backups/{{backupId}}
+
+### Backup without antiforgery (400)
+POST {{monitoring}}/backups
+
+### Fresh antiforgery token after administrator sign-in (200)
+# @name monitoringCsrf
+GET {{host}}/api/auth/csrf
+
+### Queue ZIP creation against a disposable environment (202, or 409 when busy)
+POST {{monitoring}}/backups
+X-CSRF-TOKEN: {{monitoringCsrf.response.body.$.token}}
+
+### Remove a disposable backup (204)
+DELETE {{monitoring}}/backups/{{backupId}}
+X-CSRF-TOKEN: {{monitoringCsrf.response.body.$.token}}
+
+### Remove a disposable file (204 with matching version, 409 if changed or in use)
+# Supply the exact key and version returned by the files request.
+DELETE {{monitoring}}/storage/files
+X-CSRF-TOKEN: {{monitoringCsrf.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "category": "uploaded",
+  "key": "disposable.glb",
+  "version": "replace-with-current-version"
+}

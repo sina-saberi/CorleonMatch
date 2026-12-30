@@ -33,7 +33,12 @@ FROM mirror-docker.runflare.com/dotnet/aspnet:10.0 AS runtime
 # Unprivileged namespace sandbox; extraction stays disabled until host acceptance.
 RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources \
     && apt-get -o Acquire::Retries=3 update \
-    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends bubblewrap util-linux \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends bubblewrap util-linux ca-certificates curl \
+    && curl --fail --silent --show-error --retry 3 https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/postgresql.asc \
+    && . /etc/os-release \
+    && printf 'deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt %s-pgdg main\n' "$VERSION_CODENAME" > /etc/apt/sources.list.d/postgresql.list \
+    && apt-get -o Acquire::Retries=3 update \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=publish /app/publish/ ./
@@ -44,6 +49,7 @@ ENV Telemetry__ExtractorPath=/app/native/corleon-extractor \
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
-RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R app:app /home/app/.aspnet
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys /app/ReplayAssetUploads /app/Backups \
+    && chown -R app:app /home/app/.aspnet /app/ReplayAssetUploads /app/Backups
 USER $APP_UID
 ENTRYPOINT ["dotnet", "CorleonMatch.Web.dll"]

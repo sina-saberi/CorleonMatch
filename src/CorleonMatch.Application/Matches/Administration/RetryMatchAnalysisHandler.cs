@@ -12,7 +12,7 @@ namespace CorleonMatch.Application.Matches.Administration;
 public static class RetryMatchAnalysisHandler
 {
     public static async Task<Guid> Handle(RetryMatchAnalysis command, IAuthenticationService authentication,
-        IRepository<MatchAnalysisRevision> revisions, IUnitOfWork work,
+        IRepository<MatchAnalysisRevision> revisions, IRepository<MatchArtifact> artifacts, IUnitOfWork work,
         CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
@@ -28,6 +28,8 @@ public static class RetryMatchAnalysisHandler
         if (source.Version != command.ExpectedVersion) throw new InvalidOperationException("Analysis changed.");
         if (source.Status is AnalysisStatus.Pending or AnalysisStatus.Processing)
             throw new InvalidOperationException("Analysis is still active.");
+        if (!await HasReplayInputsAsync(artifacts, source.MatchCaptureId, token))
+            throw new InvalidOperationException("The recording or capture manifest is unavailable.");
         source.ReserveReprocessing();
         var now = DateTime.UtcNow;
         var revision = new MatchAnalysisRevision {
@@ -40,5 +42,13 @@ public static class RetryMatchAnalysisHandler
         revisions.Add(revision);
         await work.SaveChangesAsync(token);
         return revision.Id;
+    }
+
+    internal static async Task<bool> HasReplayInputsAsync(IRepository<MatchArtifact> artifacts, Guid captureId, CancellationToken token)
+    {
+        var roles = await artifacts.ListAsync(artifact => artifact.MatchCaptureId == captureId &&
+            (artifact.Role == MatchArtifactRole.Demo || artifact.Role == MatchArtifactRole.Manifest),
+            artifact => artifact.Role, query => query.OrderBy(artifact => artifact.Role), 0, 3, token);
+        return roles.Count == 2 && roles.Contains(MatchArtifactRole.Demo) && roles.Contains(MatchArtifactRole.Manifest);
     }
 }

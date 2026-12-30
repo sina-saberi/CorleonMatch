@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label'
 import { FileDropzone } from '@/components/ui/file-dropzone'
 import { ApiError } from '@/lib/api'
 
-export function SettingsAgentPage() {
+export function AgentReleasePanel() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [version, setVersion] = useState('')

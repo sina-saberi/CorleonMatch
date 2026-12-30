@@ -32,4 +32,6 @@
 **/ClientApp/.npmrc
 **/ClientApp/.local
 **/ReplayAssets
+**/ReplayAssetUploads
+**/Backups
 **/wwwroot

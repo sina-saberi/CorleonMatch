@@ -1,5 +1,6 @@
 import { SettingsActionBar } from './settings-action-bar'
 import { RolesSkeleton } from './settings-skeleton'
+import { RolePermissionGroups } from './role-permission-groups'
 import { ContentState } from '@/components/organisms/content-state'
 import { useState, type ReactNode } from 'react'
 import { Plus, ShieldCheck, LockKeyhole, Trash2, Check, UsersRound } from 'lucide-react'
@@ -14,20 +15,6 @@ import { formatNumber } from '@/lib/number-format'
 import { resolveLanguage } from '@/localization/i18n'
 import type { RoleSettingsItem, RoleSettingsRequest } from '@/api/generated/models'
 import { getGetRoleSettingsQueryKey, useGetRoleSettings, useCreateRoleSettings, useUpdateRoleSettings, useDeleteRoleSettings } from '@/api/generated/roles/roles'
-
-const permissionGroups = [
-  { key: 'tournaments', permissions: [
-    ['tournaments.view', 'viewTournaments'], ['tournaments.create', 'createTournaments'],
-    ['tournaments.participate', 'participateTournaments'], ['tournaments.manage.own', 'manageOwnTournaments'],
-    ['tournaments.manage.all', 'manageAllTournaments'],
-  ] },
-  { key: 'players', permissions: [['players.view', 'viewPlayers'], ['users.manage', 'manageUsers']] },
-  { key: 'reports', permissions: [['reports.view', 'viewReports']] },
-  { key: 'administration', permissions: [
-    ['roles.manage', 'manageRoles'], ['telegram.manage', 'manageTelegram'],
-    ['audit.view', 'viewLogs'], ['agents.manage', 'manageAgents'],
-  ] },
-] as const
 
 function RoleEditor({ role, onDelete, onSaved, children }: {
   role: RoleSettingsItem; onDelete: () => void; onSaved: (role: RoleSettingsItem) => void; children: ReactNode
@@ -61,15 +48,12 @@ function RoleEditor({ role, onDelete, onSaved, children }: {
         <div className="flex flex-col gap-2"><Label htmlFor="role-description">{t('adminSettings.roleDescription')}</Label><Input id="role-description" maxLength={200} disabled={role.system} value={draft.description} onChange={event => edit({ description: event.target.value })}/></div>
       </div>
       <h3 className="font-semibold">{t('adminSettings.permissions')}</h3>
-      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {permissionGroups.map(group => <fieldset key={group.key} disabled={role.system || update.isPending} className="min-w-0 rounded-xl border p-3">
-          <legend className="px-2 text-sm font-medium text-primary">{t(`adminSettings.${group.key}`)}</legend>
-          {group.permissions.map(([id, label]) => <label key={id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm">
-            <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={draft.permissions.includes(id)} onChange={() => edit({ permissions: draft.permissions.includes(id) ? draft.permissions.filter(p => p !== id) : [...draft.permissions, id] })}/>
-            <span>{t(`adminSettings.${label}`)}</span>
-          </label>)}
-        </fieldset>)}
-      </div>
+      <RolePermissionGroups disabled={role.system || update.isPending} renderPermission={([id, label]) => (
+        <label key={id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm">
+          <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={draft.permissions.includes(id)} onChange={() => edit({ permissions: draft.permissions.includes(id) ? draft.permissions.filter(p => p !== id) : [...draft.permissions, id] })}/>
+          <span>{t(`adminSettings.${label}`)}</span>
+        </label>
+      )} />
     </form></CardContent>
   </Card></>
 }
@@ -89,7 +73,7 @@ export function SettingsRolesPage() {
   }
   const create = useCreateRoleSettings({ mutation: { onSuccess: result => { setId(result.id); setCreating(false); refresh() } } })
   const remove = useDeleteRoleSettings({ mutation: { onSuccess: () => { setDeleting(null); setId(''); refresh() } } })
-  if (query.isPending) return <RolesSkeleton groups={permissionGroups} />
+  if (query.isPending) return <RolesSkeleton />
   if (query.isError) return <ContentState mode="error" onRetry={() => void query.refetch()} />
   const roles = query.data.roles
   const role = roles.find(r => r.id === id) ?? roles[0]

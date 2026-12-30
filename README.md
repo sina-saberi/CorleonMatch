@@ -132,21 +132,13 @@ changes. The SSH account needs node access and permission to run `sudo k3s ctr`.
 The upload uses the existing private `~/corleonmatch-migration` directory.
 PostgreSQL, MinIO, and their volumes stay in service during the Web restart.
 
-To provision replay assets during the rollout, run the updater from the Windows
-checkout with the folder containing the eight tournament map GLBs and all three
-model packs:
-
-```powershell
-./deploy/kubernetes/Update-Web.ps1 -ReplayAssetsDirectory './src/CorleonMatch.Web/ClientApp/.local/replay-assets'
-```
-
-The SSH account needs sudo permission to install files under
-`/var/lib/corleonmatch/replay-assets`. The updater verifies SHA-256 checksums on
-the node, mounts the selected set read-only in Web, and checks container access
-after rollout. The node retains previous sets for rollback. Future image-only
-updates keep the mount and need no asset upload. Replay GLBs are transferred
-separately from the image. Keep the node asset directory when backing up or
-replacing the deployment.
+Replay assets live in the writable `corleonmatch-replay-asset-uploads` claim.
+Manage them through **Settings → Monitoring → Uploaded replay assets**.
+For a deployment using an earlier read-only asset mount, migrate its GLBs
+into the upload claim and verify their checksums before rolling out the
+upload-only release. Keep a rollback copy on a separate machine and preserve
+any uploaded files with matching names. Remove the legacy mount from the
+deployment after verifying playback from the upload claim.
 
 `deploy/kubernetes/counter-lan.yaml` provides a Web-only NodePort on 30080.
 On this installation, trusted LAN browsers use `http://192.168.0.219:30080`.
@@ -467,6 +459,20 @@ By default the script prepares the eight playable maps in the tournament catalog
 
 The script uses CorleonMatch's fidelity exporter for `t.glb`, `ct.glb` and `gear.glb`. Keep these three packs together for authored weapon grips and stance clips, dual Elites, grenade throw animations, first-person weapon models and the planted C4. To rebuild an old set, move all three files to a private backup folder before rerunning. If you already have the current map and model packs on another machine, you can copy the private `replay-assets` folder instead of exporting again.
 
-Prepare self-contained `<map>.glb`, `t.glb`, `ct.glb` and optional `gear.glb` using the reference project's existing converters and the matching installed game files. In development the backend reads these from `ClientApp/.local/replay-assets`. Production defaults to `ReplayAssets` beneath the Web content root. Override the directory with `ReplayAssets:Directory` or `ReplayAssets__Directory`; relative paths resolve against the Web content root. Provision that private folder or a read-only volume separately from the application build. Game assets stay out of Git, Docker build context and the SPA bundle. The authenticated `/api/tournaments/{tournamentId}/replays/assets/{name}.glb` endpoint serves only team/equipment packs and maps configured for that tournament. Missing map assets keep playback unavailable while preserving decoded metadata. Use the original map revision; matching filenames alone do not prove geometry agreement when the recording exposes no comparable CRC.
+Prepare self-contained `<map>.glb`, `t.glb`, `ct.glb` and optional `gear.glb` using the reference project's existing converters and the matching installed game files. The converter output in `ClientApp/.local/replay-assets` is a staging folder for uploads. Game assets stay out of Git, Docker build context and the SPA bundle. The authenticated `/api/tournaments/{tournamentId}/replays/assets/{name}.glb` endpoint serves uploaded team/equipment packs and maps configured for that tournament. Missing map assets keep playback unavailable while preserving decoded metadata. Use the original map revision. The filename alone cannot identify a map revision when the recording exposes no comparable CRC.
+
+Administrators can view and upload GLB packs in **Settings → Monitoring → Uploaded replay assets**. Uploads accept GLB 2.0 files up to 512 MiB and resume by content checksum. After a disconnect, select **Resume upload**, or choose the same file again after refreshing. A replacement becomes visible to playback after validation completes.
+
+Web needs a private writable `ReplayAssets:UploadDirectory` for uploaded packs and resumable partial files. Development defaults to `ClientApp/.local/replay-assets/.uploaded`, and native production defaults to `ReplayAssetUploads` under the Web content root. Compose mounts a volume at `/app/ReplayAssetUploads`. Kubernetes uses the matching claim in `deploy/kubernetes/counter-data.yaml` and mount in `counter-web.yaml`. Abandoned files in the upload directory's `.uploads` subdirectory can be removed during a maintenance window when no uploads are in progress.
+
+### Monitoring and backups
+
+Administrators can use **Settings → Monitoring** to see Web RAM and uptime, host or container RAM, free space on the backup filesystem, and sizes by data category. Object usage is the sum of stored object payloads. Storage cleanup can permanently remove demo recordings, match evidence, and uploaded replay assets after confirmation. Removing demo recordings or manifests takes affected recording or reprocessing features offline while retaining existing analysis results.
+
+**Back up now** queues a ZIP. Web also starts an automatic backup every 24 hours and retains the two newest completed archives, including manual backups. An existing archive remains available if a replacement fails. Downloads can contain user data and should be kept private. The ZIP includes the PostgreSQL custom-format dump, uploaded GLBs, and the application's demo, avatar, and Agent release buckets with object metadata. Backups exclude application configuration, credentials, the Data Protection key ring, and unfinished upload chunks.
+
+Set `Monitoring:BackupDirectory` to a private, persistent writable directory. Development defaults to `ClientApp/.local/backups`, and the Compose volume and Kubernetes claim mount storage at `/app/Backups`. Allow room for the two retained ZIPs, the working ZIP, and the database dump. Existing Kubernetes deployments need the backup claim and the corresponding Web environment setting and mount from `deploy/kubernetes`. The built image includes the PostgreSQL 17 client. For a native Web host, put a compatible `pg_dump` on PATH or set `Monitoring:PgDump` to its executable. Set `Monitoring:AutomaticBackups=false` to disable the schedule.
+
+For recovery, extract the ZIP on a trusted host and restore `database/corleonmatch.dump` into an empty database using `pg_restore`. Restore `objects/<bucket>/` into the corresponding private buckets, applying each file's content type and user metadata from `object-metadata/<bucket>/`. Restore replay GLBs into the configured upload directory. Use your deployment's existing secrets and key-ring recovery procedure.
 
 Pass `-OutputDirectory` to stage assets for a different installation. The backend opens assets on request, so refresh the replay after provisioning the configured directory. Named requests and expected status codes are in `src/CorleonMatch.AppHost/TournamentReplays.http`.

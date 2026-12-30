@@ -74,6 +74,10 @@ spec:
                   key: secret-key
             - name: Telemetry__EnableIsolatedExtraction
               value: 'false'
+            - name: ReplayAssets__UploadDirectory
+              value: /app/ReplayAssetUploads
+            - name: Monitoring__BackupDirectory
+              value: /app/Backups/private
           readinessProbe:
             httpGet:
               path: /
@@ -82,7 +86,17 @@ spec:
           volumeMounts:
             - name: data-protection
               mountPath: /home/app/.aspnet/DataProtection-Keys
+            - name: replay-asset-uploads
+              mountPath: /app/ReplayAssetUploads
+            - name: backups
+              mountPath: /app/Backups
       volumes:
         - name: data-protection
           persistentVolumeClaim:
             claimName: corleonmatch-data-protection
+        - name: replay-asset-uploads
+          persistentVolumeClaim:
+            claimName: corleonmatch-replay-asset-uploads
+        - name: backups
+          persistentVolumeClaim:
+            claimName: corleonmatch-backups

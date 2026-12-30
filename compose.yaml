@@ -24,6 +24,8 @@ services:
       Minio__Endpoint: http://minio:9000
       Minio__AccessKey: "${MINIO_ROOT_USER:-corleonmatch}"
       Minio__SecretKey: "${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}"
+      ReplayAssets__UploadDirectory: /app/ReplayAssetUploads
+      Monitoring__BackupDirectory: /app/Backups/private
       Administrator__UserName: "${ADMIN_USERNAME:-scorleon}"
       Administrator__Password: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}"
       Administrator__DisplayName: "${ADMIN_DISPLAY_NAME:-سینا صابری}"
@@ -37,6 +39,8 @@ services:
         condition: service_healthy
     volumes:
       - data-protection:/home/app/.aspnet/DataProtection-Keys
+      - replay-asset-uploads:/app/ReplayAssetUploads
+      - backups:/app/Backups
 
   postgres:
     image: docker.arvancloud.ir/library/postgres:17
@@ -72,3 +76,5 @@ volumes:
   postgres-data:
   minio-data:
   data-protection:
+  replay-asset-uploads:
+  backups:

@@ -86,6 +86,15 @@ public sealed class MatchAnalysisRevision
         Complete(utcNow);
     }
 
+    public void DiscardMissingInput(DateTime utcNow)
+    {
+        if (Status != AnalysisStatus.Pending)
+            throw new InvalidOperationException("Only pending analysis can be discarded.");
+        SetDiagnostics("{\"reason\":\"A required recording or manifest was removed.\"}");
+        Status = AnalysisStatus.Failed;
+        Complete(utcNow);
+    }
+
     private void SetDiagnostics(string diagnostics)
     {
         if (DiagnosticsJson is not null)

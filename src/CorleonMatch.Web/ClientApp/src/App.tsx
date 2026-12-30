@@ -12,7 +12,8 @@ import { ReportsPage } from '@/features/reports/reports-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { SettingsRolesPage } from '@/features/settings/settings-roles-page'
 import { SettingsTelegramPage } from '@/features/settings/settings-telegram-page'
-import { SettingsAgentPage } from '@/features/settings/settings-agent-page'
+import { SettingsGeneralPage } from '@/features/settings/settings-general-page'
+import { SettingsMonitoringPage } from '@/features/settings/settings-monitoring-page'
 import { SettingsLogsPage } from '@/features/settings/settings-logs-page'
 import { ReportRankingsPage } from '@/features/reports/report-rankings-page'
 import { ReportComparisonPage } from '@/features/reports/report-comparison-page'
@@ -66,11 +67,12 @@ function AppRoutes() {
         <Route path="demo-player" element={canNavigate(user, "/tournaments") ? <DemoPlayerPage /> : <Navigate to="/" replace />} />
         <Route path="players" element={canNavigate(user, "/players") ? <PlayersPage /> : <Navigate to="/" replace />} />
         <Route path="settings" element={<SettingsPage />}>
-          <Route index element={<Navigate to="roles" replace />} />
+          <Route path="general" element={<SettingsGeneralPage />} />
+          <Route path="monitoring" element={<SettingsMonitoringPage />} />
           <Route path="roles" element={<SettingsRolesPage />} />
           <Route path="telegram" element={<SettingsTelegramPage />} />
           <Route path="logs" element={<SettingsLogsPage />} />
-          <Route path="agent" element={<SettingsAgentPage />} />
+          <Route path="agent" element={<Navigate to="../general" replace />} />
         </Route>
         <Route path="reports" element={canNavigate(user, "/reports") ? <ReportsPage /> : <Navigate to="/" replace />}>
           <Route index element={<Navigate to="rankings" replace />} />

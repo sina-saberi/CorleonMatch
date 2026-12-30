@@ -16,7 +16,7 @@ public static class ReprocessTournamentHandler
 {
     public static async Task<int> Handle(ReprocessTournament command, IAuthenticationService authentication,
         IRepository<Tournament> tournaments, IRepository<MapMatch> matches,
-        IRepository<MatchAnalysisRevision> revisions, IUnitOfWork work, CancellationToken token)
+        IRepository<MatchAnalysisRevision> revisions, IRepository<MatchArtifact> artifacts, IUnitOfWork work, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
@@ -34,7 +34,7 @@ public static class ReprocessTournamentHandler
             { count++; continue; }
             var source = (await revisions.ListAsync(x => x.MapMatchId == map, x => x,
                 q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.CreatedTime).ThenByDescending(x => x.Id), 0, 1, token)).FirstOrDefault();
-            if (source is null) continue;
+            if (source is null || !await RetryMatchAnalysisHandler.HasReplayInputsAsync(artifacts, source.MatchCaptureId, token)) continue;
             if (await revisions.CountAsync(x => x.MapMatchId == map && (x.Status == AnalysisStatus.Pending || x.Status == AnalysisStatus.Processing), token) != 0)
                 throw new InvalidOperationException("Analysis is still active.");
             source.ReserveReprocessing();

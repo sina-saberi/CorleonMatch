@@ -188,6 +188,31 @@ export const en = {
 
 }, operations: { phaseStarting: "Starting", phasePrepared: "Prepared", phaseWarmup: "Warmup", phaseLive: "Live", phasePaused: "Paused", phaseResetting: "Resetting map", phaseMapComplete: "MapComplete", phaseInterrupted: "Interrupted", phaseStopped: "Stopped", phaseCompleted: "Completed", addParticipant: "Add participant", removeParticipant: "Remove {{name}}", host: "Tournament host", roster: "Participant teams", bot: "BOT", alpha: "Alpha", bravo: "Bravo", empty: "No eligible tournaments", maps: "Maps", upcoming: "Upcoming", ongoing: "Ongoing", noMatch: "No server-confirmed match information is available.", adminOnly: "Player management requires administrator access." },
 
+  monitoring: {
+    system: 'System usage', ram: 'System RAM', containerRam: 'Container RAM', webRam: 'Web process RAM',
+    disk: 'Backup disk', diskFree: '{{free}} free of {{total}}', uptime: 'Web uptime', hours: '{{value}} h', days: '{{value}} d',
+    unavailable: 'Unavailable', bytes: '{{value}} B', kib: '{{value}} KiB', mib: '{{value}} MiB', gib: '{{value}} GiB',
+    backups: 'Backups', backupNow: 'Back up now', schedule: 'Automatic backup every 24 hours. Keeps the latest two ZIPs.',
+    scheduleOff: 'Automatic backups are disabled. Keeps the latest two ZIPs.', nextBackup: 'Next automatic backup: {{date}}',
+    backupRunning: 'Preparing backup…', backupFailed: 'The backup failed. You can try again.', noBackups: 'No completed backups.',
+    download: 'Download ZIP', deleteBackup: 'Delete backup from {{date}}',
+    storage: 'Data storage', files: 'Storage files', database: 'Database',
+    demos: 'Demo recordings', evidence: 'Match evidence', uploaded: 'Uploaded replay assets',
+    other: 'Other stored objects', storageUnavailable: 'Some storage figures are unavailable.',
+    noFiles: 'No files in this category.', previous: 'Previous', next: 'Next', delete: 'Delete', confirmDelete: 'Confirm deletion',
+    deleteBackupHelp: 'This permanently deletes the selected ZIP from the server.',
+    deleteAssetHelp: 'This permanently deletes the asset. Playback that requires it may become unavailable.',
+    deleteReplayHelp: 'This permanently deletes the stored file. Affected recordings or match reprocessing may become unavailable.',
+    deleteFile: 'Delete {{file}}', deleteFailed: 'Could not delete the file. Try again.',
+    deleteBusy: 'The file changed, is in use, or a backup is running. Refresh and try again.',
+  },
+  replayAssets: {
+    choose: 'Upload GLB', upload: 'Upload', replace: 'Replace asset', resume: 'Resume upload',
+    format: 'Choose a .glb file up to {{limit}}. Use letters, numbers, underscores, or hyphens in the filename.',
+    preparing: 'Checking file…', progress: 'Upload progress', uploaded: 'Asset uploaded.',
+    interrupted: 'Upload paused. Resume when your connection is back.',
+    invalid: 'This file could not be validated. Choose a valid GLB export.',
+  },
   "adminSettings": {
 
     "title": "Administration settings",
@@ -195,7 +220,8 @@ export const en = {
     "description": "Manage access, integrations and administrative activity.",
 
     "roles": "Roles & permissions",
-    "agent": "Agent releases",
+    "general": "General",
+    "monitoring": "Monitoring",
 
     "telegram": "Telegram integration",
 

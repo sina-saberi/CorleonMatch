@@ -67,6 +67,8 @@ export async function apiFetch<T>(url: string, { onDownloadProgress, responseTyp
   const response = await request(url, { ...options, headers })
   if (responseType === 'response') return response as T
   if (response.status === 204 || response.status === 205) return undefined as T
-  if (response.headers.get('Content-Type')?.startsWith('image/') || response.headers.get('Content-Type')?.startsWith('application/octet-stream')) return await readBlob(response, onDownloadProgress) as T
+  const contentType = response.headers.get('Content-Type')
+  if (contentType?.startsWith('image/') || contentType?.startsWith('application/octet-stream') ||
+      contentType?.startsWith('application/zip')) return await readBlob(response, onDownloadProgress) as T
   return await response.json() as T
 }

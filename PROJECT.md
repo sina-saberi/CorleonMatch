@@ -1,5 +1,24 @@
 # CorleonMatch project record
 
+## Upload-only replay assets — 2026-12-30
+
+- Replay playback, inventory and backups now read from the writable upload directory. Monitoring lists all installed GLBs under Uploaded replay assets and offers the resumable upload there. General contains the Agent release controls.
+- The K3s updater now ships the Web image without packaging or mounting replay assets. Existing K3s installations need their active legacy GLBs migrated into the upload claim before rollout. The owner requested that any rollback copy be saved on the workstation to conserve node disk space.
+- The solution build, frontend build and lint, publish-script syntax checks, and Compose configuration passed. Chrome and HTTP verification used an isolated PostgreSQL instance and confirmed the upload-only inventory, Monitoring upload, resume after a simulated disconnect and refreshed file listing. The live node rejected available SSH authentication. No live asset files or mounts were changed and the server migration is pending.
+
+## Settings monitoring and backups — 2026-12-30
+
+- Added the administrator-only Monitoring tab with host or container RAM, Web RAM and uptime, free backup-disk space, and database and file-category sizes.
+- Web queues manual backups and runs the persisted automatic schedule every 24 hours. It keeps two completed ZIPs with the PostgreSQL dump, replay GLBs, and private application objects with their metadata. Compose and Kubernetes declare a private backup volume. Administrators can download or delete individual archives.
+- Storage cleanup supports demo recordings, match evidence, and uploaded replay GLBs. It rejects stale selections and active analysis. Removing a demo or manifest clears its replay reference and marks any pending analyses for that capture as failed. Completed match results stay available. Provisioned GLBs remain managed by deployment.
+- The isolated Linux Web test used PostgreSQL 17 and MinIO and verified the overdue scheduler, two-archive rotation, ZIP download, restoring the dump into an empty database, object metadata, and cleanup safeguards. Chrome covered the live page, ZIP download, mobile layout, and Persian RTL. The solution build passed with a separate output directory because Visual Studio held the active Debug binaries. All 426 infrastructure tests, frontend build, lint, API contract check, Compose configuration, and local Kubernetes YAML parsing passed. The production rollout remains unverified.
+
+## General settings and demo assets — 2026-12-30
+
+- Renamed Agent releases to General and made it the first available settings tab for administrators. General shows an inventory of replay GLB packs next to the existing release publisher.
+- Administrators can upload GLB packs in resumable 1 MiB chunks. Web verifies the full checksum and GLB container before publishing. The private writable upload directory takes precedence over provisioned packs in playback. Compose and Kubernetes declare storage for uploaded packs and partial files.
+- The solution build, frontend build and lint, and API contract check passed. Isolated PostgreSQL HTTP checks covered authentication, antiforgery, retries, resuming after restart, invalid-file rejection, and preserving the provisioned pack. Chrome checks covered the desktop and mobile layouts, Persian RTL, and resuming after a simulated connection failure and refresh. The browser test substituted the Agent release catalog response. A fresh SQLite startup was blocked by the missing Identity tables. Compose configuration and Kubernetes YAML parsed locally. Cluster permissions blocked the Kubernetes resource check, so production deployment remains unverified.
+
 ## Remove remaining FFA inline detours — 2026-12-30
 
 - Owner reproduced the crash with 1.3.29 (PID 30900, local 01:53:16). The trace progressed past virtual Update/Upkeep setup and stopped at `FFA bot targeting: enabling team number`. The previous correction removed only the first failing inline detour; the remaining team-number detour still triggered server termination during installation. No successful live targeting was established by that attempt.

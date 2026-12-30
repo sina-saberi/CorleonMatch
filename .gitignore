@@ -5,6 +5,8 @@
 **/dist/
 **/ClientApp/.local/
 /src/CorleonMatch.Web/ReplayAssets/
+/src/CorleonMatch.Web/ReplayAssetUploads/
+/src/CorleonMatch.Web/Backups/
 .env
 *.user
 artifacts/

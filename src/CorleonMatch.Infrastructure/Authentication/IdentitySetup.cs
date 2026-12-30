@@ -1,4 +1,7 @@
 using CorleonMatch.Infrastructure.Persistence;
+using CorleonMatch.Application.Settings.Monitoring;
+using CorleonMatch.Infrastructure.Monitoring;
+using CorleonMatch.Infrastructure.Storage;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Identity.Entities;
@@ -23,7 +26,14 @@ public static class IdentitySetup
         services.AddSingleton<CorleonMatch.Application.Agent.Releases.IAgentReleaseStorage, CorleonMatch.Infrastructure.Storage.MinioAgentReleaseStorage>();
         services.AddSingleton<CorleonMatch.Application.Agent.DemoUploads.IDemoStorage, CorleonMatch.Infrastructure.Storage.MinioDemoStorage>();
         services.AddSingleton<CorleonMatch.Application.Matches.Replays.ITournamentReplayStorage, CorleonMatch.Infrastructure.Storage.MinioDemoStorage>();
-        services.AddSingleton<CorleonMatch.Application.Matches.Replays.IReplayAssetStorage, CorleonMatch.Infrastructure.Storage.LocalReplayAssetStorage>();
+        services.AddSingleton<LocalReplayAssetStorage>();
+        services.AddSingleton<CorleonMatch.Application.Matches.Replays.IReplayAssetStorage>(sp => sp.GetRequiredService<LocalReplayAssetStorage>());
+        services.AddSingleton<MonitoringDatabase>();
+        services.AddSingleton<MonitoringStorage>();
+        services.AddSingleton<IMonitoringStorage>(sp => sp.GetRequiredService<MonitoringStorage>());
+        services.AddSingleton<BackupWorker>();
+        services.AddSingleton<IBackupOperations>(sp => sp.GetRequiredService<BackupWorker>());
+        services.AddHostedService(sp => sp.GetRequiredService<BackupWorker>());
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {
             options.Password.RequiredLength = 6;

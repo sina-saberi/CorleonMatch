@@ -1,0 +1,68 @@
+@host = http://localhost:5072
+@asset = upload-verification
+# Prepare a disposable GLB larger than 1 MiB and split it into 1 MiB chunks.
+# Place the first chunk at ./replay-test-first.part (do not track test assets).
+@bytes = 1048600
+@sha256 = replace-with-complete-file-sha256
+
+### Anonymous catalog (401)
+GET {{host}}/api/settings/replay-assets
+
+### Catalog after administrator sign-in (200, 403 for a player)
+GET {{host}}/api/settings/replay-assets
+
+### Upload status before uploading (200, receivedBytes = 0)
+GET {{host}}/api/settings/replay-assets/{{asset}}/uploads/{{sha256}}?bytes={{bytes}}
+
+### First chunk without antiforgery (400)
+PUT {{host}}/api/settings/replay-assets/{{asset}}/uploads/{{sha256}}
+
+### Fetch a fresh antiforgery token after sign-in (200)
+# @name replayAssetCsrf
+GET {{host}}/api/auth/csrf
+
+### Send the first chunk twice to verify retry safety (200, receivedBytes = 1048576 both times)
+PUT {{host}}/api/settings/replay-assets/{{asset}}/uploads/{{sha256}}
+X-CSRF-TOKEN: {{replayAssetCsrf.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=replay-asset-test
+
+--replay-asset-test
+Content-Disposition: form-data; name="bytes"
+
+{{bytes}}
+--replay-asset-test
+Content-Disposition: form-data; name="offset"
+
+0
+--replay-asset-test
+Content-Disposition: form-data; name="file"; filename="first.part"
+Content-Type: application/octet-stream
+
+< ./replay-test-first.part
+--replay-asset-test--
+
+### Resume from the acknowledged offset (200, receivedBytes = 1048576)
+GET {{host}}/api/settings/replay-assets/{{asset}}/uploads/{{sha256}}?bytes={{bytes}}
+
+### Complete the upload with the remaining bytes from the same GLB (200, complete = true)
+PUT {{host}}/api/settings/replay-assets/{{asset}}/uploads/{{sha256}}
+X-CSRF-TOKEN: {{replayAssetCsrf.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=replay-asset-test
+
+--replay-asset-test
+Content-Disposition: form-data; name="bytes"
+
+{{bytes}}
+--replay-asset-test
+Content-Disposition: form-data; name="offset"
+
+1048576
+--replay-asset-test
+Content-Disposition: form-data; name="file"; filename="last.part"
+Content-Type: application/octet-stream
+
+< ./replay-test-last.part
+--replay-asset-test--
+
+### Confirm the completed asset appears in the catalog (200)
+GET {{host}}/api/settings/replay-assets
