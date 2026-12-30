@@ -14,7 +14,7 @@ public static class GetTournamentReplayAssetHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
+        if (tournament.IsArchived || tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         if (!user.CanViewTournament(tournament.HostUserId)) throw new UnauthorizedAccessException();
         if (!Regex.IsMatch(query.Name, @"\A[a-zA-Z0-9_-]+\z", RegexOptions.CultureInvariant) ||
             (query.Name is not ("t" or "ct" or "gear") && !tournament.Maps.Any(map => map.MapName == query.Name)))

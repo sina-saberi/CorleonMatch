@@ -6,6 +6,7 @@ public static class RealtimeProtocol
     public const string TournamentsHubPath = "/hubs/tournaments";
     public const string Subscribe = "Subscribe";
     public const string CatalogChanged = "CatalogChanged";
+    public const string SessionVisibilityChanged = "SessionVisibilityChanged";
     public const string TournamentChanged = "TournamentChanged";
     public const string IdentityChanged = "IdentityChanged";
     public const string Heartbeat = "Heartbeat";
@@ -25,6 +26,7 @@ public sealed record RealtimeResult<T>(int Status, T? Value = default, string? E
 public interface ITournamentEvents
 {
     Task CatalogChanged();
+    Task SessionVisibilityChanged();
     Task TournamentChanged(TournamentChange change);
     Task IdentityChanged();
     Task LivePlayersChanged(Models.TournamentLivePlayerSnapshot snapshot);

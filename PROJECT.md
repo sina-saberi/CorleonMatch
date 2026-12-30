@@ -1,5 +1,11 @@
 # CorleonMatch project record
 
+## Archive visibility — 2026-12-30
+
+- Archived sessions are excluded before pagination and aggregation across the dashboard, catalogs, historical results and career statistics. Detail, analysis and replay requests reject archived sessions. Settings → Archive provides administrator-only browsing and version-checked restoration.
+- Connected clients refresh affected queries after archive or restore. Administrators retain the audit history. Delegated audit viewers see session events only while the session is visible.
+- Verified archive and restore against PostgreSQL using a scored tournament and checked standalone match visibility and authorization.
+
 ## Upload-only replay assets — 2026-12-30
 
 - Replay playback, inventory and backups now read from the writable upload directory. Monitoring lists all installed GLBs under Uploaded replay assets and offers the resumable upload there. General contains the Agent release controls.

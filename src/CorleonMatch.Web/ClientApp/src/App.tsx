@@ -13,6 +13,7 @@ import { SettingsPage } from '@/features/settings/settings-page'
 import { SettingsRolesPage } from '@/features/settings/settings-roles-page'
 import { SettingsTelegramPage } from '@/features/settings/settings-telegram-page'
 import { SettingsGeneralPage } from '@/features/settings/settings-general-page'
+import { SettingsArchivePage } from '@/features/settings/settings-archive-page'
 import { SettingsMonitoringPage } from '@/features/settings/settings-monitoring-page'
 import { SettingsLogsPage } from '@/features/settings/settings-logs-page'
 import { ReportRankingsPage } from '@/features/reports/report-rankings-page'
@@ -69,6 +70,7 @@ function AppRoutes() {
         <Route path="settings" element={<SettingsPage />}>
           <Route path="general" element={<SettingsGeneralPage />} />
           <Route path="monitoring" element={<SettingsMonitoringPage />} />
+          <Route path="archive" element={<SettingsArchivePage />} />
           <Route path="roles" element={<SettingsRolesPage />} />
           <Route path="telegram" element={<SettingsTelegramPage />} />
           <Route path="logs" element={<SettingsLogsPage />} />

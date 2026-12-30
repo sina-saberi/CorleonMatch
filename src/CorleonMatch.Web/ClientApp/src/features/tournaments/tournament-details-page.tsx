@@ -56,7 +56,7 @@ export function TournamentDetailsPage() {
   const language = resolveLanguage(i18n.resolvedLanguage)
   const query = useGetAgentTournament(id ?? '', undefined, { query: { enabled: !!id, refetchInterval: 5000 } })
   const resultQuery = useGetTournamentResults(id ?? '', { query: { enabled: !!id && !!query.data, refetchInterval: 5000 } })
-  const detail = query.data
+  const detail = query.isError ? undefined : query.data
   const tournament = detail ? detailPresentation(detail) : undefined
   if (tournament && resultQuery.data) {
     const maps = resultQuery.data.maps

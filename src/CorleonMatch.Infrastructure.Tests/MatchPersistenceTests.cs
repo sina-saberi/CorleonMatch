@@ -6,6 +6,13 @@ using CorleonMatch.Application;
 using CorleonMatch.Application.Agent.DemoUploads;
 using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Application.Dashboard;
+using CorleonMatch.Application.Matches.Results;
+using CorleonMatch.Application.Settings;
+using CorleonMatch.Application.Tournaments;
+using CorleonMatch.Domain.Audit.Entities;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Infrastructure.Players;
 using CorleonMatch.Application.Matches.Processing;
 using CorleonMatch.Domain.Matches.Entities;
 using CorleonMatch.Domain.Matches.Enums;
@@ -58,6 +65,63 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
     {
         public Task<bool> StoreAsync(string key, Stream content, long bytes, string sha256, CancellationToken token) => throw new NotSupportedException();
         public Task<bool> VerifyAsync(string key, long bytes, string sha256, CancellationToken token) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task ArchiveAndRestoreChangeReportsDashboardCareerAndDelegatedAuditVisibility()
+    {
+        await using var db = fixture.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var graph = BuildGraph();
+        var tournament = graph.Tournament;
+        var human = graph.Players.Single(p => !p.IsBot).UserId;
+        graph.Run.Observe("MapComplete", 0, 2, 8, 8, "", """[{"MapIndex":0,"Alpha":8,"Bravo":8}]""");
+        graph.Run.Observe("Stopped", 0, 3, 8, 8, "", """[{"MapIndex":0,"Alpha":8,"Bravo":8}]""");
+        graph.Revision.Begin(DateTime.UtcNow);
+        graph.Revision.Finish(DateTime.UtcNow, "tests/archive.json", "{}");
+        AddGraph(db, graph);
+        await db.SaveChangesAsync();
+
+        var admin = new TestAuth(tournament.HostUserId, SystemRoles.Administrator);
+        var manager = new TestAuth(tournament.HostUserId, "Manager", Permissions.All);
+        var tournaments = new Repository<Tournament>(db);
+        var runs = new Repository<TournamentRun>(db);
+        var players = new Repository<MatchPlayer>(db);
+        var maps = new Repository<MapMatch>(db);
+        var logs = new Repository<AuditLog>(db);
+        var careers = new PlayerCareerQuery(db);
+        var token = CancellationToken.None;
+        Task<Guid> Act(string action, TestAuth actor) => ApplyTournamentActionHandler.Handle(
+            new(tournament.Id, tournament.Version, action), actor, tournaments, logs, runs, db, token);
+        Task<AuditLogPage> Audit(TestAuth actor) => GetAuditLogsHandler.Handle(
+            new(Search: tournament.Name), actor, logs, new ArchivedSessionIds(db), token);
+
+        async Task CheckVisibility(bool visible)
+        {
+            var dashboard = await GetDashboardHandler.Handle(new(), admin, new Repository<Player>(db),
+                tournaments, runs, players, maps, token);
+            Assert.Equal(visible, dashboard.RecentMatches.Any(m => m.TournamentId == tournament.Id));
+            var career = await careers.ReadAsync([human], null, token);
+            Assert.Equal(visible ? 1 : 0, career.GetValueOrDefault(human)?.Matches ?? 0);
+            var history = await GetHistoricalResultsHandler.Handle(new(), admin, tournaments, runs, maps,
+                new Repository<MatchAnalysisRevision>(db), players, new Repository<MatchPlayerResult>(db),
+                new Repository<MatchRound>(db), new Repository<MatchCapture>(db), new SuccessfulTestExtraction(), token);
+            Assert.Equal(visible, history.Matches.Any(m => m.TournamentId == tournament.Id));
+            var archive = await GetArchivedSessionsHandler.Handle(new(), admin, tournaments, token);
+            Assert.Equal(!visible, archive.Items.Any(item => item.Id == tournament.Id));
+        }
+
+        await CheckVisibility(true);
+        await Act("archive", manager);
+        await CheckVisibility(false);
+        Assert.Equal(0, (await Audit(manager)).Total);
+        Assert.Equal(1, (await Audit(admin)).Total);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            GetArchivedSessionsHandler.Handle(new(), manager, tournaments, token));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Act("restore", manager));
+        await Act("restore", admin);
+        await CheckVisibility(true);
+        Assert.Equal(2, (await Audit(manager)).Total);
     }
 
     [Fact]
@@ -561,13 +625,16 @@ public sealed class MatchPersistenceTests(PostgreSqlFixture fixture) : IClassFix
         }
     }
 
-    private sealed class TestAuth(string userId) : CorleonMatch.Application.Authentication.Interfaces.IAuthenticationService
+    private sealed class TestAuth(string userId, string role = SystemRoles.Player, IReadOnlyList<string>? permissions = null) : IAuthenticationService
     {
         public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
         public Task LogoutAsync() => throw new NotSupportedException();
         public Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword) => throw new NotSupportedException();
         public Task<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?> CurrentUserAsync() =>
-            Task.FromResult<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?>(new(userId, "Test host", [CorleonMatch.Domain.Identity.Constants.SystemRoles.Player]));
+            Task.FromResult<CorleonMatch.Application.Authentication.Models.AuthenticatedUser?>(new(userId, "Test host", [role])
+            {
+                GrantedPermissions = permissions ?? (role == SystemRoles.Administrator ? Permissions.All : Permissions.PlayerDefaults)
+            });
     }
 
     private static MinioDemoStorage CreateTestMinioStorage()

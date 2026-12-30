@@ -27,6 +27,13 @@ public sealed class TournamentNotifications(
         }
     }
 
+
+    public async Task SessionVisibilityChangedAsync()
+    {
+        try { await tournaments.Clients.All.SessionVisibilityChanged(); }
+        catch (Exception error) { logger.LogWarning(error, "Could not refresh session visibility after an archive change."); }
+    }
+
     /// <summary>Stores and broadcasts accepted transient evidence.</summary>
     public async Task LivePlayersAsync(CorleonMatch.Realtime.Contracts.Models.TournamentLivePlayerSnapshot snapshot)
     {

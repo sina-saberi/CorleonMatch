@@ -45,7 +45,12 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
     public async Task<ActionResult<Guid>> Update(Guid id, UpdateTournamentCommand request, CancellationToken token)
     {
         if (id != request.Id) return BadRequest();
-        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
+        try
+        {
+            var changed = await bus.InvokeAsync<Guid>(request, token);
+            await notifications.ChangedAsync(changed);
+            return Ok(changed);
+        }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid configuration."); }
         catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or is not editable."); }
@@ -73,7 +78,13 @@ public sealed class TournamentAdministrationController(IMessageBus bus, Tourname
     public async Task<ActionResult<Guid>> Action(Guid id, ApplyTournamentActionCommand request, CancellationToken token)
     {
         if (id != request.Id) return BadRequest();
-        try { var changed = await bus.InvokeAsync<Guid>(request, token); await notifications.ChangedAsync(changed); return Ok(changed); }
+        try
+        {
+            var changed = await bus.InvokeAsync<Guid>(request, token);
+            if (request.Action is "archive" or "restore") await notifications.SessionVisibilityChangedAsync();
+            await notifications.ChangedAsync(changed);
+            return Ok(changed);
+        }
         catch (KeyNotFoundException) { return NotFound(); }
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Invalid action."); }
         catch (InvalidOperationException) { return Problem(statusCode: 409, title: "Tournament changed or action is unavailable."); }

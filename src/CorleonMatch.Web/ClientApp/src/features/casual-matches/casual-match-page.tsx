@@ -32,7 +32,7 @@ export function CasualMatchPage() {
   const { user } = useSession()
   const administrator = !!user?.grantedPermissions?.includes('tournaments.manage.all')
   const detail = useGetCasualMatch(id, { query: { enabled: !!id } })
-  const match = detail.data
+  const match = detail.isError ? undefined : detail.data
   const results = useGetTournamentResults(id, { query: { enabled: !!match && !!user?.grantedPermissions?.includes('reports.view') } })
   const playable = !match?.archived && (match?.status === 'Upcoming' || match?.status === 'Ongoing')
   const agent = useGetTournamentAgentStatus(id, { query: { enabled: !!match?.canManage && playable, refetchInterval: 3000 } })

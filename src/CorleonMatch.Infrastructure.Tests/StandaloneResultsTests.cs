@@ -53,6 +53,21 @@ public sealed class StandaloneResultsTests
         var history = await GetHistoricalResultsHandler.Handle(new(), auth, tournaments, runRepo, mapRepo, revisions,
             players, results, rounds, new Memory<MatchCapture>(x => x.Id), new Extraction(), default);
         Assert.Equal(tournament.Id, Assert.Single(history.Matches).TournamentId);
+
+        standalone.Archive("host", true);
+        tournament.Archive("host", true);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Read(auth));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => GetTournamentResultsHandler.Handle(new(tournament.Id),
+            auth, tournaments, runRepo, mapRepo, revisions, players, results, rounds, new Extraction(), default));
+        var hidden = await GetHistoricalResultsHandler.Handle(new(), auth, tournaments, runRepo, mapRepo, revisions,
+            players, results, rounds, new Memory<MatchCapture>(x => x.Id), new Extraction(), default);
+        Assert.Empty(hidden.Matches);
+        Assert.Null(hidden.NextSkip);
+
+        tournament.Restore("host", true);
+        var restored = await GetHistoricalResultsHandler.Handle(new(), auth, tournaments, runRepo, mapRepo, revisions,
+            players, results, rounds, new Memory<MatchCapture>(x => x.Id), new Extraction(), default);
+        Assert.Equal(tournament.Id, Assert.Single(restored.Matches).TournamentId);
     }
 
     private sealed class Auth(string id, bool reports = true) : IAuthenticationService

@@ -1,9 +1,10 @@
+import { refreshSessionVisibility } from '@/features/tournaments/session-visibility'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { applyTournamentAction, getGetTournamentCatalogQueryKey } from '@/api/generated/tournament-administration/tournament-administration'
 import { getGetAgentTournamentQueryKey, getGetAgentTournamentsQueryKey } from '@/api/generated/agent-tournament/agent-tournament'
 import { useState } from 'react'
-import { Archive, ArchiveRestore, CircleX, Pencil, Settings2, ChevronDown } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Archive, CircleX, Pencil, Settings2, ChevronDown } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
@@ -13,7 +14,6 @@ import type { TournamentPreview } from './tournament-preview-data'
 
 const actions = [
   { id: 'archive', icon: Archive },
-  { id: 'restore', icon: ArchiveRestore },
   { id: 'cancel', icon: CircleX },
   { id: 'abort', icon: CircleX },
 ] as const
@@ -23,9 +23,23 @@ export function TournamentActions({ tournament, administrator, version }: { tour
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<TournamentAction | null>(null)
   const cache = useQueryClient()
-  const mutation = useMutation({mutationFn: (action: TournamentAction) => applyTournamentAction(tournament.id,{id:tournament.id,expectedVersion:version!,action}), onSuccess: async () => {
-    await Promise.all([cache.invalidateQueries({queryKey:getGetTournamentCatalogQueryKey()}), cache.invalidateQueries({queryKey:getGetAgentTournamentQueryKey(tournament.id)}), cache.invalidateQueries({queryKey:getGetAgentTournamentsQueryKey()})]); setPending(null)
-  }})
+  const navigate = useNavigate()
+  const mutation = useMutation({
+    mutationFn: (action: TournamentAction) => applyTournamentAction(tournament.id, { id: tournament.id, expectedVersion: version!, action }),
+    onSuccess: async (_, action) => {
+      if (action === 'archive') {
+        navigate('/tournaments', { replace: true })
+        await refreshSessionVisibility(cache)
+        return
+      }
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: getGetTournamentCatalogQueryKey() }),
+        cache.invalidateQueries({ queryKey: getGetAgentTournamentQueryKey(tournament.id) }),
+        cache.invalidateQueries({ queryKey: getGetAgentTournamentsQueryKey() }),
+      ])
+      setPending(null)
+    },
+  })
   const base = '/tournaments/' + tournament.id
   const editable = administrator && !tournament.archived && tournament.status === 'upcoming'
   const available = administrator ? actions.filter(action => canApplyAction(tournament, action.id)) : []

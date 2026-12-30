@@ -29,7 +29,7 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
                 (((m.MessageId != null || (t.Status == TournamentStatus.Upcoming && !t.IsArchived && (config.AnnounceTournaments || config.NotifyParticipation))) &&
                     (m.AnnouncementVersion != t.Version || m.AnnouncementHash == null || !m.AnnouncementHash.StartsWith(template))) ||
                 (m.PollMessageId != null && !m.PollClosed) ||
-                (t.Status == TournamentStatus.Completed && (config.PublishResults && m.ResultsMessageId == null || config.PublishHighlights && m.HighlightsMessageId == null))))))))
+                (!t.IsArchived && t.Status == TournamentStatus.Completed && (config.PublishResults && m.ResultsMessageId == null || config.PublishHighlights && m.HighlightsMessageId == null))))))))
             .OrderByDescending(t => t.Status == TournamentStatus.Upcoming).ThenByDescending(t => t.CreatedDate).ThenByDescending(t => t.CreatedTime).Select(t => t.Id).Take(100).ToArrayAsync(token);
         foreach (var id in ids)
         {
@@ -56,7 +56,7 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
             if (tracked.MessageId.HasValue || (tournament.Status == TournamentStatus.Upcoming && !tournament.IsArchived &&
                 (config.AnnounceTournaments || config.NotifyParticipation)))
                 await AnnounceAsync(config, tournament, tracked, template, token);
-            if (tournament.Status == TournamentStatus.Completed)
+            if (!tournament.IsArchived && tournament.Status == TournamentStatus.Completed)
             {
                 if (config.PublishResults && tracked.ResultsMessageId is null) await PublishResultsAsync(config, tournament, tracked, token);
                 if (config.PublishHighlights && tracked.HighlightsMessageId is null) await PublishHighlightsAsync(config, tournament, tracked, token);

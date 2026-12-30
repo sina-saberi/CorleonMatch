@@ -18,7 +18,10 @@ public static class ApplyTournamentActionHandler
         var canManage = tournament.Kind == SessionKind.Tournament
             ? user.HasPermission(Permissions.Tournaments.ManageAll)
             : user.CanManageAgentTournament(tournament.HostUserId);
-        if (!canManage) throw new UnauthorizedAccessException();
+        if (!canManage || ((tournament.IsArchived || command.Action == "restore") && !user.Roles.Contains(SystemRoles.Administrator)))
+            throw new UnauthorizedAccessException();
+        if (command.Action == "restore" && !tournament.IsArchived)
+            throw new InvalidOperationException("The session is not archived.");
         if (tournament.Version != command.ExpectedVersion) throw new InvalidOperationException("Tournament changed.");
         var before = TournamentAudit.Snapshot(tournament);
         switch(command.Action)

@@ -38,7 +38,7 @@ public sealed class PlayerCareerQuery(ApplicationDbContext db) : IPlayerCareerQu
         from match in db.Set<MapMatch>().AsNoTracking()
         join tournament in db.Set<Tournament>() on match.TournamentId equals tournament.Id
         join map in db.Set<TournamentMap>() on match.TournamentMapId equals map.Id
-        where tournament.Kind == SessionKind.Tournament && (hostUserId == null || tournament.HostUserId == hostUserId) &&
+        where !tournament.IsArchived && tournament.Kind == SessionKind.Tournament && (hostUserId == null || tournament.HostUserId == hostUserId) &&
             db.Set<MatchPlayer>().Any(p => p.MapMatchId == match.Id && playerIds.Contains(p.UserId))
         orderby match.Id
         select new PlayerCareerMap(match.Id,

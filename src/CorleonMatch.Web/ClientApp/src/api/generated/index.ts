@@ -17,6 +17,7 @@ export * from './players/players';
 export * from './replay-assets/replay-assets';
 export * from './reports/reports';
 export * from './roles/roles';
+export * from './session-archive/session-archive';
 export * from './telegram-link/telegram-link';
 export * from './telegram-settings/telegram-settings';
 export * from './tournament-administration/tournament-administration';

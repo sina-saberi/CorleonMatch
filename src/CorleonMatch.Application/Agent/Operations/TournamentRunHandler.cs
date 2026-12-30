@@ -18,6 +18,7 @@ public static class TournamentRunHandler
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
+        if (t.IsArchived) throw new KeyNotFoundException();
         var admin=user.CanManageAllAgentTournaments();
         if (!user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
         if(c.RunId==Guid.Empty) throw new ArgumentException("Run identifier is required.");
@@ -49,6 +50,7 @@ public static class TournamentRunHandler
     {
         var user=await auth.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var t=await tournaments.FindAsync([c.TournamentId],token) ?? throw new KeyNotFoundException();
+        if (t.IsArchived) throw new KeyNotFoundException();
         if(!(user.HasPermission(Permissions.Tournaments.View) || user.HasPermission(Permissions.Tournaments.Create) || user.HasPermission(Permissions.Tournaments.ManageOwn) || user.CanManageAllAgentTournaments()) || (!user.CanManageAllAgentTournaments()&&t.HostUserId!=user.Id&&!t.Participants.Any(p=>p.UserId==user.Id&&p.Status!=ParticipantStatus.Withdrawn))) throw new UnauthorizedAccessException();
         var run=(await runs.ListAsync(r=>r.TournamentId==t.Id,r=>r,q=>q.OrderByDescending(r=>r.ActiveSlot!=null).ThenByDescending(r=>r.UpdatedDate).ThenByDescending(r=>r.UpdatedTime),0,1,token)).FirstOrDefault();
         return run==null?null:State(run);
@@ -59,7 +61,7 @@ public static class TournamentRunHandler
         var r = await runs.FindAsync([c.RunId], token);
         if (r is null) return null;
         var t = await tournaments.FindAsync([r.TournamentId], token);
-        if (t is null) return null;
+        if (t is null || t.IsArchived) return null;
         if(r.OwnerUserId!=user.Id || !user.CanManageAgentTournament(t.HostUserId)) throw new UnauthorizedAccessException();
         if (t.Status == TournamentStatus.Aborted)
         {

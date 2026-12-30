@@ -22,6 +22,7 @@ public static class DependencyInjection
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.Monitoring.IBackupOperations>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Operations.IGameAdmissionService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Agent.Operations.IGameLinkCodeService>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.IArchivedSessionIds>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.IRoleSettingsService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.ITelegramSettingsService>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Settings.ITelegramLinkService>();

@@ -50,6 +50,7 @@ public static class IdentitySetup
         services.AddScoped<CorleonMatch.Application.Players.Interfaces.IPlayerAccountService, PlayerAccountService>();
         services.AddScoped<CorleonMatch.Application.Players.Interfaces.IPlayerCareerQuery, CorleonMatch.Infrastructure.Players.PlayerCareerQuery>();
         services.AddSingleton<CorleonMatch.Application.Players.Interfaces.IPlayerAvatarStorage, CorleonMatch.Infrastructure.Storage.MinioPlayerAvatarStorage>();
+        services.AddScoped<CorleonMatch.Application.Settings.IArchivedSessionIds, CorleonMatch.Infrastructure.Persistence.ArchivedSessionIds>();
         services.AddScoped<CorleonMatch.Application.Settings.IRoleSettingsService, RoleSettingsService>();
         services.AddSingleton<CorleonMatch.Infrastructure.Telegram.ITelegramBotClient, CorleonMatch.Infrastructure.Telegram.TelegramBotClient>();
         services.AddScoped<CorleonMatch.Application.Settings.ITelegramSettingsService, CorleonMatch.Infrastructure.Telegram.TelegramSettingsService>();

@@ -31,6 +31,7 @@ public static class GetTournamentResultsHandler
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!user.HasPermission(Permissions.Reports.View)) throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
+        if (tournament.IsArchived) throw new KeyNotFoundException();
         if (!user.CanViewTournament(tournament.HostUserId) &&
             !(tournament.Kind != SessionKind.Tournament && user.CanViewOwnTournaments() &&
               tournament.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn)))

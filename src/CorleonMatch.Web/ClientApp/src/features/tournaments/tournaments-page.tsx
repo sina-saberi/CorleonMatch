@@ -1,6 +1,6 @@
 import { ContentState } from '@/components/organisms/content-state'
 import { useMemo, useState } from 'react'
-import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2, Archive, CircleX, ListFilter, Check } from 'lucide-react'
+import { CalendarDays, Plus, Search, Trophy, Radio, CheckCircle2, CircleX, ListFilter, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useSession } from '@/features/auth/auth-queries'
@@ -15,7 +15,7 @@ import { useGetTournamentCatalog } from '@/api/generated/tournament-administrati
 import { catalogPresentation } from './tournament-data'
 import { TournamentCard } from './tournament-card'
 
-type Filter = 'all' | 'archived' | TournamentStatus
+type Filter = 'all' | TournamentStatus
 const filters = [
   { key: 'all', icon: Trophy },
   { key: 'upcoming', icon: CalendarDays },
@@ -23,7 +23,6 @@ const filters = [
   { key: 'completed', icon: CheckCircle2 },
   { key: 'cancelled', icon: CircleX },
   { key: 'aborted', icon: CircleX },
-  { key: 'archived', icon: Archive },
 ] as const
 
 function TournamentCardSkeleton() {
@@ -55,7 +54,7 @@ export function TournamentsPage() {
   const [moreOpen, setMoreOpen] = useState(false)
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
-    return tournamentPreviews.filter(item => (filter === 'archived' ? item.archived : !item.archived && (filter === 'all' || item.status === filter)) && (!query || [item.name, ...item.maps].some(value => value.toLocaleLowerCase().includes(query))))
+    return tournamentPreviews.filter(item => (filter === 'all' || item.status === filter) && (!query || [item.name, ...item.maps].some(value => value.toLocaleLowerCase().includes(query))))
   }, [filter, search, tournamentPreviews])
 
   return (
@@ -74,7 +73,7 @@ export function TournamentsPage() {
           </PopoverTrigger>
           <PopoverContent align="end" className="dark w-60 p-1.5">
             {filters.map(({key, icon: Icon}) => {
-              const count = tournamentPreviews.filter(item => key === 'archived' ? item.archived : !item.archived && (key === 'all' || item.status === key)).length
+              const count = tournamentPreviews.filter(item => key === 'all' || item.status === key).length
               return <Button key={key} variant={filter === key ? 'default' : 'ghost'} className="w-full justify-start gap-2" aria-pressed={filter === key} onClick={() => {setFilter(key);setMoreOpen(false)}}>
                 <Icon className="size-4" />{t(`tournaments.${key}`)}
                 <span className="ms-auto rounded bg-muted/30 px-1.5 text-xs tabular-nums">{formatNumber(count, language)}</span>

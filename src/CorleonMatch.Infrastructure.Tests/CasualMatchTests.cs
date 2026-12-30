@@ -172,11 +172,15 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         await db.SaveChangesAsync();
         await ApplyTournamentActionHandler.Handle(new(match.Id, match.Version, "archive"), auth, matches, log, runs, db, default);
         db.ChangeTracker.Clear();
-        var archived = await GetCasualMatchHandler.Handle(new(match.Id), auth, matches, runs, new Repository<MatchPlayer>(db), new PlayerNames(), default);
-        Assert.True(archived.Archived);
-        Assert.False(archived.CanEditConfiguration);
-        Assert.Equal(3, archived.Players.Single(p => p.UserId == "one").Kills);
-        Assert.Equal("Completed", archived.Status);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => GetCasualMatchHandler.Handle(new(match.Id), auth, matches,
+            runs, new Repository<MatchPlayer>(db), new PlayerNames(), default));
+        var archive = await GetArchivedSessionsHandler.Handle(new(), auth, matches, default);
+        var item = Assert.Single(archive.Items, entry => entry.Id == match.Id);
+        Assert.Equal(kind, item.Kind);
+        Assert.Equal(match.Name, item.Name);
+        Assert.Equal(["de_dust2"], item.Maps);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            GetArchivedSessionsHandler.Handle(new(), new Operator(host, SystemRoles.Player), matches, default));
         Assert.Equal(stored.ResultsJson, (await runs.FindAsync([run.Id]))!.ResultsJson);
         Assert.Equal(recording.ObjectKey, (await db.Set<MatchArtifact>().SingleAsync(a => a.Id == recording.Id)).ObjectKey);
         Assert.NotNull(await db.Set<MatchCapture>().FindAsync(capture.Id));
@@ -185,6 +189,11 @@ public sealed class CasualMatchTests(PostgreSqlFixture fixture) : IClassFixture<
         var after = await GetDashboardHandler.Handle(new(), auth, new Repository<Player>(db), matches, runs,
             new Repository<MatchPlayer>(db), new Repository<MapMatch>(db), default);
         Assert.DoesNotContain(after.RecentMatches, item => item.TournamentId == match.Id);
+        await ApplyTournamentActionHandler.Handle(new(match.Id, item.Version, "restore"), auth, matches, log, runs, db, default);
+        db.ChangeTracker.Clear();
+        var restored = await GetCasualMatchHandler.Handle(new(match.Id), auth, matches, runs, new Repository<MatchPlayer>(db), new PlayerNames(), default);
+        Assert.False(restored.Archived);
+        Assert.Equal(3, restored.Players.Single(p => p.UserId == "one").Kills);
     }
 
     [Theory]

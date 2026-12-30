@@ -1,5 +1,6 @@
+import { refreshSessionVisibility } from '@/features/tournaments/session-visibility'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Archive, ChevronDown, CircleX, LoaderCircle, Settings2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -18,6 +19,7 @@ export function CasualMatchActions({ match, pending, stale, onBusyChange }: {
 }) {
   const { t, i18n } = useTranslation()
   const cache = useQueryClient()
+  const navigate = useNavigate()
   const feedback = useFeedbackToast()
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<{ action: CasualMatchAction; version: string } | null>(null)
@@ -32,6 +34,11 @@ export function CasualMatchActions({ match, pending, stale, onBusyChange }: {
       await mutation.mutateAsync({ id: match.id, data: { id: match.id, expectedVersion: confirmation.version, action: confirmation.action } })
       feedback.show(t(confirmation.action === 'abort' ? 'casualMatches.abortSucceeded' : 'casualMatches.archiveSucceeded'), 'success')
       setConfirmation(null)
+      if (confirmation.action === 'archive') {
+        navigate('/matches', { replace: true })
+        await refreshSessionVisibility(cache)
+        return
+      }
       await refreshCasualMatch(cache, match.id)
     } catch (error) {
       feedback.show(t(error instanceof ApiError && error.status === 409 ? 'casualMatches.changed'

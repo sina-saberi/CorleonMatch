@@ -60,11 +60,17 @@ X-CSRF-TOKEN: {{tournamentCsrf.response.body.$.token}}
   "playerIds": ["{{playerId}}"]
 }
 
-### Catalog: View Tournaments includes historical/archived tournaments without roster membership (200)
+### Catalog includes unarchived tournaments without roster membership (200)
 # Manage Own without View Tournaments lists hosted tournaments. No tournament grant returns 403.
 # Each item includes completedMatches, mapProgressAvailable and winner (Alpha/Bravo/Draw/null).
 # Counts use valid completed map scores from the current/latest run; winner is null until every map is complete.
 GET {{host}}/api/tournaments
+
+### Administrator archive (200, anonymous 401, delegated manager 403, negative skip 400)
+GET {{host}}/api/settings/archive?skip=0
+
+### Archived tournament results (404, including Administrator)
+GET {{host}}/api/tournaments/{{archivedTournamentId}}/results
 
 ### Player catalog with career summaries (200; metrics null without report visibility)
 # Matches count completed tournament maps, excluding Casual/Deathmatch and zero eligible-round entries.
@@ -85,5 +91,5 @@ GET {{host}}/api/settings/audit-logs?Page=0&PageSize=10&Sort=timestamp&Ascending
 # Actions: POST /api/tournaments/{id}/actions with fresh CSRF and
 # { "id": "<id>", "expectedVersion": "<detail.tournament.version>", "action": "cancel" }
 # Admin 200; anonymous 401; non-admin 403; missing CSRF 400; stale version/invalid phase 409.
-# Accepted actions: archive, restore, cancel, abort. No official-match start/completion action.
+# Accepted actions: archive, restore, cancel, abort. Only Administrator can restore using the archive item's version.
 # Refresh detail and catalog after each action. These requests remain pending live API acceptance.

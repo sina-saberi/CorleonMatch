@@ -21,6 +21,7 @@ public sealed class PlayerCareerQueryTests
         var query = new PlayerCareerQuery(db);
         var maps = query.MapQuery(["visible-player"], "visible-host").Take(128).ToQueryString();
         var players = query.PlayerQuery([Guid.NewGuid()], ["visible-player"], [Guid.NewGuid()]).ToQueryString();
+        Assert.Contains("IsArchived", maps);
         Assert.Contains("JOIN", maps);
         Assert.Contains("LEFT JOIN", players);
         Assert.Contains("MatchAnalysisRevisions", maps);

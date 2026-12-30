@@ -25,6 +25,7 @@ public sealed class TournamentStatisticsPublisher(IRepository<MapMatch> maps, IR
     {
         var map = await maps.FindAsync([mapId], token) ?? throw new InvalidOperationException("Map snapshot missing.");
         var tournament = await tournaments.FindAsync([map.TournamentId], token) ?? throw new InvalidOperationException("Tournament missing.");
+        if (tournament.IsArchived) return;
         if (tournament.Kind != CorleonMatch.Domain.Tournaments.Enums.SessionKind.Tournament)
         {
             foreach (var notification in notifications)

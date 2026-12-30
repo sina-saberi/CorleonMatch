@@ -16,7 +16,7 @@ public static class DownloadTournamentReplayHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
+        if (tournament.IsArchived || tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         if (!user.CanViewTournament(tournament.HostUserId)) throw new UnauthorizedAccessException();
         var capture = await captures.FindAsync([query.CaptureId], token) ?? throw new KeyNotFoundException();
         var map = await maps.FindAsync([capture.MapMatchId], token);

@@ -1,10 +1,10 @@
-import { Activity, ShieldCheck, Send, ScrollText, Settings } from 'lucide-react'
+import { Activity, Archive, ShieldCheck, Send, ScrollText, Settings } from 'lucide-react'
 import { Navigate, NavLink, Outlet, useMatch } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '@/features/auth/auth-queries'
 import { Button } from '@/components/ui/button'
 
-const tabs=[{key:'general',icon:Settings,permission:null},{key:'roles',icon:ShieldCheck,permission:'roles.manage'},{key:'telegram',icon:Send,permission:'telegram.manage'},{key:'logs',icon:ScrollText,permission:'audit.view'},{key:'monitoring',icon:Activity,permission:null}] as const
+const tabs=[{key:'general',icon:Settings,permission:null},{key:'roles',icon:ShieldCheck,permission:'roles.manage'},{key:'telegram',icon:Send,permission:'telegram.manage'},{key:'logs',icon:ScrollText,permission:'audit.view'},{key:'monitoring',icon:Activity,permission:null},{key:'archive',icon:Archive,permission:null}] as const
 export function SettingsPage(){
  const {t}=useTranslation()
  const {user}=useSession()

@@ -1,4 +1,5 @@
 import { livePlayersKey, type LivePlayerSnapshot } from './live-player-state'
+import { refreshSessionVisibility } from '@/features/tournaments/session-visibility'
 import { useEffect, useRef } from 'react'
 import { HttpError, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
 import { useQueryClient } from '@tanstack/react-query'
@@ -19,6 +20,7 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
     if (!userKey) return
     const connection = new HubConnectionBuilder().withUrl(realtime.TournamentsHubPath).withAutomaticReconnect().build()
     let disposed = false
+    let reconnecting = false
     let retry: ReturnType<typeof setTimeout> | undefined
     let heartbeat: ReturnType<typeof setInterval> | undefined
     let subscription = Promise.resolve()
@@ -61,6 +63,7 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
       if (disposed || connection.state !== HubConnectionState.Disconnected) return
       try {
         await connection.start()
+        if (reconnecting && !disposed) await refreshSessionVisibility(queryClient)
         await synchronize()
       } catch (error) {
         if (disposed) return
@@ -71,6 +74,9 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
         if (connection.state === HubConnectionState.Disconnected) retryStart()
       }
     }
+    connection.on(realtime.SessionVisibilityChanged, () => {
+      if (!disposed) void refreshSessionVisibility(queryClient)
+    })
     connection.on(realtime.CatalogChanged, () => { if (!disposed) void catalog() })
     connection.on(realtime.TournamentChanged, (change: TournamentChange) => { if (!disposed) void detail(change) })
     connection.on('LivePlayersChanged', (snapshot: LivePlayerSnapshot) => {
@@ -86,8 +92,8 @@ export function useTournamentRealtime(userKey: string | undefined, pathname: str
       expiry = setTimeout(() => queryClient.setQueryData(key, null), 5000)
     })
     connection.onreconnecting(clearLive)
-    connection.onreconnected(() => { void synchronize().catch(() => undefined) })
-    connection.onclose(() => { clearLive(); retryStart() })
+    connection.onreconnected(() => { void refreshSessionVisibility(queryClient); void synchronize().catch(() => undefined) })
+    connection.onclose(() => { reconnecting = true; clearLive(); retryStart() })
     resubscribe.current = () => { void subscribe().catch(() => undefined) }
     heartbeat = setInterval(() => {
       if (connection.state === HubConnectionState.Connected)

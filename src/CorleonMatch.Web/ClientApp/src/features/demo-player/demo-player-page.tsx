@@ -20,7 +20,7 @@ export function DemoPlayerPage() {
   const [choosing, setChoosing] = useState(false)
   const valid = uuid.test(tournamentId)
   const catalog = useGetTournamentReplays(tournamentId, { query: { enabled: valid, retry: false } })
-  const replay = captureId ? catalog.data?.replays.find(replay => replay.captureId === captureId)
+  const replay = catalog.isError ? undefined : captureId ? catalog.data?.replays.find(replay => replay.captureId === captureId)
     : catalog.data?.replays.find(replay => !mapId || replay.tournamentMapId === mapId)
   const roster = useMemo(() => catalog.data?.players.filter(player => player.tournamentMapId === replay?.tournamentMapId) ?? [], [catalog.data, replay?.tournamentMapId])
   const failed = !!tournamentId && !valid || catalog.isError || !!catalog.data && !replay

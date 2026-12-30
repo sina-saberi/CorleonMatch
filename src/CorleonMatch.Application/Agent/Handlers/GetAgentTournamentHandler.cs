@@ -21,7 +21,7 @@ public static class GetAgentTournamentHandler
         if (user is null) return null;
         var canViewAll = user.CanViewAllTournaments();
         if (!canViewAll && !user.CanViewOwnTournaments()) return null;
-        var t = (await tournaments.ListAsync(t => t.Id == query.Id && (canViewAll || t.HostUserId == user.Id),
+        var t = (await tournaments.ListAsync(t => t.Id == query.Id && !t.IsArchived && (canViewAll || t.HostUserId == user.Id),
             t => t, q => q.OrderBy(t => t.Id), 0, 1, cancellationToken)).SingleOrDefault();
         if (t is null) return null;
         var summary = AgentTournamentProjection.Summary(t, user);

@@ -5,6 +5,7 @@ using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Matches.Enums;
 
 namespace CorleonMatch.Application.Matches.Administration;
@@ -12,11 +13,13 @@ namespace CorleonMatch.Application.Matches.Administration;
 public static class RetryMatchAnalysisHandler
 {
     public static async Task<Guid> Handle(RetryMatchAnalysis command, IAuthenticationService authentication,
+        IRepository<MapMatch> maps, IRepository<Tournament> tournaments,
         IRepository<MatchAnalysisRevision> revisions, IRepository<MatchArtifact> artifacts, IUnitOfWork work,
         CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
+        await AnalysisVisibility.RequireVisibleMapAsync(command.MapMatchId, maps, tournaments, token);
         if (command.RequestId == Guid.Empty) throw new ArgumentException("Request ID is required.");
         var source = await revisions.FindAsync([command.RevisionId], token) ?? throw new KeyNotFoundException();
         if (source.MapMatchId != command.MapMatchId) throw new KeyNotFoundException();

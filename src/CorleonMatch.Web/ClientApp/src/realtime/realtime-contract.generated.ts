@@ -4,6 +4,7 @@ export const realtime = {
   TournamentsHubPath: "/hubs/tournaments",
   Subscribe: "Subscribe",
   CatalogChanged: "CatalogChanged",
+  SessionVisibilityChanged: "SessionVisibilityChanged",
   TournamentChanged: "TournamentChanged",
   IdentityChanged: "IdentityChanged",
   Heartbeat: "Heartbeat",

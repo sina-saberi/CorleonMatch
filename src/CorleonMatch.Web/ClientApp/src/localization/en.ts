@@ -10,7 +10,7 @@ export const en = {
     abort: 'Abort match',
     archive: 'Archive match',
     abortConfirm: 'Abort {{name}}? The hosting Agent will shut down its server when connected. Existing statistics and recordings will be preserved.',
-    archiveConfirm: 'Archive {{name}}? It will be hidden from the match list. Existing statistics and recordings will be preserved.',
+    archiveConfirm: 'Archive {{name}}? It will disappear from lists, replays and statistics. Only an administrator can restore it.',
     abortSucceeded: 'Match aborted. The hosting Agent will shut down its server when connected.',
     archiveSucceeded: 'Match archived.',
     configurationHelp: 'Review the map and rules. Configuration can be edited before the match starts.',
@@ -213,7 +213,13 @@ export const en = {
     interrupted: 'Upload paused. Resume when your connection is back.',
     invalid: 'This file could not be validated. Choose a valid GLB export.',
   },
+  sessionArchive: {
+    title: 'Archive', tournament: 'Tournament', restore: 'Restore', empty: 'No archived tournaments or matches.',
+    confirm: 'Restore {{name}}? Its results will count toward reports and player statistics again.',
+    failed: 'Could not restore this item. Refresh and try again.',
+  },
   "adminSettings": {
+    "archive": "Archive",
 
     "title": "Administration settings",
 
@@ -1478,7 +1484,7 @@ export const en = {
 
     "abort": "Abort tournament",
 
-    "archiveConfirm": "Archive {{name}}? It will be hidden from the normal tournament list without deleting its data.",
+    "archiveConfirm": "Archive {{name}}? It will disappear from lists, replays and statistics. Only an administrator can restore it.",
 
     "restoreConfirm": "Restore {{name}} to the normal tournament list?",
 

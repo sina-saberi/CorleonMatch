@@ -16,7 +16,7 @@ public static class GetTournamentReplaysHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
-        if (tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
+        if (tournament.IsArchived || tournament.Kind != SessionKind.Tournament) throw new KeyNotFoundException();
         if (!user.CanViewTournament(tournament.HostUserId)) throw new UnauthorizedAccessException();
         var mapRows = await maps.ListAsync(x => x.TournamentId == tournament.Id, x => x,
             q => q.OrderBy(x => x.Id), 0, 256, token);

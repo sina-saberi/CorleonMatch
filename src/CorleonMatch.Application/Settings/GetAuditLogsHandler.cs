@@ -7,10 +7,16 @@ using CorleonMatch.Domain.Identity.Constants;
 
 namespace CorleonMatch.Application.Settings;
 
+// Kept as a subquery so filtering applies to both the count and the requested page.
+public interface IArchivedSessionIds
+{
+    IQueryable<string> Query { get; }
+}
+
 public static class GetAuditLogsHandler
 {
     public static async Task<AuditLogPage> Handle(GetAuditLogsQuery query, IAuthenticationService authentication,
-        IRepository<AuditLog> logs, CancellationToken token)
+        IRepository<AuditLog> logs, IArchivedSessionIds archive, CancellationToken token)
     {
         var actor = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         if (!actor.HasPermission(Permissions.Administration.ViewAuditLogs)) throw new UnauthorizedAccessException();
@@ -23,7 +29,10 @@ public static class GetAuditLogsHandler
         var search = query.Search?.Trim().ToLowerInvariant() ?? "";
         var fromTime = query.FromTime ?? TimeOnly.MinValue;
         var beforeTime = query.BeforeTime ?? TimeOnly.MinValue;
+        var administrator = actor.Roles.Contains(SystemRoles.Administrator);
+        var archivedIds = archive.Query;
         Expression<Func<AuditLog, bool>> filter = row =>
+            (administrator || row.Resource != AuditResource.Tournament || !archivedIds.Contains(row.TargetId)) &&
             (action == null || row.Action == action) && (resource == null || row.Resource == resource) &&
             (search == "" || row.ActorName.ToLower().Contains(search) || row.TargetName.ToLower().Contains(search)) &&
             (query.FromDate == null || row.CreatedDate > query.FromDate || (row.CreatedDate == query.FromDate && row.CreatedTime >= fromTime)) &&

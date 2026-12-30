@@ -2,17 +2,20 @@ using CorleonMatch.Application.Authentication.Interfaces;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Domain.Identity.Constants;
 using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Tournaments.Entities;
 
 namespace CorleonMatch.Application.Matches.Administration;
 
 public static class GetMatchAnalysisHandler
 {
     public static async Task<AnalysisDetails> Handle(GetMatchAnalysis query, IAuthenticationService authentication,
+        IRepository<MapMatch> maps, IRepository<Tournament> tournaments,
         IRepository<MatchAnalysisRevision> revisions, IRepository<MatchPlayer> players,
         IRepository<MatchPlayerResult> results, IRepository<MatchRound> rounds, CancellationToken token)
     {
         var user = await authentication.CurrentUserAsync();
         if (user is null || !user.HasPermission(Permissions.Tournaments.ManageAll)) throw new UnauthorizedAccessException();
+        await AnalysisVisibility.RequireVisibleMapAsync(query.MapMatchId, maps, tournaments, token);
         var revision = await revisions.FindAsync([query.RevisionId], token) ?? throw new KeyNotFoundException();
         if (revision.MapMatchId != query.MapMatchId) throw new KeyNotFoundException();
         var roster = await players.ListAsync(x => x.MapMatchId == query.MapMatchId, x => x,

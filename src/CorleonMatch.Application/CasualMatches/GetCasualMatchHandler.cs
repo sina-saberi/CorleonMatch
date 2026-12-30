@@ -18,7 +18,7 @@ public static class GetCasualMatchHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var match = await tournaments.FindAsync([query.Id], token) ?? throw new KeyNotFoundException();
-        if (match.Kind == SessionKind.Tournament) throw new KeyNotFoundException();
+        if (match.IsArchived || match.Kind == SessionKind.Tournament) throw new KeyNotFoundException();
         var participant = match.Participants.Any(p => p.UserId == user.Id && p.Status != ParticipantStatus.Withdrawn);
         if (!user.CanViewTournament(match.HostUserId) && !(participant && user.CanViewOwnTournaments()))
             throw new UnauthorizedAccessException();

@@ -414,6 +414,8 @@ Restart Aspire. The analysis dispatcher processes pending revisions. Production 
 For troubleshooting, inspect Agent logs, Aspire Web logs, upload receipts and analysis status. Preserve existing volumes and evidence. See PROJECT.md for known limitations and acceptance status.
 ## Draft historical reports
 
+Archiving a tournament, casual match or deathmatch removes it from ordinary lists, dashboard activity, reports, player statistics and replay access. The underlying records and files are retained. Administrators can use **Settings → Archive** to restore a session and return it to its original visibility. A delegated manager can archive within their existing permissions. Only the Administrator role can browse the archive or restore a session.
+
 The authenticated GET /api/reports/matches?skip=0 endpoint pages through visible tournaments (follow nextSkip until null). Each row represents one completed map and its latest successful draft analysis; pending or failed retries do not duplicate or erase that revision. Reports use frozen roster identities, with nullable metrics for incomplete evidence. Period filters use the original capture receipt date because gameplay timestamps are not yet persisted. CT/T filters select per-round combat; map wins remain whole-map outcomes.
 
 Player profiles derive flash throws and average spending per round from live game-server telemetry. Spending capture uses the SourceMod DHooks extension and matching CS:S gamedata for the purchase hook. The profile shows covered-map counts when only part of a player's history has verified telemetry.

@@ -34,6 +34,7 @@ public static class RemoteAgentOperationHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([query.TournamentId], token) ?? throw new KeyNotFoundException();
+        if (tournament.IsArchived) throw new KeyNotFoundException();
         if (!user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
         var count = agents.Connections(user.Id);
@@ -48,6 +49,7 @@ public static class RemoteAgentOperationHandler
     {
         var user = await authentication.CurrentUserAsync() ?? throw new UnauthorizedAccessException();
         var tournament = await tournaments.FindAsync([command.TournamentId], token) ?? throw new KeyNotFoundException();
+        if (tournament.IsArchived) throw new KeyNotFoundException();
         if (!user.CanManageAgentTournament(tournament.HostUserId))
             throw new UnauthorizedAccessException();
         if (command.Action is not ("start" or "warmup" or "pause" or "resume" or "stop" or "abort" or "recover" or "join" or "reset" or "finish"))
@@ -56,7 +58,7 @@ public static class RemoteAgentOperationHandler
             command.Action == "finish" && tournament.Kind != SessionKind.Deathmatch ||
             command.Action == "abort" && tournament.Kind == SessionKind.Tournament)
             throw new ArgumentException("Operation is unavailable for this match type.");
-        if (tournament.IsArchived || tournament.Version != command.ExpectedVersion ||
+        if (tournament.Version != command.ExpectedVersion ||
             tournament.Status is not (TournamentStatus.Upcoming or TournamentStatus.Ongoing))
             throw new TournamentOperationRejectedException("TournamentChanged", "Tournament changed or has ended.");
         if (tournament.Kind != SessionKind.Tournament && command.Action == "start" && tournament.TeamMembers.Count == 0)
