@@ -1,3 +1,4 @@
+import { columnPinClassName } from '@/lib/table-column-pinning'
 import { StatisticExplanation } from '@/components/molecules/statistic-explanation'
 import { ContentState } from '@/components/organisms/content-state'
 import { ScrollableChartContainer } from '@/components/molecules/scrollable-chart-container'
@@ -93,7 +94,7 @@ export function ReportEconomyPage() {
       <CardContent className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead><tr className="border-b text-muted-foreground">
-            {columns.map(key => <SortableColumnHeader key={key} label={t(`reports.${key}`)}
+            {columns.map(key => <SortableColumnHeader key={key} pin={key === 'player' ? 'start' : undefined} label={t(`reports.${key}`)}
               className={key === 'player' ? 'text-start' : 'text-center'}
               direction={sort.key === key ? (sort.asc ? 'ascending' : 'descending') : undefined}
               onSort={() => setSort(old => ({ key, asc: old.key === key ? !old.asc : key === 'player' || key === 'costPerKill' }))}
@@ -101,7 +102,7 @@ export function ReportEconomyPage() {
           </tr></thead>
           <tbody>{rows.map(row => (
             <tr key={row.player.id} className="border-b last:border-0">
-              <td className="p-2"><PlayerIdentity name={row.player.name} playerId={row.player.id} avatar={row.player.avatar} /></td>
+              <td className={columnPinClassName('start', 'p-2')}><PlayerIdentity className="max-md:max-w-36" name={row.player.name} playerId={row.player.id} avatar={row.player.avatar} /></td>
               <td className="text-center tabular-nums">{n(row.rounds)}</td>
               <td className="text-center tabular-nums">{money(row.spending)}</td>
               <td className="text-center tabular-nums">{money(row.averagePurchase)}</td>

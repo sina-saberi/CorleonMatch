@@ -1,3 +1,4 @@
+import { columnPinClassName } from '@/lib/table-column-pinning'
 import { deathmatchKind } from './casual-match-labels'
 import { MatchDetailSummary } from '@/components/molecules/match-detail-summary'
 import { useTranslation } from 'react-i18next'
@@ -26,9 +27,9 @@ export function CasualMatchScoreSummary({ match }: { match: CasualMatchDetail })
     ]} />
     <Card><CardHeader><CardTitle>{t('casualMatches.report')}</CardTitle></CardHeader><CardContent className="overflow-x-auto">
       <table className="w-full text-start text-sm" aria-label={t('casualMatches.report')}>
-        <thead className="border-b text-muted-foreground"><tr>{columns.map(key => <th key={key} scope="col" className="px-2 py-3 text-start font-medium">{t(`casualMatches.${key}`)}</th>)}<th scope="col" className="px-2 py-3 text-end font-medium">{t('tournamentStats.kd')}</th></tr></thead>
+        <thead className="border-b text-muted-foreground"><tr>{columns.map(key => <th key={key} scope="col" className={columnPinClassName(key === 'player' ? 'start' : undefined, 'px-2 py-3 text-start font-medium', true)}>{t(`casualMatches.${key}`)}</th>)}<th scope="col" className="px-2 py-3 text-end font-medium">{t('tournamentStats.kd')}</th></tr></thead>
         <tbody className="divide-y">{[...match.players].sort((a, b) => Number(b.kills ?? -1) - Number(a.kills ?? -1)).map(player => <tr key={player.userId}>
-          <td className="px-2 py-3"><PlayerIdentity playerId={player.userId} name={player.name} /></td>
+          <td className={columnPinClassName('start', 'px-2 py-3')}><PlayerIdentity className="max-md:max-w-36" playerId={player.userId} name={player.name} /></td>
           {match.kind !== deathmatchKind && <td className="px-2 py-3">{t(player.team === 'Alpha' ? 'casualMatches.alpha' : 'casualMatches.bravo')}</td>}
           <td className="px-2 py-3 tabular-nums">{number(player.kills)}</td><td className="px-2 py-3 tabular-nums">{number(player.deaths)}</td>
           <td className="px-2 py-3 text-end tabular-nums text-primary">{player.kills == null || player.deaths == null || Number(player.deaths) === 0 ? '—' : number(Number(player.kills) / Number(player.deaths))}</td>
