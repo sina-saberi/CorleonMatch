@@ -2582,7 +2582,7 @@ in place; only version-controlled development work is included in the remote bac
 
 ### Pulse header menu and user popups — 2026-12-30
 
-- Added a send-icon Pulse button beside the avatar at all screen sizes. A blue
+- Added a bell-icon Pulse button beside the avatar at all screen sizes. A blue
   unseen indicator reflects the latest five website-published Pulses; the menu
   lists those records newest first. Drafts, scheduled, archived, future-dated and
   Telegram-only records are excluded. Closed polls remain readable.

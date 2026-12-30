@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Megaphone, Send, Vote } from 'lucide-react'
+import { Bell, Megaphone, Vote } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
@@ -39,7 +39,7 @@ export function PulseNotifications({ userId }: { userId: string }) {
   return <>
     <Popover open={menuOpen} onOpenChange={setMenuOpen}>
       <PopoverTrigger asChild><Button ref={trigger} type="button" variant="ghost" size="icon-lg" className="relative" aria-label={t(unseen ? 'pulse.notificationsUnseen' : 'pulse.notifications')} title={t('pulse.notifications')}>
-        <Send className="size-5" aria-hidden="true" />
+        <Bell className="size-5" aria-hidden="true" />
         {unseen && <span aria-hidden="true" className="absolute end-1 top-1 size-2 rounded-full bg-info ring-2 ring-card" />}
       </Button></PopoverTrigger>
       <PopoverContent align="end" className="dark max-h-[75dvh] w-80 max-w-[calc(100vw-2rem)] gap-1 overflow-y-auto p-1.5" onCloseAutoFocus={event => { if (activeId) event.preventDefault() }}>
