@@ -2542,3 +2542,83 @@ backup branches; the other clean worktree commits are already reachable through
 origin/dev. This authorization does not merge into master or deploy the migration.
 Local copies, ignored build/game artifacts, credentials and persistent data remain
 in place; only version-controlled development work is included in the remote backup.
+
+### Corleon Pulse client foundation — 2026-12-30
+
+- The owner requested all Pulse work remain on `sina/pulse-client`. Backend and
+  Telegram implementation remain pending while the client design is refined.
+- Added the administrator-only Pulse navigation, compact toolbar with separate
+  filter/sort/quick-action menus, summary cards, content table and details pages.
+  Draft creation, archive/restore and draft deletion use temporary client state.
+  Duplication was explicitly removed at the owner's request.
+- Poll drafts support at least two distinct answer options and a single-answer
+  selection preview. Vote submission and persistence are not implemented.
+- Announcement and poll summaries use a lazy-loaded Tiptap editor with formatting,
+  lists, links and undo/redo. Drafts retain structured content; details render
+  supported nodes as React elements, and table/search use derived plain text.
+  The existing 2,000-character summary limit remains in effect.
+- Verification: frontend build and lint passed. Non-UI checks verified rich-text
+  schema normalization, both draft types, formatted rendering, plain-text excerpts,
+  unsafe markup/link handling and character-limit calculations. The build retains
+  its bundle-size warning; npm audit reports an existing moderate minimatch issue
+  under the shadcn toolchain. Browser/editor interaction and visual acceptance
+  remain unverified. Computer-use/UI automation requires explicit confirmation
+  under AGENTS.md; none was used for the rich-text work.
+
+### Compact application header — 2026-12-30
+
+- Reduced header height and retained the supplied logo on mobile/tablet, with
+  desktop branding in the existing sidebar. The same avatar menu now serves all
+  screen sizes, containing the user name/profile link, full-row language control,
+  Agent download action and a separated red logout action.
+- Agent downloads reuse BottomSheet on mobile and a centered modal Dialog on desktop.
+  Opening downloads from the avatar menu closes that menu and opens a separate
+  sheet. Release refresh and return focus to the visible trigger are handled for
+  controlled openings as well as the existing standalone trigger. The desktop
+  dialog uses viewport centering instead of positioning against a hidden trigger.
+- Frontend build and lint passed; browser interaction, focus transitions and
+  responsive English/Persian visual acceptance remain unverified. No computer-use
+  or browser/desktop UI automation was performed.
+
+### Pulse header menu and user popups — 2026-12-30
+
+- Added a send-icon Pulse button beside the avatar at all screen sizes. A blue
+  unseen indicator reflects the latest five website-published Pulses; the menu
+  lists those records newest first. Drafts, scheduled, archived, future-dated and
+  Telegram-only records are excluded. Closed polls remain readable.
+- Each menu item opens a user-facing popup with its formatted summary and, for
+  polls, the predefined answer choices. This is separate from admin details and
+  is available to authenticated players without admin management permissions.
+- Added an automatic-opening setting for website content. Automatic updates open
+  one at a time, mark seen on opening and mark dismissed on closing; dismissed
+  content can still be reopened from the menu. One existing announcement fixture
+  demonstrates automatic opening. Per-user seen/dismissal/selection state uses
+  an in-memory Zustand store and survives navigation, but resets on page reload.
+  Durable server persistence, vote submission and publication remain pending.
+- Non-UI checks passed for latest-five ordering, publication eligibility,
+  automatic queue selection, seen/dismissed separation, manual reopening,
+  account isolation and valid poll-option selection. Frontend build/lint passed;
+  browser popup interactions and visual acceptance remain unverified. No UI
+  automation was used.
+
+### Table column pinning
+
+- Added reusable start/end column pinning at every viewport width, including
+  sortable headers. Header/body cells use opaque panel backgrounds and separate
+  stacking levels. Logical edges support English LTR and Persian RTL layouts.
+  The owner expanded the original mobile-only requirement: marked columns must
+  remain visible whenever a table scrolls horizontally, including desktop widths.
+- Rankings and Map Specialists pin player at the start and rating at the end.
+  Economy and Weapon Specialists also pin their player identity column.
+  Players pins player/actions; Pulse pins actions only. Mobile player names are
+  width-bounded to preserve space for scrolling the remaining columns.
+- Frontend build, lint and diff checks passed. Horizontal scrolling, sticky-cell
+  overlap and RTL visual acceptance remain unverified; no UI automation was used.
+- Extended the same player/rating pinning to the shared tournament and Casual
+  match leaderboard, including its loading skeleton. Deathmatch leaderboards
+  pin player only because they intentionally omit rating. The fallback match
+  score summary also pins player; duel matrices already pin their player column.
+- Moved shared match/tournament leaderboard scrolling into an inner container,
+  separate from CardContent padding, so the pinned rating reaches the clipped
+  scroll edge without exposing moving columns through the outer gutter. Applied
+  the same structure to the loading skeleton; visual acceptance remains pending.

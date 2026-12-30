@@ -12,6 +12,10 @@ to understand, develop, run and deploy on a modest machine.
 - Prefer the smallest maintainable solution. Do not introduce abstractions,
   dependencies, background workers or services merely for hypothetical reuse.
 - Preserve existing assets, user changes, configuration and persistent data.
+- Use the computer-use skill or browser/desktop UI automation only after the
+  owner explicitly confirms its use for the current task. Do not infer consent
+  from implementation, testing or verification requests. Without confirmation,
+  use non-UI checks and report any remaining visual verification as unverified.
 - Never commit, push, reset, delete persistent data or perform destructive
   migrations without explicit authorization.
 - If a requirement conflicts with these rules, explain the conflict and obtain
