@@ -2,6 +2,13 @@ using CorleonMatch.Realtime.Contracts.Models;
 
 namespace CorleonMatch.Application.Agent.Releases;
 
+public interface IAgentReleaseUploads
+{
+    Task<long> GetOffsetAsync(string owner, GetAgentReleaseUpload upload, CancellationToken token);
+    Task<AgentReleaseUploadProgress> StoreAsync(string owner, StoreAgentReleaseChunk chunk,
+        Func<Stream, Task> publish, CancellationToken token);
+}
+
 public interface IAgentReleaseStorage
 {
     Task<AgentRelease?> GetLatestAsync(CancellationToken token);

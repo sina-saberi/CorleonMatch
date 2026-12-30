@@ -17,6 +17,34 @@ GET {{host}}/api/agent/releases/download
 # @name agentReleaseCsrf
 GET {{host}}/api/auth/csrf
 
+### Resume a test upload (200 administrator, 401 anonymous, 403 non-admin, 409 conflicting release)
+# Replace sha256 and bytes with the full executable's digest and size in bytes.
+@sha256 = 0000000000000000000000000000000000000000000000000000000000000000
+@bytes = 92134271
+GET {{host}}/api/agent/releases/uploads/{{version}}/{{sha256}}?bytes={{bytes}}
+
+### Store a 524288-byte part (200, 400 invalid offset/size/hash, 413 oversized request)
+# Use an isolated environment. The final part publishes the validated executable.
+# Retry the same offset to check deduplication. Use receivedBytes for the next part.
+PUT {{host}}/api/agent/releases/uploads/{{version}}/{{sha256}}
+X-CSRF-TOKEN: {{agentReleaseCsrf.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=agent-chunk
+
+--agent-chunk
+Content-Disposition: form-data; name="bytes"
+
+{{bytes}}
+--agent-chunk
+Content-Disposition: form-data; name="offset"
+
+0
+--agent-chunk
+Content-Disposition: form-data; name="file"; filename="first.part"
+Content-Type: application/octet-stream
+
+< ./agent-first.part
+--agent-chunk--
+
 ### Publish a matching portable release (200, 400 invalid executable/version, 403 non-admin, 409 older/equal version)
 # Run this request against the intended release environment. It changes the latest version.
 POST {{host}}/api/agent/releases

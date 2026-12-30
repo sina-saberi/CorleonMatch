@@ -90,6 +90,8 @@ export const en = {
     current: 'Current release: {{version}}', version: 'Release version', file: 'Portable Agent executable', publish: 'Publish release',
     versionFormat: 'Enter three numbers separated by dots, such as 1.2.0.', fileFormat: 'Select an EXE file up to 512 MB.',
     uploading: 'Uploading release…', published: 'Release published.', versionConflict: 'Choose a version newer than the current release.',
+    preparing: 'Checking the executable…', resume: 'Resume upload', interrupted: 'Upload interrupted. Retry to resume.',
+    resumeHint: 'After a refresh, enter the same version and select the same EXE to resume. Partial uploads are kept for 7 days.',
     uploadFailed: 'Release upload failed. Verify the executable, version and connection.',
   },
   gameLinkCode: { manualCopy: 'The command is selected. Use your browser’s Copy action.', title: 'Link game account', description: 'Paste this command in game chat during warmup, or during a casual match. It replaces your current game link, works once, and expires after 20 minutes. Keep it private.', command: 'Game chat command', expires: 'Expires at {{time}}', expired: 'This code has expired. Generate a new one.', copy: 'Copy command', copied: 'Copied', regenerate: 'Generate new code', failed: 'Could not generate a code. Check your connection and participation permissions.' },

@@ -132,6 +132,8 @@ changes. The SSH account needs node access and permission to run `sudo k3s ctr`.
 The upload uses the existing private `~/corleonmatch-migration` directory.
 PostgreSQL, MinIO, and their volumes stay in service during the Web restart.
 
+To deploy local edits, run `./deploy/kubernetes/Update-Web.ps1 -IncludeWorkingTree`. This builds a distinct local image from tracked changes and new, non-ignored C# and client TypeScript sources in the Web, Application and Infrastructure projects. Review the working tree first. The default command builds HEAD.
+
 Replay assets live in the writable `corleonmatch-replay-asset-uploads` claim.
 Manage them through **Settings → Monitoring → Uploaded replay assets**.
 For a deployment using an earlier read-only asset mount, migrate its GLBs
@@ -293,6 +295,8 @@ To distribute the portable Windows x64 Agent, compile the current SourceMod plug
 The release is `artifacts/agent/releases/1.0.0/win-x64/CorleonMatch.Agent.exe`. The .NET runtime, Agent artwork, fonts and compiled Corleon plugin are bundled. Omit `-ApiUrl` to prompt for the HTTPS server origin on first launch. The Agent requests administrator privileges at runtime and runs without an installer or Windows startup registration. It still requires a compatible local game installation for game operations.
 
 Sign in to Web as an administrator and open **Administration settings → Agent releases**. Upload the executable with its matching three-part version. Versions must increase. Releases are stored in the private MinIO `corleonmatch-agent-releases` bucket (override with `Minio:AgentReleasesBucket` when isolating a deployment). The authenticated header download menu always downloads the current release. Keep this bucket in the existing object storage backup scope and use trusted HTTPS certificates.
+
+Web sends the Agent EXE in 512 KiB chunks. To resume after refreshing, sign in as the same administrator, enter the same version and reselect the same file. Web checks its SHA-256 and resumes at the last confirmed offset. Temporary files share the replay upload volume under `.uploads/agent`. The next upload check removes parts idle for seven days. The current release stays available until the entire executable passes validation and is stored in MinIO.
 
 After signing in, portable Agents check for newer releases periodically when idle, ask for approval, verify the downloaded size, SHA-256 and executable version, then replace the executable and restart. An active owned tournament defers the update. Settings, sessions and captures remain under LocalAppData/CorleonMatch or the selected data folder. Publish matching Web and Agent versions and test new releases before uploading them. The executable can also be replaced manually after exiting the Agent.
 

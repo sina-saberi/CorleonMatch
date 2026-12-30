@@ -5,7 +5,12 @@ import { useState } from 'react'
 import { Upload, PackageCheck, PackagePlus, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { getGetLatestAgentReleaseQueryKey, useGetLatestAgentRelease, usePublishAgentRelease } from '@/api/generated/agent-releases/agent-releases'
+import {
+  getAgentReleaseUpload, getGetLatestAgentReleaseQueryKey, storeAgentReleaseChunk, useGetLatestAgentRelease,
+} from '@/api/generated/agent-releases/agent-releases'
+import { formatNumber } from '@/lib/number-format'
+import { resolveLanguage } from '@/localization/i18n'
+import { useResumableUpload } from './use-resumable-upload'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,19 +19,18 @@ import { FileDropzone } from '@/components/ui/file-dropzone'
 import { ApiError } from '@/lib/api'
 
 export function AgentReleasePanel() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const [version, setVersion] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const latest = useGetLatestAgentRelease()
-  const upload = usePublishAgentRelease<ApiError>({ mutation: {
-    onSuccess: release => {
-      queryClient.setQueryData(getGetLatestAgentReleaseQueryKey(), { latest: release })
-      void queryClient.invalidateQueries({ queryKey: getGetLatestAgentReleaseQueryKey() })
-      setVersion('')
-      setFile(null)
-    },
-  } })
+  const { upload, fraction } = useResumableUpload({ progress: getAgentReleaseUpload, store: storeAgentReleaseChunk }, () => {
+    void queryClient.invalidateQueries({ queryKey: getGetLatestAgentReleaseQueryKey() })
+    setVersion('')
+    setFile(null)
+  })
+  const status = upload.error instanceof ApiError ? upload.error.status : null
+  const interrupted = upload.isError && status !== 400 && status !== 409 && status !== 413
   const validVersion = /^\d+\.\d+\.\d+$/.test(version)
   const validFile = file && /\.exe$/i.test(file.name) && file.size > 0 && file.size <= 512 * 1024 * 1024
   const valid = validVersion && validFile
@@ -34,12 +38,14 @@ export function AgentReleasePanel() {
   if (latest.isError) return <ContentState mode="error" onRetry={() => void latest.refetch()} />
   return <form className="flex min-w-0 flex-col gap-3" onSubmit={event => {
     event.preventDefault()
-    if (valid && file && !upload.isPending) upload.mutate({ data: { version, file } })
+    if (valid && file && !upload.isPending) upload.mutate({ file, name: version, chunkBytes: 512 * 1024 })
   }}>
     <SettingsActionBar actions={<>
-      {upload.isError && <p role="alert" className="text-sm text-destructive">{t(upload.error.status === 409 ? 'agentRelease.versionConflict' : 'agentRelease.uploadFailed')}</p>}
+      {upload.isError && <p role="alert" className="text-sm text-destructive">
+        {t(status === 409 ? 'agentRelease.versionConflict' : interrupted ? 'agentRelease.interrupted' : 'agentRelease.uploadFailed')}
+      </p>}
       {upload.isSuccess && <p role="status" className="text-sm text-primary">{t('agentRelease.published')}</p>}
-      <Button type="submit" disabled={!valid || upload.isPending}>{upload.isPending ? <LoaderCircle className="size-4 animate-spin"/> : <Upload className="size-4"/>}{t(upload.isPending ? 'agentRelease.uploading' : 'agentRelease.publish')}</Button>
+      <Button type="submit" disabled={!valid || upload.isPending}>{upload.isPending ? <LoaderCircle className="size-4 animate-spin"/> : <Upload className="size-4"/>}{t(upload.isPending ? 'agentRelease.uploading' : interrupted ? 'agentRelease.resume' : 'agentRelease.publish')}</Button>
     </>}>
       <PackageCheck className="size-7 text-primary"/>
       <div className="flex flex-col gap-1"><span className="text-xs text-muted-foreground">{t('agentRelease.currentLabel')}</span><span className="font-semibold">{latest.data?.latest ? 'v' + latest.data.latest.version : t('agentRelease.noRelease')}</span></div>
@@ -51,7 +57,13 @@ export function AgentReleasePanel() {
           {version !== '' && !validVersion && <p className="text-sm text-destructive">{t('agentRelease.versionFormat')}</p>}</div>
         <FileDropzone file={file} onChange={value => { setFile(value); upload.reset() }} accept=".exe" disabled={upload.isPending} title={t('agentRelease.dropFile')} hint={t('agentRelease.fileFormat')} browse={t('agentRelease.browse')} remove={t('agentRelease.removeFile')}/>
         {file && !validFile && <p role="alert" className="text-sm text-destructive">{t('agentRelease.fileFormat')}</p>}
-        {upload.isPending && <div role="status" aria-label={t('agentRelease.uploading')} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full w-full animate-pulse rounded-full bg-primary motion-reduce:animate-none"/></div>}
+        {!upload.isSuccess && <p className="text-sm text-muted-foreground">{t('agentRelease.resumeHint')}</p>}
+        {(upload.isPending || interrupted) && (fraction === null ? (
+          <p role="status" className="text-sm text-muted-foreground">{t('agentRelease.preparing')}</p>
+        ) : <div className="flex items-center gap-2">
+          <progress className="min-w-0 flex-1 accent-primary" max={1} value={fraction} aria-label={t('agentRelease.uploading')} />
+          <span className="text-sm tabular-nums">{formatNumber(fraction, resolveLanguage(i18n.resolvedLanguage), { style: 'percent' })}</span>
+        </div>)}
       </CardContent>
     </Card>
   </form>

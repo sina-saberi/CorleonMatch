@@ -26,8 +26,11 @@ import type {
 import type {
   AgentRelease,
   AgentReleaseCatalog,
+  AgentReleaseUploadProgress,
+  GetAgentReleaseUploadParams,
   ProblemDetails,
-  PublishAgentReleaseBody
+  PublishAgentReleaseBody,
+  StoreAgentReleaseChunkBody
 } from '../models';
 
 import { apiFetch } from '../../../lib/api';
@@ -238,7 +241,205 @@ export function useDownloadLatestAgentRelease<TData = Awaited<ReturnType<typeof 
 
 
 
-export const getPublishAgentReleaseUrl = () => {
+export const getGetAgentReleaseUploadUrl = (version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/agent/releases/uploads/${version}/${sha256}?${stringifiedParams}` : `/api/agent/releases/uploads/${version}/${sha256}`
+}
+
+export const getAgentReleaseUpload = async (version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams, options?: Parameters<typeof apiFetch>[1]): Promise<AgentReleaseUploadProgress> => {
+
+  return apiFetch<AgentReleaseUploadProgress>(getGetAgentReleaseUploadUrl(version,sha256,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAgentReleaseUploadQueryKey = (version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams,) => {
+    return [
+    `/api/agent/releases/uploads/${version}/${sha256}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAgentReleaseUploadQueryOptions = <TData = Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError = ProblemDetails>(version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentReleaseUploadQueryKey(version,sha256,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentReleaseUpload>>> = ({ signal }) => getAgentReleaseUpload(version,sha256,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: version !== null && version !== undefined && sha256 !== null && sha256 !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAgentReleaseUploadQueryResult = NonNullable<Awaited<ReturnType<typeof getAgentReleaseUpload>>>
+export type GetAgentReleaseUploadQueryError = ProblemDetails
+
+
+export function useGetAgentReleaseUpload<TData = Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError = ProblemDetails>(
+ version: string,
+    sha256: string,
+    params: undefined |  GetAgentReleaseUploadParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAgentReleaseUpload>>,
+          TError,
+          Awaited<ReturnType<typeof getAgentReleaseUpload>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAgentReleaseUpload<TData = Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError = ProblemDetails>(
+ version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAgentReleaseUpload>>,
+          TError,
+          Awaited<ReturnType<typeof getAgentReleaseUpload>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAgentReleaseUpload<TData = Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError = ProblemDetails>(
+ version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAgentReleaseUpload<TData = Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError = ProblemDetails>(
+ version: string,
+    sha256: string,
+    params?: GetAgentReleaseUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAgentReleaseUpload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAgentReleaseUploadQueryOptions(version,sha256,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getStoreAgentReleaseChunkUrl = (version: string,
+    sha256: string,) => {
+
+
+
+
+  return `/api/agent/releases/uploads/${version}/${sha256}`
+}
+
+export const storeAgentReleaseChunk = async (version: string,
+    sha256: string,
+    storeAgentReleaseChunkBody: StoreAgentReleaseChunkBody, options?: Parameters<typeof apiFetch>[1]): Promise<AgentReleaseUploadProgress> => {
+    const formData = new FormData();
+if(storeAgentReleaseChunkBody.bytes !== undefined) {
+ formData.append(`bytes`, storeAgentReleaseChunkBody.bytes.toString())
+ }
+
+if(storeAgentReleaseChunkBody.offset !== undefined) {
+ formData.append(`offset`, storeAgentReleaseChunkBody.offset.toString())
+ }
+
+if(storeAgentReleaseChunkBody.file !== undefined) {
+ formData.append(`file`, storeAgentReleaseChunkBody.file);
+ }
+
+  return apiFetch<AgentReleaseUploadProgress>(getStoreAgentReleaseChunkUrl(version,sha256),
+  {
+    ...options,
+    method: 'PUT'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getStoreAgentReleaseChunkMutationKey = () => ['storeAgentReleaseChunk'] as const;
+
+export const getStoreAgentReleaseChunkMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storeAgentReleaseChunk>>, TError,StoreAgentReleaseChunkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof storeAgentReleaseChunk>>, TError,StoreAgentReleaseChunkMutationVariables, TContext> => {
+
+const mutationKey = getStoreAgentReleaseChunkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof storeAgentReleaseChunk>>, StoreAgentReleaseChunkMutationVariables> = (props) => {
+          const {version,sha256,data} = props ?? {};
+
+          return  storeAgentReleaseChunk(version,sha256,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StoreAgentReleaseChunkMutationResult = NonNullable<Awaited<ReturnType<typeof storeAgentReleaseChunk>>>
+    export type StoreAgentReleaseChunkMutationBody = StoreAgentReleaseChunkBody
+    export type StoreAgentReleaseChunkMutationError = ProblemDetails
+    export type StoreAgentReleaseChunkMutationVariables = {version: string;sha256: string;data: StoreAgentReleaseChunkBody}
+
+    export const useStoreAgentReleaseChunk = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storeAgentReleaseChunk>>, TError,StoreAgentReleaseChunkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof storeAgentReleaseChunk>>,
+        TError,
+        StoreAgentReleaseChunkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStoreAgentReleaseChunkMutationOptions(options), queryClient);
+    }
+    export const getPublishAgentReleaseUrl = () => {
 
 
 

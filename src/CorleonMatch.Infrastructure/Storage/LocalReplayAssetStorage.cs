@@ -14,7 +14,7 @@ public sealed class LocalReplayAssetStorage(IConfiguration configuration, IHostE
     private readonly SemaphoreSlim[] uploadLocks = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1)).ToArray();
     private const int ChunkBytes = ReplayAssetUploadHandler.ChunkBytes;
 
-    private string UploadRoot
+    internal string UploadRoot
     {
         get
         {

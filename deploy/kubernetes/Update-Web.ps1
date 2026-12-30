@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_.-]*@[A-Za-z0-9][A-Za-z0-9.-]*$')]
-    [string]$SshTarget = 'sina@192.168.0.219'
+    [string]$SshTarget = 'sina@192.168.0.219',
+    [switch]$IncludeWorkingTree
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,7 +20,6 @@ if ($revision -notmatch '^[0-9a-f]{12,40}$') {
     throw 'Could not determine the committed revision to deploy.'
 }
 
-$image = "docker.io/library/corleonmatch-web:$revision"
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
 $workName = 'corleonmatch-update-' + [Guid]::NewGuid().ToString('N')
 $work = Join-Path $tempRoot $workName
@@ -31,8 +31,38 @@ try {
     New-Item -ItemType Directory -Path $source | Out-Null
     $sourceArchive = Join-Path $work 'source.tar'
     $imageArchive = Join-Path $work $archiveName
-    Write-Host "Building committed revision $revision."
-    Invoke-Checked git @('-C', $repository, 'archive', '--format=tar', "--output=$sourceArchive", $revision)
+    if ($IncludeWorkingTree) {
+        # Snapshot local source without changing the checkout, real staging area or branch.
+        $originalIndex = $env:GIT_INDEX_FILE
+        try {
+            $env:GIT_INDEX_FILE = Join-Path $work 'source.index'
+            Invoke-Checked git @('-C', $repository, 'read-tree', 'HEAD')
+            $changed = Invoke-Checked git @('-C', $repository, '-c', 'core.safecrlf=false', 'diff', '--name-only', 'HEAD', '--', '.')
+            # Include new source files and generated client types, excluding local configuration and artifacts.
+            $newSources = Invoke-Checked git @('-C', $repository, 'ls-files', '--others', '--exclude-standard', '--',
+                'src/CorleonMatch.Application/*.cs', 'src/CorleonMatch.Infrastructure/*.cs',
+                'src/CorleonMatch.Web/*.cs', 'src/CorleonMatch.Web/ClientApp/src/*.ts',
+                'src/CorleonMatch.Web/ClientApp/src/*.tsx')
+            $paths = @($changed) + @($newSources) | Where-Object { $_ }
+            if ($paths) {
+                Invoke-Checked git (@('-C', $repository, '-c', 'core.safecrlf=false', '--literal-pathspecs', 'add', '-A', '--') + @($paths))
+            }
+            $tree = Invoke-Checked git @('-C', $repository, 'write-tree')
+        }
+        finally {
+            $env:GIT_INDEX_FILE = $originalIndex
+        }
+        if ($tree -notmatch '^[0-9a-f]{40,64}$') { throw 'Could not snapshot the working tree.' }
+        $revision = 'local-' + $tree.Substring(0, 12)
+        $archiveSource = $tree
+        Write-Host "Building local source snapshot $revision."
+    }
+    else {
+        $archiveSource = $revision
+        Write-Host "Building committed revision $revision."
+    }
+    $image = "docker.io/library/corleonmatch-web:$revision"
+    Invoke-Checked git @('-C', $repository, 'archive', '--format=tar', "--output=$sourceArchive", $archiveSource)
     Invoke-Checked tar @('-xf', $sourceArchive, '-C', $source)
     $extractorBuild = Join-Path $source 'src/CorleonMatch.NativeExtractor/build.sh'
     $shellSource = [IO.File]::ReadAllText($extractorBuild).Replace("`r`n", "`n")

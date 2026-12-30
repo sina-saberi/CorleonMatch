@@ -1,5 +1,10 @@
 # CorleonMatch project record
 
+## Resumable Agent uploads
+
+- Settings uploads the executable in 512 KiB parts. Server progress is scoped to the administrator, version, byte count and SHA-256. The final verification uses the existing executable checks and conditional MinIO publication.
+- Verified with isolated PostgreSQL, MinIO and Chrome. A 92 MB release survived retry, server restart, page refresh and loss of the final response. The downloaded SHA-256 matched the input.
+
 ## Archive visibility — 2026-12-30
 
 - Archived sessions are excluded before pagination and aggregation across the dashboard, catalogs, historical results and career statistics. Detail, analysis and replay requests reject archived sessions. Settings → Archive provides administrator-only browsing and version-checked restoration.
