@@ -86,3 +86,9 @@ X-CSRF-TOKEN: {{pulseReadAllCsrf.response.body.$.token}}
 
 ### Bulk read without CSRF must be rejected (400)
 POST {{host}}/api/pulse/read-all
+
+### Administrator viewer list (200 with pulse.manage; 403 for ordinary players; 404 for unknown Pulse)
+GET {{host}}/api/pulse/admin/{{pulseCreated.response.body.$.id}}/viewers?page=0&pageSize=10
+
+### Invalid viewer pagination (400 for authorized administrator)
+GET {{host}}/api/pulse/admin/{{pulseCreated.response.body.$.id}}/viewers?pageSize=51

@@ -490,6 +490,12 @@ than the latest five, and clears their automatic-opening eligibility. New
 publications remain unread. Existing votes, dismissal timestamps and other
 accounts are unchanged. Read state survives refresh and sign-in on another device.
 
+Administrators with `pulse.manage` can see a paginated viewer list in each Pulse's
+details, showing display names and first-read times. It uses the same saved
+website read states as the viewer count, including Mark all as read. Telegram
+group-only views are not individually tracked. No email, account credentials or
+individual poll answers are included in the viewer response.
+
 Manual Telegram publications retain the editor's bold, italic, underline,
 strikethrough and safe links using standard Bot API text entities; paragraphs,
 bullets and numbered lists retain their text structure. Premium is not required.

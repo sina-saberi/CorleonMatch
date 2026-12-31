@@ -14,6 +14,7 @@ import { PulseStatusBadge, PulseChannels } from './pulse-indicators'
 import { PulsePollPreview } from './pulse-poll-preview'
 import { PulseSummaryView } from './pulse-summary-view'
 import { summaryText } from './pulse-summary'
+import { PulseViewers } from './pulse-viewers'
 
 export function PulseDetailsPage() {
   const { id } = useParams()
@@ -48,5 +49,6 @@ export function PulseDetailsPage() {
         </dl>
       </CardContent></Card>
     </div>
+    <PulseViewers key={item.id} pulseId={item.id} />
   </div>
 }

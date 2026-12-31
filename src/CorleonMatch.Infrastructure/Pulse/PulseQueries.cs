@@ -7,6 +7,21 @@ namespace CorleonMatch.Infrastructure.Pulse;
 
 internal sealed class PulseQueries(ApplicationDbContext db) : IPulseQueries
 {
+    public async Task<PulseViewerPage> ViewersAsync(Guid id, int page, int pageSize, CancellationToken token)
+    {
+        if (!await db.Set<PulsePost>().AnyAsync(post => post.Id == id, token)) throw new KeyNotFoundException();
+        var viewers = from state in db.Set<PulseUserState>().AsNoTracking()
+            join user in db.Users.AsNoTracking() on state.UserId equals user.Id
+            where state.PulseId == id && state.SeenDate != null && state.SeenTime != null
+            select new { UserId = user.Id, Name = user.DisplayName, ReadDate = state.SeenDate!.Value, ReadTime = state.SeenTime!.Value };
+        var total = await viewers.CountAsync(token);
+        var current = Math.Min(page, Math.Max(0, (total - 1) / pageSize));
+        var items = await viewers.OrderByDescending(viewer => viewer.ReadDate).ThenByDescending(viewer => viewer.ReadTime)
+            .ThenBy(viewer => viewer.UserId).Skip(current * pageSize).Take(pageSize)
+            .Select(viewer => new PulseViewer(viewer.UserId, viewer.Name, viewer.ReadDate, viewer.ReadTime)).ToArrayAsync(token);
+        return new(items, total, current, pageSize);
+    }
+
     private IQueryable<PulsePost> Unread(string userId, DateTime now) => Visible(db.Set<PulsePost>().AsNoTracking(), now)
         .Where(post => !db.Set<PulseUserState>().Any(state => state.PulseId == post.Id && state.UserId == userId && state.SeenDate != null));
 

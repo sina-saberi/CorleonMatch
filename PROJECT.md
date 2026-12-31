@@ -2861,3 +2861,25 @@ in place; only version-controlled development work is included in the remote bac
   real Wolverine tests cover authentication and ordinary-player access. No schema
   migration, live data mutation, deployment or UI automation was performed.
   PostgreSQL/HTTP and browser acceptance remain unverified; changes are uncommitted.
+
+### Pulse viewer list — 2026-12-30
+
+- Added an administrator-only Viewers section to announcement/poll details,
+  using the existing card, avatar and pagination components. It lists display
+  names and first-read times, newest first, with loading/empty/error states and
+  localized English/Persian copy, dates and counts.
+- Added bounded GET /api/pulse/admin/{id}/viewers, protected by pulse.manage in
+  its Wolverine handler. The response contains only user ID, display name and
+  separate read date/time; no credentials, email or poll answer identities.
+  Generated Orval contracts and HTTP requests were updated. Repeated reads remain
+  one viewer per account and preserve the first-read time. Counts reflect website
+  read state, including Mark all as read; Telegram-only views cannot be listed.
+- Uses existing persisted read records, with no database migration. Live
+  database/Telegram data and running services were not changed. Browser and
+  PostgreSQL acceptance remain unverified; implementation is not committed.
+- Validation: frontend build/lint, API generation/drift check and 29 offline
+  Pulse/Telegram tests passed. Viewer tests cover ordinary-player/anonymous
+  rejection, administrator access, paging limits, distinct readers, stable
+  first-read timestamps, empty/missing records and excluding other Pulse data.
+  Query ordering was corrected after an initial translation failure. Existing
+  frontend bundle-size and offline-export static-files warnings remain.

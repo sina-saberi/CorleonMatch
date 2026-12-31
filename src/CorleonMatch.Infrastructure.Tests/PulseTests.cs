@@ -46,6 +46,7 @@ public sealed class PulseTests
         {
             async Task<T> Call<T>(object message) { using var scope = host.Services.CreateScope(); return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<T>(message); }
             var editor = new PulseEditor("poll", "Handler poll", PulseContent.Plain("Rich summary").Json, true, false, true, false, ["Yes", "No"], null, null, null);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<PulseViewerPage>(new GetPulseViewers(Guid.NewGuid())));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<int>(new MarkAllPulsesRead()));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<Guid>(new SavePulse(null, editor)));
             auth.Actor = new("a", "Admin", [SystemRoles.Administrator]);
@@ -53,6 +54,7 @@ public sealed class PulseTests
             var draft = await Call<PulseView>(new GetPulse(id, true)); Assert.Equal("draft", draft.Status);
             await Call<Guid>(new ManagePulse(id, draft.Version, "publish"));
             auth.Actor = new("b", "Player", [SystemRoles.Player]);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<PulseViewerPage>(new GetPulseViewers(id)));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<PulseView>(new GetPulse(id, true)));
             var inbox = await Call<PulseInbox>(new GetPulseInbox()); Assert.Single(inbox.Items); Assert.Single(inbox.Automatic);
             Assert.Equal(1, await Call<int>(new MarkAllPulsesRead()));
@@ -64,6 +66,9 @@ public sealed class PulseTests
             var saved = await Call<PulseView>(new GetPulse(id)); Assert.True(saved.Dismissed); Assert.Equal(1, saved.Votes);
             Assert.Empty((await Call<PulseInbox>(new GetPulseInbox())).Automatic);
             auth.Actor = new("a", "Admin", [SystemRoles.Administrator]);
+            Assert.Single((await Call<PulseViewerPage>(new GetPulseViewers(id))).Items);
+            await Assert.ThrowsAsync<ArgumentException>(() => Call<PulseViewerPage>(new GetPulseViewers(id, -1)));
+            await Assert.ThrowsAsync<ArgumentException>(() => Call<PulseViewerPage>(new GetPulseViewers(id, PageSize: 51)));
             await Call<Guid>(new ManagePulse(id, saved.Version, "archive"));
             var archived = await Call<PulseView>(new GetPulse(id, true));
             await Assert.ThrowsAsync<InvalidOperationException>(() => Call<Guid>(new ManagePulse(id, archived.Version, "restore")));
@@ -184,6 +189,34 @@ public sealed class PulseTests
     }
 
     private static PulsePublicationService Publisher(ApplicationDbContext db, ITelegramBotClient bot, TimeProvider? clock = null) => new(db, bot, new ConfigurationBuilder().Build(), NullLogger<PulsePublicationService>.Instance, clock);
+
+    [Fact]
+    public async Task ViewerListUsesUniqueReadStatesAndReturnsOnlyNamesAndFirstReadTimes()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var now = DateTime.UtcNow.AddHours(-1);
+        var post = Poll(now); post.Publish(null, null, now);
+        var other = Poll(now); other.Publish(null, null, now);
+        db.AddRange(post, other); await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("INSERT INTO \"AspNetUsers\" (\"Id\", \"DisplayName\") VALUES ('c', 'Unread user'); UPDATE \"AspNetUsers\" SET \"DisplayName\"='سینا' WHERE \"Id\"='a';");
+        var first = PulseUserState.Create(post.Id, "a"); first.Observe(false, now);
+        var second = PulseUserState.Create(post.Id, "b"); second.Observe(true, now.AddMinutes(5));
+        var unread = PulseUserState.Create(post.Id, "c");
+        var otherRead = PulseUserState.Create(other.Id, "c"); otherRead.Observe(false, now);
+        db.AddRange(first, second, unread, otherRead); await db.SaveChangesAsync();
+        first.Observe(false, now.AddMinutes(10)); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
+        var queries = new PulseQueries(db);
+        var page = await queries.ViewersAsync(post.Id, 0, 1, default);
+        Assert.Equal(2, page.Total); Assert.Equal("b", Assert.Single(page.Items).UserId);
+        var last = await queries.ViewersAsync(post.Id, int.MaxValue, 1, default);
+        Assert.Equal(1, last.Page); var viewer = Assert.Single(last.Items);
+        Assert.Equal("a", viewer.UserId); Assert.Equal("سینا", viewer.Name);
+        Assert.Equal(now, viewer.ReadDate.ToDateTime(viewer.ReadTime));
+        Assert.DoesNotContain((await queries.ViewersAsync(post.Id, 0, 50, default)).Items, row => row.UserId == "c");
+        var empty = Poll(now); db.Add(empty); await db.SaveChangesAsync();
+        Assert.Empty((await queries.ViewersAsync(empty.Id, 0, 10, default)).Items);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => queries.ViewersAsync(Guid.NewGuid(), 0, 10, default));
+    }
 
     [Fact]
     public async Task MarkAllReadIncludesOlderPagesAndExcludesHiddenAndOtherAccounts()
@@ -346,7 +379,7 @@ public sealed class PulseTests
             var connection = new SqliteConnection("Data Source=:memory:"); await connection.OpenAsync();
             var fixture = new PulseDatabase(connection); await using var db = fixture.Context();
             // Supply only the predecessor identity key table; apply the actual new migration, not EnsureCreated.
-            await db.Database.ExecuteSqlRawAsync("CREATE TABLE \"AspNetUsers\" (\"Id\" TEXT NOT NULL PRIMARY KEY); INSERT INTO \"AspNetUsers\" VALUES ('a'), ('b');");
+            await db.Database.ExecuteSqlRawAsync("CREATE TABLE \"AspNetUsers\" (\"Id\" TEXT NOT NULL PRIMARY KEY, \"DisplayName\" TEXT NOT NULL DEFAULT ''); INSERT INTO \"AspNetUsers\" (\"Id\", \"DisplayName\") VALUES ('a', 'Admin'), ('b', 'Player');");
             foreach (Migration migration in new Migration[] { new AuditFoundation(), new PulseFoundation() })
             {
                 migration.ActiveProvider = db.Database.ProviderName!;

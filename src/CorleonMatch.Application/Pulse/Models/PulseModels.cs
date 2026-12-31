@@ -19,6 +19,8 @@ public sealed record PulseView(Guid Id, Guid Version, string Type, string Status
 public sealed record PulseCounts(int Total, int Live, int Drafts, int Scheduled);
 public sealed record PulseCatalog(IReadOnlyList<PulseView> Items, int Total, int Page, int PageSize, PulseCounts Counts);
 public sealed record PulseInbox(IReadOnlyList<PulseView> Items, IReadOnlyList<PulseView> Automatic, int Unseen);
+public sealed record PulseViewer(string UserId, string Name, DateOnly ReadDate, TimeOnly ReadTime);
+public sealed record PulseViewerPage(IReadOnlyList<PulseViewer> Items, int Total, int Page, int PageSize);
 
 public interface IPulseQueries
 {
@@ -27,4 +29,5 @@ public interface IPulseQueries
     Task<PulseView> DetailAsync(Guid id, string userId, bool administration, CancellationToken token);
     Task<PulseInbox> InboxAsync(string userId, CancellationToken token);
     Task<IReadOnlyList<Guid>> UnreadIdsAsync(string userId, DateTime now, int skip, int take, CancellationToken token);
+    Task<PulseViewerPage> ViewersAsync(Guid id, int page, int pageSize, CancellationToken token);
 }

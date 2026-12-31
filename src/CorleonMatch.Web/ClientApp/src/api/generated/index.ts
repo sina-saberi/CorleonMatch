@@ -16,6 +16,7 @@ export * from './player-avatars/player-avatars';
 export * from './players/players';
 export * from './pulse-administration/pulse-administration';
 export * from './pulse-audience/pulse-audience';
+export * from './pulse-engagement/pulse-engagement';
 export * from './pulse-operations/pulse-operations';
 export * from './pulse-read-state/pulse-read-state';
 export * from './replay-assets/replay-assets';
