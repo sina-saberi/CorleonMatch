@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { GetPulseAdminCatalogParams, PulseEditor } from '@/api/generated/models'
 import { createPulse, deletePulse, updatePulse, useGetPulseAdmin, useGetPulseAdminCatalog } from '@/api/generated/pulse-administration/pulse-administration'
 import { archivePulse, closePulse, publishPulse, restorePulse, retryPulseTelegram } from '@/api/generated/pulse-operations/pulse-operations'
-import { getGetPulseInboxQueryKey, observePulse, useGetPulse, useGetPulseInbox, votePulse } from '@/api/generated/pulse-audience/pulse-audience'
+import { getGetPulseInboxQueryKey, useGetPulse, useGetPulseInbox, votePulse } from '@/api/generated/pulse-audience/pulse-audience'
+import { markAllPulsesRead, observePulse } from '@/api/generated/pulse-read-state/pulse-read-state'
 import { pulseItem, type PulseItem } from './pulse-data'
 
 export function usePulseInvalidation() {
@@ -17,6 +18,10 @@ export function usePulseUserDetail(id: string | null) { return useGetPulse(id ??
 export function usePulseInbox(userId: string) {
   return useGetPulseInbox({ query: { queryKey: [...getGetPulseInboxQueryKey(), userId], refetchInterval: 15_000,
     select: data => ({ ...data, items: data.items.map(pulseItem), automatic: data.automatic.map(pulseItem) }) } })
+}
+export function useMarkAllPulsesRead() {
+  const invalidate = usePulseInvalidation()
+  return useMutation({ mutationFn: () => markAllPulsesRead(), retry: false, onSuccess: invalidate })
 }
 export function useSavePulseDraft(id?: string) {
   const invalidate = usePulseInvalidation()

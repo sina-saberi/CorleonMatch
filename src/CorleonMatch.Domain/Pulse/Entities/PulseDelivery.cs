@@ -27,6 +27,11 @@ public sealed class PulseDelivery
     }
     public bool Ready(DateTime now) => Status == "pending" || Status == "failed" && Attempts < 5 && (!RetryDate.HasValue || RetryDate.Value.ToDateTime(RetryTime!.Value) <= now);
     public void Begin(DateTime now) { Status = "sending"; Attempts++; ErrorCode = null; Touch(now); }
+    public void Expire(DateTime now)
+    {
+        if (MessageId.HasValue || Status is "sending" or "uncertain" or "expired") return;
+        Status = "expired"; ErrorCode = "publication_expired"; RetryDate = null; RetryTime = null; Touch(now);
+    }
     public void Sent(int messageId, string hash, Guid contentVersion, DateTime now) { MessageId = messageId; SentHash = hash; SentContentVersion = contentVersion; Status = "sent"; ErrorCode = null; Attempts = 0; RetryDate = null; RetryTime = null; Touch(now); }
     public void Failed(bool uncertain, string errorCode, DateTime now)
     {

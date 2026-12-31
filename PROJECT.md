@@ -2818,3 +2818,46 @@ in place; only version-controlled development work is included in the remote bac
 - Both JSON files validated; no live deployment, token change or Telegram send
   was performed. The production destination changes when the updated config is
   published and Web restarts.
+
+### Telegram publication cutoff — 2026-12-30
+
+- First-time Telegram sends stop at 24 hours from intended publication, including
+  pending/failed deliveries, worker downtime and destination changes. Expired
+  records use `expired` / `publication_expired`; administration shows a localized
+  Delivery expired status and no retry action. Manual retry cannot bypass the
+  cutoff, including uncertain first sends. Uncertain outcomes retain their
+  unconfirmed status rather than claiming that Telegram never received them.
+- Tournament source posts preserve original event times: creation for
+  announcements and completed-run time for results/highlights. Discovering a
+  historical tournament or updating its text does not restart the clock.
+  Existing delivered messages can still be edited for readiness/poll closure
+  and demo links. Website visibility and voting are unaffected.
+- No schema migration or new worker was introduced. Solution Release build,
+  frontend build/lint and all 27 targeted offline Pulse/Telegram tests passed.
+  Tests cover the exact cutoff, scheduling versus draft age, failed-send expiry
+  across worker restart, retry rejection, historical source discovery and
+  editing an existing message after cutoff. Existing bundle-size warning remains;
+  live Telegram and PostgreSQL acceptance are unverified. Changes are not yet
+  committed or deployed.
+
+### Mark all Pulse notifications as read — 2026-12-30
+
+- Added a localized Mark all as read action beside the notification-menu title,
+  disabled while saving or when no unread items remain. Success/failure feedback
+  uses the existing toast. The unread badge counts all visible website posts,
+  including history beyond the latest five menu entries.
+- Added authenticated, antiforgery-protected POST /api/pulse/read-all with a
+  Wolverine handler and server-side per-user read state. Bounded query batches
+  are saved through one unit-of-work boundary. Existing single-read URL remains
+  compatible, grouped into PulseReadStateController with the bulk-read action.
+  Generated Orval code and named HTTP acceptance requests were updated.
+- Bulk read skips drafts, future/scheduled, archived, expired announcement and
+  Telegram-only posts. It clears automatic opening via seen state without
+  changing dismissal timestamps, votes or other accounts. New posts stay unread.
+- Verification: solution Release and frontend builds, lint, API generation and
+  explicit drift check passed; all 28 targeted offline tests passed. Bulk tests
+  cover more than one batch, persistence, repeat-call idempotence, account
+  isolation, unchanged votes/read timestamps and fresh subsequent publications;
+  real Wolverine tests cover authentication and ordinary-player access. No schema
+  migration, live data mutation, deployment or UI automation was performed.
+  PostgreSQL/HTTP and browser acceptance remain unverified; changes are uncommitted.

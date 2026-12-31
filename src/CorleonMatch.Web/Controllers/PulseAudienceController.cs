@@ -16,12 +16,6 @@ public sealed class PulseAudienceController(IMessageBus bus) : ControllerBase
     public Task<PulseCatalog> History(CancellationToken token, int page = 0) => bus.InvokeAsync<PulseCatalog>(new GetPulseCatalog(false, Page: page), token);
     [HttpGet("{id:guid}", Name = "GetPulse"), ProducesResponseType<PulseView>(200)]
     public Task<PulseView> Detail(Guid id, CancellationToken token) => bus.InvokeAsync<PulseView>(new GetPulse(id), token);
-    [HttpPost("{id:guid}/read", Name = "ObservePulse"), ProducesResponseType<PulseView>(200)]
-    public async Task<PulseView> Observe(Guid id, PulseReadRequest request, CancellationToken token)
-    {
-        await bus.InvokeAsync<Guid>(new ObservePulse(id, request.Dismiss), token);
-        return await bus.InvokeAsync<PulseView>(new GetPulse(id), token);
-    }
     [HttpPost("{id:guid}/vote", Name = "VotePulse"), ProducesResponseType<PulseView>(200)]
     public async Task<PulseView> Vote(Guid id, PulseVoteRequest request, CancellationToken token)
     {

@@ -26,4 +26,5 @@ public interface IPulseQueries
         bool oldest, int page, int pageSize, CancellationToken token);
     Task<PulseView> DetailAsync(Guid id, string userId, bool administration, CancellationToken token);
     Task<PulseInbox> InboxAsync(string userId, CancellationToken token);
+    Task<IReadOnlyList<Guid>> UnreadIdsAsync(string userId, DateTime now, int skip, int take, CancellationToken token);
 }

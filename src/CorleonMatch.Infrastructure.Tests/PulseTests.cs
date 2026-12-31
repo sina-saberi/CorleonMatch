@@ -46,6 +46,7 @@ public sealed class PulseTests
         {
             async Task<T> Call<T>(object message) { using var scope = host.Services.CreateScope(); return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<T>(message); }
             var editor = new PulseEditor("poll", "Handler poll", PulseContent.Plain("Rich summary").Json, true, false, true, false, ["Yes", "No"], null, null, null);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<int>(new MarkAllPulsesRead()));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<Guid>(new SavePulse(null, editor)));
             auth.Actor = new("a", "Admin", [SystemRoles.Administrator]);
             var id = await Call<Guid>(new SavePulse(null, editor));
@@ -54,6 +55,9 @@ public sealed class PulseTests
             auth.Actor = new("b", "Player", [SystemRoles.Player]);
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<PulseView>(new GetPulse(id, true)));
             var inbox = await Call<PulseInbox>(new GetPulseInbox()); Assert.Single(inbox.Items); Assert.Single(inbox.Automatic);
+            Assert.Equal(1, await Call<int>(new MarkAllPulsesRead()));
+            Assert.Equal(0, (await Call<PulseInbox>(new GetPulseInbox())).Unseen);
+            Assert.Equal(0, await Call<int>(new MarkAllPulsesRead()));
             await Call<Guid>(new ObservePulse(id, true));
             await Call<Guid>(new VotePulse(id, inbox.Items[0].Answers[0].Id));
             await Assert.ThrowsAsync<InvalidOperationException>(() => Call<Guid>(new VotePulse(id, inbox.Items[0].Answers[1].Id)));
@@ -179,7 +183,122 @@ public sealed class PulseTests
         await service.DispatchAsync(config, default); Assert.Equal("sent", delivery.Status); Assert.Equal(2, bot.Calls.Count);
     }
 
-    private static PulsePublicationService Publisher(ApplicationDbContext db, ITelegramBotClient bot) => new(db, bot, new ConfigurationBuilder().Build(), NullLogger<PulsePublicationService>.Instance);
+    private static PulsePublicationService Publisher(ApplicationDbContext db, ITelegramBotClient bot, TimeProvider? clock = null) => new(db, bot, new ConfigurationBuilder().Build(), NullLogger<PulsePublicationService>.Instance, clock);
+
+    [Fact]
+    public async Task MarkAllReadIncludesOlderPagesAndExcludesHiddenAndOtherAccounts()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var now = DateTime.UtcNow.AddMinutes(-1);
+        var posts = Enumerable.Range(0, 105).Select(_ => { var post = Poll(now); post.Publish(null, null, now); return post; }).ToArray();
+        db.AddRange(posts);
+        var draft = Poll(now);
+        var scheduled = Poll(now); scheduled.Publish(DateOnly.FromDateTime(now.AddDays(2)), TimeOnly.FromDateTime(now), now);
+        var archived = Poll(now); archived.Publish(null, null, now); archived.Transition("archive", now);
+        var telegramOnly = PulsePost.Draft("a", "announcement", "Telegram only", PulseContent.Plain("Private").Json, "Private", false, true, false, false, [], null, null, now);
+        telegramOnly.Publish(null, null, now);
+        db.AddRange(draft, scheduled, archived, telegramOnly);
+        var alreadyRead = PulseUserState.Create(posts[0].Id, "b"); alreadyRead.Observe(false, now); db.Add(alreadyRead);
+        await db.SaveChangesAsync();
+        var actor = new PulseAuthentication { Actor = new("b", "Player", [SystemRoles.Player]) };
+        var queries = new PulseQueries(db); var states = new Repository<PulseUserState>(db);
+        Assert.Equal(104, (await queries.InboxAsync("b", default)).Unseen);
+        Assert.Equal(104, await MarkAllPulsesReadHandler.Handle(new(), actor, queries, states, db, default));
+        Assert.Equal(0, await MarkAllPulsesReadHandler.Handle(new(), actor, queries, states, db, default));
+        db.ChangeTracker.Clear();
+        var inbox = await new PulseQueries(db).InboxAsync("b", default);
+        Assert.Equal(5, inbox.Items.Count); Assert.All(inbox.Items, item => Assert.True(item.Seen));
+        Assert.Equal(0, inbox.Unseen); Assert.Empty(inbox.Automatic);
+        Assert.Equal(105, (await new PulseQueries(db).InboxAsync("a", default)).Unseen);
+        Assert.Equal(105, await db.Set<PulseUserState>().CountAsync());
+        var preserved = await db.Set<PulseUserState>().SingleAsync(state => state.PulseId == posts[0].Id && state.UserId == "b");
+        Assert.Equal(now, preserved.SeenDate!.Value.ToDateTime(preserved.SeenTime!.Value));
+        Assert.Null(preserved.DismissedDate); Assert.Equal(0, await db.Set<PulseVote>().CountAsync());
+        var fresh = Poll(DateTime.UtcNow); fresh.Publish(null, null, DateTime.UtcNow); db.Add(fresh); await db.SaveChangesAsync();
+        Assert.Equal(1, (await new PulseQueries(db).InboxAsync("b", default)).Unseen);
+    }
+
+    [Fact]
+    public void DeliveryDeadlineUsesPublicationInsteadOfCreationOrContentUpdates()
+    {
+        var now = DateTime.UtcNow;
+        var post = Poll(now.AddDays(-5));
+        post.Publish(DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now), now.AddMinutes(-1));
+        Assert.False(post.TelegramDeliveryExpired(now.AddDays(1).AddTicks(-1)));
+        Assert.True(post.TelegramDeliveryExpired(now.AddDays(1)));
+        post.Advance(now); post.SerializeVote();
+        Assert.True(post.TelegramDeliveryExpired(now.AddDays(2)));
+    }
+
+    [Fact]
+    public async Task FailedSendExpiresAfter24HoursAndCannotBeManuallyRevived()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var published = DateTime.UtcNow.AddDays(-2);
+        var clock = new PulseClock(published.AddHours(23));
+        var post = Poll(published); post.Publish(null, null, published); db.Add(post); await db.SaveChangesAsync();
+        var bot = new OfflinePulseBot { Rejected = true };
+        await Publisher(db, bot, clock).DispatchAsync(Configuration(), default);
+        var delivery = await db.Set<PulseDelivery>().SingleAsync(); Assert.Equal("failed", delivery.Status);
+        Assert.Single(bot.Calls);
+        clock.Now = published.AddDays(1);
+        // Simulate restarting the worker after the deadline.
+        var restarted = Publisher(db, bot, clock);
+        await restarted.AdvanceAsync(default);
+        Assert.Equal("expired", delivery.Status); Assert.Equal("publication_expired", delivery.ErrorCode);
+        await restarted.DispatchAsync(Configuration(), default); Assert.Single(bot.Calls);
+        Assert.Throws<InvalidOperationException>(() => delivery.Retry(true, clock.Now));
+        var actor = new PulseAuthentication { Actor = new("a", "Admin", [SystemRoles.Administrator]) };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RetryPulseDeliveryHandler.Handle(new(post.Id, true), actor,
+            new Repository<PulsePost>(db), new Repository<PulseDelivery>(db), new Repository<CorleonMatch.Domain.Audit.Entities.AuditLog>(db), db, default));
+    }
+
+    [Fact]
+    public async Task OldPublicationIsNotFirstSentToANewDestinationAndRemainsVisibleOnWebsite()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var now = DateTime.UtcNow; var post = Poll(now.AddDays(-2)); post.Publish(null, null, now.AddDays(-2));
+        db.Add(post); await db.SaveChangesAsync();
+        var bot = new OfflinePulseBot();
+        await Publisher(db, bot).DispatchAsync(Configuration(), default);
+        Assert.Empty(bot.Calls); Assert.Equal("expired", (await db.Set<PulseDelivery>().SingleAsync()).Status);
+        Assert.True(post.IsVisible(now));
+    }
+
+    [Fact]
+    public async Task OldTournamentSourceDoesNotBecomeFreshWhenItIsFirstDiscoveredOrUpdated()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var bot = new OfflinePulseBot(); var service = Publisher(db, bot); var tournament = Guid.NewGuid();
+        var source = $"tournament:{tournament:N}:results"; var publication = DateTime.UtcNow.AddDays(-2);
+        Assert.Null(await service.PublishSystemAsync(Configuration(), source, tournament, "Results", "Old results", "{\"inline_keyboard\":[]}", null, default, publication));
+        Assert.Null(await service.PublishSystemAsync(Configuration(), source, tournament, "Results", "Updated results", "{\"inline_keyboard\":[]}", null, default, DateTime.UtcNow));
+        Assert.Empty(bot.Calls);
+        var post = await db.Set<PulsePost>().SingleAsync();
+        Assert.Equal(publication, post.PublicationDate!.Value.ToDateTime(post.PublicationTime!.Value));
+        Assert.Equal("expired", (await db.Set<PulseDelivery>().SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task DeliveredPollCanStillRemoveVotingButtonsAfterDeadlineWithoutANewSend()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var published = DateTime.UtcNow.AddDays(-2); var clock = new PulseClock(published);
+        var post = Poll(published); post.Publish(null, null, published); db.Add(post); await db.SaveChangesAsync();
+        var bot = new OfflinePulseBot(); var service = Publisher(db, bot, clock);
+        await service.DispatchAsync(Configuration(), default); Assert.Single(bot.Calls);
+        clock.Now = published.AddDays(2); post.Transition("close", clock.Now); await db.SaveChangesAsync();
+        await service.AdvanceAsync(default); await service.DispatchAsync(Configuration(), default);
+        Assert.Equal(2, bot.Calls.Count); Assert.Equal("editMessageText", bot.Calls[1].Method);
+        Assert.Empty(bot.Calls[1].Payload.GetProperty("reply_markup").GetProperty("inline_keyboard").EnumerateArray());
+        Assert.Equal("sent", (await db.Set<PulseDelivery>().SingleAsync()).Status);
+    }
+
+    private sealed class PulseClock(DateTime now) : TimeProvider
+    {
+        public DateTime Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(Now, DateTimeKind.Utc));
+    }
 
     [Fact]
     public async Task DeliveryIncludesFormattingEntitiesAndKeepsPollButtonsAndReceipts()
@@ -207,14 +326,17 @@ public sealed class PulseTests
     private sealed class OfflinePulseBot : ITelegramBotClient
     {
         public bool Uncertain { get; set; }
+        public bool Rejected { get; set; }
         public List<(string Method, JsonElement Payload)> Calls { get; } = [];
         public string ProtectToken(string token) => "offline";
         public Task<JsonElement?> SendAsync(TelegramConfiguration config, string text, CancellationToken token) => CallAsync(config, "sendMessage", new { text }, token);
         public Task<JsonElement?> CallAsync(TelegramConfiguration config, string method, object arguments, CancellationToken token)
         {
             var payload = JsonSerializer.SerializeToElement(arguments); Calls.Add((method, payload));
-            return Task.FromResult<JsonElement?>(Uncertain ? null : JsonSerializer.SerializeToElement(new { message_id = payload.TryGetProperty("message_id", out var id) ? id.GetInt32() : 100 + Calls.Count }));
+            return Task.FromResult<JsonElement?>(Uncertain || Rejected ? null : JsonSerializer.SerializeToElement(new { message_id = payload.TryGetProperty("message_id", out var id) ? id.GetInt32() : 100 + Calls.Count }));
         }
+        public async Task<TelegramCallOutcome> CallWithOutcomeAsync(TelegramConfiguration config, string method, object arguments, CancellationToken token) =>
+            new(await CallAsync(config, method, arguments, token), Uncertain, Rejected ? "telegram_403" : Uncertain ? "timeout" : null);
     }
     private sealed class PulseDatabase(SqliteConnection connection) : IAsyncDisposable
     {

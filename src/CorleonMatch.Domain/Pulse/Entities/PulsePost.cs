@@ -97,6 +97,18 @@ public sealed class PulsePost
     }
 
     public void SerializeVote() => Version = Guid.NewGuid();
+    public bool TelegramDeliveryExpired(DateTime now) => PublicationDate.HasValue && PublicationTime.HasValue &&
+        PublicationDate.Value.ToDateTime(PublicationTime.Value) <= now.AddDays(-1);
+
+    public void PreserveSystemPublication(DateTime publication)
+    {
+        if (SourceKey is null) throw new InvalidOperationException("Only system posts have source publication times.");
+        if (!PublicationDate.HasValue || publication < PublicationDate.Value.ToDateTime(PublicationTime!.Value))
+        {
+            PublicationDate = DateOnly.FromDateTime(publication);
+            PublicationTime = TimeOnly.FromDateTime(publication);
+        }
+    }
     public void RequireVersion(Guid version) { if (version != Version) throw new InvalidOperationException("Pulse changed; refresh and try again."); }
 
     public static PulsePost System(string key, Guid tournamentId, string title, string json, string text,

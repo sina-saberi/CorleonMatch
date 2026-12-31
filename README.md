@@ -484,6 +484,12 @@ Read/dismissal state and votes are stored per account. Linked Telegram and websi
 votes use the same account identity, so voting on both channels does not add a
 second vote. Vote changes follow the poll's setting.
 
+The notification menu includes Mark all as read. It marks all currently visible
+website publications as seen for the signed-in account, including entries older
+than the latest five, and clears their automatic-opening eligibility. New
+publications remain unread. Existing votes, dismissal timestamps and other
+accounts are unchanged. Read state survives refresh and sign-in on another device.
+
 Manual Telegram publications retain the editor's bold, italic, underline,
 strikethrough and safe links using standard Bot API text entities; paragraphs,
 bullets and numbered lists retain their text structure. Premium is not required.
@@ -509,9 +515,18 @@ part of their existing account/settings workflows.
 
 Delivery claims are saved before calling Telegram. Confirmed receipts record the
 message ID; subsequent content updates edit that message. Definite failures retry
-with bounded backoff. Timeouts, interrupted sends and missing receipts remain
+with bounded backoff. A message must be sent for the first time within 24 hours
+of its intended publication time; unsent deliveries then expire and cannot be
+revived with Retry. Scheduled Pulses use their scheduled instant. Tournament
+announcements use tournament creation time; results and highlights use the
+completed run's time. Worker restarts, content updates and late discovery do not
+renew that window. Existing delivered messages can still be edited to close
+buttons or add demo links. Website visibility and poll voting deadlines remain
+independent of the Telegram delivery cutoff.
+Timeouts, interrupted sends and missing receipts remain
 uncertain and require an explicit retry decision because the message may already
-have arrived. The administration details show the recorded outcomes.
+have arrived; retrying a first send is also subject to the 24-hour cutoff.
+The administration details show the recorded outcomes, including expired delivery.
 
 The migration is generated but has not been applied at this checkpoint. Offline
 Pulse tests cover the new migration operations and queries on isolated SQLite,

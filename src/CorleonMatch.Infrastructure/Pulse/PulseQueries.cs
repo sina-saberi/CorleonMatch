@@ -7,6 +7,12 @@ namespace CorleonMatch.Infrastructure.Pulse;
 
 internal sealed class PulseQueries(ApplicationDbContext db) : IPulseQueries
 {
+    private IQueryable<PulsePost> Unread(string userId, DateTime now) => Visible(db.Set<PulsePost>().AsNoTracking(), now)
+        .Where(post => !db.Set<PulseUserState>().Any(state => state.PulseId == post.Id && state.UserId == userId && state.SeenDate != null));
+
+    public async Task<IReadOnlyList<Guid>> UnreadIdsAsync(string userId, DateTime now, int skip, int take, CancellationToken token) =>
+        await Unread(userId, now).OrderBy(post => post.Id).Select(post => post.Id).Skip(skip).Take(take).ToArrayAsync(token);
+
     internal static IQueryable<PulsePost> Visible(IQueryable<PulsePost> query, DateTime now)
     {
         var date = DateOnly.FromDateTime(now); var time = TimeOnly.FromDateTime(now);
@@ -49,7 +55,7 @@ internal sealed class PulseQueries(ApplicationDbContext db) : IPulseQueries
             .OrderByDescending(p => p.PublicationDate).ThenByDescending(p => p.PublicationTime).Take(20).ToArrayAsync(token);
         var mapped = await MapAsync(latest.Concat(automatic).DistinctBy(p => p.Id).ToArray(), userId, false, token);
         var lookup = mapped.ToDictionary(p => p.Id);
-        return new(latest.Select(p => lookup[p.Id]).ToArray(), automatic.Select(p => lookup[p.Id]).ToArray(), latest.Count(p => !lookup[p.Id].Seen));
+        return new(latest.Select(p => lookup[p.Id]).ToArray(), automatic.Select(p => lookup[p.Id]).ToArray(), await Unread(userId, now).CountAsync(token));
     }
     private async Task<PulseView[]> MapAsync(PulsePost[] posts, string userId, bool administration, CancellationToken token)
     {

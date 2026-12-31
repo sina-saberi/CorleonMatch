@@ -28,7 +28,6 @@ import type {
   ProblemDetails,
   PulseCatalog,
   PulseInbox,
-  PulseReadRequest,
   PulseView,
   PulseVoteRequest
 } from '../models';
@@ -361,75 +360,7 @@ export function useGetPulse<TData = Awaited<ReturnType<typeof getPulse>>, TError
 
 
 
-export const getObservePulseUrl = (id: string,) => {
-
-
-
-
-  return `/api/pulse/${id}/read`
-}
-
-export const observePulse = async (id: string,
-    pulseReadRequest: PulseReadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PulseView> => {
-
-  return apiFetch<PulseView>(getObservePulseUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(pulseReadRequest)
-  }
-);}
-
-
-
-
-
-export const getObservePulseMutationKey = () => ['observePulse'] as const;
-
-export const getObservePulseMutationOptions = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof observePulse>>, TError,ObservePulseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof observePulse>>, TError,ObservePulseMutationVariables, TContext> => {
-
-const mutationKey = getObservePulseMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof observePulse>>, ObservePulseMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  observePulse(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ObservePulseMutationResult = NonNullable<Awaited<ReturnType<typeof observePulse>>>
-    export type ObservePulseMutationBody = PulseReadRequest
-    export type ObservePulseMutationError = ProblemDetails
-    export type ObservePulseMutationVariables = {id: string;data: PulseReadRequest}
-
-    export const useObservePulse = <TError = ProblemDetails,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof observePulse>>, TError,ObservePulseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof observePulse>>,
-        TError,
-        ObservePulseMutationVariables,
-        TContext
-      > => {
-      return useMutation(getObservePulseMutationOptions(options), queryClient);
-    }
-    export const getVotePulseUrl = (id: string,) => {
+export const getVotePulseUrl = (id: string,) => {
 
 
 

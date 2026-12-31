@@ -75,3 +75,14 @@ Content-Type: application/json
 
 ### Persistent audience history (200 for authenticated users; 401 without a session)
 GET {{host}}/api/pulse?page=0
+
+### Fresh antiforgery token for marking all notifications read
+# @name pulseReadAllCsrf
+GET {{host}}/api/auth/csrf
+
+### Mark all currently visible notifications read for this account (200; repeat is idempotent)
+POST {{host}}/api/pulse/read-all
+X-CSRF-TOKEN: {{pulseReadAllCsrf.response.body.$.token}}
+
+### Bulk read without CSRF must be rejected (400)
+POST {{host}}/api/pulse/read-all

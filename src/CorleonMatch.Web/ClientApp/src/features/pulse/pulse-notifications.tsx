@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Megaphone, Vote } from 'lucide-react'
+import { Bell, CheckCheck, Megaphone, Vote } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,13 +8,16 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ContentState } from '@/components/organisms/content-state'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
-import { usePulseAudienceAction, usePulseInbox, usePulseUserDetail } from './pulse-queries'
+import { useMarkAllPulsesRead, usePulseAudienceAction, usePulseInbox, usePulseUserDetail } from './pulse-queries'
+import { useFeedbackToast } from '@/lib/use-feedback-toast'
 import { usePulseUiStore } from './pulse-ui-store'
 import { PulseUserPopup } from './pulse-user-popup'
 
 export function PulseNotifications({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation()
   const inbox = usePulseInbox(userId)
+  const markAll = useMarkAllPulsesRead()
+  const feedback = useFeedbackToast()
   const activeId = usePulseUiStore(state => state.active[userId] ?? null)
   const open = usePulseUiStore(state => state.open)
   const close = usePulseUiStore(state => state.close)
@@ -35,8 +38,8 @@ export function PulseNotifications({ userId }: { userId: string }) {
   const language = resolveLanguage(i18n.resolvedLanguage)
   useEffect(() => {
     if (deepLink && /^[0-9a-f-]{36}$/i.test(deepLink) && openedLink.current !== deepLink) { openedLink.current = deepLink; open(userId, deepLink); return }
-    if (!activeId && !menuOpen && automaticId) open(userId, automaticId)
-  }, [activeId, menuOpen, automaticId, open, userId, deepLink])
+    if (!activeId && !menuOpen && !markAll.isPending && automaticId) open(userId, automaticId)
+  }, [activeId, menuOpen, automaticId, open, userId, deepLink, markAll.isPending])
   useEffect(() => {
     if (active && !active.seen && !observed.current.has(active.id)) {
       observed.current.add(active.id)
@@ -54,7 +57,13 @@ export function PulseNotifications({ userId }: { userId: string }) {
         <Bell className="size-5" aria-hidden="true" />{unseen && <span aria-hidden="true" className="absolute end-1 top-1 size-2 rounded-full bg-info ring-2 ring-card" />}
       </Button></PopoverTrigger>
       <PopoverContent align="end" className="dark max-h-[75dvh] w-80 max-w-[calc(100vw-2rem)] gap-1 overflow-y-auto p-1.5" onCloseAutoFocus={event => { if (activeId) event.preventDefault() }}>
-        <PopoverHeader className="border-b px-3 py-2"><PopoverTitle>{t('pulse.latest')}</PopoverTitle></PopoverHeader>
+        <PopoverHeader className="flex-row items-center justify-between gap-2 border-b px-3 py-2">
+          <PopoverTitle>{t('pulse.latest')}</PopoverTitle>
+          <Button type="button" variant="ghost" size="sm" className="shrink-0 gap-1.5 px-2 text-xs" disabled={!unseen || inbox.isError || markAll.isPending} onClick={() => markAll.mutate(undefined, {
+            onSuccess: () => feedback.show(t('pulse.allMarkedRead'), 'success'),
+            onError: () => feedback.show(t('pulse.operationFailed'), 'error'),
+          })}><CheckCheck className="size-4" />{t('pulse.markAllRead')}</Button>
+        </PopoverHeader>
         {inbox.isPending ? <ContentState mode="loading" /> : inbox.isError ? <ContentState mode="error" onRetry={() => void inbox.refetch()} /> : latest.length ? latest.map(item => {
           const Icon = item.type === 'poll' ? Vote : Megaphone
           return <button type="button" key={item.id} className="flex w-full items-start gap-3 rounded-lg p-3 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { open(userId, item.id); setMenuOpen(false) }}>
@@ -67,5 +76,6 @@ export function PulseNotifications({ userId }: { userId: string }) {
     </Popover>
     {activeId && active && <PulseUserPopup pulse={active} answerId={active.answerId ?? undefined} pending={action.isPending} error={action.isError || read.isError} onAnswer={optionId => action.mutate({ id: active.id, action: 'vote', optionId })} onClose={closePopup} onCloseAutoFocus={event => { event.preventDefault(); trigger.current?.focus() }} />}
     {activeId && !active && <Dialog open onOpenChange={value => { if (!value) closePopup() }}><DialogContent showCloseButton={false} aria-describedby={undefined}><DialogTitle>{t('pulse.title')}</DialogTitle><ContentState mode={detail.isError ? 'error' : 'loading'} onRetry={detail.isError ? () => void detail.refetch() : undefined} /><Button onClick={closePopup}>{t('common.close')}</Button></DialogContent></Dialog>}
+    {feedback.viewport}
   </>
 }

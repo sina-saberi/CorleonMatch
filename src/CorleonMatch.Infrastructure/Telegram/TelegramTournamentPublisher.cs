@@ -90,7 +90,8 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(message.Text + "\n" + message.KeyboardJson)));
         var hash = template + digest[..(64 - template.Length)];
         if (await pulse.PublishSystemAsync(config, $"tournament:{tournament.Id:N}:announcement", tournament.Id,
-            tournament.Name, message.Text, message.KeyboardJson, tracked.MessageId, token) is int messageId)
+            tournament.Name, message.Text, message.KeyboardJson, tracked.MessageId, token,
+            tournament.CreatedDate.ToDateTime(tournament.CreatedTime)) is int messageId)
             tracked.SetAnnouncement(messageId, hash, tournament.Version);
         await db.SaveChangesAsync(token);
     }
@@ -111,7 +112,8 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         var message = TelegramTournamentText.Results(tournament.Name, tournament.Id,
             scores.OrderBy(s => s.MapIndex).Select(s => (maps[s.MapIndex].Id, maps[s.MapIndex].MapName, s.Alpha, s.Bravo)).ToArray(), demoMaps.ToHashSet(), links);
         if (await pulse.PublishSystemAsync(config, $"tournament:{tournament.Id:N}:results", tournament.Id,
-            tournament.Name + " — نتایج", message.Text, message.KeyboardJson, tracked.ResultsMessageId, token) is int messageId) tracked.SetResults(messageId);
+            tournament.Name + " — نتایج", message.Text, message.KeyboardJson, tracked.ResultsMessageId, token,
+            run.UpdatedDate.ToDateTime(run.UpdatedTime)) is int messageId) tracked.SetResults(messageId);
         await db.SaveChangesAsync(token);
     }
 
@@ -125,9 +127,13 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         var awards = report.Awards.Where(a => a.Metric.Status == "Complete" && a.Winners.Count > 0)
             .Select(a => (a.Key, string.Join(", ", a.Winners.Select(w => w.Name)))).ToArray();
         if (awards.Length == 0) return;
+        var completedRun = await db.Set<TournamentRun>().AsNoTracking().Where(r => r.TournamentId == tournament.Id && r.Phase == "Completed")
+            .OrderByDescending(r => r.UpdatedDate).ThenByDescending(r => r.UpdatedTime).FirstOrDefaultAsync(token);
+        if (completedRun is null) return;
         var message = TelegramTournamentText.Highlights(tournament.Name, tournament.Id, awards, links);
         if (await pulse.PublishSystemAsync(config, $"tournament:{tournament.Id:N}:highlights", tournament.Id,
-            tournament.Name + " — بهترینامون", message.Text, message.KeyboardJson, tracked.HighlightsMessageId, token) is int messageId)
+            tournament.Name + " — بهترینامون", message.Text, message.KeyboardJson, tracked.HighlightsMessageId, token,
+            completedRun.UpdatedDate.ToDateTime(completedRun.UpdatedTime)) is int messageId)
             tracked.SetHighlights(messageId);
         await db.SaveChangesAsync(token);
     }
