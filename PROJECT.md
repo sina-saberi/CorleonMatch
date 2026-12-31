@@ -2808,3 +2808,13 @@ in place; only version-controlled development work is included in the remote bac
   The bot token remains supplied through deployment secrets. A ChatId environment
   variable is not required. Earlier notes describing an unset production group
   are superseded by this correction.
+
+### Production group identified — 2026-12-30
+
+- Owner supplied the actual production group `niku-cs-solutions` with ChatId
+  `-5457923993`. Updated appsettings.Production.json to that exact ID, retaining
+  Development's test group `-1005935655465`. This supersedes the earlier mistaken
+  assumption that the supplied test group was also the production destination.
+- Both JSON files validated; no live deployment, token change or Telegram send
+  was performed. The production destination changes when the updated config is
+  published and Web restarts.

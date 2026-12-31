@@ -294,8 +294,8 @@ dotnet user-secrets set "Parameters:telegram-bot-token" "YOUR_BOT_TOKEN" --proje
 AppHost forwards it as `Telegram__BotToken` to Web. For production, supply that
 environment variable (Compose reads `TELEGRAM_BOT_TOKEN` from the ignored
 `.env.production`). Set `Telegram:ChatId` in Web's environment-specific appsettings
-JSON. Development and Production both configure the supplied group
-`-1005935655465` in their respective appsettings JSON files. Token and destination changes require
+JSON. Development uses test group `-1005935655465`; Production uses
+`niku-cs-solutions` (`-5457923993`). Token and destination changes require
 restarting Web. Tokens are protected in memory and are not copied into the
 configuration database; legacy database credentials/destinations are ignored.
 All messages target the group's general conversation, with no topic ID.
