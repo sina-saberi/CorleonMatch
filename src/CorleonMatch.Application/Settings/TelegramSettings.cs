@@ -4,9 +4,9 @@ using CorleonMatch.Domain.Identity.Constants;
 
 namespace CorleonMatch.Application.Settings;
 
-public sealed record TelegramSettingsView(bool Enabled, bool TokenConfigured, string? ChatId, string? TopicId,
+public sealed record TelegramSettingsView(bool Enabled, bool TokenConfigured, string? ChatId,
     bool ProxyEnabled, string? ProxyAddress, bool Announce, bool Polls, bool Results, bool Highlights);
-public sealed record TelegramSettingsRequest(bool Enabled, string? BotToken, bool ClearToken, string? ChatId, string? TopicId,
+public sealed record TelegramSettingsRequest(bool Enabled,
     bool ProxyEnabled, string? ProxyAddress, bool Announce, bool Polls, bool Results, bool Highlights)
 {
     public override string ToString() => "Telegram settings request";

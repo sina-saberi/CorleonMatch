@@ -1,10 +1,11 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CorleonMatch.Application.Common.Persistence;
 using CorleonMatch.Application.Matches.Results;
 using CorleonMatch.Domain.Matches.Entities;
+using CorleonMatch.Domain.Matches.Enums;
+using CorleonMatch.Domain.Pulse.Entities;
 using CorleonMatch.Domain.Telegram.Entities;
 using CorleonMatch.Domain.Tournaments.Entities;
 using CorleonMatch.Domain.Tournaments.Enums;
@@ -13,13 +14,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CorleonMatch.Infrastructure.Telegram;
 
-internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepository<Tournament> tournaments, ITelegramBotClient bot)
+internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepository<Tournament> tournaments, ITelegramBotClient bot,
+    CorleonMatch.Infrastructure.Pulse.PulsePublicationService pulse, TelegramWebsiteLinks links)
 {
     public async Task PublishAsync(TelegramConfiguration config, CancellationToken token)
     {
         if (!config.ChatId.HasValue) return;
-        var template = $"tg2:{(config.AnnounceTournaments ? 1 : 0)}{(config.NotifyParticipation ? 1 : 0)}:";
+        var linkVersion = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(links.Connect ?? "")))[..8];
+        var template = $"tg3:{(config.AnnounceTournaments ? 1 : 0)}{(config.NotifyParticipation ? 1 : 0)}:{linkVersion}:";
         var messages = db.Set<TelegramTournamentMessage>();
+        var resultsNeedingLinks = ResultsNeedingDemoLinks(db);
+        var hasWebsiteLinks = links.Connect is not null;
         var ids = await db.Set<Tournament>().AsNoTracking().Where(t => t.Kind == SessionKind.Tournament && (
             (t.Status == TournamentStatus.Upcoming && !t.IsArchived && (config.AnnounceTournaments || config.NotifyParticipation || config.PublishResults || config.PublishHighlights) &&
                 !messages.Any(m => m.TournamentId == t.Id)) ||
@@ -29,7 +34,7 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
                 (((m.MessageId != null || (t.Status == TournamentStatus.Upcoming && !t.IsArchived && (config.AnnounceTournaments || config.NotifyParticipation))) &&
                     (m.AnnouncementVersion != t.Version || m.AnnouncementHash == null || !m.AnnouncementHash.StartsWith(template))) ||
                 (m.PollMessageId != null && !m.PollClosed) ||
-                (!t.IsArchived && t.Status == TournamentStatus.Completed && (config.PublishResults && m.ResultsMessageId == null || config.PublishHighlights && m.HighlightsMessageId == null))))))))
+                (!t.IsArchived && t.Status == TournamentStatus.Completed && (config.PublishResults && (m.ResultsMessageId == null || hasWebsiteLinks && resultsNeedingLinks.Contains(t.Id)) || config.PublishHighlights && m.HighlightsMessageId == null))))))))
             .OrderByDescending(t => t.Status == TournamentStatus.Upcoming).ThenByDescending(t => t.CreatedDate).ThenByDescending(t => t.CreatedTime).Select(t => t.Id).Take(100).ToArrayAsync(token);
         foreach (var id in ids)
         {
@@ -58,7 +63,7 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
                 await AnnounceAsync(config, tournament, tracked, template, token);
             if (!tournament.IsArchived && tournament.Status == TournamentStatus.Completed)
             {
-                if (config.PublishResults && tracked.ResultsMessageId is null) await PublishResultsAsync(config, tournament, tracked, token);
+                if (config.PublishResults) await PublishResultsAsync(config, tournament, tracked, token);
                 if (config.PublishHighlights && tracked.HighlightsMessageId is null) await PublishHighlightsAsync(config, tournament, tracked, token);
             }
             await db.SaveChangesAsync(token);
@@ -66,55 +71,29 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         }
     }
 
-    private static readonly CultureInfo Persian = CultureInfo.GetCultureInfo("fa-IR");
+    internal static IQueryable<Guid?> ResultsNeedingDemoLinks(ApplicationDbContext db)
+    {
+        var recordedMaps = from map in db.Set<MapMatch>()
+            join capture in db.Set<MatchCapture>() on map.Id equals capture.MapMatchId
+            join artifact in db.Set<MatchArtifact>() on capture.Id equals artifact.MatchCaptureId
+            where artifact.Role == MatchArtifactRole.Demo && artifact.Bytes > 0
+            select new { map.TournamentId, map.TournamentMapId };
+        return db.Set<PulsePost>().Where(post => post.Status == "live" && post.SourceKey != null && post.SourceKey.EndsWith(":results") &&
+            post.TelegramKeyboardJson != null && recordedMaps.Any(map => map.TournamentId == post.TournamentId &&
+                !post.TelegramKeyboardJson.Contains(map.TournamentMapId.ToString()))).Select(post => post.TournamentId);
+    }
 
     private async Task AnnounceAsync(TelegramConfiguration config, Tournament tournament, TelegramTournamentMessage tracked,
         string template, CancellationToken token)
     {
-        var accepting = config.NotifyParticipation && tournament.Status == TournamentStatus.Upcoming && !tournament.IsArchived;
-        var ready = tournament.Participants.Count(p => p.Status == ParticipantStatus.Ready);
-        var withdrawn = tournament.Participants.Count(p => p.Status == ParticipantStatus.Withdrawn);
-        var text = $"⚔️ {Limit(tournament.Name, 256)}";
-        if (config.AnnounceTournaments)
-        {
-            var scheduled = tournament.ScheduledDate.ToDateTime(tournament.ScheduledTime);
-            var maps = string.Join('\n', tournament.Maps.OrderBy(m => m.Order).Select(m => $"• {m.MapName}"));
-            text = $"🔥 مسابقه این هفته کورلئون‌مچ\n\n{text}\n\n" +
-                $"📅 زمان: {PersianDigits(scheduled.ToString("dddd، d MMMM yyyy 'ساعت' HH:mm", Persian))} (UTC)\n\n" +
-                $"🗺 نقشه‌ها:\n{maps}\n\n👥 ظرفیت: {Number(tournament.Capacity)} بازیکن\n" +
-                $"🎯 فرمت: {Number(tournament.Configuration.Rounds)} راند در هر نقشه | " +
-                $"تعویض سمت بعد از راند {Number(tournament.Configuration.SwitchAfter)}";
-        }
-        if (config.NotifyParticipation)
-        {
-            text += $"\n\n🎮 آمادگی برای مسابقه\n✅ آماده: {Number(ready)} / {Number(tournament.Capacity)}\n❌ انصراف: {Number(withdrawn)}";
-            text += accepting ? "\n\nبرای اعلام آمادگی یا انصراف، حساب تلگرام خود را در پروفایل کورلئون‌مچ متصل کنید."
-                : "\n\nثبت آمادگی و انصراف بسته است.";
-        }
-
-        var keyboard = accepting
-            ? new[] { new[] { new { text = "✅ آماده‌ام", callback_data = "tournament:ready" },
-                             new { text = "❌ انصراف", callback_data = "tournament:withdraw" } } }
-            : [];
-        text = Limit(text, 4000);
-        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{accepting}\n{text}")));
+        var message = TelegramTournamentText.Announcement(config, tournament, links);
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(message.Text + "\n" + message.KeyboardJson)));
         var hash = template + digest[..(64 - template.Length)];
-        var markup = new { inline_keyboard = keyboard };
-        if (tracked.MessageId is int messageId)
-        {
-            if (tracked.AnnouncementHash == hash || await bot.CallAsync(config, "editMessageText",
-                new { chat_id = config.ChatId, message_id = messageId, text, reply_markup = markup }, token) is not null)
-                tracked.SetAnnouncement(messageId, hash, tournament.Version);
-        }
-        else if (MessageId(await bot.CallAsync(config, "sendMessage",
-            new { chat_id = config.ChatId, message_thread_id = config.TopicId, text, reply_markup = markup }, token)) is int created)
-            tracked.SetAnnouncement(created, hash, tournament.Version);
+        if (await pulse.PublishSystemAsync(config, $"tournament:{tournament.Id:N}:announcement", tournament.Id,
+            tournament.Name, message.Text, message.KeyboardJson, tracked.MessageId, token) is int messageId)
+            tracked.SetAnnouncement(messageId, hash, tournament.Version);
         await db.SaveChangesAsync(token);
     }
-
-    private static string Number(int value) => PersianDigits(value.ToString(CultureInfo.InvariantCulture));
-    private static string PersianDigits(string value) =>
-        string.Concat(value.Select(character => character is >= '0' and <= '9' ? (char)('۰' + character - '0') : character));
 
     private async Task PublishResultsAsync(TelegramConfiguration config, Tournament tournament, TelegramTournamentMessage tracked, CancellationToken token)
     {
@@ -123,12 +102,16 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         if (run is null) return;
         var scores = JsonSerializer.Deserialize<MapScore[]>(run.ResultsJson) ?? [];
         var maps = tournament.Maps.OrderBy(m => m.Order).ToArray();
-        if (scores.Length != maps.Length || scores.Any(s => s.MapIndex < 0 || s.MapIndex >= maps.Length)) return;
-        var alpha = scores.Count(s => s.Alpha > s.Bravo);
-        var bravo = scores.Count(s => s.Bravo > s.Alpha);
-        var winner = alpha == bravo ? "مساوی" : alpha > bravo ? "برد تیم آلفا" : "برد تیم براوو";
-        var text = $"{tournament.Name} — {winner}\n" + string.Join('\n', scores.OrderBy(s => s.MapIndex).Select(s => $"{maps[s.MapIndex].MapName}: آلفا {Number(s.Alpha)} – {Number(s.Bravo)} براوو"));
-        if (MessageId(await bot.SendAsync(config, Limit(text, 4000), token)) is int messageId) tracked.SetResults(messageId);
+        if (scores.Length != maps.Length || scores.Any(s => s.MapIndex < 0 || s.MapIndex >= maps.Length) || scores.Select(s => s.MapIndex).Distinct().Count() != maps.Length) return;
+        var demoMaps = await (from map in db.Set<MapMatch>().AsNoTracking()
+            join capture in db.Set<MatchCapture>() on map.Id equals capture.MapMatchId
+            join artifact in db.Set<MatchArtifact>() on capture.Id equals artifact.MatchCaptureId
+            where map.TournamentId == tournament.Id && artifact.Role == MatchArtifactRole.Demo && artifact.Bytes > 0
+            select map.TournamentMapId).Distinct().Take(256).ToArrayAsync(token);
+        var message = TelegramTournamentText.Results(tournament.Name, tournament.Id,
+            scores.OrderBy(s => s.MapIndex).Select(s => (maps[s.MapIndex].Id, maps[s.MapIndex].MapName, s.Alpha, s.Bravo)).ToArray(), demoMaps.ToHashSet(), links);
+        if (await pulse.PublishSystemAsync(config, $"tournament:{tournament.Id:N}:results", tournament.Id,
+            tournament.Name + " — نتایج", message.Text, message.KeyboardJson, tracked.ResultsMessageId, token) is int messageId) tracked.SetResults(messageId);
         await db.SaveChangesAsync(token);
     }
 
@@ -140,20 +123,13 @@ internal sealed class TelegramTournamentPublisher(ApplicationDbContext db, IRepo
         var report = JsonSerializer.Deserialize<TournamentStatisticsReport>(snapshot.ReportJson);
         if (report is null || report.SourceRevisions.Count < tournament.Maps.Count || report.Maps.Count != tournament.Maps.Count) return;
         var awards = report.Awards.Where(a => a.Metric.Status == "Complete" && a.Winners.Count > 0)
-            .Select(a => $"{AwardName(a.Key)}: {string.Join(", ", a.Winners.Select(w => w.Name))}").ToArray();
+            .Select(a => (a.Key, string.Join(", ", a.Winners.Select(w => w.Name)))).ToArray();
         if (awards.Length == 0) return;
-        if (MessageId(await bot.SendAsync(config, Limit($"{tournament.Name} — برترین‌ها\n" + string.Join('\n', awards), 4000), token)) is int messageId)
+        var message = TelegramTournamentText.Highlights(tournament.Name, tournament.Id, awards, links);
+        if (await pulse.PublishSystemAsync(config, $"tournament:{tournament.Id:N}:highlights", tournament.Id,
+            tournament.Name + " — بهترینامون", message.Text, message.KeyboardJson, tracked.HighlightsMessageId, token) is int messageId)
             tracked.SetHighlights(messageId);
         await db.SaveChangesAsync(token);
     }
-
-    private static int? MessageId(JsonElement? response) => response is { ValueKind: JsonValueKind.Object } result &&
-        result.TryGetProperty("message_id", out var id) && id.TryGetInt32(out var value) && value > 0 ? value : null;
-    private static string Limit(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + "…";
-    private static string AwardName(string key) => key switch
-    {
-        "mvp" => "ارزشمندترین بازیکن", "mostKills" => "بیشترین کشتار", "accuracy" => "بیشترین دقت", "streak" => "طولانی‌ترین رشته کشتار",
-        "utility" => "آسیب تجهیزات", "clutch" => "بهترین کلاچ", _ => key
-    };
     private sealed record MapScore(int MapIndex, int Alpha, int Bravo);
 }

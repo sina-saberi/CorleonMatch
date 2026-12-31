@@ -13,7 +13,7 @@ const permissionColumns = [
   [
     { key: 'players', permissions: [['players.view', 'viewPlayers'], ['users.manage', 'manageUsers']] },
     { key: 'administration', permissions: [
-      ['roles.manage', 'manageRoles'], ['telegram.manage', 'manageTelegram'],
+      ['roles.manage', 'manageRoles'], ['telegram.manage', 'manageTelegram'], ['pulse.manage', 'managePulse'],
       ['audit.view', 'viewLogs'], ['agents.manage', 'manageAgents'],
     ] },
   ],

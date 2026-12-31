@@ -18,7 +18,7 @@ import { useGetAuditLogs } from '@/api/generated/audit-logs/audit-logs'
 import type { AuditLogEntry } from '@/api/generated/models'
 
 const actions=['created','updated','deleted','configured','enabled','disabled','started','completed','cancelled','aborted','archived','restored'] as const
-const resources=['role','telegram','player','tournament'] as const
+const resources=['role','telegram','player','tournament','pulse'] as const
 const columns=['timestamp','actor','action','resource'] as const
 type Column=typeof columns[number]
 const pageSize=10

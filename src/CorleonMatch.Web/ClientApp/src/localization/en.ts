@@ -1,9 +1,11 @@
 import { demoPlayerEnglish } from './demo-player'
+import { pulseEnglish } from './pulse'
 import { statisticsEnglish } from './statistics'
 import { bodyHeatmapEnglish } from './body-heatmap'
 import { tacticalMapEnglish } from './tactical-map'
 
 export const en = {
+  pulse: pulseEnglish,
   demoPlayer: { ...demoPlayerEnglish, sidebar: 'Spectator sidebar', matchInfo: 'Match information', unknownTournament: 'Tournament details unavailable', unknownMap: 'Map unavailable', players: 'Players', events: 'Event log', terrorists: 'Terrorists', counterTerrorists: 'Counter-Terrorists', noPlayerData: 'Player statistics are not available.', spectatedPlayer: 'Spectated player', kills: 'Kills', deaths: 'Deaths', headshots: 'Headshots', selectPlayer: 'Select a player to inspect.', spectatorFocusPending: 'Camera focus will be connected to demo playback.', liveVitalsUnavailable: 'Health, armor and equipment require demo state.', damageShort: 'DMG', round: 'Round', tick: 'Tick', noEventData: 'No event data available.', bombDataPending: 'Bomb plant events will appear when demo events are connected.', controls: 'Playback controls', seek: 'Seek', previous: 'Previous round', next: 'Next round', play: 'Play', speed: 'Playback speed', volume: 'Volume', fullscreen: 'Fullscreen', controlsUnavailable: 'Playback controls are unavailable until a demo is loaded.', title: 'Demo player', viewport: 'Spectator view', empty: 'No demo selected.' },
   states: { pageError: 'This page could not be displayed.', help: 'More information', empty: 'No results yet.' },
   casualMatches: {
@@ -318,6 +320,7 @@ export const en = {
 
     "manageRoles": "Manage roles",
 
+    "managePulse": "Manage Pulse",
     "manageTelegram": "Manage Telegram",
 
     "viewLogs": "View audit logs",
@@ -334,8 +337,8 @@ export const en = {
     "tokenConfigured": "Token saved securely.",
     "connected": "Connected",
     "telegramTestFailed": "Telegram request failed. Check the saved token, destination or proxy.",
-    "telegramTokenRequired": "Enter a bot token or disable Telegram integration before saving.",
-    "telegramChatRequired": "Enter a Chat ID to enable Telegram integration or use a Topic ID.",
+    "telegramTokenRequired": "The Telegram bot token is not configured.",
+    "telegramChatRequired": "The Telegram group is not configured.",
     "telegramProxyRequired": "Enter a proxy URL or turn off the proxy before saving.",
     "telegramSettingsInvalid": "Check the bot token format, Chat ID, Topic ID, and proxy URL before saving.",
     "telegramSaveFailed": "Could not save Telegram settings. Try again.",
@@ -424,6 +427,7 @@ export const en = {
     "playerResource": "Player",
 
     "tournamentResource": "Tournament",
+    "pulseResource": "Pulse",
 
     "all": "All",
 

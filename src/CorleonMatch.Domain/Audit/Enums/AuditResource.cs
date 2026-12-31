@@ -5,5 +5,6 @@ public enum AuditResource
     Role = 1,
     Telegram,
     Player,
-    Tournament
+    Tournament,
+    Pulse
 }

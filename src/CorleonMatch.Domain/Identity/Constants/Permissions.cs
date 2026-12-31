@@ -26,6 +26,7 @@ public static class Permissions
         public const string ManageUsers = "users.manage";
         public const string ManageRoles = "roles.manage";
         public const string ManageTelegram = "telegram.manage";
+        public const string ManagePulse = "pulse.manage";
         public const string ViewAuditLogs = "audit.view";
         public const string ManageAgents = "agents.manage";
     }
@@ -39,7 +40,7 @@ public static class Permissions
     private static IReadOnlyList<string> AdministrativeGrants { get; } = Array.AsReadOnly(new[]
     {
         Tournaments.Create, Tournaments.ManageAll, Administration.ManageUsers, Administration.ManageRoles,
-        Administration.ManageTelegram, Administration.ViewAuditLogs, Administration.ManageAgents
+        Administration.ManageTelegram, Administration.ManagePulse, Administration.ViewAuditLogs, Administration.ManageAgents
     });
 
     public static IReadOnlyList<string> All { get; } =

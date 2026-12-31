@@ -309,7 +309,9 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
         var administrator = new AuthenticatedUser("test-administrator", "Administrator", [SystemRoles.Administrator]);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:Default"] = fixture.ConnectionString
+            ["ConnectionStrings:Default"] = fixture.ConnectionString,
+            ["Telegram:BotToken"] = "12345:offline_test_token_1234567890",
+            ["Telegram:ChatId"] = "-100123456"
         }).Build();
         var bot = new OfflineTelegramBot();
         using var host = Host.CreateDefaultBuilder().ConfigureServices(services =>
@@ -332,14 +334,13 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             var linkedUser = (await userManager.FindByIdAsync(userId))!;
             linkedUser.MustChangePassword = false;
             Assert.True((await userManager.UpdateAsync(linkedUser)).Succeeded);
-            await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, "12345:offline_test_token_1234567890", false, "-100123456", null,
-                false, null, false, true, false, false), administrator, default);
+            await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, false, null, false, true, false, false), administrator, default);
             var db = service.GetRequiredService<ApplicationDbContext>();
             var tournament = Tournament.Create(userId, "Telegram readiness", "", DateOnly.FromDateTime(DateTime.UtcNow), new(12, 0), ["de_dust2"]);
             db.Add(tournament);
             await db.SaveChangesAsync();
             tournamentId = tournament.Id;
-            config = (await db.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))!;
+            config = scope.ServiceProvider.GetRequiredService<TelegramConnection>().Resolve((await db.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))!);
             var receipt = await service.GetRequiredService<ITelegramLinkService>().BeginAsync(userId, default);
             code = new Uri(receipt.Url).Query.Split('=')[1];
             Assert.Equal(48, code.Length);
@@ -365,7 +366,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
                 Assert.Null(message.PollId);
             }
             var announcement = bot.Calls.Last(call => call.Method == "sendMessage").Payload;
-            Assert.Contains("آمادگی برای مسابقه", announcement.GetProperty("text").GetString());
+            Assert.Contains("کی پایه‌ست؟", announcement.GetProperty("text").GetString());
             var buttons = announcement.GetProperty("reply_markup").GetProperty("inline_keyboard")[0];
             Assert.Equal("tournament:ready", buttons[0].GetProperty("callback_data").GetString());
             Assert.Equal("tournament:withdraw", buttons[1].GetProperty("callback_data").GetString());
@@ -387,7 +388,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             await Press(offset, "ready", messageId);
             var rejection = bot.Calls.Last(call => call.Method == "answerCallbackQuery").Payload;
             Assert.True(rejection.GetProperty("show_alert").GetBoolean());
-            Assert.Contains("متصل کنید", rejection.GetProperty("text").GetString());
+            Assert.Contains("وصل کن", rejection.GetProperty("text").GetString());
             using (var scope = host.Services.CreateScope())
                 Assert.Empty((await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Set<Tournament>().SingleAsync(t => t.Id == tournamentId)).Participants);
             await Process(new { update_id = offset + 1, message = new { chat = new { id = telegramId, type = "private" }, from = new { id = telegramId, username = "player" }, text = "/start " + code } });
@@ -417,8 +418,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             using (var scope = host.Services.CreateScope())
             {
                 var service = scope.ServiceProvider;
-                await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, null, false, "-100123456", null,
-                    false, null, true, true, true, true), administrator, default);
+                await service.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(true, false, null, true, true, true, true), administrator, default);
                 var db = service.GetRequiredService<ApplicationDbContext>();
                 var tournament = await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId);
                 tournament.Join(userId); tournament.ConfirmParticipation(userId);
@@ -440,7 +440,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
                 db.Add(new TournamentStatisticsSnapshot { Id = Guid.NewGuid().ToString("N"), TournamentId = tournamentId, FormulaVersion = "test",
                     ReportJson = JsonSerializer.Serialize(report), CreatedDate = DateOnly.FromDateTime(now), CreatedTime = TimeOnly.FromDateTime(now) });
                 await db.SaveChangesAsync();
-                config = (await db.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))!;
+                config = scope.ServiceProvider.GetRequiredService<TelegramConnection>().Resolve((await db.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))!);
             }
             using (var scope = host.Services.CreateScope())
                 await scope.ServiceProvider.GetRequiredService<TelegramTournamentPublisher>().PublishAsync(config, default);
@@ -457,8 +457,7 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
         finally
         {
             using var scope = host.Services.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(false, null, true, null, null,
-                false, null, true, true, true, true), administrator, default);
+            await scope.ServiceProvider.GetRequiredService<ITelegramSettingsService>().SaveAsync(new(false, false, null, true, true, true, true), administrator, default);
         }
     }
 
@@ -488,7 +487,9 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
         var authentication = new TestAuthentication { Actor = administrator };
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:Default"] = fixture.ConnectionString
+            ["ConnectionStrings:Default"] = fixture.ConnectionString,
+            ["Telegram:BotToken"] = "12345:offline_test_token_1234567890",
+            ["Telegram:ChatId"] = "-100123456"
         }).Build();
         using var host = Host.CreateDefaultBuilder().AddApplication().ConfigureServices(services =>
         {
@@ -621,7 +622,11 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             Assert.NotEmpty((await Read<AuditLogPage>(new GetAuditLogsQuery(Search: customName, Resource: "role"))).Items);
 
             const string fakeBotToken = "12345:offline_test_token_1234567890";
-            var telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, fakeBotToken, false, "-100123456", "12", false, null, true, true, true, false)));
+            string? storedTelegramToken;
+            using (var scope = host.Services.CreateScope())
+                storedTelegramToken = (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                    .Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId))?.ProtectedBotToken;
+            var telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, false, null, true, true, true, false)));
             Assert.True(telegram.TokenConfigured);
             Assert.False(telegram.Highlights);
             Assert.Equal("-100123456", telegram.ChatId);
@@ -629,8 +634,8 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             {
                 var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 var persisted = await context.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId);
-                Assert.NotNull(persisted?.ProtectedBotToken);
-                Assert.DoesNotContain(fakeBotToken, persisted!.ProtectedBotToken!);
+                Assert.NotNull(persisted);
+                Assert.Equal(storedTelegramToken, persisted.ProtectedBotToken);
             }
             var telegramAudit = await Read<AuditLogPage>(new GetAuditLogsQuery(Resource: "telegram"));
             Assert.NotEmpty(telegramAudit.Items);
@@ -638,15 +643,16 @@ public sealed class PlayerAccountTests(PostgreSqlFixture fixture) : IClassFixtur
             authentication.Actor = new("other-player", "Other", [SystemRoles.Player]);
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Read<TelegramSettingsView>(new GetTelegramSettings()));
             authentication.Actor = administrator;
-            telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, null, true, null, null, false, null, true, true, true, true)));
+            telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, false, null, true, true, true, true)));
             Assert.True(telegram.TokenConfigured);
-            telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, "   ", false, null, null, false, null, true, true, true, true)));
+            telegram = await Read<TelegramSettingsView>(new SaveTelegramSettings(new(false, false, null, true, true, true, true)));
             Assert.True(telegram.TokenConfigured);
             using (var scope = host.Services.CreateScope())
             {
                 var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 var persisted = await context.Set<TelegramConfiguration>().FindAsync(TelegramConfiguration.SingletonId);
-                Assert.NotNull(persisted?.ProtectedBotToken);
+                Assert.NotNull(persisted);
+                Assert.Equal(storedTelegramToken, persisted.ProtectedBotToken);
             }
 
             var referenced = await Read<PlayerPasswordReceipt>(new CreatePlayerCommand("Host player", userName + "-host", null, SystemRoles.Player));

@@ -693,6 +693,272 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BotIdentity")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int?>("MessageId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PulseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("RetryDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("RetryTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid?>("SentContentVersion")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<int?>("TopicId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("UpdatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("UpdatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PulseId", "Destination")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "RetryDate", "RetryTime");
+
+                    b.ToTable("PulseDeliveries", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PulseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PulseId", "Order")
+                        .IsUnique();
+
+                    b.ToTable("PulseOptions", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulsePost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowVoteChanges")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AuthorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<bool>("AutoOpen")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("ClosingDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("ClosingTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("ContentVersion")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("CreatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CreatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateOnly?>("PublicationDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("PublicationTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("SummaryJson")
+                        .IsRequired()
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)");
+
+                    b.Property<string>("SummaryText")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("Telegram")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TelegramKeyboardJson")
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)");
+
+                    b.Property<string>("TelegramText")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<Guid?>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateOnly>("UpdatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("UpdatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Website")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceKey")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "PublicationDate", "PublicationTime");
+
+                    b.HasIndex("Website", "Status", "PublicationDate", "PublicationTime");
+
+                    b.ToTable("PulsePosts", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseUserState", b =>
+                {
+                    b.Property<Guid>("PulseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateOnly?>("DismissedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("DismissedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateOnly?>("SeenDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("SeenTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PulseId", "UserId");
+
+                    b.HasIndex("UserId", "SeenDate");
+
+                    b.ToTable("PulseUserStates", (string)null);
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseVote", b =>
+                {
+                    b.Property<Guid>("PulseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly>("CreatedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CreatedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("OptionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PulseId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("PulseId", "OptionId");
+
+                    b.ToTable("PulseVotes", (string)null);
+                });
+
             modelBuilder.Entity("CorleonMatch.Domain.Telegram.Entities.TelegramConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1454,6 +1720,55 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseDelivery", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Pulse.Entities.PulsePost", null)
+                        .WithMany()
+                        .HasForeignKey("PulseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseOption", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Pulse.Entities.PulsePost", null)
+                        .WithMany("Options")
+                        .HasForeignKey("PulseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseUserState", b =>
+                {
+                    b.HasOne("CorleonMatch.Domain.Pulse.Entities.PulsePost", null)
+                        .WithMany()
+                        .HasForeignKey("PulseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CorleonMatch.Infrastructure.Authentication.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulseVote", b =>
+                {
+                    b.HasOne("CorleonMatch.Infrastructure.Authentication.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CorleonMatch.Domain.Pulse.Entities.PulseOption", null)
+                        .WithMany()
+                        .HasForeignKey("PulseId", "OptionId")
+                        .HasPrincipalKey("PulseId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CorleonMatch.Domain.Telegram.Entities.TelegramLinkTicket", b =>
                 {
                     b.HasOne("CorleonMatch.Infrastructure.Authentication.ApplicationUser", null)
@@ -1660,6 +1975,11 @@ namespace CorleonMatch.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CorleonMatch.Domain.Pulse.Entities.PulsePost", b =>
+                {
+                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("CorleonMatch.Domain.Tournaments.Entities.Tournament", b =>

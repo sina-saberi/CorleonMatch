@@ -1,0 +1,77 @@
+@host = http://localhost:5072
+
+### Admin catalog (200 with pulse.manage; 403 for an ordinary player)
+GET {{host}}/api/pulse/admin?page=0&pageSize=8
+
+### Fresh antiforgery token for draft creation (200; use the existing authenticated cookie)
+# @name pulseCreateCsrf
+GET {{host}}/api/auth/csrf
+
+### Create a website-only poll draft (200; does not send Telegram messages)
+# @name pulseCreated
+POST {{host}}/api/pulse/admin
+Content-Type: application/json
+X-CSRF-TOKEN: {{pulseCreateCsrf.response.body.$.token}}
+
+{
+  "type": "poll",
+  "title": "Pulse acceptance poll",
+  "summaryJson": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Choose one answer.\",\"marks\":[{\"type\":\"bold\"}]}]}]}",
+  "website": true,
+  "telegram": false,
+  "autoOpen": true,
+  "allowVoteChanges": false,
+  "answers": ["Yes", "No"],
+  "closingDate": null,
+  "closingTime": null,
+  "version": null
+}
+
+### Fresh antiforgery token for publication
+# @name pulsePublishCsrf
+GET {{host}}/api/auth/csrf
+
+### Publish the website poll (200; null publication fields mean now; future UTC pairs schedule it)
+# @name pulsePublished
+POST {{host}}/api/pulse/admin/{{pulseCreated.response.body.$.id}}/publish
+Content-Type: application/json
+X-CSRF-TOKEN: {{pulsePublishCsrf.response.body.$.token}}
+
+{ "version": "{{pulseCreated.response.body.$.version}}", "date": null, "time": null }
+
+### Authenticated player inbox (200, at most five recent items and separate automatic-opening items)
+GET {{host}}/api/pulse/inbox
+
+### Audience detail (200; drafts and archived content return 404)
+GET {{host}}/api/pulse/{{pulseCreated.response.body.$.id}}
+
+### Fresh antiforgery token for read state
+# @name pulseReadCsrf
+GET {{host}}/api/auth/csrf
+
+### Persist read and dismissal state (200; repeats retain the original read instant)
+POST {{host}}/api/pulse/{{pulseCreated.response.body.$.id}}/read
+Content-Type: application/json
+X-CSRF-TOKEN: {{pulseReadCsrf.response.body.$.token}}
+
+{ "dismiss": true }
+
+### Fresh antiforgery token for voting
+# @name pulseVoteCsrf
+GET {{host}}/api/auth/csrf
+
+### Vote for the first predefined answer (200; same-answer replay is idempotent)
+POST {{host}}/api/pulse/{{pulseCreated.response.body.$.id}}/vote
+Content-Type: application/json
+X-CSRF-TOKEN: {{pulseVoteCsrf.response.body.$.token}}
+
+{ "optionId": "{{pulsePublished.response.body.$.answers[0].id}}" }
+
+### Missing antiforgery header is rejected (400); use only the acceptance poll
+POST {{host}}/api/pulse/{{pulseCreated.response.body.$.id}}/read
+Content-Type: application/json
+
+{ "dismiss": false }
+
+### Persistent audience history (200 for authenticated users; 401 without a session)
+GET {{host}}/api/pulse?page=0

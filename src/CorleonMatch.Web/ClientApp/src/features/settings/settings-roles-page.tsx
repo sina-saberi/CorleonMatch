@@ -16,6 +16,7 @@ import { resolveLanguage } from '@/localization/i18n'
 import type { RoleSettingsItem, RoleSettingsRequest } from '@/api/generated/models'
 import { getGetRoleSettingsQueryKey, useGetRoleSettings, useCreateRoleSettings, useUpdateRoleSettings, useDeleteRoleSettings } from '@/api/generated/roles/roles'
 
+
 function RoleEditor({ role, onDelete, onSaved, children }: {
   role: RoleSettingsItem; onDelete: () => void; onSaved: (role: RoleSettingsItem) => void; children: ReactNode
 }) {

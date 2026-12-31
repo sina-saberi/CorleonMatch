@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Outlet } from 'react-router-dom'
 import { AppLayout } from '@/components/templates/app-layout'
 import { useSession, useSignOut } from './auth-queries'
 import { useGetPlayerProfile } from '@/api/generated/players/players'
 import { useGetTournamentPlayerCatalog } from '@/api/generated/tournament-administration/tournament-administration'
 
-export function AuthenticatedLayout({ name }: { name: string }) {
+export function AuthenticatedLayout({ name, pulseAction }: { name: string; pulseAction?: ReactNode }) {
   const { mutateAsync, isPending } = useSignOut()
   const { t } = useTranslation()
   const [error, setError] = useState(false)
@@ -26,7 +26,7 @@ export function AuthenticatedLayout({ name }: { name: string }) {
   }
 
   return (
-    <AppLayout name={name} avatarUrl={profile.data?.avatarUrl??undefined} signingOut={isPending} signOutError={error ? t('header.signOutError') : ''} onSignOut={() => void signOut()}>
+    <AppLayout name={name} avatarUrl={profile.data?.avatarUrl??undefined} signingOut={isPending} signOutError={error ? t('header.signOutError') : ''} onSignOut={() => void signOut()} pulseAction={pulseAction}>
       <Outlet />
     </AppLayout>
   )

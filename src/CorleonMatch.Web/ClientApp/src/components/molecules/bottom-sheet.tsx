@@ -10,15 +10,16 @@ type BottomSheetProps = {
   children: ReactNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
 }
 
-export function BottomSheet({ trigger, title, children, open, onOpenChange }: BottomSheetProps) {
+export function BottomSheet({ trigger, title, children, open, onOpenChange, onCloseAutoFocus }: BottomSheetProps) {
   const { t } = useTranslation()
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side="bottom" showCloseButton={false} aria-describedby={undefined}
+      <SheetContent side="bottom" showCloseButton={false} aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}
         className="dark mx-auto max-h-[85dvh] w-full max-w-md gap-0 overflow-hidden rounded-t-2xl border-x bg-card text-card-foreground">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
           <SheetTitle>{title}</SheetTitle>
