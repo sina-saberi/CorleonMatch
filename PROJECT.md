@@ -2799,3 +2799,12 @@ in place; only version-controlled development work is included in the remote bac
   bundle-size warning remains; npm reports one moderate and two high dependency
   audit findings. No dependency upgrades, live Telegram calls, migrations or
   application restarts were performed during consolidation.
+
+
+### Production Telegram destination correction — 2026-12-30
+
+- Corrected the omitted production ChatId: appsettings.Production.json now sets
+  Telegram:ChatId to the owner-supplied -1005935655465, matching Development.
+  The bot token remains supplied through deployment secrets. A ChatId environment
+  variable is not required. Earlier notes describing an unset production group
+  are superseded by this correction.
