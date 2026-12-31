@@ -42,10 +42,15 @@ public static class IdentitySetup
         services.AddSingleton<CorleonMatch.Application.Players.Interfaces.IPlayerAvatarStorage, CorleonMatch.Infrastructure.Storage.MinioPlayerAvatarStorage>();
         services.AddScoped<CorleonMatch.Application.Settings.IRoleSettingsService, RoleSettingsService>();
         services.AddSingleton<CorleonMatch.Infrastructure.Telegram.ITelegramBotClient, CorleonMatch.Infrastructure.Telegram.TelegramBotClient>();
+        services.AddSingleton(sp => new CorleonMatch.Infrastructure.Telegram.TelegramConnection(config,
+            sp.GetRequiredService<CorleonMatch.Infrastructure.Telegram.ITelegramBotClient>()));
+        services.AddSingleton(new CorleonMatch.Infrastructure.Telegram.TelegramWebsiteLinks(config));
         services.AddScoped<CorleonMatch.Application.Settings.ITelegramSettingsService, CorleonMatch.Infrastructure.Telegram.TelegramSettingsService>();
         services.AddScoped<CorleonMatch.Infrastructure.Telegram.TelegramLinkService>();
         services.AddScoped<CorleonMatch.Application.Settings.ITelegramLinkService>(sp => sp.GetRequiredService<CorleonMatch.Infrastructure.Telegram.TelegramLinkService>());
         services.AddScoped<CorleonMatch.Infrastructure.Telegram.TelegramTournamentPublisher>();
+        services.AddScoped<CorleonMatch.Application.Pulse.Models.IPulseQueries, CorleonMatch.Infrastructure.Pulse.PulseQueries>();
+        services.AddScoped<CorleonMatch.Infrastructure.Pulse.PulsePublicationService>();
         services.AddScoped<CorleonMatch.Infrastructure.Telegram.TelegramUpdateProcessor>();
         services.AddHostedService<CorleonMatch.Infrastructure.Telegram.TelegramSynchronizationWorker>();
         return services;

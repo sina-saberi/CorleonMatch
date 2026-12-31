@@ -2,9 +2,9 @@ import { SettingsActionBar } from './settings-action-bar'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { Bot, Network, Bell, ShieldCheck } from 'lucide-react'
+import { Network, Bell, ShieldCheck } from 'lucide-react'
 
-type SettingsLabel = 'token' | 'chatId' | 'topicId' | 'proxyEnabled' | 'proxyUrl' | 'announce' | 'polls' | 'results' | 'highlights' | 'group' | 'proxy' | 'announcements'
+type SettingsLabel = 'proxyEnabled' | 'proxyUrl' | 'announce' | 'polls' | 'results' | 'highlights' | 'proxy' | 'announcements'
 
 const Block = ({className = ''}: {className?: string}) => <div className={'rounded bg-muted '+className}/>
 export function SettingsLoading({children}: {children: ReactNode}) {
@@ -22,8 +22,8 @@ export function TelegramSkeleton() {
   const {t}=useTranslation()
   const field=(key:SettingsLabel)=><div className="flex flex-col gap-2"><span className="text-sm">{t(`adminSettings.${key}`)}</span><Block className="h-9"/></div>
   const toggle=(key:SettingsLabel)=><div key={key} className="flex items-center justify-between rounded-lg border p-3 text-sm"><span>{t(`adminSettings.${key}`)}</span><Block className="h-6 w-11 rounded-full"/></div>
-  const sections: {key: SettingsLabel; Icon: typeof Bot; body: ReactNode}[]=[{key:'group',Icon:Bot,body:<>{field('token')}{field('chatId')}{field('topicId')}<div className="flex flex-wrap gap-2"><Block className="h-9 w-32"/><Block className="h-9 w-36"/></div></>},{key:'proxy',Icon:Network,body:<>{toggle('proxyEnabled')}{field('proxyUrl')}</>},{key:'announcements',Icon:Bell,body:<>{(['announce','polls','results','highlights'] as const).map(toggle)}</>}]
-  return <SettingsLoading><div className="grid min-w-0 items-start gap-3 lg:grid-cols-2"><div className="lg:col-span-2"><SettingsActionBar actions={<Block className="h-8 w-24"/>}><Block className="h-6 w-11 rounded-full"/><Block className="h-4 w-44"/></SettingsActionBar></div>{[[sections[0]],[sections[1],sections[2]]].map((column,i)=><div key={i} className="flex min-w-0 flex-col gap-3">{column.map(({key,Icon,body})=><Card key={key} className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><Icon className="size-5 text-primary"/>{t(`adminSettings.${key}`)}</CardTitle></CardHeader><CardContent><div className="flex w-full min-w-0 flex-col gap-4">{body}</div></CardContent></Card>)}</div>)}</div></SettingsLoading>
+  const sections: {key: SettingsLabel; Icon: typeof Network; body: ReactNode}[]=[{key:'proxy',Icon:Network,body:<>{toggle('proxyEnabled')}{field('proxyUrl')}</>},{key:'announcements',Icon:Bell,body:<>{(['announce','polls','results','highlights'] as const).map(toggle)}</>}]
+  return <SettingsLoading><div className="grid min-w-0 items-start gap-3 lg:grid-cols-2"><div className="lg:col-span-2"><SettingsActionBar actions={<><Block className="h-8 w-32"/><Block className="h-8 w-36"/><Block className="h-8 w-24"/></>}><Block className="h-6 w-11 rounded-full"/><Block className="h-4 w-44"/></SettingsActionBar></div>{sections.map(({key,Icon,body})=><Card key={key} className="border ring-0"><CardHeader><CardTitle className="flex items-center gap-2"><Icon className="size-5 text-primary"/>{t(`adminSettings.${key}`)}</CardTitle></CardHeader><CardContent><div className="flex w-full min-w-0 flex-col gap-4">{body}</div></CardContent></Card>)}</div></SettingsLoading>
 }
 export function AuditSkeletonRows({count}: {count:number}) {
   return <>{Array.from({length:count},(_,i)=><tr key={i} aria-hidden="true" className="border-b last:border-0 motion-safe:animate-pulse"><td className="p-3"><Block className="h-4 w-32"/></td><td className="p-3"><Block className="h-4 w-24"/></td><td className="p-3"><Block className="h-6 w-20"/></td><td className="p-3"><div className="space-y-1"><Block className="h-4 w-28"/><Block className="h-3 w-16"/></div></td><td className="p-2"><Block className="ms-auto size-8"/></td></tr>)}</>

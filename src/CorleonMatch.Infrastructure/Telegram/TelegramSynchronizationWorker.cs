@@ -32,13 +32,17 @@ internal sealed class TelegramSynchronizationWorker(IServiceScopeFactory scopes,
         await using (var scope = scopes.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            config = await db.Set<TelegramConfiguration>().AsNoTracking().SingleOrDefaultAsync(c => c.Id == TelegramConfiguration.SingletonId, token);
+            var pulse = scope.ServiceProvider.GetRequiredService<CorleonMatch.Infrastructure.Pulse.PulsePublicationService>();
+            await pulse.AdvanceAsync(token);
+            var stored = await db.Set<TelegramConfiguration>().AsNoTracking().SingleOrDefaultAsync(c => c.Id == TelegramConfiguration.SingletonId, token);
+            config = scope.ServiceProvider.GetRequiredService<TelegramConnection>().Resolve(stored ?? TelegramConfiguration.Create());
             if (config?.IsEnabled != true || config.ProtectedBotToken is null) return;
             try { await scope.ServiceProvider.GetRequiredService<TelegramTournamentPublisher>().PublishAsync(config, token); }
             catch (Exception error) when (error is not OperationCanceledException)
             {
                 logger.LogWarning("Telegram tournament publishing failed ({ErrorType}); it will retry.", error.GetType().Name);
             }
+            await pulse.DispatchAsync(config, token);
         }
         var updates = await bot.CallAsync(config, "getUpdates", new
         {

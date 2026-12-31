@@ -2622,3 +2622,133 @@ in place; only version-controlled development work is included in the remote bac
   separate from CardContent padding, so the pinned rating reaches the clipped
   scroll edge without exposing moving columns through the outer gutter. Applied
   the same structure to the loading skeleton; visual acceptance remains pending.
+
+### Pulse backend and Telegram integration — 2026-12-30
+
+- Replaced the temporary Pulse catalogs and per-user preview stores with
+  persisted posts, options, votes, read/dismissal state and destination-specific
+  Telegram delivery records. The existing client now uses generated Orval APIs
+  and React Query; Zustand retains only popup visibility. Historical client-only
+  limitations above are superseded by this implementation.
+- Added `pulse.manage`, administrator catalog/detail/lifecycle APIs, authenticated
+  audience inbox/history/detail/read/vote APIs, audit entries and named `.http`
+  requests. Summaries retain validated structured rich text. Polls require 2–10
+  distinct answers, one vote per linked application account, optional answer
+  changes and optional closing time. Published options are immutable; polls with
+  votes cannot return to an editable draft. Closing and voting share optimistic
+  concurrency protection.
+- The existing synchronization worker advances scheduling/expiry even when
+  Telegram is disabled. No additional worker or broker was introduced. The bell
+  reads the newest five website posts and queues automatic publications, with
+  server-persisted seen/dismissal state. Draft, scheduled, archived, future and
+  Telegram-only content remains excluded from the audience.
+- Existing tournament announcements/readiness messages, results and highlights
+  create source-linked Pulse posts and use the same delivery service. Known
+  Telegram message IDs are adopted for edits, readiness buttons retain their
+  existing callbacks, and changing destination does not replay historical system
+  posts. Private account-linking and connection-test replies retain their existing
+  workflows. Public delivery claims/receipts are persisted; uncertain outcomes
+  require explicit retry confirmation instead of automatic duplicate sends.
+- Generated `20261230220946_PulseFoundation` without applying it. Development
+  services, accounts, credentials and persistent data were preserved. Web must
+  load the updated binaries after the approved migration before live acceptance.
+- Verification: solution Release build, frontend build/lint, API generation,
+  explicit API drift check and EF model/snapshot check passed. All nine offline
+  Pulse tests passed and exercise real Wolverine
+  handlers, authorization, new migration operations/queries on isolated SQLite,
+  voting concurrency/cross-channel identity, read/dismissal state and Telegram
+  receipt handling. Frontend retains the existing bundle-size warning; EF CLI
+  10.0.8 reports that it is older than the 10.0.16 runtime. The
+  dedicated `corleonmatch_test` PostgreSQL database is unavailable; none was
+  created. Full PostgreSQL integration, full SQLite deployment, live Telegram,
+  HTTP integration and browser/responsive acceptance remain unverified. No real
+  Telegram messages or computer-use automation were used. No backend commit or
+  push has been made.
+
+
+### Telegram deployment configuration — 2026-12-30
+
+- Bot token now comes from `Telegram:BotToken`; Aspire forwards the secret
+  `Parameters:telegram-bot-token`. Compose forwards `TELEGRAM_BOT_TOKEN`.
+  Web reads `Telegram:ChatId` from appsettings, with the test group
+  `-1005935655465` in Development and no default production destination.
+- Removed bot-token, group-ID and topic-ID inputs from the settings page,
+  loading skeleton and save contract. Enable/disable, notification preferences,
+  proxy settings and explicit test actions remain. All sends target General,
+  including groups with Topics enabled.
+- Removed the obsolete Bot & Group configuration panel. Test connection and
+  Send test message now sit beside Save Changes in the action bar, visible when
+  Telegram is enabled. The loading skeleton follows the same layout.
+- Telegram save success, validation and save failures use the existing shared
+  feedback toast rather than inline action-bar messages.
+- Runtime connection snapshots override legacy database credentials/destinations
+  without writing deployment tokens back to the database. Existing records are
+  preserved. Only bot identity and acknowledged update cursor are maintained by
+  polling; a different bot identity resets its cursor. Restart Web/Aspire after
+  changing deployment configuration. The token must be supplied by the owner.
+- Verification is recorded separately from live acceptance: no token was read or
+  set, no real Telegram messages were sent, and running services were not restarted.
+- Solution Release build, frontend build/lint, API generation and explicit API
+  drift check passed. All 13 offline Pulse/connection tests passed, including
+  deployment overrides, no legacy credential fallback, General-only targeting,
+  cursor identity handling and secret-free validation errors. PostgreSQL-backed
+  Telegram integration and browser acceptance remain unverified. The existing
+  frontend bundle-size warning and offline-export static-files warning remain.
+
+### Telegram Pulse formatting — 2026-12-30
+
+- Manual announcement and poll deliveries now render their stored rich-text
+  summary into standard Telegram message entities instead of discarding its
+  formatting through SummaryText. Bold, italic, underline, strikethrough, safe
+  links, paragraphs, bullets and ordered-list starting numbers are preserved.
+  Titles are bold. Entity offsets and lengths use UTF-16, including emoji and
+  Persian content; truncation respects surrogate pairs and entity boundaries.
+- Send/edit payloads and delivery hashes include formatting entities. Poll
+  buttons and tournament system-message payloads retain their existing behavior.
+  No historical resend/backfill, live bot call or application restart was made.
+  Web must load the updated code before a newly published draft uses formatting.
+- Verification: solution Release build passed with no warnings/errors; all 17
+  offline Pulse, text-formatting and Telegram-connection tests passed. These
+  include UTF-16 offsets, literal markup characters, formatting payloads, list
+  numbering, truncation, poll buttons and delivery idempotence. Live Telegram
+  presentation remains unverified.
+
+### Pulse Quick Action templates — 2026-12-30
+
+- Quick Actions now offers two announcement templates: Feature Update and
+  Maintenance Notice. Each opens the existing editor with a Persian title and
+  formatted Persian summary, including editable placeholders. Content remains
+  Persian in either UI language; menu labels follow the selected language.
+  Titles/editor content use automatic text direction for mixed-language editing.
+- Template copy uses the owner's conversational first-person Persian tone,
+  short emoji titles and no repeated product branding. The feature template
+  follows “توی این آپدیت:” with three placeholders and “نظرتون برام مهمه!”.
+- Removed blank creation shortcuts, draft filtering and Telegram-settings
+  navigation from Quick Actions. The plus button retains blank announcement/poll
+  creation. Selecting a template does not persist or publish anything; the owner
+  can edit, cancel, or explicitly save a draft through the existing workflow.
+
+### Fixed Telegram copy and website links — 2026-12-30
+
+- Replaced tournament announcements, results, awards, account-link replies,
+  callback confirmations/rejections and test-message copy with the approved
+  conversational Persian wording and gaming terms. Bot copy is fixed, without
+  multilingual resources. Highlights use “بهترینامون”, MVP, Accuracy, کیل استریک,
+  دمیج یوتیلیتی and کلاچ while preserving player names.
+- Production links use `https://counter.emtedaad.com/`; Development links use
+  `http://localhost:5173/`. Readiness callback payloads remain unchanged. Added
+  tournament overview, statistics, map-demo and account-connection URL buttons.
+  Demo buttons require a recorded nonempty demo artifact; late uploads update
+  the existing results message. Existing results/highlights are not mass resent.
+- The connection link opens the current user's Connected Accounts section and
+  invokes the existing linking mutation once. It removes the trigger query flag,
+  avoids relinking connected accounts, opens the returned HTTPS t.me link and
+  keeps a manual retry/open action available. Login and required password-change
+  routing preserve local deep links; external/auth-loop return paths are rejected.
+- Solution and frontend builds pass; frontend lint passes with the existing
+  bundle-size warning. All 21 offline Pulse/Telegram tests and three return-path
+  tests passed; the five tournament-copy tests also passed after adding the
+  PostgreSQL/SQLite query-translation check (no database connection opened). No live
+  Telegram sends, database mutations, service restarts or UI automation were
+  performed. PostgreSQL integration and live linking/browser acceptance remain
+  unverified. These changes remain on the existing branch, uncommitted.

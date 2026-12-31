@@ -10,8 +10,6 @@ export interface TelegramSettingsView {
   tokenConfigured: boolean;
   /** @nullable */
   chatId: string | null;
-  /** @nullable */
-  topicId: string | null;
   proxyEnabled: boolean;
   /** @nullable */
   proxyAddress: string | null;

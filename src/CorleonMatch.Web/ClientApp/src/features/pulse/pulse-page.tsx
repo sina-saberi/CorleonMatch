@@ -1,6 +1,6 @@
 import { columnPinClassName } from '@/lib/table-column-pinning'
 import { useState } from 'react'
-import { Activity, Archive, ArrowDownUp, Check, ChevronLeft, ChevronRight, Clock3, FileText, ListFilter, Megaphone, Plus, Search, Send, Vote, Zap } from 'lucide-react'
+import { Activity, Archive, ArrowDownUp, Check, ChevronLeft, ChevronRight, Clock3, FileText, ListFilter, Megaphone, Plus, Search, Sparkles, Vote, Wrench, Zap } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ContentState } from '@/components/organisms/content-state'
@@ -11,12 +11,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatNumber } from '@/lib/number-format'
 import { formatDateTime } from '@/lib/date-time'
 import { resolveLanguage } from '@/localization/i18n'
-import { useSession } from '@/features/auth/auth-queries'
 import { PulseActions } from './pulse-actions'
 import { PulseDraftDialog } from './pulse-draft-dialog'
 import { PulseChannels, PulseStatusBadge } from './pulse-indicators'
-import { usePulsePreviewStore, type PulseType } from './pulse-preview-store'
+import type { PulseType } from './pulse-data'
+import { usePulseCatalog } from './pulse-queries'
 import { summaryText } from './pulse-summary'
+import type { PulseTemplateId } from './pulse-templates'
 
 const statuses = ['draft', 'scheduled', 'live', 'closed', 'archived'] as const
 const types = ['all', 'announcement', 'poll'] as const
@@ -24,10 +25,8 @@ const pageSize = 8
 
 export function PulsePage() {
   const { t, i18n } = useTranslation()
-  const { user } = useSession()
-  const items = usePulsePreviewStore(state => state.items)
   const [params, setParams] = useSearchParams()
-  const [creating, setCreating] = useState<PulseType | null>(null)
+  const [creating, setCreating] = useState<{ type: PulseType; template?: PulseTemplateId } | null>(null)
   const [chooserOpen, setChooserOpen] = useState(false)
   const [quickActionsOpen, setQuickActionsOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
@@ -43,18 +42,20 @@ export function PulsePage() {
     if (key !== 'page') next.delete('page')
     return next
   }, { replace: true })
-  const filtered = items.filter(item => (type === 'all' || item.type === type) && (status === 'all' || item.status === status) && `${item.title} ${summaryText(item.summary)}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
-    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`) * (oldest ? 1 : -1))
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const requestedPage = Number(params.get('page') ?? 0)
-  const page = Math.max(0, Math.min(Number.isFinite(requestedPage) ? Math.floor(requestedPage) : 0, pages - 1))
+  const query = usePulseCatalog({ search, type, status, oldest, page: Number.isFinite(requestedPage) ? Math.max(0, Math.floor(requestedPage)) : 0, pageSize })
+  const filtered = query.data?.items ?? []
+  const total = Number(query.data?.total ?? 0)
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const page = Number(query.data?.page ?? 0)
+  const counts = query.data?.counts
   const stats = [
-    { key: 'total', value: items.length, icon: FileText, filter: 'all' },
-    { key: 'live', value: items.filter(item => item.status === 'live').length, icon: Activity, filter: 'live' },
-    { key: 'drafts', value: items.filter(item => item.status === 'draft').length, icon: Archive, filter: 'draft' },
-    { key: 'scheduled', value: items.filter(item => item.status === 'scheduled').length, icon: Clock3, filter: 'scheduled' },
+    { key: 'total', value: Number(counts?.total ?? 0), icon: FileText, filter: 'all' },
+    { key: 'live', value: Number(counts?.live ?? 0), icon: Activity, filter: 'live' },
+    { key: 'drafts', value: Number(counts?.drafts ?? 0), icon: Archive, filter: 'draft' },
+    { key: 'scheduled', value: Number(counts?.scheduled ?? 0), icon: Clock3, filter: 'scheduled' },
   ] as const
-  const create = (value: PulseType) => { setChooserOpen(false); setQuickActionsOpen(false); setCreating(value) }
+  const create = (value: PulseType, template?: PulseTemplateId) => { setChooserOpen(false); setQuickActionsOpen(false); setCreating({ type: value, template }) }
 
   return <div className="flex min-w-0 flex-col gap-4">
     <h1 className="sr-only">{t('pulse.title')}</h1>
@@ -95,10 +96,8 @@ export function PulsePage() {
       <Popover open={quickActionsOpen} onOpenChange={setQuickActionsOpen}>
         <PopoverTrigger asChild><Button variant="outline" size="icon" className="shrink-0" aria-label={t('pulse.quickActions')} title={t('pulse.quickActions')}><Zap className="size-4" /></Button></PopoverTrigger>
         <PopoverContent align="start" className="w-56 p-1">
-          <Button variant="ghost" className="w-full justify-start" onClick={() => create('announcement')}><Megaphone />{t('pulse.newAnnouncement')}</Button>
-          <Button variant="ghost" className="w-full justify-start" onClick={() => create('poll')}><Vote />{t('pulse.newPoll')}</Button>
-          <Button variant="ghost" className="w-full justify-start" onClick={() => { update('status', 'draft'); setQuickActionsOpen(false) }}><FileText />{t('pulse.viewDrafts')}</Button>
-          {user?.grantedPermissions?.includes('telegram.manage') && <Button asChild variant="ghost" className="w-full justify-start" onClick={() => setQuickActionsOpen(false)}><Link to="/settings/telegram"><Send />{t('pulse.telegramSettings')}</Link></Button>}
+          <Button variant="ghost" className="w-full justify-start" onClick={() => create('announcement', 'feature-update')}><Sparkles />{t('pulse.featureTemplate')}</Button>
+          <Button variant="ghost" className="w-full justify-start" onClick={() => create('announcement', 'maintenance')}><Wrench />{t('pulse.maintenanceTemplate')}</Button>
         </PopoverContent>
       </Popover>
       <Popover open={chooserOpen} onOpenChange={setChooserOpen}><PopoverTrigger asChild><Button size="icon" className="ms-auto shrink-0" aria-label={t('pulse.create')} title={t('pulse.create')}><Plus /></Button></PopoverTrigger><PopoverContent align="end" className="w-56 p-1">
@@ -112,24 +111,26 @@ export function PulsePage() {
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{t('pulse.allContent')}</caption>
           <thead><tr className="border-b text-muted-foreground">{(['contentTitle', 'contentType', 'status', 'channels', 'date', 'engagement'] as const).map(key => <th key={key} scope="col" className={key === 'contentTitle' ? 'p-2 text-start font-medium whitespace-nowrap' : 'p-2 text-center font-medium whitespace-nowrap'}>{t(`pulse.${key}`)}</th>)}<th scope="col" className={columnPinClassName('end', 'w-24 min-w-24 px-4 text-end whitespace-nowrap', true)}>{t('pulse.actions')}</th></tr></thead>
-          <tbody>{filtered.slice(page * pageSize, (page + 1) * pageSize).map(item => <tr key={item.id} className="border-b last:border-0">
+          <tbody>{filtered.map(item => <tr key={item.id} className="border-b last:border-0">
             <td className="p-2"><div className="w-64 xl:w-80"><Link to={{ pathname: `/pulse/${item.id}`, search: params.toString() }} title={item.title} className="block truncate rounded-sm font-medium outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><bdi>{item.title}</bdi></Link><p title={summaryText(item.summary)} className="min-h-4 truncate text-xs leading-4 text-muted-foreground"><bdi>{summaryText(item.summary)}</bdi></p></div></td>
             <td className="px-3 text-center whitespace-nowrap"><span className="inline-flex items-center gap-2 whitespace-nowrap">{item.type === 'poll' ? <Vote className="size-4 shrink-0" /> : <Megaphone className="size-4 shrink-0" />}{t(`pulse.${item.type}`)}</span></td>
             <td className="px-3 text-center whitespace-nowrap"><PulseStatusBadge status={item.status} /></td>
             <td className="px-3 text-center"><PulseChannels item={item} /></td>
             <td className="px-3 whitespace-nowrap text-center tabular-nums">{formatDateTime(`${item.date}T${item.time}Z`, language, 'dateTime')}</td>
-            <td className="px-3 text-center whitespace-nowrap tabular-nums">{item.type === 'poll' ? item.votes === null ? '—' : t('pulse.voteCount', { countText: n(item.votes) }) : item.views === null ? '—' : t('pulse.viewCount', { countText: n(item.views) })}</td>
+            <td className="px-3 text-center whitespace-nowrap tabular-nums">{item.type === 'poll' ? item.votes === null ? '—' : t('pulse.voteCount', { countText: n(Number(item.votes)) }) : item.views === null ? '—' : t('pulse.viewCount', { countText: n(Number(item.views)) })}</td>
             <td className={columnPinClassName('end', 'w-24 min-w-24 px-4 text-end')}><PulseActions item={item} /></td>
           </tr>)}</tbody>
         </table>
       </div>
-      {!filtered.length && <ContentState message={t(items.length ? 'pulse.noResults' : 'pulse.empty')} action={items.length ? <Button variant="outline" onClick={() => setParams({})}>{t('pulse.clearFilters')}</Button> : <Button onClick={() => create('announcement')}><Plus />{t('pulse.newAnnouncement')}</Button>} />}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><p role="status" className="text-xs text-muted-foreground">{t('pulse.contentCount', { countText: n(filtered.length) })}</p><div className="flex items-center gap-2">
+      {query.isPending && <ContentState mode="loading" />}
+      {query.isError && <ContentState mode="error" onRetry={() => void query.refetch()} />}
+      {query.isSuccess && !filtered.length && <ContentState message={t(Number(counts?.total) ? 'pulse.noResults' : 'pulse.empty')} action={Number(counts?.total) ? <Button variant="outline" onClick={() => setParams({})}>{t('pulse.clearFilters')}</Button> : <Button onClick={() => create('announcement')}><Plus />{t('pulse.newAnnouncement')}</Button>} />}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><p role="status" className="text-xs text-muted-foreground">{t('pulse.contentCount', { countText: n(total) })}</p><div className="flex items-center gap-2">
         <Button variant="outline" size="icon-sm" disabled={page === 0} aria-label={t('pulse.previous')} onClick={() => update('page', String(page - 1))}><ChevronLeft className="rtl:rotate-180" /></Button>
         <span className="text-xs tabular-nums">{n(page + 1)} / {n(pages)}</span>
         <Button variant="outline" size="icon-sm" disabled={page + 1 >= pages} aria-label={t('pulse.next')} onClick={() => update('page', String(page + 1))}><ChevronRight className="rtl:rotate-180" /></Button>
       </div></div>
     </CardContent></Card>
-    {creating && <PulseDraftDialog type={creating} onClose={() => setCreating(null)} />}
+    {creating && <PulseDraftDialog type={creating.type} template={creating.template} onClose={() => setCreating(null)} />}
   </div>
 }

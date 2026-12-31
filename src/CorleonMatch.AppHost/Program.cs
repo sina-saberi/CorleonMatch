@@ -26,6 +26,7 @@ var minio = builder.AddContainer("minio", "minio/minio", "latest")
 
 var adminUser = builder.AddParameter("admin-user", "scorleon");
 var adminPassword = builder.AddParameter("admin-password", secret: true);
+var telegramBotToken = builder.AddParameter("telegram-bot-token", secret: true);
 
 var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName: "http")
     .WithReference(database)
@@ -36,6 +37,7 @@ var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName
     .WaitFor(minio)
     .WithEnvironment("Administrator__UserName", adminUser)
     .WithEnvironment("Administrator__Password", adminPassword)
+    .WithEnvironment("Telegram__BotToken", telegramBotToken)
     .WithEnvironment("Administrator__DisplayName", "سینا صابری")
     .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
 

@@ -32,7 +32,7 @@ export default function PulseSummaryEditor({ value, onChange, id }: { value: Pul
     })],
     content: value,
     editorProps: { attributes: {
-      id, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${id}-label`, 'aria-describedby': `${id}-count`,
+      id, dir: 'auto', role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${id}-label`, 'aria-describedby': `${id}-count`,
       class: 'min-h-32 max-h-64 overflow-y-auto px-3 py-2 text-sm whitespace-pre-wrap wrap-break-word outline-none',
     } },
     onUpdate: ({ editor }) => onChange(editor.getJSON()),

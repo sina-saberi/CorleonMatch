@@ -35,6 +35,11 @@ public static class DependencyInjection
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<Player>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<ConnectedAccount>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<AuditLog>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Pulse.Entities.PulsePost>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Pulse.Entities.PulseUserState>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Pulse.Entities.PulseVote>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Pulse.Entities.PulseDelivery>>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<CorleonMatch.Application.Pulse.Models.IPulseQueries>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchAnalysisRevision>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchArtifact>>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<IRepository<CorleonMatch.Domain.Matches.Entities.MatchCapture>>();

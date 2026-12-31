@@ -1,7 +1,7 @@
 import { Globe, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import type { PulsePreview, PulseStatus } from './pulse-preview-store'
+import type { PulseItem, PulseStatus } from './pulse-data'
 
 export function PulseStatusBadge({ status }: { status: PulseStatus }) {
   const { t } = useTranslation()
@@ -10,7 +10,7 @@ export function PulseStatusBadge({ status }: { status: PulseStatus }) {
   </span>
 }
 
-export function PulseChannels({ item }: { item: Pick<PulsePreview, 'website' | 'telegram'> }) {
+export function PulseChannels({ item }: { item: Pick<PulseItem, 'website' | 'telegram'> }) {
   const { t } = useTranslation()
   return <span className="inline-flex items-center gap-2 text-muted-foreground">
     {item.website && <span title={t('pulse.website')}><Globe className="size-4" aria-hidden="true" /><span className="sr-only">{t('pulse.website')}</span></span>}

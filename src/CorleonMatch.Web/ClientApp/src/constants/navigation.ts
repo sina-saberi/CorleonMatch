@@ -15,7 +15,7 @@ export type NavigationItem = (typeof navigationItems)[number]
 
 export function canNavigate(user: AuthenticatedUser | undefined, href: string) {
   if (href === '/') return true
-  if (href === '/pulse') return !!user?.roles?.includes('Administrator')
+  if (href === '/pulse') return !!user?.grantedPermissions?.includes('pulse.manage') || !!user?.roles?.includes('Administrator')
   const grants = user?.grantedPermissions ?? []
   if (href === '/settings') return user?.roles?.includes('Administrator') || ['roles.manage','telegram.manage','audit.view'].some(p => grants.includes(p))
   if (href === '/players' && grants.includes('users.manage')) return true

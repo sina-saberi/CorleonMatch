@@ -286,6 +286,7 @@ export const en = {
 
     "manageRoles": "Manage roles",
 
+    "managePulse": "Manage Pulse",
     "manageTelegram": "Manage Telegram",
 
     "viewLogs": "View audit logs",
@@ -302,8 +303,8 @@ export const en = {
     "tokenConfigured": "Token saved securely.",
     "connected": "Connected",
     "telegramTestFailed": "Telegram request failed. Check the saved token, destination or proxy.",
-    "telegramTokenRequired": "Enter a bot token or disable Telegram integration before saving.",
-    "telegramChatRequired": "Enter a Chat ID to enable Telegram integration or use a Topic ID.",
+    "telegramTokenRequired": "The Telegram bot token is not configured.",
+    "telegramChatRequired": "The Telegram group is not configured.",
     "telegramProxyRequired": "Enter a proxy URL or turn off the proxy before saving.",
     "telegramSettingsInvalid": "Check the bot token format, Chat ID, Topic ID, and proxy URL before saving.",
     "telegramSaveFailed": "Could not save Telegram settings. Try again.",
@@ -392,6 +393,7 @@ export const en = {
     "playerResource": "Player",
 
     "tournamentResource": "Tournament",
+    "pulseResource": "Pulse",
 
     "all": "All",
 

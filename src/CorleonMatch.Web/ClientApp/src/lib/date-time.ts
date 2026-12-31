@@ -8,6 +8,23 @@ jalaliMoment.locale('en')
 type DateTimeValue = string | number | Date
 type DateTimeStyle = 'date' | 'shortDate' | 'time' | 'dateTime'
 
+export function currentLocalDateTimeInput(): { date: string; time: string } {
+  const now = moment().locale('en')
+  return { date: now.format('YYYY-MM-DD'), time: now.format('HH:mm') }
+}
+
+export function localInputToUtcParts(date: string, time: string): { date: string; time: string } | undefined {
+  const value = moment(`${date}T${time}`, moment.ISO_8601, true)
+  if (!date || !time || !value.isValid()) return undefined
+  value.utc()
+  return { date: value.format('YYYY-MM-DD'), time: value.format('HH:mm:ss') }
+}
+
+export function utcPartsToLocalInput(date?: string | null, time?: string | null): { date: string; time: string } {
+  const value = date && time ? moment.utc(`${date}T${time}Z`, moment.ISO_8601, true).local().locale('en') : null
+  return value?.isValid() ? { date: value.format('YYYY-MM-DD'), time: value.format('HH:mm') } : { date: '', time: '' }
+}
+
 const formats = {
   en: { date: 'ddd, jMMMM jD, jYYYY', shortDate: 'jYYYY/jMM/jDD', time: 'HH:mm', dateTime: 'jYYYY/jMM/jDD HH:mm' },
   fa: { date: 'dddd jD jMMMM jYYYY', shortDate: 'jYYYY/jMM/jDD', time: 'HH:mm', dateTime: 'jYYYY/jMM/jDD HH:mm' },

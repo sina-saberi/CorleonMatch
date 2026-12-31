@@ -23,6 +23,22 @@ public sealed class TelegramConfiguration
 
     public static TelegramConfiguration Create() => new();
 
+    // A detached runtime snapshot; deployment credentials/destination are not saved by EF.
+    public TelegramConfiguration WithConnection(string? protectedToken, string? botIdentity, long? chatId) => new()
+    {
+        IsEnabled = IsEnabled, ProtectedBotToken = protectedToken, BotIdentity = botIdentity,
+        NextUpdateId = BotIdentity == botIdentity ? NextUpdateId : 0, ChatId = chatId, TopicId = null,
+        ProxyEnabled = ProxyEnabled, ProxyAddress = ProxyAddress,
+        AnnounceTournaments = AnnounceTournaments, NotifyParticipation = NotifyParticipation,
+        PublishResults = PublishResults, PublishHighlights = PublishHighlights
+    };
+
+    public void TrackBotIdentity(string? identity)
+    {
+        if (BotIdentity != identity) NextUpdateId = 0;
+        BotIdentity = identity;
+    }
+
     public void ConfigureDestination(long? chatId, int? topicId)
     {
         if (chatId == 0) throw new ArgumentOutOfRangeException(nameof(chatId));
@@ -82,9 +98,9 @@ public sealed class TelegramConfiguration
         PublishHighlights = publishHighlights;
     }
 
-    public void SetEnabled(bool enabled)
+    public void SetEnabled(bool enabled, bool? connectionConfigured = null)
     {
-        if (enabled && (string.IsNullOrWhiteSpace(ProtectedBotToken) || !ChatId.HasValue))
+        if (enabled && !(connectionConfigured ?? (!string.IsNullOrWhiteSpace(ProtectedBotToken) && ChatId.HasValue)))
             throw new InvalidOperationException("Telegram requires a configured token and chat.");
         IsEnabled = enabled;
     }

@@ -1,7 +1,7 @@
 import { ContentState } from '@/components/organisms/content-state'
 import { useGetRoleSettings } from '@/api/generated/roles/roles'
 import { useRef, useState, type ReactNode, type FormEvent } from 'react'
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { UserRound, Gamepad2, Send, Shield, KeyRound, Ban, Trash2, type LucideIcon } from 'lucide-react'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
@@ -25,7 +25,7 @@ function SettingsSection({ value, title, icon: Icon, children }: { value:string;
   </AccordionItem>
 }
 
-function SettingsForm({player,self,administrator,account,initialSection}:PlayerProfileContext&{account:PlayerAccountDetails;initialSection:string}) {
+function SettingsForm({player,self,administrator,account,initialSection,autoConnectTelegram}:PlayerProfileContext&{account:PlayerAccountDetails;initialSection:string;autoConnectTelegram:boolean}) {
   const {t,i18n}=useTranslation()
   const update=useUpdateAccount(self)
   const [name,setName]=useState(player.displayName)
@@ -73,7 +73,7 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
       <SettingsSection value="connected" title={t('profile.connected')} icon={Gamepad2}>
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-3"><Gamepad2 className="mt-7 size-5 text-primary"/><div className="min-w-0 flex-1"><Label htmlFor="gameIdentity">{t('profile.gameIdentity')}</Label><Input id="gameIdentity" className="mt-2" value={account.gameIdentity??''} readOnly/></div></div>
-          <div className="flex items-start gap-3"><Send className="mt-7 size-5 text-primary"/><div className="min-w-0 flex-1 space-y-2"><Label htmlFor="telegram">{t('profile.telegram')}</Label><Input id="telegram" value={account.telegram??''} readOnly/>{self&&<TelegramAccountLink playerId={player.id} linked={!!account.telegram}/>}</div></div>
+          <div className="flex items-start gap-3"><Send className="mt-7 size-5 text-primary"/><div className="min-w-0 flex-1 space-y-2"><Label htmlFor="telegram">{t('profile.telegram')}</Label><Input id="telegram" value={account.telegram??''} readOnly/>{self&&<TelegramAccountLink playerId={player.id} linked={!!account.telegram} autoStart={autoConnectTelegram}/>}</div></div>
           <p className="text-xs text-muted-foreground">{t('profile.connectedManaged')}</p>
         </div>
       </SettingsSection>
@@ -99,9 +99,9 @@ function SettingsForm({player,self,administrator,account,initialSection}:PlayerP
 
 export function PlayerSettingsPage() {
   const context=usePlayerProfile()
-  const location=useLocation()
   const [params]=useSearchParams()
-  const initialSection=params.get('section')==='administration'&&context.administrator?'administration':'personal'
+  const autoConnectTelegram=context.self&&params.get('connectTelegram')==='1'
+  const initialSection=autoConnectTelegram||params.get('section')==='connected'?'connected':params.get('section')==='administration'&&context.administrator?'administration':'personal'
   if(context.player.isBot||!context.player.account||(!context.self&&!context.administrator))return <Navigate to="../overview" replace/>
-  return <SettingsForm key={context.player.id+':'+location.key} {...context} account={context.player.account} initialSection={initialSection}/>
+  return <SettingsForm key={context.player.id+':'+initialSection} {...context} account={context.player.account} initialSection={initialSection} autoConnectTelegram={autoConnectTelegram}/>
 }

@@ -46,12 +46,16 @@ import { TournamentConfigurationPage } from '@/features/tournaments/tournament-c
 import { TournamentEditPage } from '@/features/tournaments/tournament-edit-page'
 import { TournamentCreatePage } from '@/features/tournaments/tournament-create-page'
 import { AuthenticatedLayout } from '@/features/auth/authenticated-layout'
+import { authReturnPath } from '@/features/auth/auth-return-path'
 import { Button } from '@/components/ui/button'
 
 function AppRoutes() {
   const { t } = useTranslation()
   const { user, loading, error, refresh } = useSession()
-  useTournamentRealtime(user?.mustChangePassword ? undefined : user?.id, useLocation().pathname)
+  const location = useLocation()
+  const returnTo = authReturnPath(location.pathname === '/login' || location.pathname === '/change-password'
+    ? new URLSearchParams(location.search).get('returnTo') : location.pathname + location.search + location.hash)
+  useTournamentRealtime(user?.mustChangePassword ? undefined : user?.id, location.pathname)
   if (loading) return <main className="flex min-h-svh items-center justify-center p-4"><ContentState mode="loading" page /></main>
   if (error) return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-4">
@@ -60,11 +64,11 @@ function AppRoutes() {
   )
   if (user?.mustChangePassword) return <Routes>
     <Route path="/change-password" element={<ChangeTemporaryPasswordPage />} />
-    <Route path="*" element={<Navigate to="/change-password" replace />} />
+    <Route path="*" element={<Navigate to={`/change-password?returnTo=${encodeURIComponent(returnTo)}`} replace />} />
   </Routes>
   return (
     <Routes>
-      <Route element={user ? <AuthenticatedLayout name={user.name} pulseAction={<PulseNotifications key={user.id} userId={user.id} />} /> : <Navigate to="/login" replace />}>
+      <Route element={user ? <AuthenticatedLayout name={user.name} pulseAction={<PulseNotifications key={user.id} userId={user.id} />} /> : <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />}>
         <Route index element={<DashboardPage />} />
         <Route path="pulse" element={canNavigate(user, '/pulse') ? <PulsePage /> : <Navigate to="/" replace />} />
         <Route path="pulse/:id" element={canNavigate(user, '/pulse') ? <PulseDetailsPage /> : <Navigate to="/" replace />} />
@@ -114,8 +118,8 @@ function AppRoutes() {
         <Route path="tournaments/:id/edit" element={canNavigate(user, "/tournaments") ? <TournamentEditPage /> : <Navigate to="/" replace />} />
         <Route path="tournaments/:id/view" element={canNavigate(user, "/tournaments") ? <TournamentEditPage readOnly /> : <Navigate to="/" replace />} />
       </Route>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
-      <Route path="/change-password" element={<Navigate to={user ? '/' : '/login'} replace />} />
+      <Route path="/login" element={user ? <Navigate to={returnTo} replace /> : <LoginPage />} />
+      <Route path="/change-password" element={<Navigate to={user ? returnTo : `/login?returnTo=${encodeURIComponent(returnTo)}`} replace />} />
       <Route path="*" element={
         <main className="flex min-h-svh flex-col items-center justify-center gap-4">
           <ContentState mode="error" page message={t('common.notFound')} action={<Button asChild variant="outline"><Link to="/">{t('common.returnHome')}</Link></Button>} />

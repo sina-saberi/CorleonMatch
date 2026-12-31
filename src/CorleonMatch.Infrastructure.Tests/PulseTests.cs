@@ -1,0 +1,246 @@
+using System.Text.Json;
+using CorleonMatch.Application.Authentication.Models;
+using CorleonMatch.Application;
+using CorleonMatch.Application.Authentication.Interfaces;
+using CorleonMatch.Application.Common.Persistence;
+using CorleonMatch.Application.Pulse.Models;
+using CorleonMatch.Domain.Identity.Constants;
+using CorleonMatch.Application.Pulse;
+using CorleonMatch.Domain.Pulse.Entities;
+using CorleonMatch.Domain.Telegram.Entities;
+using CorleonMatch.Infrastructure.Authentication;
+using CorleonMatch.Infrastructure.Persistence;
+using CorleonMatch.Infrastructure.Persistence.Migrations;
+using CorleonMatch.Infrastructure.Pulse;
+using CorleonMatch.Infrastructure.Telegram;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Wolverine;
+using Xunit;
+
+namespace CorleonMatch.Infrastructure.Tests;
+
+public sealed class PulseTests
+{
+    private static PulsePost Poll(DateTime now, bool changes = true) => PulsePost.Draft("a", "poll", "Question?", PulseContent.Plain("Summary").Json, "Summary", true, true, true, changes, ["Yes", "No"], null, null, now);
+
+    [Fact]
+    public async Task RealWolverineHandlersEnforcePermissionsAndPersistLifecycleAndVotes()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync();
+        var auth = new PulseAuthentication();
+        using var host = Host.CreateDefaultBuilder().AddApplication().ConfigureServices(services => {
+            services.AddScoped<ApplicationDbContext>(_ => fixture.Context());
+            services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+            services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
+            services.AddScoped<IPulseQueries, PulseQueries>(); services.AddSingleton<IAuthenticationService>(auth);
+        }).Build();
+        await host.StartAsync();
+        try
+        {
+            async Task<T> Call<T>(object message) { using var scope = host.Services.CreateScope(); return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<T>(message); }
+            var editor = new PulseEditor("poll", "Handler poll", PulseContent.Plain("Rich summary").Json, true, false, true, false, ["Yes", "No"], null, null, null);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<Guid>(new SavePulse(null, editor)));
+            auth.Actor = new("a", "Admin", [SystemRoles.Administrator]);
+            var id = await Call<Guid>(new SavePulse(null, editor));
+            var draft = await Call<PulseView>(new GetPulse(id, true)); Assert.Equal("draft", draft.Status);
+            await Call<Guid>(new ManagePulse(id, draft.Version, "publish"));
+            auth.Actor = new("b", "Player", [SystemRoles.Player]);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Call<PulseView>(new GetPulse(id, true)));
+            var inbox = await Call<PulseInbox>(new GetPulseInbox()); Assert.Single(inbox.Items); Assert.Single(inbox.Automatic);
+            await Call<Guid>(new ObservePulse(id, true));
+            await Call<Guid>(new VotePulse(id, inbox.Items[0].Answers[0].Id));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Call<Guid>(new VotePulse(id, inbox.Items[0].Answers[1].Id)));
+            var saved = await Call<PulseView>(new GetPulse(id)); Assert.True(saved.Dismissed); Assert.Equal(1, saved.Votes);
+            Assert.Empty((await Call<PulseInbox>(new GetPulseInbox())).Automatic);
+            auth.Actor = new("a", "Admin", [SystemRoles.Administrator]);
+            await Call<Guid>(new ManagePulse(id, saved.Version, "archive"));
+            var archived = await Call<PulseView>(new GetPulse(id, true));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Call<Guid>(new ManagePulse(id, archived.Version, "restore")));
+        }
+        finally { await host.StopAsync(); }
+    }
+
+    [Fact]
+    public void PollLifecycleProtectsOptionsAndVersionAndExpiresVoting()
+    {
+        var now = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
+        var post = Poll(now);
+        var oldVersion = post.Version;
+        post.Publish(DateOnly.FromDateTime(now.AddHours(1)), TimeOnly.FromDateTime(now.AddHours(1)), now);
+        Assert.Equal("scheduled", post.Status); Assert.False(post.CanVote(now));
+        Assert.Throws<InvalidOperationException>(() => post.RequireVersion(oldVersion));
+        post.Advance(now.AddHours(1)); Assert.True(post.CanVote(now.AddHours(1)));
+        Assert.Throws<InvalidOperationException>(() => post.Edit("poll", "Changed", "{}", "", true, false, false, false, ["A", "B"], null, null, now));
+        post.Transition("close", now.AddHours(2)); Assert.False(post.CanVote(now.AddHours(2))); Assert.True(post.IsVisible(now.AddHours(2)));
+        post.Transition("archive", now.AddHours(2)); Assert.False(post.IsVisible(now.AddHours(2)));
+    }
+
+    [Theory]
+    [InlineData("Yes", "yes")]
+    [InlineData("", "No")]
+    public void PollAnswersMustBeDistinctAndNonempty(string first, string second) => Assert.Throws<ArgumentException>(() =>
+        PulsePost.Draft("a", "poll", "Question", "{}", "", true, false, false, false, [first, second], null, null, DateTime.UtcNow));
+
+    [Fact]
+    public void RichTextRejectsExecutableMarkupAndLinksAndPreservesFormatting()
+    {
+        var content = PulseContent.Parse("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"}]}]}]}");
+        Assert.Equal("Hello", content.Text); Assert.Contains("bold", content.Json);
+        Assert.Equal(2000, PulseContent.Plain(new string('x', 2000)).Text.Length);
+        Assert.Throws<ArgumentException>(() => PulseContent.Parse("{\"type\":\"doc\",\"content\":[{\"type\":\"script\"}]}"));
+        Assert.Throws<ArgumentException>(() => PulseContent.Parse("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"X\",\"marks\":[false]}]}]}"));
+        Assert.Throws<ArgumentException>(() => PulseContent.Parse("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"X\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"javascript:alert(1)\"}}]}]}]}"));
+    }
+
+    [Fact]
+    public async Task NewMigrationRunsOnSqliteAndVotesAndReadStateSharePersistentIdentity()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync();
+        await using var db = fixture.Context();
+        var post = Poll(DateTime.UtcNow.AddMinutes(-1)); post.Publish(null, null, DateTime.UtcNow.AddMinutes(-1));
+        db.Add(post); await db.SaveChangesAsync();
+        var actor = new AuthenticatedUser("a", "A", []);
+        var posts = new Repository<PulsePost>(db); var votes = new Repository<PulseVote>(db);
+        await VotePulseHandler.ApplyAsync(new(post.Id, post.Options[0].Id), actor, "website", posts, votes, db, default);
+        await VotePulseHandler.ApplyAsync(new(post.Id, post.Options[0].Id), actor, "telegram", posts, votes, db, default);
+        Assert.Equal(1, await db.Set<PulseVote>().CountAsync());
+        await VotePulseHandler.ApplyAsync(new(post.Id, post.Options[1].Id), actor, "telegram", posts, votes, db, default);
+        Assert.Equal(1, await db.Set<PulseVote>().CountAsync());
+        var state = PulseUserState.Create(post.Id, "a"); state.Observe(true, DateTime.UtcNow); db.Add(state); await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var queries = new PulseQueries(db);
+        var detail = await queries.DetailAsync(post.Id, "a", true, default);
+        Assert.True(detail.Seen); Assert.True(detail.Dismissed); Assert.Equal(post.Options[1].Id, detail.AnswerId);
+        Assert.Equal(1, detail.Votes); Assert.Equal(1, detail.Views); Assert.Equal(1, detail.WebsiteVotes); Assert.Equal(0, detail.TelegramVotes);
+        Assert.Empty((await queries.InboxAsync("a", default)).Automatic);
+        Assert.Single((await queries.InboxAsync("b", default)).Automatic);
+        Assert.Equal(1, (await queries.CatalogAsync("a", true, "Question", "poll", "live", false, 0, 8, default)).Total);
+        var wrong = PulseVote.Create(post.Id, "b", Guid.NewGuid(), "website", DateTime.UtcNow);
+        db.Add(wrong); await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task ConcurrentFirstVotesRollbackAndClosingPreventsLateVotes()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync();
+        await using var first = fixture.Context(); await using var second = fixture.Context();
+        var post = Poll(DateTime.UtcNow); post.Publish(null, null, DateTime.UtcNow); first.Add(post); await first.SaveChangesAsync();
+        var competing = await second.Set<PulsePost>().SingleAsync(p => p.Id == post.Id);
+        post.SerializeVote(); first.Add(PulseVote.Create(post.Id, "a", post.Options[0].Id, "website", DateTime.UtcNow)); await first.SaveChangesAsync();
+        competing.SerializeVote(); second.Add(PulseVote.Create(post.Id, "b", post.Options[1].Id, "telegram", DateTime.UtcNow));
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+        Assert.Equal(1, await first.Set<PulseVote>().CountAsync());
+        post.Transition("close", DateTime.UtcNow); await first.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => VotePulseHandler.ApplyAsync(new(post.Id, post.Options[0].Id), new("b", "B", []), "website", new Repository<PulsePost>(first), new Repository<PulseVote>(first), first, default));
+    }
+
+    [Fact]
+    public async Task SystemBroadcastsAreRecordedAndEditExistingMessagesWithoutResending()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var bot = new OfflinePulseBot(); var service = Publisher(db, bot); var config = Configuration();
+        var tournament = Guid.NewGuid(); var key = $"tournament:{tournament:N}:announcement";
+        Assert.Equal(41, await service.PublishSystemAsync(config, key, tournament, "Tournament", "Ready?", "{\"inline_keyboard\":[]}", 41, default));
+        await service.PublishSystemAsync(config, key, tournament, "Tournament", "Ready?", "{\"inline_keyboard\":[]}", 41, default);
+        Assert.Single(bot.Calls); Assert.Equal("editMessageText", bot.Calls[0].Method);
+        await service.PublishSystemAsync(config, key, tournament, "Tournament", "Ready count changed", "{\"inline_keyboard\":[]}", 41, default);
+        Assert.Equal(2, bot.Calls.Count); Assert.DoesNotContain(bot.Calls, c => c.Method == "sendMessage"); Assert.Equal(1, await db.Set<PulsePost>().CountAsync());
+        config.SetProtectedBotToken("reprotected", "offline_bot");
+        await service.DispatchAsync(config, default); Assert.Equal(2, bot.Calls.Count);
+        config.ConfigureDestination(-456, null);
+        await service.DispatchAsync(config, default); Assert.Equal(2, bot.Calls.Count);
+        await service.PublishSystemAsync(config, key, tournament, "Tournament", "Ready count changed", "{\"inline_keyboard\":[]}", null, default);
+        Assert.Equal("sendMessage", bot.Calls[^1].Method); Assert.Equal(-456, bot.Calls[^1].Payload.GetProperty("chat_id").GetInt64());
+        Assert.Equal(2, await db.Set<PulseDelivery>().CountAsync());
+    }
+
+    [Fact]
+    public async Task AmbiguousSendDoesNotRetryWithoutConfirmationAndCallbackFitsTelegramLimit()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var post = Poll(DateTime.UtcNow); post.Publish(null, null, DateTime.UtcNow); db.Add(post); await db.SaveChangesAsync();
+        var bot = new OfflinePulseBot { Uncertain = true }; var service = Publisher(db, bot); var config = Configuration();
+        await service.DispatchAsync(config, default); await service.DispatchAsync(config, default);
+        Assert.Single(bot.Calls);
+        var delivery = await db.Set<PulseDelivery>().SingleAsync(); Assert.Equal("uncertain", delivery.Status);
+        Assert.Throws<InvalidOperationException>(() => delivery.Retry(false, DateTime.UtcNow));
+        Assert.Equal("live", post.Status); Assert.True(post.IsVisible(DateTime.UtcNow));
+        var callback = bot.Calls[0].Payload.GetProperty("reply_markup").GetProperty("inline_keyboard")[0][0].GetProperty("callback_data").GetString()!;
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(callback), 1, 64);
+        Assert.StartsWith("pulse:vote:", callback);
+        delivery.Retry(true, DateTime.UtcNow); await db.SaveChangesAsync(); bot.Uncertain = false;
+        await service.DispatchAsync(config, default); Assert.Equal("sent", delivery.Status); Assert.Equal(2, bot.Calls.Count);
+    }
+
+    private static PulsePublicationService Publisher(ApplicationDbContext db, ITelegramBotClient bot) => new(db, bot, new ConfigurationBuilder().Build(), NullLogger<PulsePublicationService>.Instance);
+
+    [Fact]
+    public async Task DeliveryIncludesFormattingEntitiesAndKeepsPollButtonsAndReceipts()
+    {
+        await using var fixture = await PulseDatabase.CreateAsync(); await using var db = fixture.Context();
+        var summary = PulseContent.Parse("""
+            {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Pick 🎯 one","marks":[{"type":"italic"}]}]}]}
+            """);
+        var post = PulsePost.Draft("a", "poll", "Question", summary.Json, summary.Text, true, true, false, false, ["Yes", "No"], null, null, DateTime.UtcNow);
+        post.Publish(null, null, DateTime.UtcNow); db.Add(post); await db.SaveChangesAsync();
+        var bot = new OfflinePulseBot(); var publisher = Publisher(db, bot);
+        await publisher.DispatchAsync(Configuration(), default);
+        var payload = Assert.Single(bot.Calls).Payload;
+        Assert.Equal("Question\n\nPick 🎯 one", payload.GetProperty("text").GetString());
+        Assert.Contains(payload.GetProperty("entities").EnumerateArray(), e => e.GetProperty("type").GetString() == "italic");
+        Assert.False(payload.TryGetProperty("parse_mode", out _));
+        Assert.Equal(2, payload.GetProperty("reply_markup").GetProperty("inline_keyboard").GetArrayLength());
+        Assert.Equal("sent", (await db.Set<PulseDelivery>().SingleAsync()).Status);
+        await publisher.DispatchAsync(Configuration(), default); Assert.Single(bot.Calls);
+    }
+    private static TelegramConfiguration Configuration()
+    {
+        var config = TelegramConfiguration.Create(); config.ConfigureDestination(-123, null); config.SetProtectedBotToken("offline", "offline_bot"); config.SetEnabled(true); return config;
+    }
+    private sealed class OfflinePulseBot : ITelegramBotClient
+    {
+        public bool Uncertain { get; set; }
+        public List<(string Method, JsonElement Payload)> Calls { get; } = [];
+        public string ProtectToken(string token) => "offline";
+        public Task<JsonElement?> SendAsync(TelegramConfiguration config, string text, CancellationToken token) => CallAsync(config, "sendMessage", new { text }, token);
+        public Task<JsonElement?> CallAsync(TelegramConfiguration config, string method, object arguments, CancellationToken token)
+        {
+            var payload = JsonSerializer.SerializeToElement(arguments); Calls.Add((method, payload));
+            return Task.FromResult<JsonElement?>(Uncertain ? null : JsonSerializer.SerializeToElement(new { message_id = payload.TryGetProperty("message_id", out var id) ? id.GetInt32() : 100 + Calls.Count }));
+        }
+    }
+    private sealed class PulseDatabase(SqliteConnection connection) : IAsyncDisposable
+    {
+        public ApplicationDbContext Context() => new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options);
+        public static async Task<PulseDatabase> CreateAsync()
+        {
+            var connection = new SqliteConnection("Data Source=:memory:"); await connection.OpenAsync();
+            var fixture = new PulseDatabase(connection); await using var db = fixture.Context();
+            // Supply only the predecessor identity key table; apply the actual new migration, not EnsureCreated.
+            await db.Database.ExecuteSqlRawAsync("CREATE TABLE \"AspNetUsers\" (\"Id\" TEXT NOT NULL PRIMARY KEY); INSERT INTO \"AspNetUsers\" VALUES ('a'), ('b');");
+            foreach (Migration migration in new Migration[] { new AuditFoundation(), new PulseFoundation() })
+            {
+                migration.ActiveProvider = db.Database.ProviderName!;
+                foreach (var command in db.GetService<IMigrationsSqlGenerator>().Generate(migration.UpOperations, db.Model))
+                    await db.Database.ExecuteSqlRawAsync(command.CommandText);
+            }
+            return fixture;
+        }
+        public ValueTask DisposeAsync() => connection.DisposeAsync();
+    }
+    public sealed class PulseAuthentication : IAuthenticationService
+    {
+        public AuthenticatedUser? Actor { get; set; }
+        public Task<AuthenticatedUser?> CurrentUserAsync() => Task.FromResult(Actor);
+        public Task<bool> LoginAsync(string userName, string password) => throw new NotSupportedException();
+        public Task LogoutAsync() => throw new NotSupportedException();
+        public Task<bool> ChangeTemporaryPasswordAsync(string currentPassword, string newPassword) => throw new NotSupportedException();
+    }
+}

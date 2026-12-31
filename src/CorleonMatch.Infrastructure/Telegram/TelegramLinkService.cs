@@ -9,11 +9,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CorleonMatch.Infrastructure.Telegram;
 
-internal sealed class TelegramLinkService(ApplicationDbContext db, ITelegramBotClient bot) : ITelegramLinkService
+internal sealed class TelegramLinkService(ApplicationDbContext db, ITelegramBotClient bot, TelegramConnection connection) : ITelegramLinkService
 {
     public async Task<TelegramLinkReceipt> BeginAsync(string userId, CancellationToken token)
     {
-        var config = await db.Set<TelegramConfiguration>().FindAsync([TelegramConfiguration.SingletonId], token);
+        var stored = await db.Set<TelegramConfiguration>().FindAsync([TelegramConfiguration.SingletonId], token);
+        var config = connection.Resolve(stored ?? TelegramConfiguration.Create());
         if (config?.IsEnabled != true || await db.ConnectedAccounts.AnyAsync(a => a.UserId == userId && a.Provider == ConnectedAccountProvider.Telegram, token))
             throw new InvalidOperationException("Telegram linking is unavailable.");
         var result = await bot.CallAsync(config, "getMe", new { }, token);

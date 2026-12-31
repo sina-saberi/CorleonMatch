@@ -7,6 +7,8 @@ using CorleonMatch.Domain.Identity.Enums;
 using CorleonMatch.Domain.Players;
 using CorleonMatch.Domain.Telegram.Entities;
 using CorleonMatch.Domain.Tournaments.Entities;
+using CorleonMatch.Domain.Pulse.Entities;
+using CorleonMatch.Application.Pulse;
 using CorleonMatch.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,14 +17,18 @@ namespace CorleonMatch.Infrastructure.Telegram;
 
 internal sealed class TelegramUpdateProcessor(ApplicationDbContext db, TelegramLinkService links, ITelegramBotClient bot,
     UserManager<ApplicationUser> users, IRepository<Player> players, IRepository<Tournament> tournaments,
-    IRepository<AuditLog> audit, IUnitOfWork work, IEnumerable<ITournamentChangeNotification> notifications)
+    IRepository<AuditLog> audit, IUnitOfWork work, IEnumerable<ITournamentChangeNotification> notifications,
+    IRepository<PulsePost> pulsePosts, IRepository<PulseVote> pulseVotes, TelegramConnection connection, TelegramWebsiteLinks websiteLinks)
 {
     public async Task ProcessAsync(TelegramConfiguration observed, JsonElement update, CancellationToken token)
     {
         if (!update.TryGetProperty("update_id", out var identifier) || !identifier.TryGetInt64(out var updateId) || updateId < 0 || updateId == long.MaxValue) return;
-        var config = await db.Set<TelegramConfiguration>().FindAsync([TelegramConfiguration.SingletonId], token);
+        var stored = await db.Set<TelegramConfiguration>().FindAsync([TelegramConfiguration.SingletonId], token);
+        if (stored is null) return;
+        var config = connection.Resolve(stored);
         if (config?.IsEnabled != true || config.ProtectedBotToken != observed.ProtectedBotToken || updateId < config.NextUpdateId) return;
-        config.AcknowledgeUpdate(updateId);
+        stored.TrackBotIdentity(config.BotIdentity);
+        stored.AcknowledgeUpdate(updateId);
         Guid? changed = null;
         string? linkedChat = null;
         string? callbackId = null;
@@ -45,26 +51,35 @@ internal sealed class TelegramUpdateProcessor(ApplicationDbContext db, TelegramL
             // A rejected domain operation may have made tracked changes before validation failed.
             // Discard them and only acknowledge the rejected update.
             db.ChangeTracker.Clear();
-            config = await db.Set<TelegramConfiguration>().FindAsync([TelegramConfiguration.SingletonId], token);
+            stored = await db.Set<TelegramConfiguration>().FindAsync([TelegramConfiguration.SingletonId], token);
+            if (stored is null) return;
+            config = connection.Resolve(stored);
             if (config?.IsEnabled != true || config.ProtectedBotToken != observed.ProtectedBotToken) return;
-            config.AcknowledgeUpdate(updateId);
+            stored.TrackBotIdentity(config.BotIdentity);
+            stored.AcknowledgeUpdate(updateId);
             await db.SaveChangesAsync(token);
             if (callbackId is null) return;
             changed = null;
-            callbackError = "تغییر وضعیت ممکن نیست. ظرفیت، دسترسی و وضعیت مسابقه را در کورلئون‌مچ بررسی کنید.";
+            var pulseVote = update.TryGetProperty("callback_query", out var rejectedCallback) && rejectedCallback.TryGetProperty("data", out var rejectedData) &&
+                rejectedData.ValueKind == JsonValueKind.String && rejectedData.GetString()!.StartsWith("pulse:vote:", StringComparison.Ordinal);
+            callbackError = pulseVote ? TelegramCopy.VoteRejected
+                : TelegramCopy.ParticipationRejected;
         }
         if (callbackId is not null)
             await bot.CallAsync(config, "answerCallbackQuery", new { callback_query_id = callbackId,
-                text = callbackError ?? "وضعیت شما ثبت شد.", show_alert = callbackError is not null }, token);
+                text = callbackError ?? (IsPulseVote(update) ? TelegramCopy.VoteSaved : TelegramCopy.ParticipationSaved), show_alert = callbackError is not null }, token);
         if (changed.HasValue)
             foreach (var notification in notifications) await notification.ChangedAsync(changed.Value);
         if (linkedChat is not null)
-            await bot.CallAsync(config, "sendMessage", new { chat_id = linkedChat, text = linked ? "حساب تلگرام شما به کورلئون‌مچ متصل شد." : "درخواست اتصال نامعتبر است یا منقضی شده است. از پروفایل کورلئون‌مچ دوباره تلاش کنید." }, token);
+            await bot.CallAsync(config, "sendMessage", new { chat_id = linkedChat, text = linked ? TelegramCopy.Connected : TelegramCopy.InvalidLink,
+                reply_markup = new { inline_keyboard = !linked && websiteLinks.Connect is { } url ? new[] { new[] { new { text = TelegramCopy.ConnectLabel, url } } } : [] } }, token);
     }
 
     private async Task<(Guid? TournamentId, string? Error)> ApplyCallbackAsync(TelegramConfiguration config, JsonElement callback, CancellationToken token)
     {
-        const string closed = "این دکمه دیگر فعال نیست. آخرین پیام مسابقه را بررسی کنید.";
+        if (callback.TryGetProperty("data", out var pulseData) && pulseData.ValueKind == JsonValueKind.String && pulseData.GetString()!.StartsWith("pulse:vote:", StringComparison.Ordinal))
+            return (null, await ApplyPulseCallbackAsync(config, callback, pulseData.GetString()!, token));
+        const string closed = TelegramCopy.OldTournamentButton;
         if (!config.NotifyParticipation || !callback.TryGetProperty("data", out var payload) ||
             payload.GetString() is not ("tournament:ready" or "tournament:withdraw") ||
             !callback.TryGetProperty("from", out var sender) || !sender.TryGetProperty("id", out var id) || !id.TryGetInt64(out var telegramId) || telegramId <= 0 ||
@@ -77,9 +92,9 @@ internal sealed class TelegramUpdateProcessor(ApplicationDbContext db, TelegramL
         if (reference is null) return (null, closed);
         var externalId = telegramId.ToString(CultureInfo.InvariantCulture);
         var account = await db.ConnectedAccounts.AsNoTracking().SingleOrDefaultAsync(a => a.Provider == ConnectedAccountProvider.Telegram && a.ExternalId == externalId, token);
-        if (account is null) return (null, "ابتدا حساب تلگرام خود را در پروفایل کورلئون‌مچ متصل کنید.");
+        if (account is null) return (null, ConnectionHint());
         var user = await users.FindByIdAsync(account.UserId);
-        if (user is null || user.IsDisabled) return (null, "حساب متصل شما اجازه ثبت وضعیت ندارد.");
+        if (user is null || user.IsDisabled) return (null, TelegramCopy.ParticipationUnavailable);
         var tournament = await tournaments.FindAsync([reference.TournamentId], token);
         if (tournament is null) return (null, closed);
         var actor = await IdentityService.DescribeAsync(user, users, db);
@@ -87,6 +102,28 @@ internal sealed class TelegramUpdateProcessor(ApplicationDbContext db, TelegramL
         return (await ChangeMyParticipationHandler.ApplyAsync(new(tournament.Id, tournament.Version, action),
             actor, players, tournaments, audit, work, token), null);
     }
+
+    private async Task<string?> ApplyPulseCallbackAsync(TelegramConfiguration config, JsonElement callback, string payload, CancellationToken token)
+    {
+        const string closed = TelegramCopy.ClosedPoll;
+        if (!Guid.TryParseExact(payload[11..], "N", out var optionId) ||
+            !callback.TryGetProperty("from", out var sender) || !sender.TryGetProperty("id", out var senderId) || !senderId.TryGetInt64(out var telegramId) || telegramId <= 0 ||
+            !callback.TryGetProperty("message", out var message) || !message.TryGetProperty("message_id", out var messageId) || !messageId.TryGetInt32(out var postedId) ||
+            !message.TryGetProperty("chat", out var chat) || !chat.TryGetProperty("id", out var chatId) || !chatId.TryGetInt64(out var postedChat) || postedChat != config.ChatId) return closed;
+        var option = await db.Set<PulseOption>().AsNoTracking().SingleOrDefaultAsync(o => o.Id == optionId, token);
+        if (option is null || !await db.Set<PulseDelivery>().AnyAsync(d => d.PulseId == option.PulseId && d.MessageId == postedId && d.ChatId == postedChat && d.TopicId == config.TopicId && d.BotIdentity == config.BotIdentity && d.Status == "sent", token)) return closed;
+        var externalId = telegramId.ToString(CultureInfo.InvariantCulture);
+        var account = await db.ConnectedAccounts.AsNoTracking().SingleOrDefaultAsync(a => a.Provider == ConnectedAccountProvider.Telegram && a.ExternalId == externalId, token);
+        if (account is null) return ConnectionHint();
+        var user = await users.FindByIdAsync(account.UserId);
+        if (user is null || user.IsDisabled) return TelegramCopy.VotingUnavailable;
+        await VotePulseHandler.ApplyAsync(new(option.PulseId, optionId), await IdentityService.DescribeAsync(user, users, db), "telegram", pulsePosts, pulseVotes, work, token);
+        return null;
+    }
+
+    private string ConnectionHint() => websiteLinks.Connect is { } url ? TelegramCopy.NotConnected + "\n" + url : TelegramCopy.NotConnected;
+    private static bool IsPulseVote(JsonElement update) => update.TryGetProperty("callback_query", out var callback) && callback.TryGetProperty("data", out var data) &&
+        data.ValueKind == JsonValueKind.String && data.GetString()!.StartsWith("pulse:vote:", StringComparison.Ordinal);
 
     private static bool TryPrivateLink(JsonElement message, out string? chatId, out string? code, out string? name)
     {

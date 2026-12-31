@@ -7,13 +7,6 @@
 
 export interface TelegramSettingsRequest {
   enabled: boolean;
-  /** @nullable */
-  botToken: string | null;
-  clearToken: boolean;
-  /** @nullable */
-  chatId: string | null;
-  /** @nullable */
-  topicId: string | null;
   proxyEnabled: boolean;
   /** @nullable */
   proxyAddress: string | null;

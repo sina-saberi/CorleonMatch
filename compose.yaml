@@ -28,6 +28,7 @@ services:
       Administrator__Password: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}"
       Administrator__DisplayName: "${ADMIN_DISPLAY_NAME:-سینا صابری}"
       Administrator__Email: "${ADMIN_EMAIL:-}"
+      Telegram__BotToken: "${TELEGRAM_BOT_TOKEN:-}"
       Telemetry__EnableIsolatedExtraction: "${TELEMETRY_ENABLE_ISOLATED_EXTRACTION:-false}"
       Telemetry__ExtractorSha256: "${TELEMETRY_EXTRACTOR_SHA256:-}"
     depends_on:

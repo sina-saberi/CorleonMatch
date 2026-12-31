@@ -290,7 +290,42 @@ Replace the Agent and bundled plugin together through normal startup; do not
 reload a new plugin into an active match. The legacy HTTP admission form remains
 for compatibility but is no longer opened by the normal `!link` flow.
 
-Telegram integration is configurable under Settings. Enable it with a dedicated Telegram bot token, chat ID and optional topic/proxy, then test the connection and destination. Announcements are in Persian and display the tournament time in UTC. Players link their Telegram account in their CorleonMatch profile and use the Ready and Withdraw buttons on an upcoming tournament's message. The server verifies the account link and applies the same participation rules as the website. The Web application receives bot updates through long polling, so the bot must be free of other simultaneous pollers or webhooks. Token protection uses the application's persistent Data Protection key ring.
+Telegram uses deployment configuration for its bot token and destination. Set the
+Aspire secret from the repository root, then restart Aspire:
+
+```powershell
+dotnet user-secrets set "Parameters:telegram-bot-token" "YOUR_BOT_TOKEN" --project src/CorleonMatch.AppHost
+```
+
+AppHost forwards it as `Telegram__BotToken` to Web. For production, supply that
+environment variable (Compose reads `TELEGRAM_BOT_TOKEN` from the ignored
+`.env.production`). Set `Telegram:ChatId` in Web's environment-specific appsettings
+JSON. Development uses the owner's test group `-1005935655465` in
+`appsettings.Development.json`; base appsettings leaves the destination unset so
+production does not inherit the test group. Token and destination changes require
+restarting Web. Tokens are protected in memory and are not copied into the
+configuration database; legacy database credentials/destinations are ignored.
+All messages target the group's general conversation, with no topic ID.
+
+Bot messages use fixed conversational Persian copy with familiar gaming terms;
+they do not follow the website's selected language. `Pulse:PublicBaseUrl` is
+`https://counter.emtedaad.com/` in Production and `http://localhost:5173/` in
+Development. Tournament announcements include website and Telegram-connection
+buttons; results include statistics and available map-demo buttons. Late uploaded
+demo links are added by editing the existing results post. The connection button
+opens `/players/me/settings?section=connected&connectTelegram=1`, preserves that
+destination through sign-in/required password changes, and starts the existing
+account-link operation once. It opens the returned Telegram bot link; the user
+still completes Telegram's Start action. Already-linked accounts remain unchanged.
+
+Settings retains enable/disable, proxy and notification choices, plus connection
+and test-message actions. Bot-token, group-ID and topic-ID inputs are removed from
+the page and save contract. Announcements are in Persian and display tournament
+time in UTC. Players link Telegram in their profile and use Ready/Withdraw on an
+upcoming tournament's message. The server verifies the link and applies the same
+participation rules as the website. Updates use long polling, so the bot must be
+free of other simultaneous pollers or webhooks. Changing bot identity resets its
+update cursor; restarting with the same identity preserves it.
 
 To distribute the portable Windows x64 Agent, compile the current SourceMod plugin and publish a self-contained executable:
 
@@ -440,6 +475,52 @@ Use the existing administrator reprocess action normally. For controlled accepta
 
 ClientApp commands: npm run test:statistics, npm run test:reports, npm run build, npm run lint and npm run api:check. Set STATISTICS_RENDER_REPORT to the acceptance tournament-results.json, then npm run test:statistics:render to render the actual page source in English/Persian. This is not browser interaction testing. See docs/project-roadmap.md for current verification and remaining research. Restart a running Web debug session to load the updated API before live page acceptance.
 
+
+## Corleon Pulse
+
+`/pulse` manages persisted announcements and single-answer polls. Administration
+requires `pulse.manage` (included for administrators); authenticated users receive
+website publications through the header bell. Drafts can be edited, published now
+or scheduled, archived, and deleted while still drafts. Published polls accept only
+their predefined options and can be closed manually or at their closing time.
+Read/dismissal state and votes are stored per account. Linked Telegram and website
+votes use the same account identity, so voting on both channels does not add a
+second vote. Vote changes follow the poll's setting.
+
+Manual Telegram publications retain the editor's bold, italic, underline,
+strikethrough and safe links using standard Bot API text entities; paragraphs,
+bullets and numbered lists retain their text structure. Premium is not required.
+Emoji and Persian text use UTF-16 entity offsets. Poll answer buttons remain
+separate from the formatted message. Restart Web after upgrading, then publish a
+new draft to check the presentation; already delivered posts are not reformatted
+automatically by this change.
+
+Apply the additive `20261230220946_PulseFoundation` migration through the normal
+approved deployment procedure, then restart Web to load the new endpoints. The
+existing Telegram synchronization worker advances scheduled publications and
+closing times even when Telegram is disabled. Telegram delivery uses the existing
+bot/chat/topic settings. Optionally configure `Pulse:PublicBaseUrl` to the public
+HTTP(S) application origin for website links on manual Telegram publications.
+API requests and expected responses are in `src/CorleonMatch.AppHost/Pulse.http`.
+
+Tournament announcements, readiness messages, results and highlights now create
+source-linked Pulse posts and share its delivery tracking. Existing tracked
+Telegram message IDs are adopted for edits; readiness callbacks retain their
+tournament behavior. A destination change does not automatically replay old
+system posts. Private account-linking replies and connection-test messages remain
+part of their existing account/settings workflows.
+
+Delivery claims are saved before calling Telegram. Confirmed receipts record the
+message ID; subsequent content updates edit that message. Definite failures retry
+with bounded backoff. Timeouts, interrupted sends and missing receipts remain
+uncertain and require an explicit retry decision because the message may already
+have arrived. The administration details show the recorded outcomes.
+
+The migration is generated but has not been applied at this checkpoint. Offline
+Pulse tests cover the new migration operations and queries on isolated SQLite,
+Wolverine authorization/lifecycle handlers, shared voting identity/concurrency,
+and Telegram delivery receipts. This does not certify full SQLite deployment or
+live PostgreSQL/Telegram acceptance. See PROJECT.md for verification status.
 
 ## Tournament demo playback
 
