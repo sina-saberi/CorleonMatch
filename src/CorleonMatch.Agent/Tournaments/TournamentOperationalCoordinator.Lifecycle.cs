@@ -34,7 +34,7 @@ public sealed partial class TournamentOperationalCoordinator
         try {
 
         if(_saved!=null) { if(OwnsCheckpoint && _server==null && !_saved.Stopped) { _server=DedicatedServerSession.Recover(_saved.Installation,_log); if(_server is not null)await ConfigureDownloadsAsync(); }return; }
-        _saved = await _checkpoints.ReadCurrentAsync();
+        _saved = await _checkpoints.ReadCurrentAsync(_api.Origin);
         if (_saved is null) return;
         if(_saved.Owner!=_user()||_saved.Origin!=_api.Origin) { throw new TournamentOperationException("This operational checkpoint belongs to another account or backend. Sign in with its operator account."); }
         if (!_saved.Stopped)

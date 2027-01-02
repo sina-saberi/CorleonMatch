@@ -26,7 +26,6 @@ var minio = builder.AddContainer("minio", "minio/minio", "latest")
 
 var adminUser = builder.AddParameter("admin-user", "scorleon");
 var adminPassword = builder.AddParameter("admin-password", secret: true);
-var telegramBotToken = builder.AddParameter("telegram-bot-token", secret: true);
 
 var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName: "http")
     .WithReference(database)
@@ -37,9 +36,14 @@ var web = builder.AddProject<Projects.CorleonMatch_Web>("web", launchProfileName
     .WaitFor(minio)
     .WithEnvironment("Administrator__UserName", adminUser)
     .WithEnvironment("Administrator__Password", adminPassword)
-    .WithEnvironment("Telegram__BotToken", telegramBotToken)
     .WithEnvironment("Administrator__DisplayName", "سینا صابری")
     .WithEnvironment("Administrator__Email", "sinacorleon@gmail.com");
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration["Parameters:telegram-bot-token"]))
+{
+    var telegramBotToken = builder.AddParameter("telegram-bot-token", secret: true);
+    web.WithEnvironment("Telegram__BotToken", telegramBotToken);
+}
 
 // Telemetry settings belong to local AppHost configuration/user secrets, like the
 // other development resources. Forward only the supported extractor options.

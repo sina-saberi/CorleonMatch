@@ -84,7 +84,7 @@ public sealed class AgentLocalization : INotifyPropertyChanged
         ["The Agent could not read or write a required file. Check host storage."] = ("LocOperationStorageError", "ایجنت نتوانست فایل موردنیاز را بخواند یا بنویسد. فضای ذخیره‌سازی میزبان را بررسی کنید."),
         ["The Agent could not complete the operation."] = ("LocOperationGenericError", "ایجنت نتوانست عملیات را کامل کند."),
         ["In game console:"] = ("LocJoinConsole", "در کنسول بازی:"),
-        ["Counter-Strike_Source.exe was not found in the selected installation."] = ("LocClientLauncherMissing", "فایل Counter-Strike_Source.exe در مسیر انتخاب‌شده یافت نشد."),
+        ["cstrike.exe was not found in the selected installation."] = ("LocClientLauncherMissing", "فایل cstrike.exe در مسیر انتخاب‌شده یافت نشد."),
         ["BOT"] = ("LocBot", "بات"),
         ["Prepared"] = ("LocOperation0", "آماده"),
         ["Starting"] = ("LocOperation1", "در حال راه‌اندازی"),

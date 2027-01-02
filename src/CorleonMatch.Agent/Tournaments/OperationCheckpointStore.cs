@@ -28,13 +28,38 @@ internal sealed class OperationCheckpointStore(Func<string> storage)
         File.Move(temp, CurrentPath, true);
     }
 
-    /// <summary>Reads the active checkpoint, rejecting oversized or invalid persisted data.</summary>
-    internal async Task<OperationCheckpoint?> ReadCurrentAsync()
+    private string PendingStopPath(string origin)
     {
-        if (!File.Exists(CurrentPath)) return null;
-        if (new FileInfo(CurrentPath).Length > MaxBytes)
+        var key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(origin)));
+        return Path.Combine(Path.GetDirectoryName(CurrentPath)!, $"pending-stop-{key}.dat");
+    }
+
+    /// <summary>Keep a stopped server's pending acknowledgement with its original backend.</summary>
+    internal async Task<OperationCheckpoint?> ReadCurrentAsync(string origin)
+    {
+        var current = await ReadAsync(CurrentPath);
+        if (current is { Stopped: true } && current.Origin != origin)
+        {
+            File.Move(CurrentPath, PendingStopPath(current.Origin));
+            current = null;
+        }
+        if (current is not null) return current;
+
+        var pendingPath = PendingStopPath(origin);
+        var pending = await ReadAsync(pendingPath);
+        if (pending is null) return null;
+        if (!pending.Stopped || pending.Origin != origin)
+            throw new IOException("Invalid pending server stop checkpoint.");
+        File.Move(pendingPath, CurrentPath);
+        return pending;
+    }
+
+    private static async Task<OperationCheckpoint?> ReadAsync(string path)
+    {
+        if (!File.Exists(path)) return null;
+        if (new FileInfo(path).Length > MaxBytes)
             throw new IOException("Operational checkpoint exceeds size limit.");
-        return Decode(await File.ReadAllBytesAsync(CurrentPath))
+        return Decode(await File.ReadAllBytesAsync(path))
             ?? throw new IOException("Invalid operational checkpoint.");
     }
 

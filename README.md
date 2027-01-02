@@ -252,7 +252,7 @@ it; tray Exit stops an active hosted tournament. Process-loss recovery uses the
 retained checkpoint and verified server ownership. Preserve those files and
 historical match identities when troubleshooting.
 
-Launch & Join initializes a closed client through the selected installation's `Counter-Strike_Source.exe` and its configured `[Loader] ProcName`, waits for the game's command window, then sends the freshly authorized endpoint through targeted IPC. An existing client or starting launcher is reused. Launcher/VAC configuration is preserved. The connection command beside the tournament name copies a freshly authorized `connect IP:port` command for manual fallback, with copy feedback. Confirm actual server admission; process startup or command delivery alone does not establish a connection.
+Start Server launches the dedicated server with `-insecure +sv_lan 1` and the selected match map. Launch & Join starts a closed client with `cstrike.exe -steam -game cstrike -insecure +sv_lan 1 +connect IP:port` using the authorized match endpoint. The Agent reuses an open client and refreshes the endpoint before sending the connection command to the game window. The connection command beside the tournament name copies a freshly authorized `connect IP:port` command for manual fallback, with copy feedback. Confirm actual server admission; process startup or command delivery alone does not establish a connection.
 
 Official start requires each non-excluded roster member to be connected, on the assigned team, and to have spawned during the current warmup. Warmup death/respawn does not revoke readiness. Disconnect, team change, exclusion, a map reload or a fresh warmup clears it; a new valid spawn is required. When the last human disconnects, bot replenishment waits while a human roster member is still required. If every human is explicitly excluded, the remaining bot roster resumes without requiring a spectator connection. Both the Agent and server plugin enforce this rule. Use the matching Agent and plugin (1.3.10 or later); missing readiness evidence keeps official start disabled.
 
@@ -284,7 +284,7 @@ Replace the Agent and bundled plugin together through normal startup; do not
 reload a new plugin into an active match. The legacy HTTP admission form remains
 for compatibility but is no longer opened by the normal `!link` flow.
 
-Telegram uses deployment configuration for its bot token and destination. Set the
+Aspire can start offline without a Telegram bot token. To enable Telegram, set the
 Aspire secret from the repository root, then restart Aspire:
 
 ```powershell

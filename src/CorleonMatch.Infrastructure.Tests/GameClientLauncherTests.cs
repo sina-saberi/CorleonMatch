@@ -7,26 +7,22 @@ namespace CorleonMatch.Infrastructure.Tests;
 public sealed class GameClientLauncherTests
 {
     [Fact]
-    public void UsesInstallationLauncherWithoutEngineOrSecurityArguments()
+    public void LaunchUsesLanClientFromSelectedInstallation()
     {
-        var root=Path.Combine(Path.GetTempPath(),"corleon-launch-test-"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        var launcher=Path.Combine(root,GameClientLauncher.ExecutableName);
-        var engine=Path.Combine(root,"cstrike_win64.exe");
+        var root = Directory.CreateTempSubdirectory("corleon-launch-test-").FullName;
         try
         {
-            File.WriteAllBytes(launcher,[]);File.WriteAllBytes(engine,[]);
-            var start=GameClientLauncher.Create(root);
-            Assert.Equal(launcher,start.FileName);
-            Assert.Equal(root,start.WorkingDirectory);
+            var client = Path.Combine(root, "cstrike.exe");
+            File.WriteAllBytes(client, []);
+            var start = GameClientLauncher.Create(root);
+            Assert.Equal(client, start.FileName);
+            Assert.Equal(root, start.WorkingDirectory);
             Assert.True(start.UseShellExecute);
-            Assert.Empty(start.ArgumentList);
-            Assert.Equal("",start.Arguments);
-            File.Delete(launcher);
-            Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.Create(root));
-            Assert.True(File.Exists(engine)); // No direct-engine fallback or installation edits.
+            Assert.Equal(new[] { "-steam", "-game", "cstrike", "-insecure", "+sv_lan", "1" }, start.ArgumentList);
+            File.Delete(client);
+            Assert.Throws<InvalidOperationException>(() => GameClientLauncher.Create(root));
         }
-        finally { File.Delete(launcher);File.Delete(engine);Directory.Delete(root); }
+        finally { Directory.Delete(root, true); }
     }
 
     [Theory]
@@ -59,37 +55,20 @@ public sealed class GameClientLauncherTests
         =>Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.ParseEndpoint(value));
 
     [Fact]
-    public void JoinPreservesLauncherConfigurationAndUsesExplicitHandoff()
+    public void JoinUsesLanClientAndAuthorizedEndpointWithoutLoadingALocalMap()
     {
-        var root=Path.Combine(Path.GetTempPath(),"corleon-join-test-"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        var root = Directory.CreateTempSubdirectory("corleon-join-test-").FullName;
         try
         {
-            File.WriteAllBytes(Path.Combine(root,GameClientLauncher.ExecutableName),[]);
-            var ini=Path.Combine(root,"rev.ini");
-            const string configuration="[steamclient]\nClanTag=example\n[Loader]\nProcName=cstrike_win64.exe -steam -silent\n";
-            File.WriteAllText(ini,configuration);
-            var start=GameClientLauncher.CreateJoin(root,IPAddress.Parse("192.168.1.103"),27017);
-            Assert.Equal(new[]{"-launch","cstrike_win64.exe -steam -silent","+connect","192.168.1.103:27017"},start.ArgumentList);
-            Assert.Equal(configuration,File.ReadAllText(ini));
-            Assert.Equal(GameClientLauncher.ExecutableName,Path.GetFileName(start.FileName));
-            Assert.True(start.UseShellExecute);
+            var client = Path.Combine(root, "cstrike.exe");
+            File.WriteAllBytes(client, []);
+            var start = GameClientLauncher.CreateJoin(root, IPAddress.Parse("192.168.1.103"), 27017);
+            Assert.Equal(client, start.FileName);
+            Assert.Equal(new[] { "-steam", "-game", "cstrike", "-insecure", "+sv_lan", "1",
+                "+connect", "192.168.1.103:27017" }, start.ArgumentList);
         }
-        finally { Directory.Delete(root,true); }
+        finally { Directory.Delete(root, true); }
     }
-
-    [Theory]
-    [InlineData("[Other]\nProcName=cstrike_win64.exe")]
-    [InlineData("[Loader]\nProcName=cmd.exe /c anything")]
-    [InlineData("[Loader]\nProcName=../cstrike_win64.exe")]
-    [InlineData("[Loader]\nProcName=cstrike_win64.exe\nProcName=hl2.exe")]
-    [InlineData("[Loader]\nProcName=cstrike_win64.exe\0+quit")]
-    public void InvalidConfigurationFailsClosed(string configuration)
-        =>Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.ReadLoaderCommand(configuration.Split('\n')));
-
-    [Fact]
-    public void LoaderCommandMustFitItsFixedBuffer()
-        =>Assert.Throws<InvalidOperationException>(()=>GameClientLauncher.ReadLoaderCommand(new[]{"[Loader]","ProcName=cstrike_win64.exe "+new string('x',240)}));
 
     [Fact]
     public void HelperRejectsArbitraryOrMalformedCommands()

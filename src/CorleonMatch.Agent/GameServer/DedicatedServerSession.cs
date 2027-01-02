@@ -130,8 +130,9 @@ public sealed class DedicatedServerSession : IDisposable
             {
                 WorkingDirectory = root, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden
             };
-            foreach (var argument in new[] { "-console", "-ip", "0.0.0.0", "-game", "cstrike", "-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                "+servercfgfile", Path.GetFileName(configuration), "+maxplayers", maxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture), "+tv_enable", "1", "+tv_port", (port+1).ToString(System.Globalization.CultureInfo.InvariantCulture), "+map", map }) start.ArgumentList.Add(argument);
+            foreach (var argument in new[] { "-console", "-insecure", "-ip", "0.0.0.0", "-game", "cstrike", "-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "+servercfgfile", Path.GetFileName(configuration), "+maxplayers", maxPlayers.ToString(System.Globalization.CultureInfo.InvariantCulture), "+tv_enable", "1", "+tv_port", (port+1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "+sv_lan", "1", "+map", map }) start.ArgumentList.Add(argument);
             process = new Process { StartInfo = start, EnableRaisingEvents = true };
             process.Exited += (_, _) => log.Warning($"Owned dedicated server exited (code {process.ExitCode}). Reconcile capture before restarting; inspect Windows Application Error events for a native fault.");
             // Persist start intent before spawning: a crash in this window must also block replay.
